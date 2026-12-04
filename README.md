@@ -57,8 +57,9 @@ Cyberpunk 2077 **2.5** on PC (Steam, GOG or Epic), with these frameworks:
      .\tools\deploy.ps1 -GameDir "C:\Program Files (x86)\Steam\steamapps\common\Cyberpunk 2077"
      ```
      Add `-NoDev` to leave out the developer keys, and `-Launch` to start the game afterwards. Close the game first.
-4. **Start the game and load a save.** The scripts compile at launch. The first time a save loads, every faction's
-   hierarchy is generated. Open the menu and click **GANGS** to see them.
+4. **Start the game and load a save.** The scripts compile at launch. Every faction's full hierarchy is generated
+   the first time a save loads (a few seconds in), or as soon as you open **GANGS**, whichever comes first. Factions
+   added by a later version of the mod are filled in the same way on existing saves.
 
 ### Check it worked
 
@@ -80,7 +81,8 @@ Cyberpunk 2077 **2.5** on PC (Steam, GOG or Epic), with these frameworks:
 - A nemesis comes for V when their return time is up and V is on foot and out of combat. They spawn about 30 m behind V.
   Moving 250 m away calls the hunt off for 2 game hours.
 - Beat them again and they may climb a rank, if a seat above is empty. Kill them and they may cheat death, less often each time.
-- Open **GANGS** in the menu to follow every faction. **Esc** goes back to the menu.
+- Open **GANGS** in the menu to follow every faction. While it's open the menu behind it is hidden; **Esc** or
+  **CLOSE** goes back to the menu.
 
 ## Developer keys (Cyber Engine Tweaks)
 
@@ -127,7 +129,8 @@ docs/
   spikes/PHASE0.md   Phase 0 spikes and results
   decisions/         decisions and why
 tools/deploy.ps1     copy mod/ into the game, optionally launching it
-tools/lint.sh        type-check mod/ against the game's compiled scripts, no game needed
+tools/lint.sh        type-check mod/ against the game's compiled scripts, no game needed; also checks every
+                     faction has chrome records and names
 tools/gen/           generators for Core/Names.reds and Core/Chrome.reds
 ```
 

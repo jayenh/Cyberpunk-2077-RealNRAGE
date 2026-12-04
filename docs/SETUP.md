@@ -75,7 +75,8 @@ Codeware's scripts, using a redscript 0.5.32 command-line build. It catches most
 tools/lint.sh <final.redscripts> <Codeware Scripts folder> <redscript-cli>
 ```
 
-A clean run prints `lint: mod/ is clean`. It can't catch wrong game behaviour: that still needs an in-game test.
+It also fails if any faction in `RNRules.NemesisFactions()` has no chrome records or names (regenerate with
+`tools/gen/`). A clean run prints `lint: mod/ is clean`. It can't catch wrong game behaviour: that still needs an in-game test.
 
 ## 6. A test save
 

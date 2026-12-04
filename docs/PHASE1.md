@@ -90,3 +90,15 @@ has had. Lists are append-only (saves store indices); the self-test checks a leg
   Members keep a fate; news events (RNEvent) are saved, the latest 60. Forgotten dead are pruned.
 - Replaces the earlier 25%/day off-screen loss.
 - Dev key `\`: a world tick now.
+
+## Fixes after play test (2026-12-04, 21:20)
+
+- The menu behind the gang screen still took the mouse (Journal highlighted through it). The screen now lifts itself
+  to the top of the menu's widget tree and hides everything else there while open; Esc, CLOSE, or the menu closing
+  any other way (Hooks/HubCloseHook.reds) shows it all again.
+- Arasaka, Militech and NCPD had empty hierarchies: the chrome generator's faction list still held only the ten
+  gangs, so no character record could be picked ("roster: no character record for Arasaka rank 5" in the log).
+  genchrome.py now writes every faction in chrome.json, and `tools/lint.sh` fails if a faction in
+  `RNRules.NemesisFactions()` has no chrome or no names.
+- The gang screen fills every faction's hierarchy as it opens, so the ladder is full even if the screen is opened
+  straight after loading (the background pass runs about 10 s after load) or a faction was added since the save.
