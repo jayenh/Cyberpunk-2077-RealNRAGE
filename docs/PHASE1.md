@@ -44,3 +44,11 @@ rank 4 kunoichi or Zhuo elite, rank 5 kunoichi, Zhuo elite or the ozeki (kanabo 
 re-picked once and then kept. Records missing in the game are skipped (logged). Flat buffs were cut to +15% health and
 +1 level per rank, since the records carry the difficulty now. Nemeses promoted before this catch up at their next hunt.
 Dev keys: ] sends the next nemesis now, F6 promotes the angriest waiting nemesis one rank.
+
+## Play test 3 (2026-12-04)
+
+Chrome: pass. Every tier record exists in 2.5 (no "missing" lines); Neon Fang went saratoga -> sidewinder ->
+tactician -> kunoichi elite; Glitch cheated death and went shingen -> gangster3 sidewinder.
+Fixed after: nameplate name didn't show (Claws' nameplates only show the name after a scan; `NameplateShowHook.reds`
+now forces it for nemeses); "hunter attached" ran 27 times in one hunt as he streamed in and out, stacking his stat
+buffs (now once per entity); `]` during a hunt now says the next one waits for this hunt to end.

@@ -17,6 +17,21 @@ public class NemesisDirector extends ScriptableSystem {
   private let m_hasLeftovers: Bool;
 
   private let m_tickRunning: Bool;
+  // Hunt entities already set up (buffs, hostility).
+  private let m_setUp: array<EntityID>;
+
+  private func FirstAttach(id: EntityID) -> Bool {
+    for done in this.m_setUp {
+      if Equals(done, id) {
+        return false;
+      }
+    }
+    ArrayPush(this.m_setUp, id);
+    if ArraySize(this.m_setUp) > 64 {
+      ArrayErase(this.m_setUp, 0);
+    }
+    return true;
+  }
 
   public static func Get(game: GameInstance) -> ref<NemesisDirector> {
     return GameInstance.GetScriptableSystemsContainer(game).Get(n"RealNRAGE.Nemesis.NemesisDirector") as NemesisDirector;
@@ -284,6 +299,9 @@ public class NemesisDirector extends ScriptableSystem {
     }
     best.returnAt = 0.0;
     this.EnsureTicking();
+    if this.m_huntRecId != 0 {
+      RNNotify(this.GetGameInstance(), best.Nick() + " is next, once the current hunt is over.");
+    }
     RNLog("hunt now: " + best.Describe() + " is due (hunts start out of combat and on foot)");
   }
 
@@ -407,6 +425,11 @@ public class NemesisDirector extends ScriptableSystem {
     let game = npc.GetGame();
     let player = GetPlayer(game);
     let core = RealNRAGESystem.Get(game);
+    // Entity/Attached fires again whenever he streams back in (seen 27 times in one hunt): set him up once only,
+    // or the stat modifiers stack.
+    if !this.FirstAttach(npc.GetEntityID()) {
+      return;
+    }
     let rec = core.RecordForEntity(npc.GetEntityID());
     if IsDefined(rec) {
       if Equals(rec.appearance, n"") {

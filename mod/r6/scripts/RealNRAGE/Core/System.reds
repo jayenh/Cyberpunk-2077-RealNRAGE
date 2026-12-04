@@ -15,6 +15,9 @@ public class RealNRAGESystem extends ScriptableSystem {
   private let m_liveEntities: array<Uint32>;
   private let m_liveRecordIds: array<Int32>;
 
+  // Entities something has already happened to once (logging, buffs), so it isn't repeated when they re-attach.
+  private let m_seenOnce: array<Uint32>;
+
   // Entities V hit recently, newest last, so a death or defeat can be put down to V.
   private let m_hitByV: array<Uint32>;
 
@@ -193,6 +196,18 @@ public class RealNRAGESystem extends ScriptableSystem {
       i += 1;
     }
     return null;
+  }
+
+  // True the first time it's asked about this hash, false afterwards (keeps the newest 256).
+  public func FirstTime(hash: Uint32) -> Bool {
+    if ArrayContains(this.m_seenOnce, hash) {
+      return false;
+    }
+    ArrayPush(this.m_seenOnce, hash);
+    if ArraySize(this.m_seenOnce) > 256 {
+      ArrayErase(this.m_seenOnce, 0);
+    }
+    return true;
   }
 
   // ---- what V did ----
