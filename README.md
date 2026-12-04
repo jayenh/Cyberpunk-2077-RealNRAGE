@@ -43,8 +43,8 @@ See [docs/PLAN.md](docs/PLAN.md).
   blue, purple, gold).
 
   ![Nameplate with the gold frame of a gang head](docs/images/nameplate-rank-frame.jpg)
-- **GANGS, WORLD and CONTACTS in the game's menu.** Two buttons after Journal on the main menu screen open the mod's own
-  menu section, with GANGS / WORLD / CONTACTS tabs along the top like the game's other menus.
+- **GANGS, WORLD and CONTACTS in the game's menu.** Two buttons at the bottom of the main menu screen, between SKIP
+  TIME and DATABASE, open the mod's own menu section, with GANGS / WORLD / CONTACTS tabs along the top like the game's other menus.
   - **GANGS** shows each faction's pyramid, every member as a card framed in their rank colour, a dossier on the member
     under the mouse, and the latest fallen and how they went. It always fits on screen at the same size on every tab:
     cards are one fixed size, long rows wrap, and very long ranks show a count of the rest.
@@ -122,7 +122,7 @@ Cyberpunk 2077 **2.5** on PC (Steam, GOG or Epic), with these frameworks:
   | Switch GANGS / WORLD / CONTACTS | LB / RB | 1 / 3, or click the tab |
   | Previous / next faction | LT / RT | 8 / 9, or click the tab |
   | Move between members (GANGS), pages (WORLD), rows (CONTACTS) | D-pad | Arrow keys, or point |
-  | Track a lead, pay a deal (CONTACTS) | A | Click, or the game's select key |
+  | Track a lead, pay a deal (CONTACTS; payments ask to confirm) | A | Click the row |
   | Back to the menu | B | Esc or right click |
 
 ## Developer keys (Cyber Engine Tweaks)

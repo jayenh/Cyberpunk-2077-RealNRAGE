@@ -143,6 +143,10 @@ public class RNMenuScreen extends IScriptable {
 
   // Keyboard / pad, from the hub's global input handler. True if used.
   public func HandleInput(evt: ref<inkPointerEvent>) -> Bool {
+    if this.m_page == 2 && this.m_contactsPage.IsConfirming() {
+      this.m_contactsPage.ConfirmInput(evt);
+      return true;
+    }
     if evt.IsAction(n"back") {
       this.Close();
       return true;
@@ -155,8 +159,9 @@ public class RNMenuScreen extends IScriptable {
       }
       return true;
     }
-    if this.m_page == 2 && (evt.IsAction(n"select") || evt.IsAction(n"click")) {
-      return this.m_contactsPage.Use(!evt.IsAction(n"select"));
+    // "select" is pad A and also the left mouse button: rows take mouse clicks themselves (ContactsPage).
+    if this.m_page == 2 && evt.IsAction(n"select") {
+      return this.m_contactsPage.PadSelect();
     }
     if evt.IsAction(n"prior_sub_menu") || evt.IsAction(n"next_sub_menu") {
       if this.m_page == 2 {

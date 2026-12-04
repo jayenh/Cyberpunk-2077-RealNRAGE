@@ -7,8 +7,8 @@ import RealNRAGE.Nemesis.*
 //   middle: LEADS (exposed members; select one to track, again to stop) and DEALS (tribute to a faction for a
 //           truce, or paying off one nemesis's grudge, prices in eddies);
 //   right:  the latest MESSAGES.
-// Actionable rows are selected by pointing at them or with the d-pad / arrow keys and used with click or select
-// (MenuScreen.HandleInput). Fixed layout in the 3840x2160 menu space; every list is capped so it always fits.
+// Actionable rows are selected by pointing at them or with the d-pad / arrow keys, and used by clicking the row or
+// with pad A after moving to it. Every payment asks for confirmation first (Cancel selected by default). Fixed layout in the 3840x2160 menu space; every list is capped so it always fits.
 public class RNContactsPage extends IScriptable {
   private let m_game: GameInstance;
   private let m_root: ref<inkCanvas>;
@@ -21,7 +21,18 @@ public class RNContactsPage extends IScriptable {
   private let m_ids: array<Int32>;
   private let m_gangs: array<CName>;
   private let m_selected: Int32;
-  private let m_hovering: Bool;
+  // Rows are being moved through with the d-pad / arrow keys (not the pointer). Only then does the game's "select"
+  // action use a row from the global input handler: "select" is also the left mouse button (inputUserMappings.xml),
+  // so a mouse click anywhere used to pay the selected deal (James, 22:55). Mouse clicks only count on a row itself.
+  private let m_padMode: Bool;
+  // The payment confirmation (James, 22:55: "a confirmation before any kind of payment is made").
+  private let m_confirm: ref<inkCanvas>;
+  private let m_confirmText: ref<inkText>;
+  private let m_confirmSub: ref<inkText>;
+  private let m_confirmButtons: array<ref<RNTab>>;
+  // Which button is selected (0 Pay, 1 Cancel) and which row is being paid.
+  private let m_confirmChoice: Int32;
+  private let m_confirmRow: Int32;
 
   public static func MaxCrew() -> Int32 { return 6; }
   public static func MaxPeople() -> Int32 { return 8; }
@@ -41,6 +52,147 @@ public class RNContactsPage extends IScriptable {
     this.m_middle = this.Column(RNUi.Panel(root, "LEADS AND DEALS", 1345.0, 40.0, 1150.0, 1600.0));
     this.m_right = this.Column(RNUi.Panel(root, "MESSAGES", 2550.0, 40.0, 1150.0, 1600.0));
     this.m_selected = -1;
+    this.BuildConfirm(root);
+  }
+
+  // A dark overlay with a framed box: the price, who gets it, V's eddies, and PAY / CANCEL. Hidden until needed.
+  private func BuildConfirm(root: ref<inkCanvas>) -> Void {
+    let c = new inkCanvas();
+    c.SetAnchor(inkEAnchor.Fill);
+    c.SetInteractive(true);
+    c.SetVisible(false);
+    c.Reparent(root);
+    this.m_confirm = c;
+    RNUi.Rect(c, RNUi.Dark(), 0.75);
+    let box = RNUi.Panel(c, "CONFIRM PAYMENT", 920.0, 520.0, 2000.0, 560.0);
+    let lines = new inkVerticalPanel();
+    lines.SetAnchor(inkEAnchor.TopCenter);
+    lines.SetAnchorPoint(new Vector2(0.5, 0.0));
+    lines.SetMargin(new inkMargin(0.0, 60.0, 0.0, 0.0));
+    lines.SetChildMargin(new inkMargin(0.0, 10.0, 0.0, 10.0));
+    lines.Reparent(box);
+    let t = RNUi.Text("", 46, n"Semi-Bold", RNUi.White());
+    t.SetHorizontalAlignment(textHorizontalAlignment.Center);
+    t.SetWrapping(true, 1800.0);
+    t.Reparent(lines);
+    this.m_confirmText = t;
+    let sub = RNUi.Text("", 32, n"Regular", RNUi.Grey());
+    sub.SetHorizontalAlignment(textHorizontalAlignment.Center);
+    sub.SetWrapping(true, 1800.0);
+    sub.Reparent(lines);
+    this.m_confirmSub = sub;
+    let buttons = new inkHorizontalPanel();
+    buttons.SetAnchor(inkEAnchor.BottomCenter);
+    buttons.SetAnchorPoint(new Vector2(0.5, 1.0));
+    buttons.SetMargin(new inkMargin(0.0, 0.0, 0.0, 60.0));
+    buttons.SetChildMargin(new inkMargin(40.0, 0.0, 40.0, 0.0));
+    buttons.Reparent(box);
+    let pay = RNTab.Create(buttons, n"rn_confirm_0", "Pay", 44, 420.0);
+    let cancel = RNTab.Create(buttons, n"rn_confirm_1", "Cancel", 44, 420.0);
+    for b in [pay, cancel] {
+      b.root.RegisterToCallback(n"OnRelease", this, n"OnConfirmRelease");
+      b.root.RegisterToCallback(n"OnHoverOver", this, n"OnConfirmHover");
+      ArrayPush(this.m_confirmButtons, b);
+    }
+  }
+
+  public func IsConfirming() -> Bool {
+    return IsDefined(this.m_confirm) && this.m_confirm.IsVisible();
+  }
+
+  private func OpenConfirm(row: Int32) -> Void {
+    let director = NemesisDirector.Get(this.m_game);
+    let core = RealNRAGESystem.Get(this.m_game);
+    let cost = 0;
+    let what = "";
+    let effect = "";
+    if this.m_kinds[row] == 2 {
+      let gang = this.m_gangs[row];
+      cost = director.TributeCost(gang);
+      what = "Pay " + ToString(cost) + " eddies in tribute to the " + RNRules.FactionName(gang) + "?";
+      effect = "A truce for a day, and every grudge in the faction cools.";
+    } else {
+      let rec = core.FindRecord(this.m_ids[row]);
+      if !IsDefined(rec) {
+        return;
+      }
+      cost = director.PayOffCost(rec);
+      what = "Pay " + rec.Name() + " " + ToString(cost) + " eddies to drop the grudge?";
+      effect = RNRules.Title(rec.gang, rec.rank) + RNRules.FactionOf(rec.gang) + ", hatred " + ToString(rec.hate) + ".";
+    }
+    let player = GetPlayer(this.m_game);
+    let have = IsDefined(player) ? GameInstance.GetTransactionSystem(this.m_game).GetItemQuantity(player, MarketSystem.Money()) : 0;
+    this.m_confirmText.SetText(what);
+    this.m_confirmSub.SetText(effect + "  You have " + ToString(have) + " eddies." + (have < cost ? " Not enough." : ""));
+    this.m_confirmRow = row;
+    // Cancel is selected to start with, so a stray press never pays.
+    this.SelectConfirm(1);
+    this.m_confirm.SetVisible(true);
+    GameInstance.GetAudioSystem(this.m_game).Play(n"ui_menu_onpress");
+  }
+
+  private func CloseConfirm() -> Void {
+    this.m_confirm.SetVisible(false);
+    this.m_confirmRow = -1;
+  }
+
+  private func SelectConfirm(i: Int32) -> Void {
+    this.m_confirmChoice = i;
+    let k = 0;
+    while k < ArraySize(this.m_confirmButtons) {
+      this.m_confirmButtons[k].Select(k == i);
+      k += 1;
+    }
+  }
+
+  // 0 pays, anything else cancels.
+  private func Choose(i: Int32) -> Void {
+    if !this.IsConfirming() {
+      return;
+    }
+    let row = this.m_confirmRow;
+    this.CloseConfirm();
+    if i != 0 || row < 0 || row >= ArraySize(this.m_kinds) {
+      GameInstance.GetAudioSystem(this.m_game).Play(n"ui_menu_close");
+      return;
+    }
+    let director = NemesisDirector.Get(this.m_game);
+    let ok = this.m_kinds[row] == 2 ? director.PayTribute(this.m_gangs[row]) : director.PayOff(this.m_ids[row]);
+    GameInstance.GetAudioSystem(this.m_game).Play(ok ? n"ui_menu_onpress" : n"ui_menu_error");
+    this.Fill();
+  }
+
+  // Pad / keyboard while the confirmation is open (everything is swallowed): back cancels, left / right picks,
+  // select (pad A) uses the picked button. A mouse click only counts on the buttons themselves.
+  public func ConfirmInput(evt: ref<inkPointerEvent>) -> Void {
+    if evt.IsAction(n"back") {
+      this.Choose(1);
+      return;
+    }
+    if evt.IsAction(n"left_button") || evt.IsAction(n"right_button") || evt.IsAction(n"option_switch_prev") || evt.IsAction(n"option_switch_next") {
+      this.m_padMode = true;
+      this.SelectConfirm(1 - this.m_confirmChoice);
+      GameInstance.GetAudioSystem(this.m_game).Play(n"ui_menu_hover");
+      return;
+    }
+    if evt.IsAction(n"select") && this.m_padMode {
+      this.Choose(this.m_confirmChoice);
+    }
+  }
+
+  protected cb func OnConfirmRelease(evt: ref<inkPointerEvent>) -> Bool {
+    if !evt.IsAction(n"click") && !evt.IsAction(n"select") {
+      return false;
+    }
+    this.Choose(StringToInt(StrAfterFirst(NameToString(evt.GetCurrentTarget().GetName()), "rn_confirm_")));
+    return true;
+  }
+
+  protected cb func OnConfirmHover(evt: ref<inkPointerEvent>) -> Bool {
+    this.m_padMode = false;
+    this.SelectConfirm(StringToInt(StrAfterFirst(NameToString(evt.GetCurrentTarget().GetName()), "rn_confirm_")));
+    GameInstance.GetAudioSystem(this.m_game).Play(n"ui_menu_hover");
+    return false;
   }
 
   private func Column(panel: ref<inkCanvas>) -> ref<inkVerticalPanel> {
@@ -120,7 +272,7 @@ public class RNContactsPage extends IScriptable {
     RNUi.Text(main, 32, n"Medium", RNUi.White()).Reparent(box);
     RNUi.Text(sub, 26, n"Regular", RNUi.Grey()).Reparent(box);
     row.RegisterToCallback(n"OnHoverOver", this, n"OnRowHover");
-    row.RegisterToCallback(n"OnHoverOut", this, n"OnRowOut");
+    row.RegisterToCallback(n"OnRelease", this, n"OnRowRelease");
     ArrayPush(this.m_rows, row);
     ArrayPush(this.m_kinds, kind);
     ArrayPush(this.m_ids, id);
@@ -284,48 +436,51 @@ public class RNContactsPage extends IScriptable {
       return;
     }
     this.m_selected = Clamp(this.m_selected + dy, 0, ArraySize(this.m_rows) - 1);
-    this.m_hovering = false;
+    this.m_padMode = true;
     this.Highlight();
     GameInstance.GetAudioSystem(this.m_game).Play(n"ui_menu_hover");
   }
 
-  // Click (only while pointing at a row) or select: use the selected row. True if something was used.
-  public func Use(byClick: Bool) -> Bool {
-    if byClick && !this.m_hovering {
+  // The game's "select" from the global input handler: only while moving with the pad / keys (see m_padMode).
+  public func PadSelect() -> Bool {
+    if !this.m_padMode {
       return false;
     }
-    if this.m_selected < 0 || this.m_selected >= ArraySize(this.m_rows) {
-      return false;
+    this.UseRow(this.m_selected);
+    return true;
+  }
+
+  // Tracking toggles at once; payments ask first.
+  private func UseRow(i: Int32) -> Void {
+    if i < 0 || i >= ArraySize(this.m_rows) {
+      return;
     }
-    let director = NemesisDirector.Get(this.m_game);
-    let ok = false;
-    switch this.m_kinds[this.m_selected] {
-      case 1:
-        ok = director.Track(this.m_ids[this.m_selected]);
-        break;
-      case 2:
-        ok = director.PayTribute(this.m_gangs[this.m_selected]);
-        break;
-      case 3:
-        ok = director.PayOff(this.m_ids[this.m_selected]);
-        break;
+    if this.m_kinds[i] == 2 || this.m_kinds[i] == 3 {
+      this.OpenConfirm(i);
+      return;
     }
+    let ok = NemesisDirector.Get(this.m_game).Track(this.m_ids[i]);
     GameInstance.GetAudioSystem(this.m_game).Play(ok ? n"ui_menu_onpress" : n"ui_menu_error");
     this.Fill();
+  }
+
+  protected cb func OnRowRelease(evt: ref<inkPointerEvent>) -> Bool {
+    if this.IsConfirming() || (!evt.IsAction(n"click") && !evt.IsAction(n"select")) {
+      return false;
+    }
+    this.UseRow(StringToInt(StrAfterFirst(NameToString(evt.GetCurrentTarget().GetName()), "rn_act_")));
     return true;
   }
 
   protected cb func OnRowHover(evt: ref<inkPointerEvent>) -> Bool {
+    if this.IsConfirming() {
+      return false;
+    }
     let i = StringToInt(StrAfterFirst(NameToString(evt.GetCurrentTarget().GetName()), "rn_act_"));
     this.m_selected = i;
-    this.m_hovering = true;
+    this.m_padMode = false;
     this.Highlight();
     GameInstance.GetAudioSystem(this.m_game).Play(n"ui_menu_hover");
-    return false;
-  }
-
-  protected cb func OnRowOut(evt: ref<inkPointerEvent>) -> Bool {
-    this.m_hovering = false;
     return false;
   }
 }

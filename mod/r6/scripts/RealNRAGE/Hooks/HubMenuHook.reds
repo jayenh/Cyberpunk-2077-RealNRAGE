@@ -2,9 +2,11 @@ import RealNRAGE.Core.*
 import RealNRAGE.UI.*
 import Codeware.UI.*
 
-// GANGS and WORLD buttons on the game's main menu screen (Cyberware, Inventory, Map, Character, Journal), after
-// Journal, opening the mod's menu screen (UI/MenuScreen.reds) on that page. One hook per file: delete this file
-// alone if it breaks.
+// GANGS and WORLD buttons on the game's main menu screen, opening the mod's menu screen (UI/MenuScreen.reds) on that
+// page. They sit in their own row at the bottom centre, between SKIP TIME and DATABASE, and the game's own button row
+// is left exactly as the game builds it: the game opens its pop-out menus (Backpack / Crafting, Gallery / Shards /
+// Tarot) at fixed spots, so any change to that row (scaling it, narrowing or adding buttons) puts them out of line
+// (play tests 2026-12-04 22:11 and 22:55). One hook per file: delete this file alone if it breaks.
 @addField(MenuHubLogicController)
 private let m_rnButtons: array<ref<HubLinkButton>>;
 
@@ -24,11 +26,16 @@ protected cb func OnInitialize() -> Bool {
   RNLog("hub menu: Journal " + NameToString(journal.GetName()) + " size " + FloatToStringPrec(journal.GetWidth(), 0) + "x"
     + FloatToStringPrec(journal.GetHeight(), 0) + ", root " + NameToString(root.GetName()) + " "
     + FloatToStringPrec(root.GetWidth(), 0) + "x" + FloatToStringPrec(root.GetHeight(), 0));
-  this.RNAddButton(row, root, journal, n"rn_gangs", "GANGS", n"ico_journal", n"OnRNGangsClick");
-  this.RNAddButton(row, root, journal, n"rn_world", "WORLD", n"ico_map", n"OnRNWorldClick");
-  if IsDefined(row) {
-    this.RNFitRow(row);
-  }
+  let own = new inkHorizontalPanel();
+  own.SetName(n"rn_hub_buttons");
+  own.SetAnchor(inkEAnchor.TopLeft);
+  own.SetMargin(new inkMargin(RNHub.Left(), RNHub.Top(), 0.0, 0.0));
+  own.SetChildMargin(new inkMargin(0.0, 0.0, RNHub.Gap(), 0.0));
+  own.Reparent(root);
+  this.RNAddButton(own, root, journal, n"rn_gangs", "GANGS", n"ico_journal", n"OnRNGangsClick");
+  this.RNAddButton(own, root, journal, n"rn_world", "WORLD", n"ico_map", n"OnRNWorldClick");
+  RNLog("hub menu: GANGS / WORLD in their own row at " + FloatToStringPrec(RNHub.Left(), 0) + "," + FloatToStringPrec(RNHub.Top(), 0)
+    + "; game row untouched (" + (IsDefined(row) ? ToString(row.GetNumChildren()) : "?") + " buttons)");
   let screen = new RNMenuScreen();
   screen.Build(root, GetGameInstance());
   this.m_rnScreen = screen;
@@ -42,7 +49,7 @@ private func RNAddButton(row: ref<inkCompoundWidget>, root: ref<inkCompoundWidge
   button.SetName(name);
   button.SetText(text);
   button.SetIcon(icon);
-  button.GetRootWidget().SetSize(like.GetSize());
+  button.GetRootWidget().SetSize(new Vector2(RNHub.ButtonWidth(), like.GetHeight()));
   button.Reparent(IsDefined(row) ? row : root);
   button.RegisterToCallback(n"OnBtnClick", this, callback);
   ArrayPush(this.m_rnButtons, button);
@@ -59,24 +66,13 @@ private func RNAddButton(row: ref<inkCompoundWidget>, root: ref<inkCompoundWidge
   RNLog("hub menu: " + text + " copies Journal: focus " + ToString(like.CanSupportFocus()) + ", controllers " + names);
 }
 
-// Seven buttons don't fit the row at the game's 600 width. Narrow every button instead of scaling the row: a scaled
-// row draws the buttons away from where the game thinks they are, and the pop-out menus (Backpack / Crafting,
-// Gallery / Shards / Tarot) open at the unscaled spots (play test 2026-12-04 22:11).
-@addMethod(MenuHubLogicController)
-private func RNFitRow(row: ref<inkCompoundWidget>) -> Void {
-  let n = row.GetNumChildren();
-  if n <= 5 {
-    return;
-  }
-  // The five game buttons span about 3000 units; keep the row that wide.
-  let width = MinF(600.0, 3000.0 / Cast<Float>(n));
-  let i = 0;
-  while i < n {
-    let b = row.GetWidgetByIndex(i);
-    b.SetSize(new Vector2(width, b.GetHeight()));
-    i += 1;
-  }
-  RNLog("hub menu: " + ToString(n) + " buttons, each " + FloatToStringPrec(width, 0) + " wide");
+// Where the mod's two hub buttons go, in the hub's 3840x2160 space: the empty stretch at the bottom between SKIP TIME
+// (ends near x 1360) and DATABASE (starts near x 2870), level with them (y about 1660 to 1790).
+public abstract class RNHub {
+  public static func Left() -> Float { return 1480.0; }
+  public static func Top() -> Float { return 1650.0; }
+  public static func ButtonWidth() -> Float { return 580.0; }
+  public static func Gap() -> Float { return 40.0; }
 }
 
 @addMethod(MenuHubLogicController)

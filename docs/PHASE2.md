@@ -72,3 +72,13 @@ Built 2026-12-04 (22:29 onwards, James: "complete phase 2 in full"). Lint-clean 
 - Map pin type and variant for tracked leads (`Mappins.QuestDynamicMappinDefinition`, `BountyHuntVariant`).
 - Crew attitudes: friendly to V and fighting the hunters.
 - Select on pad (A) and keyboard for CONTACTS rows.
+
+## Fixes after the first Phase 2 test (22:55)
+
+- **Deals paid by clicking elsewhere.** The game's `select` action is pad A *and* the left mouse button, so any click
+  on CONTACTS used the selected row. Now mouse clicks count only on a row itself; `select` from the global handler only
+  works after moving with the d-pad / arrow keys. **Every payment asks first**: a CONFIRM PAYMENT box with the price,
+  the effect and V's eddies, Cancel selected by default; B / Esc cancels.
+- **Hub pop-outs still out of line.** The game opens its pop-out menus at fixed spots and narrowing its buttons did
+  not take, so the mod no longer touches the game's button row at all: GANGS and WORLD sit in their own row at the
+  bottom centre, between SKIP TIME and DATABASE.
