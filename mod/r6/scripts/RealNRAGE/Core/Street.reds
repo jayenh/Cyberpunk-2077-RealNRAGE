@@ -93,6 +93,16 @@ public abstract class RNStreetRules {
   }
 
   public static func MaxCrew() -> Int32 { return 6; }
+
+  // Faction heads (James, 22:40): never join V's crew; never come out into the world (hunting V or as a tracked
+  // lead) until V has a lead on them AND the faction takes V seriously city-wide (feared or an enemy at this level).
+  // Only their rank-4 lieutenants know where they are, and even those very rarely give them up.
+  public static func HeadRevealPercent() -> Int32 { return 4; }
+  public static func HeadStandingThreshold() -> Int32 { return 40; }
+
+  public static func HeadStandingMet(cityFear: Int32, cityRespect: Int32) -> Bool {
+    return cityFear >= RNStreetRules.HeadStandingThreshold() || cityRespect <= -RNStreetRules.HeadStandingThreshold();
+  }
   // Crew members who come to back V up when a hunter arrives.
   public static func CrewPerHunt() -> Int32 { return 2; }
 
@@ -189,6 +199,9 @@ public abstract class RNStreetRules {
     failed += RNRules.Expect("unknown", RNStreetRules.Standing(0, 0), 0);
     failed += RNRules.Expect("enemies never hesitate", RNStreetRules.PostponePercent(1, 10, -60), 0);
     failed += RNRules.Expect("tribute price", RNStreetRules.TributeCost(100), 5000);
+    failed += RNRules.Expect("head stays hidden from a stranger", RNStreetRules.HeadStandingMet(10, 0) ? 1 : 0, 0);
+    failed += RNRules.Expect("head comes out for the feared", RNStreetRules.HeadStandingMet(45, 0) ? 1 : 0, 1);
+    failed += RNRules.Expect("head comes out for an enemy", RNStreetRules.HeadStandingMet(0, -45) ? 1 : 0, 1);
     return failed;
   }
 }

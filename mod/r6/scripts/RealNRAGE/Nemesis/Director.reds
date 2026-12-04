@@ -688,9 +688,22 @@ public class NemesisDirector extends ScriptableSystem {
     return false;
   }
 
+  // A faction head stays out of sight until V has a lead on him (from his own lieutenants) and his faction fears V
+  // or counts V as an enemy city-wide (RNStreetRules.HeadStandingMet). Everyone else may come out any time.
+  public func MayComeOut(rec: ref<NemesisRecord>) -> Bool {
+    if !RNRules.IsBossRank(rec.rank) {
+      return true;
+    }
+    if !rec.exposed {
+      return false;
+    }
+    let city = RNStreetSystem.Get(this.GetGameInstance()).CityStanding(rec.gang);
+    return RNStreetRules.HeadStandingMet(city.fear, city.respect);
+  }
+
   private func TrackedLead(core: ref<RealNRAGESystem>) -> ref<NemesisRecord> {
     for r in core.Records() {
-      if r.alive && r.tracked && !r.crew && r.state != RNState.Hunting() {
+      if r.alive && r.tracked && !r.crew && r.state != RNState.Hunting() && this.MayComeOut(r) {
         return r;
       }
     }
@@ -702,6 +715,11 @@ public class NemesisDirector extends ScriptableSystem {
     let core = RealNRAGESystem.Get(this.GetGameInstance());
     let rec = core.FindRecord(recId);
     if !IsDefined(rec) || !rec.alive || !rec.exposed || rec.crew {
+      return false;
+    }
+    if !rec.tracked && !this.MayComeOut(rec) {
+      RNNotify(this.GetGameInstance(), "The " + RNRules.Title(rec.gang, rec.rank) + " won't show their face yet: the "
+        + RNRules.FactionName(rec.gang) + " need to fear you, or call you an enemy, first.");
       return false;
     }
     let was = rec.tracked;
@@ -800,9 +818,15 @@ public class NemesisDirector extends ScriptableSystem {
       RNNotify(game, who + " won't talk.");
       return;
     }
+    // Only the next rung up: a plain ganger knows rank 2, a rank-4 lieutenant knows the head, and very rarely tells.
     let lead = this.LeadAbove(core, gang, rank, IsDefined(rec) ? rec.id : 0);
     if !IsDefined(lead) {
-      RNNotify(game, who + " talks, but you already know everyone above him.");
+      RNNotify(game, who + " talks, but you already know everyone they know.");
+      return;
+    }
+    if RNRules.IsBossRank(lead.rank) && RandRange(0, 100) >= RNStreetRules.HeadRevealPercent() {
+      RNLog("interrogation: " + who + " would not give up the head");
+      RNNotify(game, who + " won't give up the " + RNRules.Title(gang, lead.rank) + ". Not yet.");
       return;
     }
     lead.exposed = true;
@@ -814,18 +838,32 @@ public class NemesisDirector extends ScriptableSystem {
       + RNRules.FactionName(gang) + ". Track them from CONTACTS.");
   }
 
-  // The next rung up: a living member of the gang above this rank whom V doesn't know about yet, lowest rank first.
+  // The next rung up and only that (James, 22:40): a living member of the gang one rank above (a plain ganger
+  // counts as rank 1) whom V doesn't know about yet.
   private func LeadAbove(core: ref<RealNRAGESystem>, gang: CName, rank: Int32, notId: Int32) -> ref<NemesisRecord> {
-    let r = Max(rank + 1, 2);
-    while r <= RNRules.MaxRank() {
-      let pool: array<ref<NemesisRecord>>;
-      for m in core.Records() {
-        if m.alive && !m.IsSpike() && !m.crew && Equals(m.gang, gang) && m.rank == r && !m.exposed && m.id != notId {
-          ArrayPush(pool, m);
-        }
+    let r = Max(rank, 1) + 1;
+    if r > RNRules.MaxRank() {
+      return null;
+    }
+    let pool: array<ref<NemesisRecord>>;
+    for m in core.Records() {
+      if m.alive && !m.IsSpike() && !m.crew && Equals(m.gang, gang) && m.rank == r && !m.exposed && m.id != notId {
+        ArrayPush(pool, m);
       }
-      if ArraySize(pool) > 0 {
-        return pool[RandRange(0, ArraySize(pool))];
+    }
+    if ArraySize(pool) == 0 {
+      return null;
+    }
+    return pool[RandRange(0, ArraySize(pool))];
+  }
+
+  // An informant's lead: someone V doesn't know about at ranks 2..4 (never the head), lowest rank first.
+  private func InformantLead(core: ref<RealNRAGESystem>, gang: CName) -> ref<NemesisRecord> {
+    let r = 2;
+    while r < RNRules.MaxRank() {
+      let lead = this.LeadAbove(core, gang, r - 1, 0);
+      if IsDefined(lead) {
+        return lead;
       }
       r += 1;
     }
@@ -873,6 +911,10 @@ public class NemesisDirector extends ScriptableSystem {
 
   // He leaves his faction for V. His seat opens and the ladder fills it.
   public func JoinCrew(core: ref<RealNRAGESystem>, rec: ref<NemesisRecord>) -> Void {
+    // Heads never join V (James, 22:40).
+    if RNRules.IsBossRank(rec.rank) || rec.crew {
+      return;
+    }
     let oldGang = rec.gang;
     let oldRank = rec.rank;
     rec.formerGang = oldGang;
@@ -981,7 +1023,7 @@ public class NemesisDirector extends ScriptableSystem {
     for p in street.Informants() {
       if now - p.lastTip >= 24.0 * RNRules.Hour() && RandRange(0, 100) < RNStreetRules.TipPercent() {
         let gang = this.AngriestFaction(core);
-        let lead = this.LeadAbove(core, gang, 1, 0);
+        let lead = this.InformantLead(core, gang);
         if IsDefined(lead) {
           p.lastTip = now;
           lead.exposed = true;
@@ -1125,7 +1167,8 @@ public class NemesisDirector extends ScriptableSystem {
     let now = core.Now();
     let best: ref<NemesisRecord>;
     for rec in core.Records() {
-      if rec.alive && !rec.IsSpike() && rec.hate > 0 && rec.state == RNState.Waiting() && rec.returnAt <= now {
+      if rec.alive && !rec.IsSpike() && rec.hate > 0 && rec.state == RNState.Waiting() && rec.returnAt <= now
+        && this.MayComeOut(rec) {
         if !IsDefined(best) || rec.hate > best.hate {
           best = rec;
         }
@@ -1139,7 +1182,7 @@ public class NemesisDirector extends ScriptableSystem {
     let core = RealNRAGESystem.Get(this.GetGameInstance());
     let best: ref<NemesisRecord>;
     for rec in core.Records() {
-      if rec.alive && !rec.IsSpike() && rec.hate > 0 && rec.state == RNState.Waiting() {
+      if rec.alive && !rec.IsSpike() && rec.hate > 0 && rec.state == RNState.Waiting() && this.MayComeOut(rec) {
         if !IsDefined(best) || rec.hate > best.hate {
           best = rec;
         }

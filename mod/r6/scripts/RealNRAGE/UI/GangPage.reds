@@ -354,12 +354,20 @@ public class RNGangPage extends IScriptable {
       this.Line(r.fate == RNFate.Alive() ? "Dead." : "Gone: " + RNFate.Label(r.fate) + ".", 30, n"Regular", RNUi.White());
     } else if r.hate == 0 {
       this.Line("Has never crossed V.", 30, n"Regular", RNUi.White());
+      if RNRules.IsBossRank(r.rank) {
+        this.Line(r.exposed ? "V has a lead. They come out once the " + RNRules.FactionName(r.gang) + " fear V or call V an enemy."
+          : "Stays out of sight. Only their lieutenants know where.", 28, n"Regular", RNUi.Grey());
+      }
     } else {
       this.Line("Hatred for V: " + ToString(r.hate) + " / 100", 30, n"Regular", RNUi.Red());
       this.Line("Beaten by V: " + ToString(r.timesBeatenByV), 30, n"Regular", RNUi.White());
       this.Line("Cheated death: " + ToString(r.scars), 30, n"Regular", RNUi.White());
       let status = "Licking their wounds.";
-      if r.state == RNState.Hunting() {
+      let director = NemesisDirector.Get(this.m_game);
+      if r.state != RNState.Hunting() && IsDefined(director) && !director.MayComeOut(r) {
+        status = r.exposed ? "Stays out of sight until the " + RNRules.FactionName(r.gang) + " fear V or call V an enemy."
+          : "Stays out of sight. Only their lieutenants know where.";
+      } else if r.state == RNState.Hunting() {
         status = "Hunting V right now.";
       } else {
         let core = RealNRAGESystem.Get(this.m_game);
