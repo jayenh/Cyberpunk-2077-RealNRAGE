@@ -316,5 +316,108 @@
   "2f": [
    "kurtz_v2_grunt1_ranged1_saratoga_wa"
   ]
+ },
+ "Arasaka": {
+  "3m": [
+   "arasaka_agent_fmelee2rare_katana_ma_rare",
+   "arasaka_agent_fmelee2rare_knife_ma_rare",
+   "arasaka_agent_fshotgun2_tactician_ma_rare",
+   "arasaka_bodyguard_hmelee2_fists_mb_rare",
+   "arasaka_bodyguard_ranged3_kenshin_mb_rare",
+   "arasaka_bodyguard_ranged3_masamune_mb_rare"
+  ],
+  "3f": [
+   "arasaka_agent_fmelee2rare_katana_wa_rare",
+   "arasaka_agent_fmelee2rare_knife_wa_rare",
+   "arasaka_agent_franged2_yukimura_wa_rare",
+   "arasaka_agent_fshotgun2_tactician_wa_rare",
+   "arasaka_netrunner_netrunner2_yukimura_wa_rare"
+  ],
+  "4m": [
+   "arasaka_cyborg_franged3_shingen_ma_elite",
+   "arasaka_cyborg_fshotgun3_zhuo_ma_elite",
+   "arasaka_cyborg_grenadier3_yukimura_ma_elite",
+   "arasaka_ninja_fmelee3_katana_ma_elite",
+   "arasaka_ninja_fmelee3_mantis_ma_elite",
+   "arasaka_sniper_sniper3_ashura_ma_elite"
+  ],
+  "4f": [
+   "arasaka_cyborg_franged3_shingen_wa_elite",
+   "arasaka_ninja_fmelee3_katana_wa_elite",
+   "arasaka_ninja_fmelee3_mantis_wa_elite"
+  ],
+  "2m": [
+   "arasaka_guard2_melee1_baton_ma",
+   "arasaka_guard2_ranged1_kenshin_ma",
+   "arasaka_guard2_ranged1_shingen_ma",
+   "arasaka_guard2_ranged1_yukimura_ma"
+  ],
+  "2f": [
+   "arasaka_guard2_melee1_baton_wa",
+   "arasaka_guard2_ranged1_yukimura_wa"
+  ],
+  "1m": [
+   "arasaka_ranger1_melee2_knife_ma",
+   "arasaka_ranger1_ranged2_masamune_ma",
+   "arasaka_ranger1_ranged2_shingen_ma",
+   "arasaka_security1_melee1_baton_ma",
+   "arasaka_security1_ranged1_kenshin_ma",
+   "arasaka_security1_ranged1_shingen_ma"
+  ],
+  "1f": [
+   "arasaka_ranger1_ranged2_shingen_wa"
+  ]
+ },
+ "Militech": {
+  "1m": [
+   "militech_officer_officer_omaha_ma",
+   "militech_ranger1_ranged1_lexington_ma",
+   "arr_militech_ranger1_ranged1_saratoga_ma"
+  ],
+  "2m": [
+   "cpz_militech_ranger2_ranged2_ajax_ma",
+   "arr_militech_ranger2_ranged2_omaha_ma"
+  ],
+  "3m": [
+   "hil_militech_recon_sniper2_achilles_ma_rare",
+   "dtn_militech_tech_franged2_omaha_ma_rare",
+   "hil_militech_tech_grenadier2_omaha_ma_rare"
+  ],
+  "4m": [
+   "militech_strongarms_hmelee3_fists_mb_elite"
+  ]
+ },
+ "NCPD": {
+  "2m": [
+   "ncpd_biker_ranged2_omaha_ma",
+   "arr_ncpd_police_melee2_baton_ma",
+   "arr_ncpd_police_ranged2_copperhead_ma",
+   "arr_ncpd_police_ranged2_lexington_ma",
+   "arr_ncpd_police_ranged2_saratoga_ma"
+  ],
+  "1m": [
+   "arr_ncpd_constable_melee1_baton_ma",
+   "arr_ncpd_constable_ranged1_lexington_ma",
+   "kab_ncpd_fake_police_ma",
+   "gle_ncpd_inspector_melee1_baton_ma",
+   "arr_ncpd_inspector_ranged1_lexington_ma",
+   "arr_ncpd_investigator_officer_omaha_ma"
+  ],
+  "3m": [
+   "arr_ncpd_enforcer_shotgun2_tactician_ma_rare",
+   "arr_ncpd_hwp_gunner2_defender_mb_rare"
+  ],
+  "1f": [
+   "arr_ncpd_investigator_officer_omaha_wa"
+  ],
+  "2f": [
+   "jpn_ncpd_police_melee2_baton_wa",
+   "gle_ncpd_police_ranged2_copperhead_wa",
+   "jpn_ncpd_police_ranged2_lexington_wa",
+   "lch_ncpd_police_ranged2_saratoga_wa"
+  ],
+  "4m": [
+   "ncpd_police_shotgun3_crusher_mb_elite"
+  ]
  }
 }

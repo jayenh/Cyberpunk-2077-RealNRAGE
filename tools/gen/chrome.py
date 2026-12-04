@@ -1,7 +1,7 @@
 import os
 import re,collections
 recs=sorted(set(re.findall(r'Character\.([a-z0-9_]+)',open(os.environ.get('RN_RECORDS','records.txt')).read())))
-F={"Maelstrom":"maelstrom","Valentinos":"valentinos","SixthStreet":"sixthstreet","Animals":"animals","VoodooBoys":"voodooboys","Scavengers":"scavenger","TheMox":"the_mox","Wraiths":"wraiths","Barghest":"kurtz"}
+F={"Maelstrom":"maelstrom","Valentinos":"valentinos","SixthStreet":"sixthstreet","Animals":"animals","VoodooBoys":"voodooboys","Scavengers":"scavenger","TheMox":"the_mox","Wraiths":"wraiths","Barghest":"kurtz","Arasaka":"arasaka","Militech":"militech","NCPD":"ncpd"}
 def tier(n):
     if n.endswith("_elite"): return 4
     if n.endswith("_rare"): return 3
@@ -12,7 +12,7 @@ def body(n):
 out={}
 for f,k in F.items():
     cand=[r for r in recs if re.match(r'^(?:[a-z]{3}_)?%s_[a-z]'%k,r) and not re.match(r'^(mws|ina|bls|gang|sa_)',r)
-          and re.search(r'_(ma|wa|mb|mba|wba)(_rare|_elite)?$',r) and not re.search(r'android|drone|chat|base_|_\d\d_',r)]
+          and re.search(r'_(ma|wa|mb|mba|wba)(_rare|_elite)?$',r) and not re.search(r'android|drone|chat|base_|_\d\d_|2020|hazmat|spokesperson',r)]
     seen={}
     for r in cand:
         core=re.sub(r'^[a-z]{3}_(?=%s)'%k,'',r)

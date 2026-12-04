@@ -9,10 +9,10 @@ public abstract class RNRules {
   // One game hour in game-time seconds.
   public static func Hour() -> Float { return 3600.0; }
 
-  // Gangs that make nemeses (Phase 2 adds Arasaka, Militech and NCPD).
+  // Factions that make nemeses: the gangs, then the corps and the police.
   public static func NemesisFactions() -> array<CName> {
     return [n"TygerClaws", n"Maelstrom", n"Valentinos", n"SixthStreet", n"Animals", n"VoodooBoys", n"Scavengers",
-      n"TheMox", n"Wraiths", n"Barghest"];
+      n"TheMox", n"Wraiths", n"Barghest", n"Arasaka", n"Militech", n"NCPD"];
   }
 
   public static func IsNemesisFaction(gang: CName) -> Bool {
@@ -46,6 +46,9 @@ public abstract class RNRules {
       case n"TheMox": return ["Rookie", "Bouncer", "Enforcer", "Lieutenant", "Matriarch"];
       case n"Wraiths": return ["Drifter", "Raider", "Road Captain", "Warlord", "Ghost King"];
       case n"Barghest": return ["Private", "Corporal", "Sergeant", "Lieutenant", "Colonel"];
+      case n"Arasaka": return ["Guard", "Operative", "Shadow Agent", "Section Chief", "Director"];
+      case n"Militech": return ["Rifleman", "Ranger", "Specialist", "Field Commander", "General"];
+      case n"NCPD": return ["Patrol Officer", "Corporal", "Sergeant", "Lieutenant", "Precinct Captain"];
     }
     return ["Street Soldier", "Enforcer", "Lieutenant", "Captain", "Blade of the Clan"];
   }

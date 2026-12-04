@@ -45,19 +45,23 @@ public class RNGangScreen extends IScriptable {
     let page = new inkVerticalPanel();
     page.SetAnchor(inkEAnchor.TopCenter);
     page.SetAnchorPoint(new Vector2(0.5, 0.0));
-    page.SetMargin(new inkMargin(0.0, 140.0, 0.0, 0.0));
+    page.SetMargin(new inkMargin(0.0, 90.0, 0.0, 0.0));
     page.SetChildMargin(new inkMargin(0.0, 12.0, 0.0, 12.0));
     page.Reparent(root);
 
-    let tabRow = new inkHorizontalPanel();
-    tabRow.SetHAlign(inkEHorizontalAlign.Center);
-    tabRow.SetChildMargin(new inkMargin(8.0, 0.0, 8.0, 0.0));
-    tabRow.Reparent(page);
+    // Thirteen factions: gangs on the first row, the rest (and the corps and police) on the second.
+    let tabRow: ref<inkHorizontalPanel>;
     let i = 0;
     while i < ArraySize(this.m_gangs) {
+      if i % 7 == 0 {
+        tabRow = new inkHorizontalPanel();
+        tabRow.SetHAlign(inkEHorizontalAlign.Center);
+        tabRow.SetChildMargin(new inkMargin(8.0, 0.0, 8.0, 0.0));
+        tabRow.Reparent(page);
+      }
       let b = SimpleButton.Create();
       b.SetText(RNRules.FactionName(this.m_gangs[i]));
-      b.SetWidth(300.0);
+      b.SetWidth(320.0);
       b.SetName(StringToName("rn_tab_" + ToString(i)));
       b.Reparent(tabRow);
       b.RegisterToCallback(n"OnBtnClick", this, n"OnTabClick");
