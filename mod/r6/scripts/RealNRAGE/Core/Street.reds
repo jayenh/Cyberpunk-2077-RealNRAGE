@@ -98,10 +98,25 @@ public abstract class RNStreetRules {
   // lead) until V has a lead on them AND the faction takes V seriously city-wide (feared or an enemy at this level).
   // Only their rank-4 lieutenants know where they are, and even those very rarely give them up.
   public static func HeadRevealPercent() -> Int32 { return 4; }
-  public static func HeadStandingThreshold() -> Int32 { return 40; }
+
+  // How seriously a faction takes V city-wide: its fear of V, or its enmity (negative respect), whichever is higher.
+  public static func Notoriety(cityFear: Int32, cityRespect: Int32) -> Int32 {
+    return Max(cityFear, -cityRespect);
+  }
+
+  // Who of a faction comes out into the world (hunting V, or as a tracked lead) at this notoriety (James, 22:42:
+  // "the lower that bar is, the lower the tier of enemy that is out in the real world"): rank 1 always, then every
+  // 10 points one rank higher, the head at 40 (and only with a lead on him as well).
+  public static func StandingForRank(rank: Int32) -> Int32 {
+    return 10 * (RNRules.Clamp(rank, 1, RNRules.MaxRank()) - 1);
+  }
+
+  public static func RankMayComeOut(rank: Int32, cityFear: Int32, cityRespect: Int32) -> Bool {
+    return RNStreetRules.Notoriety(cityFear, cityRespect) >= RNStreetRules.StandingForRank(rank);
+  }
 
   public static func HeadStandingMet(cityFear: Int32, cityRespect: Int32) -> Bool {
-    return cityFear >= RNStreetRules.HeadStandingThreshold() || cityRespect <= -RNStreetRules.HeadStandingThreshold();
+    return RNStreetRules.RankMayComeOut(RNRules.MaxRank(), cityFear, cityRespect);
   }
   // Crew members who come to back V up when a hunter arrives.
   public static func CrewPerHunt() -> Int32 { return 2; }
@@ -202,6 +217,8 @@ public abstract class RNStreetRules {
     failed += RNRules.Expect("head stays hidden from a stranger", RNStreetRules.HeadStandingMet(10, 0) ? 1 : 0, 0);
     failed += RNRules.Expect("head comes out for the feared", RNStreetRules.HeadStandingMet(45, 0) ? 1 : 0, 1);
     failed += RNRules.Expect("head comes out for an enemy", RNStreetRules.HeadStandingMet(0, -45) ? 1 : 0, 1);
+    failed += RNRules.Expect("recruits always come out", RNStreetRules.RankMayComeOut(1, 0, 50) ? 1 : 0, 1);
+    failed += RNRules.Expect("rank 3 needs 20", (RNStreetRules.RankMayComeOut(3, 19, 0) ? 1 : 0) + (RNStreetRules.RankMayComeOut(3, 20, 0) ? 2 : 0), 2);
     return failed;
   }
 }
@@ -212,6 +229,8 @@ public class RNStreetSystem extends ScriptableSystem {
   private persistent let m_people: array<ref<RNPerson>>;
   private persistent let m_texts: array<ref<RNText>>;
   private persistent let m_nextPersonId: Int32;
+  // Saves from before Phase 2 get a starting standing from their history, once.
+  private persistent let m_seeded: Bool;
 
   public static func Get(game: GameInstance) -> ref<RNStreetSystem> {
     return GameInstance.GetScriptableSystemsContainer(game).Get(n"RealNRAGE.Core.RNStreetSystem") as RNStreetSystem;
@@ -278,7 +297,7 @@ public class RNStreetSystem extends ScriptableSystem {
     return s;
   }
 
-  // Changes standing with a faction in the district V is in now, and a little city-wide.
+  // Changes standing with a faction in the district V is in now, and city-wide (the faction's overall view of V).
   public func Shift(gang: CName, dFear: Int32, dRespect: Int32) -> Void {
     if !RNRules.IsNemesisFaction(gang) {
       return;
@@ -287,9 +306,12 @@ public class RNStreetSystem extends ScriptableSystem {
     here.fear = RNRules.Clamp(here.fear + dFear, 0, 100);
     here.respect = RNRules.Clamp(here.respect + dRespect, -100, 100);
     let city = this.StandingAt(gang, TDBID.None());
-    city.fear = RNRules.Clamp(city.fear + dFear / 2, 0, 100);
-    city.respect = RNRules.Clamp(city.respect + dRespect / 2, -100, 100);
+    city.fear = RNRules.Clamp(city.fear + dFear, 0, 100);
+    city.respect = RNRules.Clamp(city.respect + dRespect, -100, 100);
   }
+
+  public func IsSeeded() -> Bool { return this.m_seeded; }
+  public func MarkSeeded() -> Void { this.m_seeded = true; }
 
   public func StandingsFor(gang: CName) -> array<ref<RNStanding>> {
     let out: array<ref<RNStanding>>;

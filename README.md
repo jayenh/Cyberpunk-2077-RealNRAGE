@@ -23,18 +23,35 @@ See [docs/PLAN.md](docs/PLAN.md).
 - **Heads are boss fights.** Health climbs with rank (x1.25 at rank 2 up to x2.5 at rank 4). A faction's head
   fights as a boss: the game's boss health bar with their own title and name, boss rules, and, where the game has
   one for their gang and body, a borrowed boss body (Royce's exoskeleton for the Maelstrom, Sasquatch for the Animals).
+  Heads always have at least a 25% chance to survive, never switch sides, and stay out of sight until V has earned
+  them: a lead from one of their own lieutenants, and a faction that fears V or calls V an enemy.
+- **Who comes out depends on standing.** The more a faction fears or hates V city-wide, the higher up its ladder the
+  people who come after V: recruits always, then one rank more every 10 points, the head at 40.
+- **Interrogation.** Grab a ganger and hold them for a few seconds: they may give up the next rung of their ladder
+  (rank 2 for a plain ganger, and so on up). Only a lieutenant knows the head, and almost never tells.
+- **Leads and tracking.** Pick a lead in CONTACTS to track them: they turn up near V with their crew, marked on the map.
+- **Mercy and V's crew.** Beat a nemesis and leave them alive: one who fears V more than they hate V may text V and
+  switch sides. Crew members come to back V up when a hunter arrives.
+- **Standing.** Each faction rates V per district (Known, Respected, Feared, Enemy) from what V does there. A faction
+  that fears V sometimes loses its nerve; one that respects V calls off its small fry.
+- **People V knows.** Vendors remember V. Keep trading with one and they become an informant: a warning before a
+  hunter comes, and now and then a lead.
+- **Diplomacy.** Pay a faction tribute for a day's truce and cooler grudges, or pay one nemesis to drop theirs.
+- **Messages.** Nemeses taunt, defectors check in, informants warn: on screen as they arrive, and kept in CONTACTS.
 - **Nameplates.** Looking at a nemesis shows their name, title and scars, in a frame coloured by rank (grey, green,
   blue, purple, gold).
 
   ![Nameplate with the gold frame of a gang head](docs/images/nameplate-rank-frame.jpg)
-- **GANGS and WORLD in the game's menu.** Two buttons after Journal on the main menu screen open the mod's own menu
-  section, with GANGS / WORLD tabs along the top like the game's other menus.
+- **GANGS, WORLD and CONTACTS in the game's menu.** Two buttons after Journal on the main menu screen open the mod's own
+  menu section, with GANGS / WORLD / CONTACTS tabs along the top like the game's other menus.
   - **GANGS** shows each faction's pyramid, every member as a card framed in their rank colour, a dossier on the member
     under the mouse, and the latest fallen and how they went. It always fits on screen at the same size on every tab:
     cards are one fixed size, long rows wrap, and very long ranks show a count of the rest.
   - **WORLD** is the feed of what happened while V wasn't looking (feuds, arrests, deaths, step-ups, V's own kills),
     newest first, a page at a time, filtered by faction. A standings list shows every faction's members, open seats
     and how many are after V; click one to filter the feed.
+  - **CONTACTS** has V's crew, the people V knows, leads (select to track), deals (tribute and pay-offs, priced in
+    eddies) and the latest messages.
 
   ![The GANGS screen: the Tyger Claws pyramid, head at the top, with the dossier on the right](docs/images/gang-screen-tyger-claws.jpg)
 - **Off-screen life.** Every 6 game hours factions feud with their rivals, gang members get arrested by NCPD, and
@@ -94,14 +111,17 @@ Cyberpunk 2077 **2.5** on PC (Steam, GOG or Epic), with these frameworks:
 - A nemesis comes for V when their return time is up and V is on foot and out of combat. They spawn about 30 m behind V.
   Moving 250 m away calls the hunt off for 2 game hours.
 - Beat them again and they may climb a rank, if a seat above is empty. Kill them and they may cheat death, less often each time.
+- Grab a ganger (the game's grab) and hold them about 3 seconds to question them.
+- Leave a beaten nemesis alive for about 25 seconds and it counts as sparing them.
 - Open **GANGS** or **WORLD** in the menu to follow every faction (on a pad: **LT** / **RT** from the main menu screen).
   Inside, the game's own keys work, with hints at the bottom right for keyboard or pad:
 
   | Does | Pad | Keyboard / mouse |
   | --- | --- | --- |
-  | Switch GANGS / WORLD | LB / RB | 1 / 3, or click the tab |
+  | Switch GANGS / WORLD / CONTACTS | LB / RB | 1 / 3, or click the tab |
   | Previous / next faction | LT / RT | 8 / 9, or click the tab |
-  | Move between members (GANGS), pages (WORLD) | D-pad | Arrow keys, or point and click |
+  | Move between members (GANGS), pages (WORLD), rows (CONTACTS) | D-pad | Arrow keys, or point |
+  | Track a lead, pay a deal (CONTACTS) | A | Click, or the game's select key |
   | Back to the menu | B | Esc or right click |
 
 ## Developer keys (Cyber Engine Tweaks)
@@ -115,6 +135,9 @@ F9 quick load), Steam's F11 and F12, and the navigation keys missing from compac
 | F6 | The angriest waiting nemesis climbs a rank, if a seat above is empty |
 | `;` | The head of the angriest nemesis's faction dies (opens seats down the ladder) |
 | `.` | Boss test: the head of the next faction (one faction per press) comes after V now |
+| `,` | Every vendor V knows becomes an informant on V's next visit |
+| `/` | The angriest waiting nemesis below rank 4 joins V's crew |
+| `=` | The faction that hates V most fears V 10 more (lets its next rank out) |
 | `\` | The streets move on: one round of off-screen feuds, arrests and deaths now |
 | F8 | Write every record to the log |
 | F10 | Delete every record in this save (hierarchies are regenerated) |
@@ -127,11 +150,11 @@ F9 quick load), Steam's F11 and F12, and the navigation keys missing from compac
 | --- | --- | --- |
 | 0 | Repo, dev setup, spikes (spawn, save, downed NPCs) | Done |
 | 1 | The nemesis loop, nameplates, chrome per rank, names | Done (Tyger Claws first, now all factions) |
-| 2 | Every faction and its hierarchy, GANGS and WORLD screens; next: intel, informants, recruiting into V's crew, people V knows, settings | In progress |
+| 2 | Every faction and its hierarchy, boss heads, interrogation and leads, informants, mercy and V's crew, people V knows, district standing, diplomacy, messages; GANGS, WORLD and CONTACTS screens | Built, awaiting in-game test |
 | 3 | A city that moves without V | Started: feuds, arrests, deaths, standing, news |
 | 4 | Extras and release | Not started |
 
-Design notes and play test results: [docs/PHASE1.md](docs/PHASE1.md). Dev PC setup: [docs/SETUP.md](docs/SETUP.md).
+Design notes and play test results: [docs/PHASE1.md](docs/PHASE1.md), [docs/PHASE2.md](docs/PHASE2.md). Dev PC setup: [docs/SETUP.md](docs/SETUP.md).
 
 ## Layout
 

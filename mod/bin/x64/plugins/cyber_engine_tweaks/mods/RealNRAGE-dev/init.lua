@@ -159,6 +159,10 @@ registerHotkey("rn_dev_crew", "Dev: the angriest waiting nemesis (below rank 4) 
     local d = director(); if d then d:DevJoinCrew() end
 end)
 
+registerHotkey("rn_dev_standing", "Dev: the faction that hates V most fears V 10 more (lets the next rank out)", function()
+    local d = director(); if d then d:DevStanding() end
+end)
+
 registerForEvent("onInit", function()
     print("[RealNRAGE-dev] loaded")
 end)

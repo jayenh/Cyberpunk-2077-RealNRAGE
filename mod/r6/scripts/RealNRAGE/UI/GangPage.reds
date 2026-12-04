@@ -330,6 +330,12 @@ public class RNGangPage extends IScriptable {
       this.Line("V'S STANDING", 30, n"Medium", RNUi.Red());
       this.Line("Night City: " + RNStreetRules.StandingLabel(RNStreetRules.Standing(city.fear, city.respect))
         + "  (fear " + ToString(city.fear) + ", respect " + ToString(city.respect) + ")", 28, n"Regular", RNUi.White());
+      let top = 1;
+      while top < RNRules.MaxRank() && RNStreetRules.RankMayComeOut(top + 1, city.fear, city.respect) {
+        top += 1;
+      }
+      this.Line("Out on the streets for V: up to " + RNRules.Title(this.m_gang, top)
+        + (top == RNRules.MaxRank() ? " (with a lead)" : ""), 28, n"Regular", RNUi.White());
       let shown = 0;
       for d in street.StandingsFor(this.m_gang) {
         if shown < 5 {
@@ -355,8 +361,8 @@ public class RNGangPage extends IScriptable {
     } else if r.hate == 0 {
       this.Line("Has never crossed V.", 30, n"Regular", RNUi.White());
       if RNRules.IsBossRank(r.rank) {
-        this.Line(r.exposed ? "V has a lead. They come out once the " + RNRules.FactionName(r.gang) + " fear V or call V an enemy."
-          : "Stays out of sight. Only their lieutenants know where.", 28, n"Regular", RNUi.Grey());
+        this.Line(r.exposed ? "V has a lead. They come out once the " + RNRules.FactionName(r.gang) + " fear or hate V enough (needs "
+          + ToString(RNStreetRules.StandingForRank(r.rank)) + ")." : "Stays out of sight. Only their lieutenants know where.", 28, n"Regular", RNUi.Grey());
       }
     } else {
       this.Line("Hatred for V: " + ToString(r.hate) + " / 100", 30, n"Regular", RNUi.Red());
@@ -365,8 +371,9 @@ public class RNGangPage extends IScriptable {
       let status = "Licking their wounds.";
       let director = NemesisDirector.Get(this.m_game);
       if r.state != RNState.Hunting() && IsDefined(director) && !director.MayComeOut(r) {
-        status = r.exposed ? "Stays out of sight until the " + RNRules.FactionName(r.gang) + " fear V or call V an enemy."
-          : "Stays out of sight. Only their lieutenants know where.";
+        status = RNRules.IsBossRank(r.rank) && !r.exposed ? "Stays out of sight. Only their lieutenants know where."
+          : "Stays out of sight until the " + RNRules.FactionName(r.gang) + " fear V or hate V more (needs "
+            + ToString(RNStreetRules.StandingForRank(r.rank)) + ").";
       } else if r.state == RNState.Hunting() {
         status = "Hunting V right now.";
       } else {

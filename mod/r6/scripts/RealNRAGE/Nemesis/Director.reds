@@ -600,7 +600,43 @@ public class NemesisDirector extends ScriptableSystem {
     this.ScheduleTick();
   }
 
+  // A save from before Phase 2 has nemeses but no standing, which would keep its ranked nemeses off the streets:
+  // each faction starts at the fear its members' history with V has earned (beatings and cheated deaths).
+  private func SeedStanding(core: ref<RealNRAGESystem>) -> Void {
+    let street = RNStreetSystem.Get(this.GetGameInstance());
+    if street.IsSeeded() {
+      return;
+    }
+    street.MarkSeeded();
+    for f in RNRules.NemesisFactions() {
+      let fear = 0;
+      for r in core.Records() {
+        if Equals(r.gang, f) && !r.IsSpike() {
+          fear += RNStreetRules.FearForBeating() * r.timesBeatenByV + RNStreetRules.FearForKilling() * r.scars;
+          if r.fate == RNFate.KilledByV() {
+            fear += RNStreetRules.FearForKilling();
+          }
+        }
+      }
+      if fear > 0 {
+        let city = street.CityStanding(f);
+        city.fear = RNRules.Clamp(Max(city.fear, fear), 0, 100);
+        RNLog("standing seeded from history: " + RNRules.FactionName(f) + " fear " + ToString(city.fear));
+      }
+    }
+  }
+
+  // Dev key: the faction that hates V most fears V 10 more, city-wide (lets the next rank out).
+  public func DevStanding() -> Void {
+    let core = RealNRAGESystem.Get(this.GetGameInstance());
+    let gang = this.AngriestFaction(core);
+    let city = RNStreetSystem.Get(this.GetGameInstance()).CityStanding(gang);
+    city.fear = RNRules.Clamp(city.fear + 10, 0, 100);
+    RNNotify(this.GetGameInstance(), "RealNRAGE dev: the " + RNRules.FactionName(gang) + " fear V " + ToString(city.fear) + " / 100.");
+  }
+
   private func TickHunt(core: ref<RealNRAGESystem>, player: ref<PlayerPuppet>) -> Void {
+    this.SeedStanding(core);
     let des = GameInstance.GetDynamicEntitySystem();
     let vPos = player.GetWorldPosition();
 
@@ -693,17 +729,15 @@ public class NemesisDirector extends ScriptableSystem {
     return false;
   }
 
-  // A faction head stays out of sight until V has a lead on him (from his own lieutenants) and his faction fears V
-  // or counts V as an enemy city-wide (RNStreetRules.HeadStandingMet). Everyone else may come out any time.
+  // Who may come out into the world (hunt V, or turn up as a tracked lead): each rank needs the faction to fear V or
+  // count V an enemy city-wide to a higher degree (RNStreetRules.RankMayComeOut); the head also needs a lead on him
+  // from one of his own lieutenants.
   public func MayComeOut(rec: ref<NemesisRecord>) -> Bool {
-    if !RNRules.IsBossRank(rec.rank) {
-      return true;
-    }
-    if !rec.exposed {
+    if RNRules.IsBossRank(rec.rank) && !rec.exposed {
       return false;
     }
     let city = RNStreetSystem.Get(this.GetGameInstance()).CityStanding(rec.gang);
-    return RNStreetRules.HeadStandingMet(city.fear, city.respect);
+    return RNStreetRules.RankMayComeOut(rec.rank, city.fear, city.respect);
   }
 
   private func TrackedLead(core: ref<RealNRAGESystem>) -> ref<NemesisRecord> {
@@ -723,8 +757,8 @@ public class NemesisDirector extends ScriptableSystem {
       return false;
     }
     if !rec.tracked && !this.MayComeOut(rec) {
-      RNNotify(this.GetGameInstance(), "The " + RNRules.Title(rec.gang, rec.rank) + " won't show their face yet: the "
-        + RNRules.FactionName(rec.gang) + " need to fear you, or call you an enemy, first.");
+      RNNotify(this.GetGameInstance(), rec.Nick() + " won't show their face yet: the " + RNRules.FactionName(rec.gang)
+        + " need to fear you more, or hate you more, first.");
       return false;
     }
     let was = rec.tracked;
