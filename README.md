@@ -95,7 +95,7 @@ Cyberpunk 2077 **2.5** on PC (Steam, GOG or Epic), with these frameworks:
 ### Check it worked
 
 - No redscript error window at start-up. If one appears, the full message is in `<game>\r6\logs\redscript_rCURRENT.log`.
-- The menu shows a **GANGS** button after Journal.
+- The menu shows **GANGS** and **WORLD** buttons at the bottom, between SKIP TIME and DATABASE.
 - With CET installed, `<game>\bin\x64\plugins\cyber_engine_tweaks\gamelog.log` has `[RealNRAGE] rules self-test: all passed`.
   The log is written when the game closes.
 
