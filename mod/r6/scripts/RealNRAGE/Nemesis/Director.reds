@@ -17,6 +17,8 @@ public class NemesisDirector extends ScriptableSystem {
   // Where the last hunt ended, so its leftovers are cleaned up once V has moved on.
   private let m_leftoverAt: Vector4;
   private let m_hasLeftovers: Bool;
+  // The entities left lying there (deleted one by one, so a newer hunt's entities are never caught up in it).
+  private let m_leftoverIds: array<EntityID>;
 
   private let m_tickRunning: Bool;
   // Hunt entities already set up (buffs, hostility).
@@ -632,7 +634,10 @@ public class NemesisDirector extends ScriptableSystem {
     }
 
     if this.m_hasLeftovers && Vector4.Distance(vPos, this.m_leftoverAt) > 120.0 {
-      des.DeleteTagged(n"RealNRAGE.Hunt");
+      for id in this.m_leftoverIds {
+        des.DeleteEntity(id);
+      }
+      ArrayClear(this.m_leftoverIds);
       this.m_hasLeftovers = false;
       RNLog("cleaned up hunt leftovers");
     }
@@ -1345,7 +1350,11 @@ public class NemesisDirector extends ScriptableSystem {
     if despawnNow {
       GameInstance.GetDynamicEntitySystem().DeleteTagged(n"RealNRAGE.Hunt");
       this.m_hasLeftovers = false;
+      ArrayClear(this.m_leftoverIds);
     } else {
+      for id in this.m_huntIds {
+        ArrayPush(this.m_leftoverIds, id);
+      }
       // Leave the bodies where they fell; clean up once V walks away.
       let player = GetPlayer(this.GetGameInstance());
       if IsDefined(player) {
