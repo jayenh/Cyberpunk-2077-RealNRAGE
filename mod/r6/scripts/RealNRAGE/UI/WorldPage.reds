@@ -268,6 +268,12 @@ public class RNWorldPage extends IScriptable {
       case RNEventKind.Recruit(): return "JOINED";
       case RNEventKind.KilledByV(): return "V STRUCK";
       case RNEventKind.CheatedDeath(): return "SURVIVED V";
+      case RNEventKind.Interrogated(): return "TALKED";
+      case RNEventKind.JoinedCrew(): return "DEFECTED";
+      case RNEventKind.Truce(): return "TRUCE";
+      case RNEventKind.PaidOff(): return "PAID OFF";
+      case RNEventKind.Tip(): return "TIP-OFF";
+      case RNEventKind.CrewFought(): return "CREW LOST";
     }
     return "";
   }
@@ -281,6 +287,12 @@ public class RNWorldPage extends IScriptable {
       case RNEventKind.Recruit(): return RNRules.RankColor(2);
       case RNEventKind.KilledByV(): return RNUi.Cyan();
       case RNEventKind.CheatedDeath(): return RNUi.Rgb(190, 90, 255);
+      case RNEventKind.Interrogated(): return RNUi.Rgb(255, 220, 90);
+      case RNEventKind.Tip(): return RNUi.Rgb(255, 220, 90);
+      case RNEventKind.JoinedCrew(): return RNUi.Rgb(120, 230, 140);
+      case RNEventKind.Truce(): return RNUi.Rgb(120, 230, 140);
+      case RNEventKind.PaidOff(): return RNUi.Rgb(120, 230, 140);
+      case RNEventKind.CrewFought(): return RNUi.Red();
     }
     return RNUi.Grey();
   }
@@ -317,6 +329,18 @@ public class RNWorldPage extends IScriptable {
         return "V killed " + a.Name() + ", " + title + RNWorldPage.Of(e.gang) + ".";
       case RNEventKind.CheatedDeath():
         return a.Name() + " (" + RNRules.FactionName(e.gang) + ") lived through V's attack, and wants revenge.";
+      case RNEventKind.Interrogated():
+        return (IsDefined(b) ? b.Name() : "A ganger") + RNWorldPage.Of(e.gang) + " talked: V learned about " + a.Name() + ", " + title + ".";
+      case RNEventKind.JoinedCrew():
+        return a.Name() + " left the " + RNRules.FactionName(e.gang) + " to run with V.";
+      case RNEventKind.Truce():
+        return "V paid tribute to the " + RNRules.FactionName(e.gang) + ". " + a.Name() + " called a truce for a day.";
+      case RNEventKind.PaidOff():
+        return "V paid off " + a.Name() + ", " + title + RNWorldPage.Of(e.gang) + ". The grudge is over.";
+      case RNEventKind.Tip():
+        return "An informant tipped V off about " + a.Name() + ", " + title + RNWorldPage.Of(e.gang) + ".";
+      case RNEventKind.CrewFought():
+        return a.Name() + ", once" + RNWorldPage.Of(e.gang) + ", died fighting for V.";
     }
     return "";
   }

@@ -2,8 +2,8 @@ module RealNRAGE.UI
 import RealNRAGE.Core.*
 import RealNRAGE.Nemesis.*
 
-// The mod's own section of the game's main menu: two pages, GANGS (each faction's pyramid) and WORLD (the feed of
-// what happened off screen), opened from the GANGS and WORLD buttons on the hub (Hooks/HubMenuHook.reds) and switched
+// The mod's own section of the game's main menu: three pages, GANGS (each faction's pyramid), WORLD (the feed of
+// what happened off screen) and CONTACTS (crew, people V knows, leads, deals, messages), opened from the GANGS and WORLD buttons on the hub (Hooks/HubMenuHook.reds) and switched
 // with the tabs at the top, like the game's own menus. Everything is laid out in the game's 3840x2160 menu space
 // and must fit it: pages scale their content down rather than run off screen.
 //
@@ -22,8 +22,9 @@ public class RNMenuScreen extends IScriptable {
   private let m_hintsRoot: wref<inkWidget>;
   private let m_gangPage: ref<RNGangPage>;
   private let m_worldPage: ref<RNWorldPage>;
+  private let m_contactsPage: ref<RNContactsPage>;
   private let m_gangs: array<CName>;
-  // 0 GANGS, 1 WORLD.
+  // 0 GANGS, 1 WORLD, 2 CONTACTS.
   private let m_page: Int32;
   // GANGS: index into m_gangs. WORLD: -1 = all factions, else index into m_gangs.
   private let m_gang: Int32;
@@ -68,6 +69,7 @@ public class RNMenuScreen extends IScriptable {
     nav.Reparent(root);
     ArrayPush(this.m_pages, this.Listen(RNTab.Create(nav, n"rn_page_0", "Gangs", 56, 360.0)));
     ArrayPush(this.m_pages, this.Listen(RNTab.Create(nav, n"rn_page_1", "World", 56, 360.0)));
+    ArrayPush(this.m_pages, this.Listen(RNTab.Create(nav, n"rn_page_2", "Contacts", 56, 420.0)));
     RNUi.Line(root, 140.0, 172.0, RNMenuScreen.Width() - 280.0, RNUi.Red(), 0.35);
 
     // Faction filter tabs (rebuilt per page: WORLD adds ALL).
@@ -90,6 +92,8 @@ public class RNMenuScreen extends IScriptable {
     this.m_gangPage.Build(content, game);
     this.m_worldPage = new RNWorldPage();
     this.m_worldPage.Build(content, game, this);
+    this.m_contactsPage = new RNContactsPage();
+    this.m_contactsPage.Build(content, game);
   }
 
   // Lets the hub hand over its background widget so it stays visible behind the screen.
@@ -121,13 +125,19 @@ public class RNMenuScreen extends IScriptable {
       return;
     }
     this.m_hints.ClearButtonHints();
-    if this.m_page == 0 {
-      this.m_hints.AddButtonHint(n"next_menu", "World");
-    } else {
-      this.m_hints.AddButtonHint(n"prior_menu", "Gangs");
+    let names: array<String> = ["Gangs", "World", "Contacts"];
+    if this.m_page > 0 {
+      this.m_hints.AddButtonHint(n"prior_menu", names[this.m_page - 1]);
     }
-    this.m_hints.AddButtonHint(n"prior_sub_menu", "Previous faction");
-    this.m_hints.AddButtonHint(n"next_sub_menu", "Next faction");
+    if this.m_page < 2 {
+      this.m_hints.AddButtonHint(n"next_menu", names[this.m_page + 1]);
+    }
+    if this.m_page < 2 {
+      this.m_hints.AddButtonHint(n"prior_sub_menu", "Previous faction");
+      this.m_hints.AddButtonHint(n"next_sub_menu", "Next faction");
+    } else {
+      this.m_hints.AddButtonHint(n"select", GetLocalizedText("UI-ScriptExports-Select0"));
+    }
     this.m_hints.AddButtonHint(n"back", GetLocalizedText("Common-Access-Close"));
   }
 
@@ -138,14 +148,20 @@ public class RNMenuScreen extends IScriptable {
       return true;
     }
     if evt.IsAction(n"prior_menu") || evt.IsAction(n"next_menu") {
-      let page = evt.IsAction(n"prior_menu") ? 0 : 1;
+      let page = Clamp(this.m_page + (evt.IsAction(n"prior_menu") ? -1 : 1), 0, 2);
       if page != this.m_page {
         this.ShowPage(page);
         this.Sound(n"ui_menu_onpress");
       }
       return true;
     }
+    if this.m_page == 2 && (evt.IsAction(n"select") || evt.IsAction(n"click")) {
+      return this.m_contactsPage.Use(!evt.IsAction(n"select"));
+    }
     if evt.IsAction(n"prior_sub_menu") || evt.IsAction(n"next_sub_menu") {
+      if this.m_page == 2 {
+        return true;
+      }
       this.StepFaction(evt.IsAction(n"prior_sub_menu") ? -1 : 1);
       return true;
     }
@@ -154,6 +170,8 @@ public class RNMenuScreen extends IScriptable {
     if dx != 0 || dy != 0 {
       if this.m_page == 0 {
         this.m_gangPage.Move(dx, dy);
+      } else if this.m_page == 2 {
+        this.m_contactsPage.Move(dy);
       } else if dy != 0 {
         this.m_worldPage.Page(dy);
       } else {
@@ -249,6 +267,9 @@ public class RNMenuScreen extends IScriptable {
   private func BuildFilters() -> Void {
     this.m_filterRow.RemoveAllChildren();
     ArrayClear(this.m_filters);
+    if this.m_page == 2 {
+      return;
+    }
     if this.m_page == 1 {
       ArrayPush(this.m_filters, this.Listen(RNTab.Create(this.m_filterRow, n"rn_filter_all", "All", 32, 200.0)));
     }
@@ -271,7 +292,10 @@ public class RNMenuScreen extends IScriptable {
     }
     this.m_gangPage.SetVisible(this.m_page == 0);
     this.m_worldPage.SetVisible(this.m_page == 1);
-    if this.m_page == 0 {
+    this.m_contactsPage.SetVisible(this.m_page == 2);
+    if this.m_page == 2 {
+      this.m_contactsPage.Fill();
+    } else if this.m_page == 0 {
       this.m_gangPage.Fill(this.m_gangs[this.m_gang]);
     } else {
       this.m_worldPage.Fill(selected >= 0 ? this.m_gangs[selected] : n"");
@@ -317,8 +341,8 @@ public class RNMenuScreen extends IScriptable {
       return false;
     }
     let name = NameToString(evt.GetCurrentTarget().GetName());
-    if Equals(name, "rn_page_0") || Equals(name, "rn_page_1") {
-      let page = Equals(name, "rn_page_0") ? 0 : 1;
+    if StrBeginsWith(name, "rn_page_") {
+      let page = StringToInt(StrAfterFirst(name, "rn_page_"));
       if page != this.m_page {
         this.ShowPage(page);
         this.Sound(n"ui_menu_onpress");

@@ -320,6 +320,24 @@ public class RNGangPage extends IScriptable {
     if hunting > 0 {
       this.Line(ToString(hunting) + " hunting V right now.", 30, n"Regular", RNUi.Red());
     }
+    let street = RNStreetSystem.Get(this.m_game);
+    if IsDefined(street) {
+      if street.HasTruce(this.m_gang) {
+        let left = (street.TruceEnds(this.m_gang) - core.Now()) / RNRules.Hour();
+        this.Line("Truce with V: about " + FloatToStringPrec(left, 0) + " h left.", 30, n"Regular", RNUi.Rgb(120, 230, 140));
+      }
+      let city = street.CityStanding(this.m_gang);
+      this.Line("V'S STANDING", 30, n"Medium", RNUi.Red());
+      this.Line("Night City: " + RNStreetRules.StandingLabel(RNStreetRules.Standing(city.fear, city.respect))
+        + "  (fear " + ToString(city.fear) + ", respect " + ToString(city.respect) + ")", 28, n"Regular", RNUi.White());
+      let shown = 0;
+      for d in street.StandingsFor(this.m_gang) {
+        if shown < 5 {
+          this.Line(RNStreetSystem.DistrictName(d.district) + ": " + RNStreetRules.StandingLabel(RNStreetRules.Standing(d.fear, d.respect)), 28, n"Regular", RNUi.Grey());
+          shown += 1;
+        }
+      }
+    }
     this.Line("Point at a member for their file.", 26, n"Regular", RNUi.Grey());
   }
 
@@ -349,6 +367,13 @@ public class RNGangPage extends IScriptable {
         status = hours <= 0.0 ? "Ready to come for V." : "Comes for V in about " + FloatToStringPrec(hours, 0) + " h.";
       }
       this.Line(status, 30, n"Regular", RNUi.White());
+    }
+    if r.alive && r.fear > 0 {
+      this.Line("Fear of V: " + ToString(r.fear) + " / 100" + (r.spared > 0 ? "  ·  spared " + ToString(r.spared) + "x" : ""), 30, n"Regular", RNUi.White());
+    }
+    if r.alive && r.exposed {
+      this.Line((r.tracked ? "Tracked: " : "Lead: ") + "V knows where to find them"
+        + (TDBID.IsValid(r.district) ? ", around " + RNStreetSystem.DistrictName(r.district) : "") + ". See CONTACTS.", 28, n"Regular", RNUi.Rgb(255, 220, 90));
     }
     if r.alive && r.renown > 0 {
       this.Line("Street renown: " + ToString(r.renown), 30, n"Regular", RNUi.White());
