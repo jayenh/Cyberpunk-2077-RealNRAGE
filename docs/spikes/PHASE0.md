@@ -3,7 +3,7 @@
 Three small experiments that answer the riskiest technical questions before Phase 1. None of this code is meant to
 last: once a spike's question is answered, its result goes in this file and the spike is replaced by real code.
 
-**The scripts type-check against the game's own compiled scripts** (2.5, with Codeware 1.21.6) using
+**The scripts type-check against the game's own compiled scripts** (2.5, redscript 0.5.32, Codeware 1.21.6) using
 `tools/lint.sh`, but they have not run in game yet. If redscript reports an error at start-up, copy the message from
 `r6\logs\redscript_rCURRENT.log` into the project thread; each hook lives in its own file so one bad hook can be
 deleted without losing the rest.
