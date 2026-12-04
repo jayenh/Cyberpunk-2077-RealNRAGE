@@ -119,6 +119,17 @@ public abstract class RNRules {
     failed += RNRules.Expect("chrome rank 2 exists", ArraySize(r2), 3);
     let r1 = RNRules.ChromeForRank(1, false);
     failed += RNRules.Expect("rank 1 keeps his record", ArraySize(r1), 0);
+    // Saved names must never change: legacy index 0/0 and a new-style name.
+    failed += RNRules.Expect("legacy name", Equals(RNNames.LegacyFull(0, 0), "\"Razorwire\" Mori") ? 1 : 0, 1);
+    failed += RNRules.Expect("format", Equals(RNNames.Format(n"TygerClaws", false, 0, 0, 0, 0), "Kenji \"Razorwire\" Mori") ? 1 : 0, 1);
+    for f in RNNames.Factions() {
+      let m = RNNames.Male(f);
+      let w = RNNames.Female(f);
+      let fam = RNNames.Family(f);
+      let n = RNNames.Nicks(f);
+      let ok = ArraySize(m) >= 25 && ArraySize(w) >= 25 && ArraySize(fam) >= 25 && ArraySize(n) >= 50;
+      failed += RNRules.Expect("name lists for " + NameToString(f), ok ? 1 : 0, 1);
+    }
     return failed;
   }
 

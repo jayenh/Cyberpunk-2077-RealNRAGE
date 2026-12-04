@@ -68,13 +68,13 @@ public class RealNRAGESystem extends ScriptableSystem {
   }
 
   // A Phase 1 nemesis, made from a real gang member V met.
-  public func NewNemesis(gang: CName, recordID: TweakDBID, appearance: CName) -> ref<NemesisRecord> {
+  public func NewNemesis(gang: CName, recordID: TweakDBID, appearance: CName, female: Bool) -> ref<NemesisRecord> {
     this.m_nextId += 1;
     let rec = new NemesisRecord();
     rec.id = this.m_nextId;
-    rec.nickIdx = this.FreeNick();
-    rec.familyIdx = this.FreeFamily();
     rec.gang = gang;
+    rec.female = female;
+    this.PickName(rec);
     rec.recordID = recordID;
     rec.appearance = appearance;
     rec.rank = 1;
@@ -86,48 +86,61 @@ public class RealNRAGESystem extends ScriptableSystem {
     return rec;
   }
 
-  // A nickname no living nemesis has, if there is one.
-  private func FreeNick() -> Int32 {
-    let nicks = RNNames.Nicks();
-    let count = ArraySize(nicks);
-    let start = RandRange(0, count);
-    let i = 0;
-    while i < count {
-      let idx = (start + i) % count;
-      let taken = false;
-      for rec in this.m_records {
-        if rec.alive && !rec.IsSpike() && rec.nickIdx == idx {
-          taken = true;
+  // A name combination for his faction that avoids repetition: never the same full name as any record in this
+  // save, never a nickname a living nemesis of his faction has, and if possible a nickname nobody has had yet.
+  private func PickName(rec: ref<NemesisRecord>) -> Void {
+    let given = rec.female ? RNNames.Female(rec.gang) : RNNames.Male(rec.gang);
+    let nicks = RNNames.Nicks(rec.gang);
+    let fams = RNNames.Family(rec.gang);
+    rec.nameVersion = 1;
+    let fallbackSet = false;
+    let fbNick = 0;
+    let fbGiven = 0;
+    let fbFam = 0;
+    let fbStyle = 0;
+    let tries = 0;
+    while tries < 60 {
+      rec.nickIdx = RandRange(0, ArraySize(nicks));
+      rec.givenIdx = RandRange(0, ArraySize(given));
+      rec.familyIdx = RandRange(0, ArraySize(fams));
+      let roll = RandRange(0, 100);
+      rec.nameStyle = roll < 50 ? 0 : (roll < 80 ? 1 : 2);
+      let name = rec.Name();
+      let clash = false;
+      let nickEverUsed = false;
+      for other in this.m_records {
+        if !other.IsSpike() && Equals(other.gang, rec.gang) {
+          if Equals(other.Name(), name) {
+            clash = true;
+          }
+          if Equals(other.Nick(), rec.Nick()) {
+            nickEverUsed = true;
+            if other.alive {
+              clash = true;
+            }
+          }
         }
       }
-      if !taken {
-        return idx;
-      }
-      i += 1;
-    }
-    return start;
-  }
-
-  // A family name no living nemesis has, if there is one.
-  private func FreeFamily() -> Int32 {
-    let families = RNNames.Families();
-    let count = ArraySize(families);
-    let start = RandRange(0, count);
-    let i = 0;
-    while i < count {
-      let idx = (start + i) % count;
-      let taken = false;
-      for rec in this.m_records {
-        if rec.alive && !rec.IsSpike() && rec.familyIdx == idx {
-          taken = true;
+      if !clash {
+        if !nickEverUsed {
+          return;
+        }
+        if !fallbackSet {
+          fallbackSet = true;
+          fbNick = rec.nickIdx;
+          fbGiven = rec.givenIdx;
+          fbFam = rec.familyIdx;
+          fbStyle = rec.nameStyle;
         }
       }
-      if !taken {
-        return idx;
-      }
-      i += 1;
+      tries += 1;
     }
-    return start;
+    if fallbackSet {
+      rec.nickIdx = fbNick;
+      rec.givenIdx = fbGiven;
+      rec.familyIdx = fbFam;
+      rec.nameStyle = fbStyle;
+    }
   }
 
   public func LivingNemeses() -> Int32 {

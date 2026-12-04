@@ -126,7 +126,8 @@ public class NemesisDirector extends ScriptableSystem {
 
   // A plain Claw becomes a nemesis.
   private func Promote(core: ref<RealNRAGESystem>, npc: ref<ScriptedPuppet>, cheatedDeath: Bool) -> Void {
-    let rec = core.NewNemesis(NemesisDirector.Gang(), npc.GetRecordID(), npc.GetCurrentAppearanceName());
+    let female = RNRules.IsFemaleRecordName(TDBID.ToStringDEBUG(npc.GetRecordID()));
+    let rec = core.NewNemesis(NemesisDirector.Gang(), npc.GetRecordID(), npc.GetCurrentAppearanceName(), female);
     if cheatedDeath {
       rec.scars = 1;
       rec.hate = RNRules.HateAfterCheatDeath(0);

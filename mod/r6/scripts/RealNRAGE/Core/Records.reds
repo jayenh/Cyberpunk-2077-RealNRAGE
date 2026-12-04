@@ -13,9 +13,14 @@ public class NemesisRecord {
   // Phase 0 spike records only (a CName literal). Phase 1 records leave it empty and use the name indices.
   public persistent let handle: CName;
 
-  // Indices into RNNames tables (Phase 1 records).
+  // Indices into the RNNames lists for his gang. nameVersion 0 = the first Phase 1 records ("Nick" Family from the
+  // original Tyger Claws lists); 1 = per-faction lists with a given name and a style (RNNames.Format).
+  public persistent let nameVersion: Int32;
   public persistent let nickIdx: Int32;
   public persistent let familyIdx: Int32;
+  public persistent let givenIdx: Int32;
+  public persistent let nameStyle: Int32;
+  public persistent let female: Bool;
 
   // The character record and appearance he was first seen with, so he looks the same every time.
   public persistent let recordID: TweakDBID;
@@ -46,14 +51,20 @@ public class NemesisRecord {
     if this.IsSpike() {
       return NameToString(this.handle);
     }
-    return RNNames.Full(this.nickIdx, this.familyIdx);
+    if this.nameVersion == 0 {
+      return RNNames.LegacyFull(this.nickIdx, this.familyIdx);
+    }
+    return RNNames.Format(this.gang, this.female, this.nameStyle, this.givenIdx, this.nickIdx, this.familyIdx);
   }
 
   public func Nick() -> String {
     if this.IsSpike() {
       return NameToString(this.handle);
     }
-    return RNNames.Nick(this.nickIdx);
+    if this.nameVersion == 0 {
+      return RNNames.LegacyNick(this.nickIdx);
+    }
+    return RNNames.Pick(RNNames.Nicks(this.gang), this.nickIdx);
   }
 
   public func Describe() -> String {

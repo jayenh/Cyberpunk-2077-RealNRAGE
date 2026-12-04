@@ -52,3 +52,12 @@ tactician -> kunoichi elite; Glitch cheated death and went shingen -> gangster3 
 Fixed after: nameplate name didn't show (Claws' nameplates only show the name after a scan; `NameplateShowHook.reds`
 now forces it for nemeses); "hunter attached" ran 27 times in one hunt as he streamed in and out, stacking his stat
 buffs (now once per entity); `]` during a hunt now says the next one waits for this hunt to end.
+
+## Names (2026-12-04, James: "about 100 per faction, combinations to avoid repetition")
+
+`Core/Names.reds` has lists for 13 factions (Tyger Claws, Maelstrom, Valentinos, 6th Street, Animals, Voodoo Boys,
+Scavengers, Mox, Wraiths, Barghest, Arasaka, Militech, NCPD): 25 male and 25 female given names, 25+ family names and
+50+ nicknames each, all written for this mod. A name combines them in one of three styles (`Kenji "Razorwire" Mori`,
+`"Razorwire" Mori`, `Kenji "Razorwire"`), about 31,000 combinations per faction and body type. A new nemesis never
+gets a full name already in the save or a nickname a living nemesis of his faction has, and prefers nicknames nobody
+has had. Lists are append-only (saves store indices); the self-test checks a legacy and a new-style name never change.
