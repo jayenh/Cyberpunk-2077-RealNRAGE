@@ -2,7 +2,8 @@
 -- Bind the keys in the CET overlay: Bindings > RealNRAGE-dev. Not F5/F9: the game quick-saves/loads on them.
 -- Free in the game's r6\config\inputUserMappings.xml (2.5): F2, F6, F7, F8, F10, F11 and [ ] ; ' , . / \. Steam uses F11 (clip) and F12 (screenshot). Used: F1, F3, F4, F5, F9, Home.
 -- James's PC: F2 spawn, F6 promote the next nemesis, F7 despawn, F8 log records, F10 clear, ] send the next nemesis now (not F11: Steam's clip key),
---   [ hierarchy window, ' next gang in the window, ; kill the head of a gang (opens seats down the ladder).
+--   [ hierarchy window, ' next gang in the window, ; kill the head of a gang (opens seats down the ladder),
+--   \ the streets move on (an off-screen world tick now).
 -- (rn_respawn_last is a Phase 0 spike key, now unbound.)
 -- Output goes to bin\x64\plugins\cyber_engine_tweaks\gamelog.log (lines start with [RealNRAGE]).
 
@@ -136,6 +137,10 @@ registerHotkey("rn_hierarchy_next", "Hierarchy window: next gang", function()
         hier.index = hier.index % #hier.gangs + 1
         hier.nextRefresh = 0
     end
+end)
+
+registerHotkey("rn_world_tick", "Dev: the streets move on (every faction rolls for feuds, arrests, deaths)", function()
+    local d = director(); if d then d:WorldTickNow() end
 end)
 
 registerHotkey("rn_open_seat", "Dev: the head of the angriest nemesis's gang dies (seats open down the ladder)", function()

@@ -182,6 +182,7 @@ public class NemesisDirector extends ScriptableSystem {
       } else {
         rec.alive = false;
         rec.state = RNState.Dead();
+        rec.fate = RNFate.KilledByV();
         RNLog("nemesis dead " + rec.Describe());
         RNNotify(npc.GetGame(), rec.Name() + " is dead.");
         this.FillSeat(core, rec.gang, rec.rank);
@@ -212,13 +213,15 @@ public class NemesisDirector extends ScriptableSystem {
     return true;
   }
 
-  // Who steps up into an empty seat: the member of the rank below who hates V most (V's nemeses rise fastest),
-  // then the longest-serving.
+  // Who steps up into an empty seat: the member of the rank below with the most merit (RNRules.Merit: hatred for V
+  // and renown from the gang's wars), then the longest-serving.
   private func BestBelow(core: ref<RealNRAGESystem>, gang: CName, rank: Int32) -> ref<NemesisRecord> {
     let best: ref<NemesisRecord>;
     for r in core.Records() {
       if r.alive && !r.IsSpike() && Equals(r.gang, gang) && r.rank == rank - 1 && r.state != RNState.Hunting() {
-        if !IsDefined(best) || r.hate > best.hate || (r.hate == best.hate && r.id < best.id) {
+        let m = RNRules.Merit(r.hate, r.renown);
+        let bm = IsDefined(best) ? RNRules.Merit(best.hate, best.renown) : -1;
+        if !IsDefined(best) || m > bm || (m == bm && r.id < best.id) {
           best = r;
         }
       }
@@ -238,6 +241,7 @@ public class NemesisDirector extends ScriptableSystem {
       up.rank = r;
       this.Rechrome(up);
       RNLog("hierarchy: " + up.Name() + " steps up to " + RNRules.Title(gang, r));
+      core.AddEvent(RNEventKind.StepUp(), gang, n"", up.id, 0, r);
       if up.hate > 0 {
         RNNotify(this.GetGameInstance(), up.Nick() + " takes the empty seat: now " + RNRules.Title(gang, r) + ".");
       }
@@ -287,22 +291,107 @@ public class NemesisDirector extends ScriptableSystem {
     }
   }
 
-  // Once a game day each gang may lose a ranked member off-screen (RNRules.DailyLossPercent).
-  private func DailyLoss(core: ref<RealNRAGESystem>) -> Void {
+  // ---- off-screen life (Phase 3) ----
+
+  // Every RNRules.WorldTickHours game hours, each faction may feud with a rival, lose a member to an NCPD arrest
+  // or lose one to other causes. Long absences are caught up a few ticks at a time.
+  private func WorldTick(core: ref<RealNRAGESystem>) -> Void {
     let now = core.Now();
+    let step = RNRules.WorldTickHours() * RNRules.Hour();
     if core.LastLossRoll() == 0.0 {
       core.SetLastLossRoll(now);
       return;
     }
-    if now - core.LastLossRoll() < 24.0 * RNRules.Hour() {
+    let ticks = 0;
+    while now - core.LastLossRoll() >= step && ticks < 4 {
+      core.SetLastLossRoll(core.LastLossRoll() + step);
+      for f in RNRules.NemesisFactions() {
+        this.FactionTurn(core, f);
+      }
+      ticks += 1;
+    }
+    if now - core.LastLossRoll() >= step {
+      core.SetLastLossRoll(now);
+    }
+  }
+
+  private func FactionTurn(core: ref<RealNRAGESystem>, f: CName) -> Void {
+    let roll = RandRange(0, 100);
+    if roll < RNRules.FeudPercent() {
+      let rivals = RNRules.Rivals(f);
+      if ArraySize(rivals) > 0 {
+        this.Feud(core, f, rivals[RandRange(0, ArraySize(rivals))]);
+      }
       return;
     }
-    core.SetLastLossRoll(now);
-    for gang in RNRules.NemesisFactions() {
-      if RandRange(0, 100) < RNRules.DailyLossPercent() {
-        this.LoseOffscreen(core, gang, false);
+    roll -= RNRules.FeudPercent();
+    if roll < RNRules.ArrestPercent() && !Equals(f, n"NCPD") && !Equals(f, n"Arasaka") && !Equals(f, n"Militech") {
+      let who = this.RandomMember(core, f, 1, false);
+      if IsDefined(who) {
+        this.Remove(core, who, RNFate.Arrested());
+        core.AddEvent(RNEventKind.Arrest(), f, n"NCPD", who.id, 0, who.rank);
+      }
+      return;
+    }
+    roll -= RNRules.ArrestPercent();
+    if roll < RNRules.OtherDeathPercent() {
+      let who = this.RandomMember(core, f, 2, true);
+      if IsDefined(who) {
+        this.Remove(core, who, RNFate.DiedOffscreen());
+        core.AddEvent(RNEventKind.Died(), f, n"", who.id, 0, who.rank);
       }
     }
+  }
+
+  // Two members of rival factions meet. The higher rank usually wins; the winner gains renown, the loser is beaten
+  // or killed. Nemeses who are hunting V right now stay out of it.
+  private func Feud(core: ref<RealNRAGESystem>, a: CName, b: CName) -> Void {
+    let x = this.RandomMember(core, a, 1, false);
+    let y = this.RandomMember(core, b, 1, false);
+    if !IsDefined(x) || !IsDefined(y) {
+      return;
+    }
+    let xWins = RandRange(0, 100) < 50 + 10 * (x.rank - y.rank);
+    let winner = xWins ? x : y;
+    let loser = xWins ? y : x;
+    winner.renown += loser.rank;
+    if RandRange(0, 100) < RNRules.FeudKillPercent() {
+      core.AddEvent(RNEventKind.FeudKill(), winner.gang, loser.gang, winner.id, loser.id, loser.rank);
+      this.Remove(core, loser, RNFate.KilledInFeud());
+    } else {
+      core.AddEvent(RNEventKind.FeudWon(), winner.gang, loser.gang, winner.id, loser.id, loser.rank);
+    }
+    RNLog("feud: " + winner.Name() + " (" + RNRules.FactionName(winner.gang) + ") beat " + loser.Name()
+      + " (" + RNRules.FactionName(loser.gang) + ")" + (loser.alive ? "" : ", who died"));
+    if winner.hate > 0 {
+      RNNotify(this.GetGameInstance(), winner.Nick() + " is making a name: beat " + loser.Nick() + " of the " + RNRules.FactionName(loser.gang) + ".");
+    } else if !loser.alive && loser.hate > 0 {
+      RNNotify(this.GetGameInstance(), loser.Nick() + " is dead, killed by the " + RNRules.FactionName(winner.gang) + ".");
+    }
+  }
+
+  // A living member of the faction at minRank or above who isn't hunting V (noGrudge: only those who never met V).
+  private func RandomMember(core: ref<RealNRAGESystem>, f: CName, minRank: Int32, noGrudge: Bool) -> ref<NemesisRecord> {
+    let pool: array<ref<NemesisRecord>>;
+    for r in core.Records() {
+      if r.alive && !r.IsSpike() && Equals(r.gang, f) && r.rank >= minRank && r.state != RNState.Hunting()
+        && (!noGrudge || r.hate == 0) {
+        ArrayPush(pool, r);
+      }
+    }
+    if ArraySize(pool) == 0 {
+      return null;
+    }
+    return pool[RandRange(0, ArraySize(pool))];
+  }
+
+  // He leaves the hierarchy; his seat opens and the rank below steps up.
+  private func Remove(core: ref<RealNRAGESystem>, r: ref<NemesisRecord>, fate: Int32) -> Void {
+    r.alive = false;
+    r.state = RNState.Dead();
+    r.fate = fate;
+    RNLog("hierarchy: " + r.Name() + " (" + RNRules.Title(r.gang, r.rank) + ") " + RNFate.Label(fate));
+    this.FillSeat(core, r.gang, r.rank);
   }
 
   // A ranked member with no quarrel with V dies off-screen (headOnly: the head of the gang, for the dev key).
@@ -318,11 +407,22 @@ public class NemesisDirector extends ScriptableSystem {
       return false;
     }
     let gone = pool[RandRange(0, ArraySize(pool))];
-    gone.alive = false;
-    gone.state = RNState.Dead();
-    RNLog("hierarchy: " + gone.Name() + " (" + RNRules.Title(gang, gone.rank) + ") died off-screen");
-    this.FillSeat(core, gang, gone.rank);
+    core.AddEvent(RNEventKind.Died(), gang, n"", gone.id, 0, gone.rank);
+    this.Remove(core, gone, RNFate.DiedOffscreen());
     return true;
+  }
+
+  // Dev key: a world tick right now (every faction rolls for feuds, arrests and deaths).
+  public func WorldTickNow() -> Void {
+    let core = RealNRAGESystem.Get(this.GetGameInstance());
+    let evBefore = core.Events();
+    let before = ArraySize(evBefore);
+    for f in RNRules.NemesisFactions() {
+      this.FactionTurn(core, f);
+    }
+    let evAfter = core.Events();
+    let after = ArraySize(evAfter);
+    RNNotify(this.GetGameInstance(), "RealNRAGE dev: the streets moved on (" + ToString(Max(0, after - before)) + " new events).");
   }
 
   // Dev key: the head of the gang of the angriest nemesis dies, so the seats open and everyone moves up.
@@ -405,7 +505,7 @@ public class NemesisDirector extends ScriptableSystem {
     let core = RealNRAGESystem.Get(game);
     if IsDefined(player) && IsDefined(core) {
       this.EnsureRoster(core);
-      this.DailyLoss(core);
+      this.WorldTick(core);
       this.TickHunt(core, player);
     }
     this.ScheduleTick();

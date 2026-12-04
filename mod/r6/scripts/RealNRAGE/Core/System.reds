@@ -12,6 +12,8 @@ public class RealNRAGESystem extends ScriptableSystem {
   private persistent let m_nextId: Int32;
   // Game time of the last daily off-screen loss roll (RNRules.DailyLossPercent).
   private persistent let m_lastLossRoll: Float;
+  // Off-screen news, newest last, the latest RNRules.MaxEvents() kept.
+  private persistent let m_events: array<ref<RNEvent>>;
 
   // Live links between spawned entities and records. Not saved: rebuilt as nemeses are spawned.
   private let m_liveEntities: array<Uint32>;
@@ -185,6 +187,25 @@ public class RealNRAGESystem extends ScriptableSystem {
     return rec;
   }
 
+  public func AddEvent(kind: Int32, gang: CName, other: CName, recId: Int32, otherRecId: Int32, rank: Int32) -> Void {
+    let e = new RNEvent();
+    e.kind = kind;
+    e.time = this.Now();
+    e.gang = gang;
+    e.other = other;
+    e.recId = recId;
+    e.otherRecId = otherRecId;
+    e.rank = rank;
+    ArrayPush(this.m_events, e);
+    while ArraySize(this.m_events) > RNRules.MaxEvents() {
+      ArrayErase(this.m_events, 0);
+    }
+  }
+
+  public func Events() -> array<ref<RNEvent>> {
+    return this.m_events;
+  }
+
   public func LastLossRoll() -> Float { return this.m_lastLossRoll; }
   public func SetLastLossRoll(t: Float) -> Void { this.m_lastLossRoll = t; }
 
@@ -213,6 +234,7 @@ public class RealNRAGESystem extends ScriptableSystem {
     ArrayClear(this.m_liveEntities);
     ArrayClear(this.m_liveRecordIds);
     this.m_lastLossRoll = 0.0;
+    ArrayClear(this.m_events);
     RNLog("records cleared (the hierarchies are generated again on the next tick)");
   }
 

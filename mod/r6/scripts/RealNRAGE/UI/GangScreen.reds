@@ -18,6 +18,8 @@ public class RNGangScreen extends IScriptable {
   private let m_game: GameInstance;
   // Member details, shown for the card under the mouse (right of the pyramid).
   private let m_detail: wref<inkVerticalPanel>;
+  // Off-screen news for the open faction (left of the pyramid).
+  private let m_news: wref<inkVerticalPanel>;
   private let m_cards: array<wref<inkWidget>>;
   private let m_cardIds: array<Int32>;
   private let m_fade: ref<inkAnimProxy>;
@@ -88,6 +90,15 @@ public class RNGangScreen extends IScriptable {
     detail.SetChildMargin(new inkMargin(0.0, 6.0, 0.0, 6.0));
     detail.Reparent(root);
     this.m_detail = detail;
+
+    let news = new inkVerticalPanel();
+    news.SetName(n"rn_news");
+    news.SetAnchor(inkEAnchor.CenterLeft);
+    news.SetAnchorPoint(new Vector2(0.0, 0.5));
+    news.SetMargin(new inkMargin(120.0, 0.0, 0.0, 0.0));
+    news.SetChildMargin(new inkMargin(0.0, 5.0, 0.0, 5.0));
+    news.Reparent(root);
+    this.m_news = news;
 
     this.m_close = SimpleButton.Create();
     this.m_close.SetText("CLOSE");
@@ -181,6 +192,7 @@ public class RNGangScreen extends IScriptable {
       }
       rank -= 1;
     }
+    this.FillNews(core, gang);
     let fallen = new inkHorizontalPanel();
     fallen.SetHAlign(inkEHorizontalAlign.Center);
     fallen.SetChildMargin(new inkMargin(10.0, 0.0, 10.0, 0.0));
@@ -203,7 +215,7 @@ public class RNGangScreen extends IScriptable {
   private func Card(row: ref<inkHorizontalPanel>, r: ref<NemesisRecord>, colour: Color) -> Void {
     let card = new inkCanvas();
     card.SetName(StringToName("rn_card_" + ToString(r.id)));
-    card.SetSize(new Vector2(330.0, r.hate > 0 ? 110.0 : 72.0));
+    card.SetSize(new Vector2(330.0, r.hate > 0 || (!r.alive && r.fate != RNFate.Alive()) ? 110.0 : 72.0));
     card.SetInteractive(true);
     card.Reparent(row);
     card.RegisterToCallback(n"OnHoverOver", this, n"OnCardHover");
@@ -227,7 +239,11 @@ public class RNGangScreen extends IScriptable {
     let name = RNGangScreen.Text(r.Name(), 28, n"Medium", colour);
     name.SetHAlign(inkEHorizontalAlign.Center);
     name.Reparent(lines);
-    if r.hate > 0 {
+    if !r.alive && r.fate != RNFate.Alive() {
+      let how = RNGangScreen.Text(StrUpper(RNFate.Label(r.fate)), 22, n"Regular", new Color(Cast<Uint8>(150u), Cast<Uint8>(150u), Cast<Uint8>(150u), Cast<Uint8>(255u)));
+      how.SetHAlign(inkEHorizontalAlign.Center);
+      how.Reparent(lines);
+    } else if r.hate > 0 {
       let info = "HATES V " + ToString(r.hate) + "  BEATEN " + ToString(r.timesBeatenByV);
       if r.scars > 0 {
         info += "  SCARS " + ToString(r.scars);
@@ -280,7 +296,7 @@ public class RNGangScreen extends IScriptable {
     RNGangScreen.Text(r.Name(), 46, n"Semi-Bold", colour).Reparent(this.m_detail);
     RNGangScreen.Text(StrUpper(RNRules.Title(r.gang, r.rank)) + "  ·  " + StrUpper(RNRules.FactionName(r.gang)), 28, n"Medium", colour).Reparent(this.m_detail);
     if !r.alive {
-      RNGangScreen.Text("Dead.", 30, n"Regular", white).Reparent(this.m_detail);
+      RNGangScreen.Text(r.fate == RNFate.Alive() ? "Dead." : "Gone: " + RNFate.Label(r.fate) + ".", 30, n"Regular", white).Reparent(this.m_detail);
     } else if r.hate == 0 {
       RNGangScreen.Text("Has never crossed V.", 30, n"Regular", white).Reparent(this.m_detail);
     } else {
@@ -301,6 +317,59 @@ public class RNGangScreen extends IScriptable {
       let open = RNRules.Seats(r.rank + 1) - core.CountAt(r.gang, r.rank + 1);
       RNGangScreen.Text(open > 0 ? "A seat above is open." : "No seat above: waiting for one to open.", 26, n"Regular", white).Reparent(this.m_detail);
     }
+  }
+
+  // The latest things that happened to this faction while V wasn't looking, newest first.
+  private func FillNews(core: ref<RealNRAGESystem>, gang: CName) -> Void {
+    if !IsDefined(this.m_news) {
+      return;
+    }
+    this.m_news.RemoveAllChildren();
+    let grey = new Color(Cast<Uint8>(200u), Cast<Uint8>(200u), Cast<Uint8>(200u), Cast<Uint8>(255u));
+    RNGangScreen.Text("ON THE STREETS", 34, n"Medium", RNRules.RankColor(5)).Reparent(this.m_news);
+    let events = core.Events();
+    let now = core.Now();
+    let shown = 0;
+    let i = ArraySize(events) - 1;
+    while i >= 0 && shown < 10 {
+      let e = events[i];
+      if Equals(e.gang, gang) || Equals(e.other, gang) {
+        let line = RNGangScreen.EventText(core, e);
+        if NotEquals(line, "") {
+          let hours = Cast<Int32>((now - e.time) / RNRules.Hour());
+          let when = hours < 1 ? "Just now" : (hours < 48 ? ToString(hours) + " h ago" : ToString(hours / 24) + " days ago");
+          let t = RNGangScreen.Text(when + ":  " + line, 26, n"Regular", grey);
+          t.SetWrapping(true, 760.0);
+          t.Reparent(this.m_news);
+          shown += 1;
+        }
+      }
+      i -= 1;
+    }
+    if shown == 0 {
+      RNGangScreen.Text("Quiet, for now.", 26, n"Regular", grey).Reparent(this.m_news);
+    }
+  }
+
+  public static func EventText(core: ref<RealNRAGESystem>, e: ref<RNEvent>) -> String {
+    let a = core.FindRecord(e.recId);
+    let b = core.FindRecord(e.otherRecId);
+    if !IsDefined(a) {
+      return "";
+    }
+    switch e.kind {
+      case RNEventKind.FeudKill():
+        return IsDefined(b) ? a.Name() + " (" + RNRules.FactionName(a.gang) + ") killed " + b.Name() + " of the " + RNRules.FactionName(b.gang) + "." : "";
+      case RNEventKind.FeudWon():
+        return IsDefined(b) ? a.Name() + " (" + RNRules.FactionName(a.gang) + ") beat " + b.Name() + " of the " + RNRules.FactionName(b.gang) + "." : "";
+      case RNEventKind.Arrest():
+        return "NCPD arrested " + a.Name() + ".";
+      case RNEventKind.StepUp():
+        return a.Name() + " stepped up to " + RNRules.Title(e.gang, e.rank) + ".";
+      case RNEventKind.Died():
+        return a.Name() + " (" + RNRules.Title(e.gang, e.rank) + ") died.";
+    }
+    return "";
   }
 
   private static func Edge(card: ref<inkCanvas>, anchor: inkEAnchor, colour: Color) -> Void {

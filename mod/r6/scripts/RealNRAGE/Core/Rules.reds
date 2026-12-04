@@ -84,10 +84,41 @@ public abstract class RNRules {
     return rank < RNRules.MaxRank() && countAbove < RNRules.Seats(rank + 1);
   }
 
-  // Off-screen life: once a game day, each gang has this percent chance of losing one ranked member who has no
-  // quarrel with V (turf war, NCPD, a rival's knife), which opens a seat and moves everyone below up.
-  // A stand-in until the Phase 3 off-screen simulation.
-  public static func DailyLossPercent() -> Int32 { return 25; }
+  // Off-screen life (Phase 3). Every WorldTickHours game hours each faction rolls for something to happen:
+  // a feud with a rival faction, an NCPD arrest (gangs only), or a member dying of other causes. Deaths and arrests
+  // open seats; the rank below steps up (see NemesisDirector.FillSeat).
+  public static func WorldTickHours() -> Float { return 6.0; }
+  public static func FeudPercent() -> Int32 { return 20; }
+  public static func FeudKillPercent() -> Int32 { return 40; }
+  public static func ArrestPercent() -> Int32 { return 5; }
+  public static func OtherDeathPercent() -> Int32 { return 3; }
+  public static func MaxEvents() -> Int32 { return 60; }
+
+  // Each faction's sworn enemies, written for this mod. Feuds are only fought between rivals.
+  public static func Rivals(f: CName) -> array<CName> {
+    switch f {
+      case n"TygerClaws": return [n"Maelstrom", n"TheMox", n"Valentinos"];
+      case n"Maelstrom": return [n"TygerClaws", n"Scavengers", n"Militech"];
+      case n"Valentinos": return [n"SixthStreet", n"TygerClaws", n"Animals"];
+      case n"SixthStreet": return [n"Valentinos", n"Wraiths", n"Animals"];
+      case n"Animals": return [n"VoodooBoys", n"Valentinos", n"SixthStreet"];
+      case n"VoodooBoys": return [n"Animals", n"Arasaka", n"Scavengers"];
+      case n"Scavengers": return [n"Maelstrom", n"VoodooBoys", n"NCPD"];
+      case n"TheMox": return [n"TygerClaws", n"Scavengers"];
+      case n"Wraiths": return [n"SixthStreet", n"Barghest", n"NCPD"];
+      case n"Barghest": return [n"Wraiths", n"Militech"];
+      case n"Arasaka": return [n"Militech", n"VoodooBoys"];
+      case n"Militech": return [n"Arasaka", n"Barghest", n"Maelstrom"];
+      case n"NCPD": return [n"Maelstrom", n"Scavengers", n"Wraiths"];
+    }
+    return [];
+  }
+
+  // Who steps into an empty seat: hatred for V counts (V's nemeses rise fastest), and so does standing earned
+  // in the gang's own wars.
+  public static func Merit(hate: Int32, renown: Int32) -> Int32 {
+    return hate + 2 * renown;
+  }
 
   // Percent of a gang's generated members who are women.
   public static func FemalePercent(gang: CName) -> Int32 {
@@ -195,6 +226,11 @@ public abstract class RNRules {
     failed += RNRules.Expect("roster adds up", RNRules.Seats(5) + RNRules.Seats(4) + RNRules.Seats(3) + RNRules.Seats(2) + RNRules.BaseRecruits(), RNRules.FullRoster());
     failed += RNRules.Expect("no climb into a full rank", RNRules.CanRankUp(3, 2) ? 1 : 0, 0);
     failed += RNRules.Expect("climb into an open seat", RNRules.CanRankUp(3, 1) ? 1 : 0, 1);
+    for f in RNRules.NemesisFactions() {
+      for r in RNRules.Rivals(f) {
+        failed += RNRules.Expect("rival " + NameToString(r) + " of " + NameToString(f) + " is a faction", RNRules.IsNemesisFaction(r) ? 1 : 0, 1);
+      }
+    }
     failed += RNRules.Expect("head can't climb", RNRules.CanRankUp(5, 0) ? 1 : 0, 0);
     // Saved names must never change: legacy index 0/0 and a new-style name.
     failed += RNRules.Expect("legacy name", Equals(RNNames.LegacyFull(0, 0), "\"Razorwire\" Mori") ? 1 : 0, 1);

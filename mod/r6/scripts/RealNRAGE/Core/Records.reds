@@ -42,6 +42,11 @@ public class NemesisRecord {
   public persistent let returnAt: Float;
   public persistent let createdAt: Float;
 
+  // Standing inside his faction, earned off-screen (feuds won). With hate, decides who steps into an empty seat.
+  public persistent let renown: Int32;
+  // How he left the hierarchy (RNFate); Alive while he's in it.
+  public persistent let fate: Int32;
+
   // Phase 0 spike records carry a handle; Phase 1 records leave it empty (old saves load new fields as 0).
   public func IsSpike() -> Bool {
     return NotEquals(this.handle, n"");
@@ -80,6 +85,52 @@ public class NemesisRecord {
       + " record=" + TDBID.ToStringDEBUG(this.recordID)
       + " appearance=" + NameToString(this.appearance);
   }
+}
+
+// How a member left his faction's hierarchy. Int32 constants, like RNState.
+public abstract class RNFate {
+  public static func Alive() -> Int32 { return 0; }
+  public static func KilledByV() -> Int32 { return 1; }
+  public static func KilledInFeud() -> Int32 { return 2; }
+  public static func Arrested() -> Int32 { return 3; }
+  public static func DiedOffscreen() -> Int32 { return 4; }
+
+  public static func Label(f: Int32) -> String {
+    switch f {
+      case 1: return "killed by V";
+      case 2: return "killed in a feud";
+      case 3: return "arrested by NCPD";
+      case 4: return "died off-screen";
+    }
+    return "alive";
+  }
+}
+
+// Something that happened off-screen, for the gang screen's news. Saved; no Strings (text is built when shown).
+public class RNEvent {
+  public persistent let kind: Int32;
+  public persistent let time: Float;
+  public persistent let gang: CName;
+  public persistent let other: CName;
+  public persistent let recId: Int32;
+  public persistent let otherRecId: Int32;
+  public persistent let rank: Int32;
+}
+
+// Kinds of RNEvent.
+public abstract class RNEventKind {
+  // recId (gang) beat otherRecId (other) in a street fight; otherRecId got away.
+  public static func FeudWon() -> Int32 { return 1; }
+  // recId (gang) killed otherRecId (other).
+  public static func FeudKill() -> Int32 { return 2; }
+  // NCPD took recId (gang) off the street.
+  public static func Arrest() -> Int32 { return 3; }
+  // recId stepped up to rank.
+  public static func StepUp() -> Int32 { return 4; }
+  // recId died, cause unknown.
+  public static func Died() -> Int32 { return 5; }
+  // recId joined at rank 1 as a new recruit.
+  public static func Recruit() -> Int32 { return 6; }
 }
 
 // Where a nemesis is in the loop. Int32 constants rather than an enum, so saves stay readable if values are added.
