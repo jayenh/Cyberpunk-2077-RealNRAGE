@@ -2,13 +2,14 @@ import RealNRAGE.Core.*
 import RealNRAGE.UI.*
 import Codeware.UI.*
 
-// A GANGS button on the game's main menu screen (Cyberware, Inventory, Map, Character, Journal), beside Journal,
-// opening the gang hierarchy screen (UI/GangScreen.reds). One hook per file: delete this file alone if it breaks.
+// GANGS and WORLD buttons on the game's main menu screen (Cyberware, Inventory, Map, Character, Journal), after
+// Journal, opening the mod's menu screen (UI/MenuScreen.reds) on that page. One hook per file: delete this file
+// alone if it breaks.
 @addField(MenuHubLogicController)
-private let m_rnGangsButton: ref<HubLinkButton>;
+private let m_rnButtons: array<ref<HubLinkButton>>;
 
 @addField(MenuHubLogicController)
-private let m_rnGangScreen: ref<RNGangScreen>;
+private let m_rnScreen: ref<RNMenuScreen>;
 
 @wrapMethod(MenuHubLogicController)
 protected cb func OnInitialize() -> Bool {
@@ -20,47 +21,65 @@ protected cb func OnInitialize() -> Bool {
   }
   let row = journal.GetParentWidget() as inkCompoundWidget;
   let root = this.GetRootCompoundWidget();
-  RNLog("hub menu: Journal " + NameToString(journal.GetName()) + " " + NameToString(journal.GetClassName())
-    + " size " + FloatToStringPrec(journal.GetWidth(), 0) + "x" + FloatToStringPrec(journal.GetHeight(), 0)
-    + (IsDefined(row) ? ", row " + NameToString(row.GetName()) + " " + NameToString(row.GetClassName())
-      + " with " + ToString(row.GetNumChildren()) + " children" : ", no row"));
-  let button = HubLinkButton.Create();
-  button.SetName(n"rn_gangs");
-  button.SetText("GANGS");
-  button.SetIcon(n"ico_journal");
-  button.GetRootWidget().SetSize(journal.GetSize());
+  RNLog("hub menu: Journal " + NameToString(journal.GetName()) + " size " + FloatToStringPrec(journal.GetWidth(), 0) + "x"
+    + FloatToStringPrec(journal.GetHeight(), 0) + ", root " + NameToString(root.GetName()) + " "
+    + FloatToStringPrec(root.GetWidth(), 0) + "x" + FloatToStringPrec(root.GetHeight(), 0));
+  this.RNAddButton(row, root, journal, n"rn_gangs", "GANGS", n"ico_journal", n"OnRNGangsClick");
+  this.RNAddButton(row, root, journal, n"rn_world", "WORLD", n"ico_map", n"OnRNWorldClick");
   if IsDefined(row) {
-    button.Reparent(row);
-    // Six buttons don't fit the row at full size: scale the whole row down so they sit together like the game's own.
-    row.SetScale(new Vector2(0.84, 0.84));
-  } else {
-    button.Reparent(root);
+    // Seven buttons don't fit the row at full size: scale the row down so they sit together like the game's own.
+    row.SetScale(new Vector2(0.76, 0.76));
   }
-  button.RegisterToCallback(n"OnBtnClick", this, n"OnRNGangsClick");
-  this.m_rnGangsButton = button;
-
-  let screen = new RNGangScreen();
+  let screen = new RNMenuScreen();
   screen.Build(root, GetGameInstance());
-  this.m_rnGangScreen = screen;
+  this.m_rnScreen = screen;
   return r;
 }
 
 @addMethod(MenuHubLogicController)
+private func RNAddButton(row: ref<inkCompoundWidget>, root: ref<inkCompoundWidget>, like: ref<inkWidget>, name: CName,
+    text: String, icon: CName, callback: CName) -> Void {
+  let button = HubLinkButton.Create();
+  button.SetName(name);
+  button.SetText(text);
+  button.SetIcon(icon);
+  button.GetRootWidget().SetSize(like.GetSize());
+  button.Reparent(IsDefined(row) ? row : root);
+  button.RegisterToCallback(n"OnBtnClick", this, callback);
+  ArrayPush(this.m_rnButtons, button);
+}
+
+@addMethod(MenuHubLogicController)
 protected cb func OnRNGangsClick(widget: wref<inkWidget>) -> Bool {
-  if IsDefined(this.m_rnGangScreen) {
-    this.m_rnGangScreen.Open();
+  if IsDefined(this.m_rnScreen) {
+    this.m_rnScreen.Open(0);
   }
   return true;
 }
 
 @addMethod(MenuHubLogicController)
-public func RNGangScreenOpen() -> Bool {
-  return IsDefined(this.m_rnGangScreen) && this.m_rnGangScreen.IsOpen();
+protected cb func OnRNWorldClick(widget: wref<inkWidget>) -> Bool {
+  if IsDefined(this.m_rnScreen) {
+    this.m_rnScreen.Open(1);
+  }
+  return true;
 }
 
 @addMethod(MenuHubLogicController)
-public func RNCloseGangScreen() -> Void {
-  if IsDefined(this.m_rnGangScreen) {
-    this.m_rnGangScreen.Close();
+public func RNScreenOpen() -> Bool {
+  return IsDefined(this.m_rnScreen) && this.m_rnScreen.IsOpen();
+}
+
+@addMethod(MenuHubLogicController)
+public func RNCloseScreen() -> Void {
+  if IsDefined(this.m_rnScreen) {
+    this.m_rnScreen.Close();
+  }
+}
+
+@addMethod(MenuHubLogicController)
+public func RNSetFluff(fluff: wref<inkWidget>) -> Void {
+  if IsDefined(this.m_rnScreen) {
+    this.m_rnScreen.SetFluff(fluff);
   }
 }
