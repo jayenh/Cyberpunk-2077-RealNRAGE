@@ -74,7 +74,7 @@ which hook tells us V downed someone (spike C). Then the results below are fille
 | Spike | Date | Result | Notes |
 | --- | --- | --- | --- |
 | A spawning | 2026-12-04 | Pass | Animals record spawned hostile 8 m ahead; appearance recorded on attach; F7 removed him. Bug: respawn while he was alive made a second copy. First fix put the check in the wrong function (test 2 still duplicated); fixed again, not yet retested. |
-| B persistence | 2026-12-04 | Pass | Records come back from a save; respawn after reload brings the same man with the same appearance (Tyger Claws #7); a save from before the mod shows 0 records. Some records looked stale (appearance None, defeat missing) because F5 was also the game's Quick Save key, so the save was taken the instant before spawn. Dev keys moved off F5-F9. |
+| B persistence | 2026-12-04 | Pass | Records come back from a save; respawn after reload brings the same man with the same appearance (Tyger Claws #7); a save from before the mod shows 0 records. Some records looked stale (appearance None, defeat missing) because F5 was also the game's Quick Save key, so the save was taken the instant before spawn. Dev keys are now F2/F6/F7/F8/F10 (all unbound in the game's inputUserMappings.xml). |
 | C downed NPC | 2026-12-04 | Pass | Kill: `death ... byV=true`, record alive=false. Non-lethal takedown: `defeated ... byV=true`, beaten=1, hate=10, alive=true. Game-spawned Tyger Claws deaths seen with gang=TygerClaws (records `Character.lch_tyger_claws_biker1_melee1_baseball_ma`, `..._tireiron_ma`). |
 
 Logs: `RNLog` lines go to CET's `bin\x64\plugins\cyber_engine_tweaks\gamelog.log`, written in batches (closing the game flushes it).
