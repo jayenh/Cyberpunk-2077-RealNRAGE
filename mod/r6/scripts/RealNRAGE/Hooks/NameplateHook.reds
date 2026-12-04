@@ -12,11 +12,29 @@ private let m_rnBarAlign: inkEHorizontalAlign;
 @addField(NameplateVisualsLogicController)
 private let m_rnBarAlignSaved: Bool;
 
+// The bar shares a row with the level number; centring the bar alone left the level overlapping the name
+// (play test 2026-12-04). So the bar's parent row is centred instead.
+@addField(NameplateVisualsLogicController)
+private let m_rnRow: wref<inkWidget>;
+
+@addField(NameplateVisualsLogicController)
+private let m_rnRowAlign: inkEHorizontalAlign;
+
+@addField(NameplateVisualsLogicController)
+private let m_rnLayoutLogged: Bool;
+
 @wrapMethod(NameplateVisualsLogicController)
 public final func SetVisualData(puppet: ref<GameObject>, const incomingData: script_ref<NPCNextToTheCrosshair>, opt isNewNpc: Bool) -> Void {
   wrappedMethod(puppet, incomingData, isNewNpc);
   if !this.m_rnBarAlignSaved {
     this.m_rnBarAlign = inkWidgetRef.GetHAlign(this.m_healthbarWidget);
+    let bar = inkWidgetRef.Get(this.m_healthbarWidget);
+    if IsDefined(bar) {
+      this.m_rnRow = bar.GetParentWidget();
+      if IsDefined(this.m_rnRow) {
+        this.m_rnRowAlign = this.m_rnRow.GetHAlign();
+      }
+    }
     this.m_rnBarAlignSaved = true;
   }
   let rec: ref<NemesisRecord>;
@@ -28,9 +46,21 @@ public final func SetVisualData(puppet: ref<GameObject>, const incomingData: scr
   }
   if !IsDefined(rec) || rec.IsSpike() || !rec.alive {
     inkWidgetRef.SetHAlign(this.m_healthbarWidget, this.m_rnBarAlign);
+    if IsDefined(this.m_rnRow) {
+      this.m_rnRow.SetHAlign(this.m_rnRowAlign);
+    }
     return;
   }
   inkTextRef.SetText(this.m_nameTextMain, RNNameplate.Text(rec));
   inkWidgetRef.SetVisible(this.m_nameTextMain, true);
-  inkWidgetRef.SetHAlign(this.m_healthbarWidget, inkEHorizontalAlign.Center);
+  inkWidgetRef.SetHAlign(this.m_healthbarWidget, this.m_rnBarAlign);
+  if IsDefined(this.m_rnRow) {
+    this.m_rnRow.SetHAlign(inkEHorizontalAlign.Center);
+  } else {
+    inkWidgetRef.SetHAlign(this.m_healthbarWidget, inkEHorizontalAlign.Center);
+  }
+  if !this.m_rnLayoutLogged {
+    this.m_rnLayoutLogged = true;
+    RNNameplate.LogLayout(inkWidgetRef.Get(this.m_healthbarWidget));
+  }
 }

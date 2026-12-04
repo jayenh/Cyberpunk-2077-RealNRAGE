@@ -110,4 +110,29 @@ public abstract class RNNameplate {
     }
     return s;
   }
+
+  // Once per session: the nameplate widgets around the health bar, so a layout fix can be aimed from the log.
+  public static func LogLayout(bar: wref<inkWidget>) -> Void {
+    if !IsDefined(bar) {
+      RNLog("nameplate layout: no bar widget");
+      return;
+    }
+    let row = bar.GetParentWidget() as inkCompoundWidget;
+    let line = "nameplate layout: bar=" + NameToString(bar.GetName());
+    if IsDefined(row) {
+      line += " row=" + NameToString(row.GetName()) + " [";
+      let i = 0;
+      while i < row.GetNumChildren() {
+        let c = row.GetWidgetByIndex(i);
+        line += NameToString(c.GetName()) + (c.IsVisible() ? "" : "(hidden)") + " ";
+        i += 1;
+      }
+      line += "]";
+      let up = row.GetParentWidget();
+      if IsDefined(up) {
+        line += " rowParent=" + NameToString(up.GetName());
+      }
+    }
+    RNLog(line);
+  }
 }
