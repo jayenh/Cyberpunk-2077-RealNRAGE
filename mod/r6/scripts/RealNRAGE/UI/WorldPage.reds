@@ -196,7 +196,7 @@ public class RNWorldPage extends IScriptable {
         let city = street.CityStanding(gang);
         let heat = RNStreetRules.Notoriety(city.fear, city.respect);
         let m = RNMeter.Create(lines, heat, 560.0, 10.0);
-        m.SetMargin(new inkMargin(0.0, 6.0, 0.0, 0.0));
+        m.SetMargin(new inkMargin(0.0, 2.0, 0.0, 0.0));
       }
       i += 1;
     }

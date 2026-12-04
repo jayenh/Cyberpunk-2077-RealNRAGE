@@ -88,7 +88,8 @@ Built 2026-12-04 (22:29 onwards, James: "complete phase 2 in full"). Lint-clean 
 - **Crew member turned up twice.** Two hunts in a row each spawned the crew. The director now remembers which crew
   members are in the world and re-uses one that is still there instead of spawning a copy.
 - **Heat meter colours.** The meter is split into five segments, one per stage, each in the colour of the rank that
-  stage lets out (grey, green, blue, purple, gold). Reached segments are bright, the rest dim.
+  stage lets out (grey, green, blue, purple, gold). Reached segments are bright, the rest dim. A thick yellow marker
+  (James, 23:57) shows the exact heat and sticks out above and below the bar.
 - **Informants had no action.** Informant rows in CONTACTS are now selectable: buy a lead for 750 eddies (confirm box
   first), once per game day per informant. It gives a rank 2 to 4 member of the faction that hates V most.
 - **Interrogation gave no pin.** The lead was refused because the faction's heat stage was too low. Now the lead is

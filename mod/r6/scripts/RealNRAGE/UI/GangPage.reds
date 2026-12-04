@@ -331,7 +331,7 @@ public class RNGangPage extends IScriptable {
       let stage = RNStreetRules.Stage(heat);
       this.Line("HEAT", 30, n"Medium", RNUi.Red());
       let meter = RNMeter.Create(this.m_detail, heat, 600.0, 22.0);
-      meter.SetMargin(new inkMargin(0.0, 4.0, 0.0, 4.0));
+      meter.SetMargin(new inkMargin(0.0, 0.0, 0.0, 0.0));
       this.Line("Stage " + ToString(stage) + " / 5: " + StrUpper(RNStreetRules.StageLabel(stage)) + "  (" + ToString(heat) + ")", 30, n"Semi-Bold", RNMeter.StageColor(stage));
       this.Line("In the world: up to " + RNRules.Title(this.m_gang, stage) + (stage == RNRules.MaxRank() ? " (with a lead)" : "")
         + (stage > 1 ? ". Their gangers are tougher." : "."), 28, n"Regular", RNUi.White());
