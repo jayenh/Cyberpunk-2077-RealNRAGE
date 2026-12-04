@@ -1,5 +1,6 @@
 -- RealNRAGE developer hotkeys. Not shipped to players (tools/deploy.ps1 -NoDev leaves this out).
--- Bind the keys in the CET overlay: Bindings > RealNRAGE-dev.
+-- Bind the keys in the CET overlay: Bindings > RealNRAGE-dev. Not F5/F9: the game quick-saves/loads on them.
+-- James's PC uses Insert (spawn), Page Up (respawn), Page Down (despawn), End (log records), Delete (clear).
 -- Output goes to bin\x64\plugins\cyber_engine_tweaks\gamelog.log (lines start with [RealNRAGE]).
 
 local function system(name)

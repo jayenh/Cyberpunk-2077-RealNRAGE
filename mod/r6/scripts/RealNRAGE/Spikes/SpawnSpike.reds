@@ -39,11 +39,6 @@ public class SpawnSpike extends ScriptableSystem {
     let handles: array<CName> = [n"Paper Tiger", n"Katana Ken", n"Neon Fang", n"Static", n"Glitch", n"Overclock"];
     let handle = handles[RandRange(0, ArraySize(handles))];
     let rec = RealNRAGESystem.Get(this.GetGameInstance()).NewRecord(handle, this.m_gang, this.m_recordID);
-    // One of him at a time: if he is still in the world, don't make a second copy.
-    if GameInstance.GetDynamicEntitySystem().IsPopulated(SpawnSpike.RecordTag(rec)) {
-      RNLog("respawn: " + NameToString(rec.handle) + " is already in the world");
-      return;
-    }
     this.Spawn(rec);
   }
 
@@ -62,6 +57,11 @@ public class SpawnSpike extends ScriptableSystem {
     let rec = records[ArraySize(records) - 1];
     if !rec.alive {
       RNLog("respawn: " + NameToString(rec.handle) + " is dead in this save");
+      return;
+    }
+    // One of him at a time: if he is still in the world, don't make a second copy.
+    if GameInstance.GetDynamicEntitySystem().IsPopulated(SpawnSpike.RecordTag(rec)) {
+      RNLog("respawn: " + NameToString(rec.handle) + " is already in the world");
       return;
     }
     this.Spawn(rec);
