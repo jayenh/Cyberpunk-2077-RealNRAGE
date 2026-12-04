@@ -25,8 +25,9 @@ See [docs/PLAN.md](docs/PLAN.md).
   one for their gang and body, a borrowed boss body (Royce's exoskeleton for the Maelstrom, Sasquatch for the Animals).
   Heads always have at least a 25% chance to survive, never switch sides, and stay out of sight until V has earned
   them: a lead from one of their own lieutenants, and a faction that fears V or calls V an enemy.
-- **Who comes out depends on standing.** The more a faction fears or hates V city-wide, the higher up its ladder the
-  people who come after V: recruits always, then one rank more every 10 points, the head at 40.
+- **A heat meter per faction**, in five stages. The more a faction fears or hates V, the higher up its ladder the
+  members who turn up in the world (sightings and tracked leads), and the tougher its ordinary gangers. Anyone with a
+  grudge hunts V whatever the stage; the head also needs a lead and the last stage.
 - **Interrogation.** Grab a ganger and hold them for a few seconds: they may give up the next rung of their ladder
   (rank 2 for a plain ganger, and so on up). Only a lieutenant knows the head, and almost never tells.
 - **Leads and tracking.** Pick a lead in CONTACTS to track them: they turn up near V with their crew, marked on the map.
@@ -137,7 +138,7 @@ F9 quick load), Steam's F11 and F12, and the navigation keys missing from compac
 | `.` | Boss test: the head of the next faction (one faction per press) comes after V now |
 | `,` | Every vendor V knows becomes an informant on V's next visit |
 | `/` | The angriest waiting nemesis below rank 4 joins V's crew |
-| `=` | The faction that hates V most fears V 10 more (lets its next rank out) |
+| `=` | The faction that hates V most fears V 10 more (heat meter) |
 | `\` | The streets move on: one round of off-screen feuds, arrests and deaths now |
 | F8 | Write every record to the log |
 | F10 | Delete every record in this save (hierarchies are regenerated) |

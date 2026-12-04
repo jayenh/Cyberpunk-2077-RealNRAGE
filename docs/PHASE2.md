@@ -10,9 +10,16 @@ Built 2026-12-04 (22:29 onwards, James: "complete phase 2 in full"). Lint-clean 
 - Never join V's crew.
 - Interrogation gives **only the next rank up**: a plain ganger knows rank 2, rank 2 knows rank 3, and so on. Only a
   rank-4 lieutenant knows the head, and gives them up 4% of the time. Informants never reveal heads.
-- **Standing gates who comes out** (hunting V, or as a tracked lead). Notoriety = the higher of the faction's
-  city-wide fear of V and its enmity (negative respect). Rank 1 always; rank *r* needs 10 x (*r* - 1); the head needs
-  40 **and** a lead from a lieutenant. Saves from before Phase 2 are seeded once from their history.
+- **The heat meter** (James, 22:42 and 22:44). Heat = the higher of the faction's city-wide fear of V and its enmity
+  (negative respect), 0..100, in five stages: 1 from 0 "On their radar", 2 from 10 "A problem", 3 from 25 "A threat",
+  4 from 45 "Public enemy", 5 from 70 "All-out war". Each stage lets the next rank of the hierarchy out into the
+  world (sightings and tracked leads without a grudge) and makes the faction's ordinary, game-spawned gangers tougher
+  (+2 levels and +10% health per stage above 1). **It never stops anyone with a grudge hunting V**; only the head also
+  needs a lead from a lieutenant and stage 5. Shown as a meter with stage notches in each GANGS faction summary and,
+  slimmer, in WORLD's standings. Saves from before Phase 2 are seeded once from their history.
+- **Sightings.** Each director tick (10 s) with V on foot, out of combat and nothing else going on, a 0.8% chance
+  (about once every 20 minutes) that a ranked, grudge-free member of a faction present in V's district (the game's
+  own gang list per district) turns up about 60 m ahead: "Word on the street: ...". Not hostile until V starts it.
 
 ## Systems
 
@@ -43,10 +50,16 @@ Built 2026-12-04 (22:29 onwards, James: "complete phase 2 in full"). Lint-clean 
 5. **Acquaintances are vendors for now** (every shop goes through one screen we can hook). Fixers, ripperdocs and
    bartenders need their own hooks: later.
 6. **Diplomacy pays immediately on select**, with the price on the row. No confirmation popup yet.
-7. **Standing is per district and city-wide.** District standing drives hesitation; city-wide standing drives who
-   may come out and the head gate (James: "standing threshold with that gang").
-8. **The city-wide view takes the full change from each fight**, so a head is reachable in roughly 7 to 10 fights
-   rather than 20 or more.
+7. **Standing is per district and city-wide.** District standing drives hesitation; city-wide heat drives the
+   stages (James: "standing threshold with that gang", "fear/enemy").
+8. **The city-wide view takes the full change from each fight.** Stage 5 (70) then takes about 12 to 18 fights with
+   one faction; at half it would take 30 or more.
+11. **Stage thresholds 0 / 10 / 25 / 45 / 70**, widening as they climb, so early stages come quickly and war takes
+    commitment.
+12. **"Higher level base enemies"** is a stat boost on the game's own gangers (level and health), not swapped
+    character records: it touches every ganger of the faction without changing who the game spawns.
+13. **Ranked members appear in the world as sightings** near V, in districts where their faction is present, rather
+    than as permanent placed NPCs. Cheap, never inside a quest, and cleaned up like hunts.
 9. **Mod Settings is not in this phase.** It needs the Mod Settings mod, an extra dependency, and James tests on the
    base game plus our frameworks only. Tuning stays in `RNRules` / `RNStreetRules`.
 10. **Crew do not follow V around yet.** They appear when a hunter comes. A follower AI command is untested ground; it

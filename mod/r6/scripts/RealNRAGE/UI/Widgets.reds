@@ -94,6 +94,50 @@ public abstract class RNUi {
   }
 }
 
+// The heat meter for one faction (RNStreetRules stages): a bar filled to the faction's notoriety (0..100), a notch
+// at each stage threshold, the reached part tinted from amber to red as the stages climb.
+public abstract class RNMeter {
+  public static func StageColor(stage: Int32) -> Color {
+    switch stage {
+      case 2: return RNUi.Rgb(255, 200, 80);
+      case 3: return RNUi.Rgb(255, 150, 60);
+      case 4: return RNUi.Rgb(255, 97, 89);
+      case 5: return RNUi.Rgb(255, 40, 70);
+    }
+    return RNUi.Rgb(200, 200, 200);
+  }
+
+  public static func Create(parent: ref<inkCompoundWidget>, notoriety: Int32, width: Float, height: Float) -> ref<inkCanvas> {
+    let c = new inkCanvas();
+    c.SetSize(new Vector2(width, height));
+    c.Reparent(parent);
+    let bg = new inkRectangle();
+    bg.SetAnchor(inkEAnchor.Fill);
+    bg.SetTintColor(RNUi.PanelRed());
+    bg.SetOpacity(0.8);
+    bg.Reparent(c);
+    let v = Clamp(notoriety, 0, 100);
+    let stage = RNStreetRules.Stage(v);
+    let fill = new inkRectangle();
+    fill.SetAnchor(inkEAnchor.LeftFillVerticaly);
+    fill.SetSize(new Vector2(width * Cast<Float>(v) / 100.0, height));
+    fill.SetTintColor(RNMeter.StageColor(stage));
+    fill.Reparent(c);
+    let s = 2;
+    while s <= 5 {
+      let notch = new inkRectangle();
+      notch.SetAnchor(inkEAnchor.TopLeft);
+      notch.SetMargin(new inkMargin(width * Cast<Float>(RNStreetRules.StageThreshold(s)) / 100.0 - 1.0, 0.0, 0.0, 0.0));
+      notch.SetSize(new Vector2(3.0, height));
+      notch.SetTintColor(RNUi.White());
+      notch.SetOpacity(0.7);
+      notch.Reparent(c);
+      s += 1;
+    }
+    return c;
+  }
+}
+
 // A clickable text tab like the game's menu tabs: red when idle, brighter on hover, cyan with an underline when
 // selected. The owner listens to the canvas (OnRelease / OnHoverOver / OnHoverOut) and finds the tab by name.
 public class RNTab extends IScriptable {

@@ -29,6 +29,9 @@ public class NemesisDirector extends ScriptableSystem {
   // Phase 2. The hunt in progress is a tracked lead (V hunts him): no hostility until V starts it, a map pin.
   private let m_huntIsTarget: Bool;
   private let m_pin: NewMappinID;
+  private let m_pinTarget: Bool;
+  // Game-spawned gangers already toughened for their faction's heat stage (entity hashes).
+  private let m_toughened: array<Uint32>;
   private let m_nextTargetAt: Float;
   // The nemesis an informant already warned V about (he comes next tick after that).
   private let m_warnedRecId: Int32;
@@ -58,6 +61,42 @@ public class NemesisDirector extends ScriptableSystem {
     GameInstance.GetCallbackSystem()
       .RegisterCallback(n"Entity/Attached", this, n"OnHuntAttached")
       .AddTarget(DynamicEntityTarget.Tag(n"RealNRAGE.Hunt"));
+    GameInstance.GetCallbackSystem()
+      .RegisterCallback(n"Entity/Attached", this, n"OnNpcAttached")
+      .AddTarget(EntityTarget.Type(n"NPCPuppet"));
+  }
+
+  // Every NPC the game spawns: a ganger of a faction gets tougher with its heat stage (RNStreetRules), once.
+  private cb func OnNpcAttached(event: ref<EntityLifecycleEvent>) {
+    let npc = event.GetEntity() as NPCPuppet;
+    if !IsDefined(npc) || GameInstance.GetDynamicEntitySystem().IsManaged(npc.GetEntityID()) {
+      return;
+    }
+    let rec = TweakDBInterface.GetCharacterRecord(npc.GetRecordID());
+    if !IsDefined(rec) || !IsDefined(rec.Affiliation()) {
+      return;
+    }
+    let gang = rec.Affiliation().EnumName();
+    if !RNRules.IsNemesisFaction(gang) {
+      return;
+    }
+    let street = RNStreetSystem.Get(npc.GetGame());
+    let stage = IsDefined(street) ? street.FactionStage(gang) : 1;
+    if stage <= 1 {
+      return;
+    }
+    let hash = EntityID.GetHash(npc.GetEntityID());
+    if ArrayContains(this.m_toughened, hash) {
+      return;
+    }
+    ArrayPush(this.m_toughened, hash);
+    if ArraySize(this.m_toughened) > 400 {
+      ArrayErase(this.m_toughened, 0);
+    }
+    let stats = GameInstance.GetStatsSystem(npc.GetGame());
+    let id = Cast<StatsObjectID>(npc.GetEntityID());
+    stats.AddModifier(id, RPGManager.CreateStatModifier(gamedataStatType.Health, gameStatModifierType.Multiplier, RNStreetRules.GangerHealthMultiplier(stage)));
+    stats.AddModifier(id, RPGManager.CreateStatModifier(gamedataStatType.PowerLevel, gameStatModifierType.Additive, RNStreetRules.GangerLevelBonus(stage)));
   }
 
   // Called from the death/defeat hooks and from the first tick; safe to call more than once.
@@ -691,8 +730,36 @@ public class NemesisDirector extends ScriptableSystem {
     }
     let lead = this.TrackedLead(core);
     if IsDefined(lead) && core.Now() >= this.m_nextTargetAt {
-      this.StartTarget(core, player, lead);
+      this.StartTarget(core, player, lead, true);
+      return;
     }
+    if RandRange(0, 10000) < RNStreetRules.SightingChance() {
+      let seen = this.SightingHere(core);
+      if IsDefined(seen) {
+        this.StartTarget(core, player, seen, false);
+      }
+    }
+  }
+
+  // A ranked member of a faction present in V's district, with no grudge, whom the faction's heat stage lets out.
+  private func SightingHere(core: ref<RealNRAGESystem>) -> ref<NemesisRecord> {
+    let street = RNStreetSystem.Get(this.GetGameInstance());
+    let here = street.FactionsHere();
+    if ArraySize(here) == 0 {
+      return null;
+    }
+    let gang = here[RandRange(0, ArraySize(here))];
+    let pool: array<ref<NemesisRecord>>;
+    for r in core.Records() {
+      if r.alive && !r.IsSpike() && !r.crew && Equals(r.gang, gang) && r.rank >= 2 && r.hate == 0
+        && r.state == RNState.Waiting() && this.MayComeOut(r) {
+        ArrayPush(pool, r);
+      }
+    }
+    if ArraySize(pool) == 0 {
+      return null;
+    }
+    return pool[RandRange(0, ArraySize(pool))];
   }
 
   // ---- Phase 2: the street pushes back ----
@@ -729,9 +796,17 @@ public class NemesisDirector extends ScriptableSystem {
     return false;
   }
 
-  // Who may come out into the world (hunt V, or turn up as a tracked lead): each rank needs the faction to fear V or
-  // count V an enemy city-wide to a higher degree (RNStreetRules.RankMayComeOut); the head also needs a lead on him
-  // from one of his own lieutenants.
+  // Who may hunt V: anyone with a grudge, whatever the faction's heat stage (James, 22:44) — except the head, who
+  // also stays hidden until V has a lead on him and the faction is at the last stage (James, 22:40).
+  public func MayHunt(rec: ref<NemesisRecord>) -> Bool {
+    if !RNRules.IsBossRank(rec.rank) {
+      return true;
+    }
+    return this.MayComeOut(rec);
+  }
+
+  // Who may turn up in the world without a grudge (a sighting, or a tracked lead): the faction's heat stage must
+  // reach his rank (RNStreetRules.RankMayComeOut); the head also needs a lead from one of his lieutenants.
   public func MayComeOut(rec: ref<NemesisRecord>) -> Bool {
     if RNRules.IsBossRank(rec.rank) && !rec.exposed {
       return false;
@@ -742,7 +817,7 @@ public class NemesisDirector extends ScriptableSystem {
 
   private func TrackedLead(core: ref<RealNRAGESystem>) -> ref<NemesisRecord> {
     for r in core.Records() {
-      if r.alive && r.tracked && !r.crew && r.state != RNState.Hunting() && this.MayComeOut(r) {
+      if r.alive && r.tracked && !r.crew && r.state != RNState.Hunting() && (r.hate > 0 ? this.MayHunt(r) : this.MayComeOut(r)) {
         return r;
       }
     }
@@ -756,7 +831,7 @@ public class NemesisDirector extends ScriptableSystem {
     if !IsDefined(rec) || !rec.alive || !rec.exposed || rec.crew {
       return false;
     }
-    if !rec.tracked && !this.MayComeOut(rec) {
+    if !rec.tracked && !(rec.hate > 0 ? this.MayHunt(rec) : this.MayComeOut(rec)) {
       RNNotify(this.GetGameInstance(), rec.Nick() + " won't show their face yet: the " + RNRules.FactionName(rec.gang)
         + " need to fear you more, or hate you more, first.");
       return false;
@@ -772,18 +847,26 @@ public class NemesisDirector extends ScriptableSystem {
     return true;
   }
 
-  // A tracked lead: he waits up ahead with his crew, pinned on the map, until V comes for him.
-  private func StartTarget(core: ref<RealNRAGESystem>, player: ref<PlayerPuppet>, rec: ref<NemesisRecord>) -> Void {
+  // A tracked lead (pinned: he waits up ahead with his crew until V comes for him) or a sighting (not pinned: a
+  // ranked member out on his gang's business, there for V to notice or leave alone).
+  private func StartTarget(core: ref<RealNRAGESystem>, player: ref<PlayerPuppet>, rec: ref<NemesisRecord>, pinned: Bool) -> Void {
     let spot: Vector4;
     if !this.FindSpotAhead(player, spot) {
-      RNLog("tracked lead: no spot on the navmesh ahead of V, will try again");
+      RNLog("tracked lead / sighting: no spot on the navmesh ahead of V, will try again");
       return;
     }
     this.m_huntIsTarget = true;
+    this.m_pinTarget = pinned;
     this.SpawnHunt(core, player, rec, spot, false);
     let street = RNStreetSystem.Get(this.GetGameInstance());
-    RNNotify(this.GetGameInstance(), RNRules.Title(rec.gang, rec.rank) + " " + rec.Name() + " is close by, around "
-      + RNStreetSystem.DistrictName(street.CurrentDistrict()) + ". Marked on your map.");
+    if pinned {
+      RNNotify(this.GetGameInstance(), RNRules.Title(rec.gang, rec.rank) + " " + rec.Name() + " is close by, around "
+        + RNStreetSystem.DistrictName(street.CurrentDistrict()) + ". Marked on your map.");
+    } else {
+      RNLog("sighting: " + rec.Describe());
+      RNNotify(this.GetGameInstance(), "Word on the street: " + RNRules.Title(rec.gang, rec.rank) + " " + rec.Name()
+        + RNRules.FactionOf(rec.gang) + " is around.");
+    }
   }
 
   // About 60 m ahead of V, on the human navmesh.
@@ -1207,7 +1290,7 @@ public class NemesisDirector extends ScriptableSystem {
     let best: ref<NemesisRecord>;
     for rec in core.Records() {
       if rec.alive && !rec.IsSpike() && rec.hate > 0 && rec.state == RNState.Waiting() && rec.returnAt <= now
-        && this.MayComeOut(rec) {
+        && this.MayHunt(rec) {
         if !IsDefined(best) || rec.hate > best.hate {
           best = rec;
         }
@@ -1221,7 +1304,7 @@ public class NemesisDirector extends ScriptableSystem {
     let core = RealNRAGESystem.Get(this.GetGameInstance());
     let best: ref<NemesisRecord>;
     for rec in core.Records() {
-      if rec.alive && !rec.IsSpike() && rec.hate > 0 && rec.state == RNState.Waiting() && this.MayComeOut(rec) {
+      if rec.alive && !rec.IsSpike() && rec.hate > 0 && rec.state == RNState.Waiting() && this.MayHunt(rec) {
         if !IsDefined(best) || rec.hate > best.hate {
           best = rec;
         }
@@ -1423,7 +1506,7 @@ public class NemesisDirector extends ScriptableSystem {
       RNLog("crew attached: " + (IsDefined(rec) ? rec.Name() : "?"));
       return;
     }
-    if tags.IsTagged(npc.GetEntityID(), n"RealNRAGE.Target") && Equals(npc.GetEntityID(), this.m_huntNemesisId) && this.m_pin.value == 0ul {
+    if this.m_pinTarget && tags.IsTagged(npc.GetEntityID(), n"RealNRAGE.Target") && Equals(npc.GetEntityID(), this.m_huntNemesisId) && this.m_pin.value == 0ul {
       let pin: MappinData;
       pin.mappinType = t"Mappins.QuestDynamicMappinDefinition";
       pin.variant = gamedataMappinVariant.BountyHuntVariant;

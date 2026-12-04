@@ -172,7 +172,7 @@ public class RNWorldPage extends IScriptable {
       let selected = Equals(gang, this.m_gang);
       let row = new inkCanvas();
       row.SetName(StringToName("rn_stand_" + ToString(i)));
-      row.SetSize(new Vector2(820.0, 110.0));
+      row.SetSize(new Vector2(820.0, 116.0));
       row.SetInteractive(true);
       row.Reparent(this.m_standings);
       row.RegisterToCallback(n"OnRelease", this, n"OnStandRelease");
@@ -191,6 +191,13 @@ public class RNWorldPage extends IScriptable {
         sub += "   ·   " + ToString(enemies) + " after V";
       }
       RNUi.Text(sub, 26, n"Regular", enemies > 0 ? RNUi.Rgb(230, 140, 130) : RNUi.Grey()).Reparent(lines);
+      let street = RNStreetSystem.Get(this.m_game);
+      if IsDefined(street) {
+        let city = street.CityStanding(gang);
+        let heat = RNStreetRules.Notoriety(city.fear, city.respect);
+        let m = RNMeter.Create(lines, heat, 560.0, 10.0);
+        m.SetMargin(new inkMargin(0.0, 6.0, 0.0, 0.0));
+      }
       i += 1;
     }
   }

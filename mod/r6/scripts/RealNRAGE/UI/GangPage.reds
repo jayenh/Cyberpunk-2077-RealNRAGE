@@ -327,15 +327,21 @@ public class RNGangPage extends IScriptable {
         this.Line("Truce with V: about " + FloatToStringPrec(left, 0) + " h left.", 30, n"Regular", RNUi.Rgb(120, 230, 140));
       }
       let city = street.CityStanding(this.m_gang);
+      let heat = RNStreetRules.Notoriety(city.fear, city.respect);
+      let stage = RNStreetRules.Stage(heat);
+      this.Line("HEAT", 30, n"Medium", RNUi.Red());
+      let meter = RNMeter.Create(this.m_detail, heat, 600.0, 22.0);
+      meter.SetMargin(new inkMargin(0.0, 4.0, 0.0, 4.0));
+      this.Line("Stage " + ToString(stage) + " / 5: " + StrUpper(RNStreetRules.StageLabel(stage)) + "  (" + ToString(heat) + ")", 30, n"Semi-Bold", RNMeter.StageColor(stage));
+      this.Line("In the world: up to " + RNRules.Title(this.m_gang, stage) + (stage == RNRules.MaxRank() ? " (with a lead)" : "")
+        + (stage > 1 ? ". Their gangers are tougher." : "."), 28, n"Regular", RNUi.White());
+      if stage < 5 {
+        this.Line("Next stage at " + ToString(RNStreetRules.StageThreshold(stage + 1)) + ": " + RNRules.Title(this.m_gang, stage + 1) + ".", 26, n"Regular", RNUi.Grey());
+      }
+      this.Line("Anyone with a grudge hunts V whatever the stage.", 26, n"Regular", RNUi.Grey());
       this.Line("V'S STANDING", 30, n"Medium", RNUi.Red());
       this.Line("Night City: " + RNStreetRules.StandingLabel(RNStreetRules.Standing(city.fear, city.respect))
         + "  (fear " + ToString(city.fear) + ", respect " + ToString(city.respect) + ")", 28, n"Regular", RNUi.White());
-      let top = 1;
-      while top < RNRules.MaxRank() && RNStreetRules.RankMayComeOut(top + 1, city.fear, city.respect) {
-        top += 1;
-      }
-      this.Line("Out on the streets for V: up to " + RNRules.Title(this.m_gang, top)
-        + (top == RNRules.MaxRank() ? " (with a lead)" : ""), 28, n"Regular", RNUi.White());
       let shown = 0;
       for d in street.StandingsFor(this.m_gang) {
         if shown < 5 {
@@ -361,8 +367,8 @@ public class RNGangPage extends IScriptable {
     } else if r.hate == 0 {
       this.Line("Has never crossed V.", 30, n"Regular", RNUi.White());
       if RNRules.IsBossRank(r.rank) {
-        this.Line(r.exposed ? "V has a lead. They come out once the " + RNRules.FactionName(r.gang) + " fear or hate V enough (needs "
-          + ToString(RNStreetRules.StandingForRank(r.rank)) + ")." : "Stays out of sight. Only their lieutenants know where.", 28, n"Regular", RNUi.Grey());
+        this.Line(r.exposed ? "V has a lead. They come out once the faction's heat reaches stage 5."
+          : "Stays out of sight. Only their lieutenants know where.", 28, n"Regular", RNUi.Grey());
       }
     } else {
       this.Line("Hatred for V: " + ToString(r.hate) + " / 100", 30, n"Regular", RNUi.Red());
@@ -370,10 +376,9 @@ public class RNGangPage extends IScriptable {
       this.Line("Cheated death: " + ToString(r.scars), 30, n"Regular", RNUi.White());
       let status = "Licking their wounds.";
       let director = NemesisDirector.Get(this.m_game);
-      if r.state != RNState.Hunting() && IsDefined(director) && !director.MayComeOut(r) {
+      if r.state != RNState.Hunting() && IsDefined(director) && !director.MayHunt(r) {
         status = RNRules.IsBossRank(r.rank) && !r.exposed ? "Stays out of sight. Only their lieutenants know where."
-          : "Stays out of sight until the " + RNRules.FactionName(r.gang) + " fear V or hate V more (needs "
-            + ToString(RNStreetRules.StandingForRank(r.rank)) + ").";
+          : "Only hunts V with a lead and the faction's heat at stage 5.";
       } else if r.state == RNState.Hunting() {
         status = "Hunting V right now.";
       } else {

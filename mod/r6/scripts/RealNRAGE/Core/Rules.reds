@@ -28,6 +28,14 @@ public abstract class RNRules {
     return false;
   }
 
+  // " of the Tyger Claws", " of Arasaka".
+  public static func FactionOf(gang: CName) -> String {
+    if Equals(gang, n"Arasaka") || Equals(gang, n"Militech") {
+      return " of " + RNRules.FactionName(gang);
+    }
+    return " of the " + RNRules.FactionName(gang);
+  }
+
   public static func FactionName(gang: CName) -> String {
     switch gang {
       case n"TygerClaws": return "Tyger Claws";

@@ -104,12 +104,55 @@ public abstract class RNStreetRules {
     return Max(cityFear, -cityRespect);
   }
 
-  // Who of a faction comes out into the world (hunting V, or as a tracked lead) at this notoriety (James, 22:42:
-  // "the lower that bar is, the lower the tier of enemy that is out in the real world"): rank 1 always, then every
-  // 10 points one rank higher, the head at 40 (and only with a lead on him as well).
-  public static func StandingForRank(rank: Int32) -> Int32 {
-    return 10 * (RNRules.Clamp(rank, 1, RNRules.MaxRank()) - 1);
+  // The heat meter (James, 22:42 and 22:44): a faction's notoriety for V climbs through five stages. Each stage
+  // puts a higher rank of its hierarchy out in the world (sightings, tracked leads) and makes its ordinary gangers
+  // tougher. It never stops a member with a grudge from hunting V (except the head, who also needs a lead).
+  //   stage 1 from 0: recruits; 2 from 10: rank 2; 3 from 25: rank 3; 4 from 45: rank 4; 5 from 70: the head.
+  public static func StageThreshold(stage: Int32) -> Int32 {
+    switch RNRules.Clamp(stage, 1, 5) {
+      case 1: return 0;
+      case 2: return 10;
+      case 3: return 25;
+      case 4: return 45;
+    }
+    return 70;
   }
+
+  public static func Stage(notoriety: Int32) -> Int32 {
+    let s = 1;
+    while s < 5 && notoriety >= RNStreetRules.StageThreshold(s + 1) {
+      s += 1;
+    }
+    return s;
+  }
+
+  public static func StageLabel(stage: Int32) -> String {
+    switch stage {
+      case 2: return "A problem";
+      case 3: return "A threat";
+      case 4: return "Public enemy";
+      case 5: return "All-out war";
+    }
+    return "On their radar";
+  }
+
+  // The rank a stage lets out is the stage number itself.
+  public static func StandingForRank(rank: Int32) -> Int32 {
+    return RNStreetRules.StageThreshold(rank);
+  }
+
+  // Ordinary (game-spawned) gangers of the faction get tougher with each stage above the first.
+  public static func GangerLevelBonus(stage: Int32) -> Float {
+    return 2.0 * Cast<Float>(RNRules.Clamp(stage, 1, 5) - 1);
+  }
+
+  public static func GangerHealthMultiplier(stage: Int32) -> Float {
+    return 1.0 + 0.1 * Cast<Float>(RNRules.Clamp(stage, 1, 5) - 1);
+  }
+
+  // Each director tick (10 s) while V is on foot and nothing else is going on: chance a ranked member of a faction
+  // present in V's district turns up nearby (a sighting), in hundredths of a percent.
+  public static func SightingChance() -> Int32 { return 80; }
 
   public static func RankMayComeOut(rank: Int32, cityFear: Int32, cityRespect: Int32) -> Bool {
     return RNStreetRules.Notoriety(cityFear, cityRespect) >= RNStreetRules.StandingForRank(rank);
@@ -215,10 +258,12 @@ public abstract class RNStreetRules {
     failed += RNRules.Expect("enemies never hesitate", RNStreetRules.PostponePercent(1, 10, -60), 0);
     failed += RNRules.Expect("tribute price", RNStreetRules.TributeCost(100), 5000);
     failed += RNRules.Expect("head stays hidden from a stranger", RNStreetRules.HeadStandingMet(10, 0) ? 1 : 0, 0);
-    failed += RNRules.Expect("head comes out for the feared", RNStreetRules.HeadStandingMet(45, 0) ? 1 : 0, 1);
-    failed += RNRules.Expect("head comes out for an enemy", RNStreetRules.HeadStandingMet(0, -45) ? 1 : 0, 1);
+    failed += RNRules.Expect("head comes out at war", RNStreetRules.HeadStandingMet(70, 0) ? 1 : 0, 1);
+    failed += RNRules.Expect("head comes out for an enemy", RNStreetRules.HeadStandingMet(0, -75) ? 1 : 0, 1);
+    failed += RNRules.Expect("head stays in at stage 4", RNStreetRules.HeadStandingMet(69, 0) ? 1 : 0, 0);
     failed += RNRules.Expect("recruits always come out", RNStreetRules.RankMayComeOut(1, 0, 50) ? 1 : 0, 1);
-    failed += RNRules.Expect("rank 3 needs 20", (RNStreetRules.RankMayComeOut(3, 19, 0) ? 1 : 0) + (RNStreetRules.RankMayComeOut(3, 20, 0) ? 2 : 0), 2);
+    failed += RNRules.Expect("rank 3 needs 25", (RNStreetRules.RankMayComeOut(3, 24, 0) ? 1 : 0) + (RNStreetRules.RankMayComeOut(3, 25, 0) ? 2 : 0), 2);
+    failed += RNRules.Expect("stages", RNStreetRules.Stage(0) * 10000 + RNStreetRules.Stage(10) * 1000 + RNStreetRules.Stage(44) * 100 + RNStreetRules.Stage(45) * 10 + RNStreetRules.Stage(100), 12345);
     return failed;
   }
 }
@@ -268,6 +313,38 @@ public class RNStreetSystem extends ScriptableSystem {
       guard += 1;
     }
     return rec.GetID();
+  }
+
+  // Factions with a presence where V is (the game's own list per district, from the smallest area up).
+  public func FactionsHere() -> array<CName> {
+    let out: array<CName>;
+    let prevention = GameInstance.GetScriptableSystemsContainer(this.GetGameInstance()).Get(n"PreventionSystem") as PreventionSystem;
+    if !IsDefined(prevention) || !IsDefined(prevention.GetCurrentDistrict()) {
+      return out;
+    }
+    let rec = prevention.GetCurrentDistrict().GetDistrictRecord();
+    let guard = 0;
+    while IsDefined(rec) && guard < 6 {
+      let i = 0;
+      while i < rec.GetGangsCount() {
+        let g = rec.GetGangsItem(i);
+        if IsDefined(g) {
+          let name = g.EnumName();
+          if RNRules.IsNemesisFaction(name) && !ArrayContains(out, name) {
+            ArrayPush(out, name);
+          }
+        }
+        i += 1;
+      }
+      rec = rec.ParentDistrict();
+      guard += 1;
+    }
+    return out;
+  }
+
+  public func FactionStage(gang: CName) -> Int32 {
+    let city = this.CityStanding(gang);
+    return RNStreetRules.Stage(RNStreetRules.Notoriety(city.fear, city.respect));
   }
 
   public static func DistrictName(id: TweakDBID) -> String {
