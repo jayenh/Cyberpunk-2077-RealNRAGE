@@ -12,6 +12,9 @@ public class SpawnSpike extends ScriptableSystem {
   // SetRecord() below swaps it from the CET console without recompiling.
   private let m_recordID: TweakDBID;
   private let m_gang: CName;
+  // What this session spawned, for the one-at-a-time check (not saved: spawns don't persist).
+  private let m_spawnedIds: array<EntityID>;
+  private let m_spawnedRecs: array<Int32>;
 
   public static func Get(game: GameInstance) -> ref<SpawnSpike> {
     return GameInstance.GetScriptableSystemsContainer(game).Get(n"RealNRAGE.Spikes.SpawnSpike") as SpawnSpike;
@@ -60,16 +63,37 @@ public class SpawnSpike extends ScriptableSystem {
       return;
     }
     // One of him at a time: if he is still in the world, don't make a second copy.
-    if GameInstance.GetDynamicEntitySystem().IsPopulated(SpawnSpike.RecordTag(rec)) {
+    if this.IsInWorld(rec) {
       RNLog("respawn: " + NameToString(rec.handle) + " is already in the world");
       return;
     }
     this.Spawn(rec);
   }
 
+  // Two checks, because neither is proven in game yet: the per-record tag, and the entity ids we spawned.
+  private func IsInWorld(rec: ref<NemesisRecord>) -> Bool {
+    let des = GameInstance.GetDynamicEntitySystem();
+    let byTag = des.IsPopulated(SpawnSpike.RecordTag(rec));
+    let byId = false;
+    let i = 0;
+    while i < ArraySize(this.m_spawnedIds) {
+      if this.m_spawnedRecs[i] == rec.id {
+        let id = this.m_spawnedIds[i];
+        if des.IsSpawned(id) || des.IsSpawning(id) {
+          byId = true;
+        }
+      }
+      i += 1;
+    }
+    RNLog("in-world check for #" + IntToString(rec.id) + ": byTag=" + ToString(byTag) + " byId=" + ToString(byId));
+    return byTag || byId;
+  }
+
   // Hotkey: remove every entity this mod spawned.
   public func DespawnAll() -> Void {
     GameInstance.GetDynamicEntitySystem().DeleteTagged(n"RealNRAGE");
+    ArrayClear(this.m_spawnedIds);
+    ArrayClear(this.m_spawnedRecs);
     RNLog("despawned all RealNRAGE entities");
   }
 
@@ -96,6 +120,8 @@ public class SpawnSpike extends ScriptableSystem {
     spec.tags = [n"RealNRAGE", n"RealNRAGE.Spike", SpawnSpike.RecordTag(rec)];
 
     let entityId = GameInstance.GetDynamicEntitySystem().CreateEntity(spec);
+    ArrayPush(this.m_spawnedIds, entityId);
+    ArrayPush(this.m_spawnedRecs, rec.id);
     RealNRAGESystem.Get(this.GetGameInstance()).LinkEntity(entityId, rec.id);
     RNLog("spawn requested for " + rec.Describe());
   }
