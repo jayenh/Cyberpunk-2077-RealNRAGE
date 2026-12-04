@@ -12,21 +12,21 @@ public class RealNRAGESystem extends ScriptableSystem {
   private persistent let m_nextId: Int32;
 
   // Live links between spawned entities and records. Not saved: rebuilt as nemeses are spawned.
-  private let m_liveEntities: array<Uint64>;
+  private let m_liveEntities: array<Uint32>;
   private let m_liveRecordIds: array<Int32>;
 
   // Entities V hit recently, newest last, so a death or defeat can be put down to V.
-  private let m_hitByV: array<Uint64>;
+  private let m_hitByV: array<Uint32>;
 
   public static func Get(game: GameInstance) -> ref<RealNRAGESystem> {
     return GameInstance.GetScriptableSystemsContainer(game).Get(n"RealNRAGE.Core.RealNRAGESystem") as RealNRAGESystem;
   }
 
-  private func OnAttach() -> Void {
+  public func OnAttach() -> Void {
     RNLog("system attached, " + ToString(ArraySize(this.m_records)) + " records");
   }
 
-  private func OnRestored(saveVersion: Int32, gameVersion: Int32) -> Void {
+  public func OnRestored(saveVersion: Int32, gameVersion: Int32) -> Void {
     RNLog("restored from save (saveVersion " + ToString(saveVersion) + ", gameVersion " + ToString(gameVersion)
       + "): " + ToString(ArraySize(this.m_records)) + " records, next id " + ToString(this.m_nextId));
     this.DumpRecords();
