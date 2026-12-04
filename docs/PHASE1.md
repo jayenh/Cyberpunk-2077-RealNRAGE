@@ -148,3 +148,18 @@ the hub's input goes through `MenuHubGameController.OnButtonRelease` (global), i
   between members (dossier follows) or page the feed, B / Esc closes.
 - On the hub itself, LT opens GANGS and RT opens WORLD, with hints. Our hub buttons copy Journal's focus setting, and
   the log lists Journal's controllers, in case the pad cursor needs a native navigation controller on them too.
+
+## Boss-fight heads (22:25, James: "the nemesis to feel like a boss fight, especially if they are at the top of the ladder";
+## 22:26: "only the top characters should have the boss type models/mechanics")
+
+- Health scales by rank: x1.0, x1.25, x1.6, x2.5, x4.0 (`RNRules.HealthMultiplier`). Level bonus unchanged.
+- Only the head (rank 5) is a boss. When he hunts V he is tagged `RealNRAGE.Boss`; `Hooks/BossHook.reds` wraps
+  `ScriptedPuppet.IsBoss()` so the game's boss rules and boss health bar apply to him. `Hooks/BossBarNameHook.reds`
+  puts his title and name on the bar.
+- Boss body: `Core/Bosses.reds` lists the game's boss records per faction and body. Each is checked in game (exists,
+  and its Affiliation is his gang) and the first fight logs every rejection. The pick is fixed per head (by id) and is
+  not saved: his own elite record stays his. A boss body gets x1.5 health (its record is already a boss); a head
+  with no boss body keeps his record with x4.0.
+- Dev key `.`: the next faction's head comes after V now (one faction per press), to try every boss.
+- Not yet checked in game: whether quest bosses (Royce, Sasquatch, Oda) behave outside their quests, and which
+  outpost minibosses belong to which gang. The log says which records were used or skipped.

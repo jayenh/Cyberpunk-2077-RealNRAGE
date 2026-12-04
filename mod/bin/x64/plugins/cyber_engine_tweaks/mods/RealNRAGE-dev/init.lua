@@ -147,6 +147,10 @@ registerHotkey("rn_open_seat", "Dev: the head of the angriest nemesis's gang die
     local d = director(); if d then d:OpenSeat() end
 end)
 
+registerHotkey("rn_boss_test", "Dev: the head of the next faction comes after V now, as a boss (one faction per press)", function()
+    local d = director(); if d then d:BossTest() end
+end)
+
 registerForEvent("onInit", function()
     print("[RealNRAGE-dev] loaded")
 end)

@@ -21,6 +21,9 @@ public class NemesisDirector extends ScriptableSystem {
   private let m_tickRunning: Bool;
   // Hunt entities already set up (buffs, hostility).
   private let m_setUp: array<EntityID>;
+  // Dev key: the next hunter fights as a boss whatever his rank (not saved).
+  private let m_bossTest: Bool;
+  private let m_bossTestIdx: Int32;
 
   private func FirstAttach(id: EntityID) -> Bool {
     for done in this.m_setUp {
@@ -444,6 +447,43 @@ public class NemesisDirector extends ScriptableSystem {
     }
   }
 
+  // Dev key: the head of the next faction (in roster order, one faction per press) comes after V now, as a boss.
+  // Needs V on foot, out of combat, and no hunt running.
+  public func BossTest() -> Void {
+    let game = this.GetGameInstance();
+    let core = RealNRAGESystem.Get(game);
+    let player = GetPlayer(game);
+    if !IsDefined(core) || !IsDefined(player) {
+      return;
+    }
+    if this.m_huntRecId != 0 {
+      RNNotify(game, "RealNRAGE dev: a hunt is already running.");
+      return;
+    }
+    this.EnsureRoster(core);
+    let factions = RNRules.NemesisFactions();
+    let tries = 0;
+    while tries < ArraySize(factions) {
+      let gang = factions[this.m_bossTestIdx % ArraySize(factions)];
+      this.m_bossTestIdx += 1;
+      tries += 1;
+      for rec in core.Records() {
+        if rec.alive && !rec.IsSpike() && Equals(rec.gang, gang) && RNRules.IsBossRank(rec.rank) {
+          this.m_bossTest = true;
+          RNLog("boss test: " + rec.Describe());
+          this.StartHunt(core, player, rec);
+          this.EnsureTicking();
+          if this.m_huntRecId == 0 {
+            this.m_bossTest = false;
+            RNNotify(game, "RealNRAGE dev: no room to spawn here, try somewhere more open.");
+          }
+          return;
+        }
+      }
+    }
+    RNNotify(game, "RealNRAGE dev: no living faction head found.");
+  }
+
   // Rows for the hierarchy screen (dev overlay), one per member of a gang, head first:
   //   rank|title|name|hate|beaten|scars|state|hours until he comes for V|alive
   public func HierarchyRows(faction: String) -> array<String> {
@@ -636,6 +676,21 @@ public class NemesisDirector extends ScriptableSystem {
     spec.persistState = false;
     spec.persistSpawn = false;
     spec.tags = [n"RealNRAGE", n"RealNRAGE.Hunt", n"RealNRAGE.Nemesis"];
+    // The head of a faction fights as a boss: boss rules and health bar always, and a borrowed boss body when his
+    // gang has one for his body type. The borrowed record is not saved; his own stays for everything else.
+    if RNRules.IsBossRank(rec.rank) || this.m_bossTest {
+      ArrayPush(spec.tags, n"RealNRAGE.Boss");
+      let boss: TweakDBID;
+      if RNBosses.Pick(rec.gang, rec.female, rec.id, boss) {
+        spec.recordID = boss;
+        spec.appearanceName = n"";
+        ArrayPush(spec.tags, n"RealNRAGE.BossBody");
+        RNLog("boss: " + rec.Name() + " fights as " + TDBID.ToStringDEBUG(boss));
+      } else {
+        RNLog("boss: no boss body for " + NameToString(rec.gang) + (rec.female ? " (female)" : " (male)") + ", " + rec.Name() + " keeps his own record");
+      }
+    }
+    this.m_bossTest = false;
     this.m_huntNemesisId = des.CreateEntity(spec);
     ArrayClear(this.m_huntIds);
     ArrayPush(this.m_huntIds, this.m_huntNemesisId);
@@ -731,18 +786,30 @@ public class NemesisDirector extends ScriptableSystem {
     }
     let rec = core.RecordForEntity(npc.GetEntityID());
     if IsDefined(rec) {
-      if Equals(rec.appearance, n"") {
+      let des = GameInstance.GetDynamicEntitySystem();
+      let bossBody = des.IsTagged(npc.GetEntityID(), n"RealNRAGE.BossBody");
+      // A borrowed boss body's look belongs to that boss's record, not his own: don't keep it.
+      if Equals(rec.appearance, n"") && !bossBody {
         rec.appearance = npc.GetCurrentAppearanceName();
+      }
+      let health = bossBody ? RNRules.BossRecordHealthMultiplier() : RNRules.HealthMultiplier(rec.rank);
+      if des.IsTagged(npc.GetEntityID(), n"RealNRAGE.Boss") && !bossBody {
+        health = RNRules.HealthMultiplier(RNRules.MaxRank());
       }
       let stats = GameInstance.GetStatsSystem(game);
       let id = Cast<StatsObjectID>(npc.GetEntityID());
-      stats.AddModifier(id, RPGManager.CreateStatModifier(gamedataStatType.Health, gameStatModifierType.Multiplier, RNRules.HealthMultiplier(rec.rank)));
+      stats.AddModifier(id, RPGManager.CreateStatModifier(gamedataStatType.Health, gameStatModifierType.Multiplier, health));
       stats.AddModifier(id, RPGManager.CreateStatModifier(gamedataStatType.PowerLevel, gameStatModifierType.Additive, RNRules.LevelBonus(rec.rank)));
       RNLog("hunter attached: " + rec.Describe());
     }
     if IsDefined(player) {
       npc.GetAttitudeAgent().SetAttitudeTowards(player.GetAttitudeAgent(), EAIAttitude.AIA_Hostile);
       TargetTrackingExtension.InjectThreat(npc, player);
+      // A head shows the boss health bar from the start of the fight, not only after V's first hit.
+      let asNpc = npc as NPCPuppet;
+      if IsDefined(asNpc) && asNpc.IsBoss() {
+        BossHealthBarGameController.ReevaluateBossHealthBar(asNpc, player);
+      }
     }
   }
 }

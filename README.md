@@ -20,6 +20,9 @@ See [docs/PLAN.md](docs/PLAN.md).
   8 named recruits. Nobody climbs a rank without an empty seat above. When a member dies, the best member of the rank
   below steps up, and so on down the ladder.
 - **New chrome per rank.** A nemesis who climbs swaps to a tougher character record for the new rank.
+- **Heads are boss fights.** Health climbs with rank (x1.25 at rank 2 up to x2.5 at rank 4). A faction's head
+  fights as a boss: the game's boss health bar with their own title and name, boss rules, and, where the game has
+  one for their gang and body, a borrowed boss body (Royce's exoskeleton for the Maelstrom, Sasquatch for the Animals).
 - **Nameplates.** Looking at a nemesis shows their name, title and scars, in a frame coloured by rank (grey, green,
   blue, purple, gold).
 
@@ -111,6 +114,7 @@ F9 quick load), Steam's F11 and F12, and the navigation keys missing from compac
 | `]` | Send the angriest waiting nemesis after V now |
 | F6 | The angriest waiting nemesis climbs a rank, if a seat above is empty |
 | `;` | The head of the angriest nemesis's faction dies (opens seats down the ladder) |
+| `.` | Boss test: the head of the next faction (one faction per press) comes after V now |
 | `\` | The streets move on: one round of off-screen feuds, arrests and deaths now |
 | F8 | Write every record to the log |
 | F10 | Delete every record in this save (hierarchies are regenerated) |

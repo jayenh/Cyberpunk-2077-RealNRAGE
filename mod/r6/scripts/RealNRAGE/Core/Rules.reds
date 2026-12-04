@@ -178,10 +178,24 @@ public abstract class RNRules {
     return RNRules.Clamp(rank - 1, 0, 4);
   }
 
-  // Health multiplier applied when he spawns (1.0 = unchanged). Small, because promotion also swaps him to a
-  // tougher character record (see ChromeForRank).
+  // Health multiplier applied when he spawns (1.0 = unchanged). It climbs steeply towards the top of the ladder:
+  // a recruit is a ganger, a captain is tough, and the head is a boss fight. A head fighting in a borrowed boss
+  // record (see RNBosses) already has that boss's large health pool, so he gets BossRecordHealthMultiplier instead.
   public static func HealthMultiplier(rank: Int32) -> Float {
-    return 1.0 + 0.15 * Cast<Float>(RNRules.Clamp(rank, 1, RNRules.MaxRank()) - 1);
+    switch RNRules.Clamp(rank, 1, RNRules.MaxRank()) {
+      case 1: return 1.0;
+      case 2: return 1.25;
+      case 3: return 1.6;
+      case 4: return 2.5;
+    }
+    return 4.0;
+  }
+
+  public static func BossRecordHealthMultiplier() -> Float { return 1.5; }
+
+  // Only the head of a faction fights as a boss (boss body, boss health bar, boss rules).
+  public static func IsBossRank(rank: Int32) -> Bool {
+    return rank >= RNRules.MaxRank();
   }
 
   // Level added to his record's level when he spawns.
@@ -209,6 +223,9 @@ public abstract class RNRules {
     failed += RNRules.Expect("return delay, max hate", RNRules.ReturnDelayHours(100), 2);
     failed += RNRules.Expect("backup rank 1", RNRules.BackupCount(1), 0);
     failed += RNRules.Expect("backup rank 5", RNRules.BackupCount(5), 4);
+    failed += RNRules.Expect("recruit health unchanged", RNRules.HealthMultiplier(1) == 1.0 ? 1 : 0, 1);
+    failed += RNRules.Expect("health climbs with rank", RNRules.HealthMultiplier(4) > RNRules.HealthMultiplier(3) && RNRules.HealthMultiplier(5) > RNRules.HealthMultiplier(4) ? 1 : 0, 1);
+    failed += RNRules.Expect("only the head is a boss", (RNRules.IsBossRank(5) ? 1 : 0) + (RNRules.IsBossRank(4) ? 1 : 0), 1);
     failed += RNRules.Expect("female record", RNRules.IsFemaleRecordName("Character.jpn_tyger_claws_kunoichi_fmelee3_katana_wa_elite") ? 1 : 0, 1);
     failed += RNRules.Expect("male record", RNRules.IsFemaleRecordName("Character.lch_tyger_claws_biker1_ranged1_saratoga_ma") ? 1 : 0, 0);
     let r2 = RNChrome.ForRank(n"TygerClaws", 2, false);
