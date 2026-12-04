@@ -251,7 +251,8 @@ public class NemesisDirector extends ScriptableSystem {
 
   // Every gang has a full hierarchy: generated the first time, kept full afterwards. Saves from before the pyramid
   // may have too many at a rank: the ones with the least quarrel with V go down a rank.
-  private func EnsureRoster(core: ref<RealNRAGESystem>) -> Void {
+  // Public so the gang screen can run it on opening: the hierarchy is always full by the time the player looks.
+  public func EnsureRoster(core: ref<RealNRAGESystem>) -> Void {
     for gang in RNRules.NemesisFactions() {
       let made = 0;
       let rank = RNRules.MaxRank();

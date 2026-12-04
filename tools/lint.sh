@@ -14,6 +14,16 @@ bundle=$1; codeware=$2; cli=${3:-redscript-cli}
 here=$(cd "$(dirname "$0")/.." && pwd)
 out=$("$cli" lint -s "$codeware" -s "$here/mod/r6/scripts" -b "$bundle" 2>&1 | sed 's/\x1b\[[0-9;]*m//g' || true)
 ours=$(printf '%s\n' "$out" | grep -A3 -E '^(error|warning|ERROR|WARN)' | grep -B1 -A2 "$here/mod/" || true)
+# Data check: every nemesis faction needs chrome records, titles and names (play test 2026-12-04: new factions
+# came up empty because the chrome generator skipped them).
+rules="$here/mod/r6/scripts/RealNRAGE/Core"
+factions=$(sed -n '/func NemesisFactions/,/}/p' "$rules/Rules.reds" | grep -o 'n"[A-Za-z0-9]*"' | sed 's/n"//; s/"//' || true)
+for f in $factions; do
+  grep -q "n\"$f\")" "$rules/Chrome.reds" || ours="$ours
+data: no chrome records for $f in Core/Chrome.reds (run tools/gen/genchrome.py)"
+  grep -q "n\"$f\"" "$rules/Names.reds" || ours="$ours
+data: no names for $f in Core/Names.reds"
+done
 if [ -n "$ours" ]; then
   printf '%s\n' "$ours"
   echo "lint: errors in mod/"

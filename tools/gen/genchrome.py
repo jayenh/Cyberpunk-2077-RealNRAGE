@@ -13,7 +13,7 @@ d["TygerClaws"]={
  "5m":["jpn_tyger_claws_ozeki_hmelee3_kanabo_mb","nid_tyger_claws_biker3_shotgun3_zhuo_ma_elite"],
  "5f":["jpn_tyger_claws_kunoichi_fmelee3_katana_wa_elite"],
 }
-order=["TygerClaws","Maelstrom","Valentinos","SixthStreet","Animals","VoodooBoys","Scavengers","TheMox","Wraiths","Barghest"]
+order=["TygerClaws"]+[k for k in d if k!="TygerClaws"]
 o=['''module RealNRAGE.Core
 
 // "New chrome": the game's own character records per gang, by tier (1 plain ganger .. 4 elite; Tyger Claws also 5)

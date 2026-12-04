@@ -200,6 +200,60 @@ public abstract class RNChrome {
     if Equals(gang, n"Barghest") && tier == 4 && !female {
       return [t"Character.bou_kurtz_elite3_shotgun3_shotgun_ma_elite", t"Character.kurtz_martial_hmelee3_fists_mb_elite", t"Character.bou_kurtz_strongarms_hmelee3_fists_mb_elite"];
     }
+    if Equals(gang, n"Arasaka") && tier == 1 && !female {
+      return [t"Character.arasaka_ranger1_melee2_knife_ma", t"Character.arasaka_ranger1_ranged2_masamune_ma", t"Character.arasaka_ranger1_ranged2_shingen_ma", t"Character.arasaka_security1_melee1_baton_ma", t"Character.arasaka_security1_ranged1_kenshin_ma", t"Character.arasaka_security1_ranged1_shingen_ma"];
+    }
+    if Equals(gang, n"Arasaka") && tier == 1 && female {
+      return [t"Character.arasaka_ranger1_ranged2_shingen_wa"];
+    }
+    if Equals(gang, n"Arasaka") && tier == 2 && !female {
+      return [t"Character.arasaka_guard2_melee1_baton_ma", t"Character.arasaka_guard2_ranged1_kenshin_ma", t"Character.arasaka_guard2_ranged1_shingen_ma", t"Character.arasaka_guard2_ranged1_yukimura_ma"];
+    }
+    if Equals(gang, n"Arasaka") && tier == 2 && female {
+      return [t"Character.arasaka_guard2_melee1_baton_wa", t"Character.arasaka_guard2_ranged1_yukimura_wa"];
+    }
+    if Equals(gang, n"Arasaka") && tier == 3 && !female {
+      return [t"Character.arasaka_agent_fmelee2rare_katana_ma_rare", t"Character.arasaka_agent_fmelee2rare_knife_ma_rare", t"Character.arasaka_agent_fshotgun2_tactician_ma_rare", t"Character.arasaka_bodyguard_hmelee2_fists_mb_rare", t"Character.arasaka_bodyguard_ranged3_kenshin_mb_rare", t"Character.arasaka_bodyguard_ranged3_masamune_mb_rare"];
+    }
+    if Equals(gang, n"Arasaka") && tier == 3 && female {
+      return [t"Character.arasaka_agent_fmelee2rare_katana_wa_rare", t"Character.arasaka_agent_fmelee2rare_knife_wa_rare", t"Character.arasaka_agent_franged2_yukimura_wa_rare", t"Character.arasaka_agent_fshotgun2_tactician_wa_rare", t"Character.arasaka_netrunner_netrunner2_yukimura_wa_rare"];
+    }
+    if Equals(gang, n"Arasaka") && tier == 4 && !female {
+      return [t"Character.arasaka_cyborg_franged3_shingen_ma_elite", t"Character.arasaka_cyborg_fshotgun3_zhuo_ma_elite", t"Character.arasaka_cyborg_grenadier3_yukimura_ma_elite", t"Character.arasaka_ninja_fmelee3_katana_ma_elite", t"Character.arasaka_ninja_fmelee3_mantis_ma_elite", t"Character.arasaka_sniper_sniper3_ashura_ma_elite"];
+    }
+    if Equals(gang, n"Arasaka") && tier == 4 && female {
+      return [t"Character.arasaka_cyborg_franged3_shingen_wa_elite", t"Character.arasaka_ninja_fmelee3_katana_wa_elite", t"Character.arasaka_ninja_fmelee3_mantis_wa_elite"];
+    }
+    if Equals(gang, n"Militech") && tier == 1 && !female {
+      return [t"Character.militech_officer_officer_omaha_ma", t"Character.militech_ranger1_ranged1_lexington_ma", t"Character.arr_militech_ranger1_ranged1_saratoga_ma"];
+    }
+    if Equals(gang, n"Militech") && tier == 2 && !female {
+      return [t"Character.cpz_militech_ranger2_ranged2_ajax_ma", t"Character.arr_militech_ranger2_ranged2_omaha_ma"];
+    }
+    if Equals(gang, n"Militech") && tier == 3 && !female {
+      return [t"Character.hil_militech_recon_sniper2_achilles_ma_rare", t"Character.dtn_militech_tech_franged2_omaha_ma_rare", t"Character.hil_militech_tech_grenadier2_omaha_ma_rare"];
+    }
+    if Equals(gang, n"Militech") && tier == 4 && !female {
+      return [t"Character.militech_strongarms_hmelee3_fists_mb_elite"];
+    }
+    if Equals(gang, n"NCPD") && tier == 1 && !female {
+      return [t"Character.arr_ncpd_constable_melee1_baton_ma", t"Character.arr_ncpd_constable_ranged1_lexington_ma", t"Character.kab_ncpd_fake_police_ma", t"Character.gle_ncpd_inspector_melee1_baton_ma", t"Character.arr_ncpd_inspector_ranged1_lexington_ma", t"Character.arr_ncpd_investigator_officer_omaha_ma"];
+    }
+    if Equals(gang, n"NCPD") && tier == 1 && female {
+      return [t"Character.arr_ncpd_investigator_officer_omaha_wa"];
+    }
+    if Equals(gang, n"NCPD") && tier == 2 && !female {
+      return [t"Character.ncpd_biker_ranged2_omaha_ma", t"Character.arr_ncpd_police_melee2_baton_ma", t"Character.arr_ncpd_police_ranged2_copperhead_ma", t"Character.arr_ncpd_police_ranged2_lexington_ma", t"Character.arr_ncpd_police_ranged2_saratoga_ma"];
+    }
+    if Equals(gang, n"NCPD") && tier == 2 && female {
+      return [t"Character.jpn_ncpd_police_melee2_baton_wa", t"Character.gle_ncpd_police_ranged2_copperhead_wa", t"Character.jpn_ncpd_police_ranged2_lexington_wa", t"Character.lch_ncpd_police_ranged2_saratoga_wa"];
+    }
+    if Equals(gang, n"NCPD") && tier == 3 && !female {
+      return [t"Character.arr_ncpd_enforcer_shotgun2_tactician_ma_rare", t"Character.arr_ncpd_hwp_gunner2_defender_mb_rare"];
+    }
+    if Equals(gang, n"NCPD") && tier == 4 && !female {
+      return [t"Character.ncpd_police_shotgun3_crusher_mb_elite"];
+    }
     return [];
   }
 

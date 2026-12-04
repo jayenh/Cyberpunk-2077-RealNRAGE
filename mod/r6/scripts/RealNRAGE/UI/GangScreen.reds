@@ -117,6 +117,13 @@ public class RNGangScreen extends IScriptable {
     if !IsDefined(this.m_root) {
       return;
     }
+    // Every faction gets its full hierarchy before the player sees it, even if the first background pass hasn't
+    // run yet (screen opened straight after loading) or a faction was added since the save was made.
+    let director = NemesisDirector.Get(this.m_game);
+    let core = RealNRAGESystem.Get(this.m_game);
+    if IsDefined(director) && IsDefined(core) {
+      director.EnsureRoster(core);
+    }
     this.Fill();
     this.HideMenuBehind();
     this.m_root.SetVisible(true);
