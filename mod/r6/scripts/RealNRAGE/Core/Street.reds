@@ -240,6 +240,9 @@ public abstract class RNStreetRules {
   // Each world tick (6 game hours), the chance an informant has a lead for V, at most once a game day each.
   public static func TipPercent() -> Int32 { return 35; }
 
+  // Buying a lead from an informant in CONTACTS (shares the once-a-game-day limit with their own tips).
+  public static func InformantLeadCost() -> Int32 { return 750; }
+
   public static func MaxTexts() -> Int32 { return 30; }
   public static func MaxPeople() -> Int32 { return 60; }
 

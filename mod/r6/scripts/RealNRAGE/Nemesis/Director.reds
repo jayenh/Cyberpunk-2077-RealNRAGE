@@ -19,6 +19,10 @@ public class NemesisDirector extends ScriptableSystem {
   private let m_hasLeftovers: Bool;
   // The entities left lying there (deleted one by one, so a newer hunt's entities are never caught up in it).
   private let m_leftoverIds: array<EntityID>;
+  // Crew members out in the world now (record id and entity), so one is never spawned twice (play test 23:47: a crew
+  // member still standing from one hunt was spawned again for the next).
+  private let m_crewRecIds: array<Int32>;
+  private let m_crewEntIds: array<EntityID>;
 
   private let m_tickRunning: Bool;
   // Hunt entities already set up (buffs, hostility).
@@ -831,17 +835,18 @@ public class NemesisDirector extends ScriptableSystem {
     if !IsDefined(rec) || !rec.alive || !rec.exposed || rec.crew {
       return false;
     }
-    if !rec.tracked && !(rec.hate > 0 ? this.MayHunt(rec) : this.MayComeOut(rec)) {
-      RNNotify(this.GetGameInstance(), rec.Nick() + " won't show their face yet: the " + RNRules.FactionName(rec.gang)
-        + " need to fear you more, or hate you more, first.");
-      return false;
-    }
     let was = rec.tracked;
     for r in core.Records() {
       r.tracked = false;
     }
     rec.tracked = !was;
     this.m_nextTargetAt = 0.0;
+    // Tracking a lead whose rank the faction's heat doesn't let out yet: it waits, and he surfaces once it does
+    // (play test 23:47: the refusal message read as the lead not working).
+    if rec.tracked && !(rec.hate > 0 ? this.MayHunt(rec) : this.MayComeOut(rec)) {
+      RNNotify(this.GetGameInstance(), "Tracking " + rec.Nick() + ". They'll surface once the " + RNRules.FactionName(rec.gang)
+        + " heat reaches stage " + ToString(rec.rank) + (RNRules.IsBossRank(rec.rank) ? " (with a lead)." : "."));
+    }
     this.EnsureTicking();
     RNLog((rec.tracked ? "tracking " : "stopped tracking ") + rec.Describe());
     return true;
@@ -956,8 +961,9 @@ public class NemesisDirector extends ScriptableSystem {
       lead.district = street.CurrentDistrict();
     }
     core.AddEvent(RNEventKind.Interrogated(), gang, n"", lead.id, IsDefined(rec) ? rec.id : 0, lead.rank);
-    RNNotify(game, who + " talks: " + RNRules.Title(gang, lead.rank) + " " + lead.Name() + " of the "
-      + RNRules.FactionName(gang) + ". Track them from CONTACTS.");
+    let stage = street.FactionStage(gang);
+    RNNotify(game, who + " talks: " + RNRules.Title(gang, lead.rank) + " " + lead.Name() + RNRules.FactionOf(gang)
+      + (stage >= lead.rank ? ". Track them from CONTACTS." : ". Track them from CONTACTS: they surface at heat stage " + ToString(lead.rank) + "."));
   }
 
   // The next rung up and only that (James, 22:40): a living member of the gang one rank above (a plain ganger
@@ -1068,17 +1074,35 @@ public class NemesisDirector extends ScriptableSystem {
 
   // Crew who come to back V up when a hunter arrives, a few metres from V.
   private func SpawnCrew(core: ref<RealNRAGESystem>, player: ref<PlayerPuppet>) -> Void {
+    let des = GameInstance.GetDynamicEntitySystem();
+    // Crew still out from the last fight join this one instead of being spawned again.
+    let out: array<Int32>;
+    let k = ArraySize(this.m_crewRecIds) - 1;
+    while k >= 0 {
+      let e = this.m_crewEntIds[k];
+      if des.IsSpawned(e) || des.IsSpawning(e) {
+        ArrayPush(out, this.m_crewRecIds[k]);
+        ArrayPush(this.m_huntIds, e);
+        ArrayRemove(this.m_leftoverIds, e);
+      } else {
+        ArrayErase(this.m_crewRecIds, k);
+        ArrayErase(this.m_crewEntIds, k);
+      }
+      k -= 1;
+    }
     let pool: array<ref<NemesisRecord>>;
     for r in core.Records() {
-      if r.alive && r.crew {
+      if r.alive && r.crew && !ArrayContains(out, r.id) {
         ArrayPush(pool, r);
       }
     }
-    let n = Min(RNStreetRules.CrewPerHunt(), ArraySize(pool));
-    if n == 0 {
+    let n = Min(RNStreetRules.CrewPerHunt() - ArraySize(out), ArraySize(pool));
+    if n <= 0 {
+      if ArraySize(out) > 0 {
+        this.ScheduleArmCrew();
+      }
       return;
     }
-    let des = GameInstance.GetDynamicEntitySystem();
     let nav = GameInstance.GetNavigationSystem(this.GetGameInstance());
     let i = 0;
     while i < n {
@@ -1102,11 +1126,17 @@ public class NemesisDirector extends ScriptableSystem {
         spec.tags = [n"RealNRAGE", n"RealNRAGE.Hunt", n"RealNRAGE.Crew"];
         let id = des.CreateEntity(spec);
         ArrayPush(this.m_huntIds, id);
+        ArrayPush(this.m_crewRecIds, rec.id);
+        ArrayPush(this.m_crewEntIds, id);
         core.LinkEntity(id, rec.id);
         RNLog("crew: " + rec.Name() + " comes to back V up");
       }
       i += 1;
     }
+    this.ScheduleArmCrew();
+  }
+
+  private func ScheduleArmCrew() -> Void {
     let arm = new NemesisArmCrew();
     arm.director = this;
     GameInstance.GetDelaySystem(this.GetGameInstance()).DelayCallback(arm, 3.0, false);
@@ -1157,6 +1187,44 @@ public class NemesisDirector extends ScriptableSystem {
         }
       }
     }
+  }
+
+  public func InformantWaitHours(p: ref<RNPerson>) -> Float {
+    let left = 24.0 - (RealNRAGESystem.Get(this.GetGameInstance()).Now() - p.lastTip) / RNRules.Hour();
+    return MaxF(0.0, left);
+  }
+
+  // V pays an informant for a lead (CONTACTS, after confirmation). Nothing is taken if they have nothing yet.
+  public func BuyLead(personId: Int32) -> Bool {
+    let core = RealNRAGESystem.Get(this.GetGameInstance());
+    let street = RNStreetSystem.Get(this.GetGameInstance());
+    let p = street.FindPerson(personId);
+    if !IsDefined(p) || !p.informant {
+      return false;
+    }
+    if this.InformantWaitHours(p) > 0.0 {
+      RNNotify(this.GetGameInstance(), p.Name() + " has nothing new yet.");
+      return false;
+    }
+    let gang = this.AngriestFaction(core);
+    let lead = this.InformantLead(core, gang);
+    if !IsDefined(lead) {
+      RNNotify(this.GetGameInstance(), p.Name() + ": nothing on the " + RNRules.FactionName(gang) + " you don't already know.");
+      return false;
+    }
+    if !this.Pay(RNStreetRules.InformantLeadCost()) {
+      RNNotify(this.GetGameInstance(), "Not enough eddies: " + p.Name() + " wants " + ToString(RNStreetRules.InformantLeadCost()) + ".");
+      return false;
+    }
+    p.lastTip = core.Now();
+    lead.exposed = true;
+    if !TDBID.IsValid(lead.district) {
+      lead.district = p.district;
+    }
+    core.AddEvent(RNEventKind.Tip(), gang, n"", lead.id, 0, lead.rank);
+    street.Send(RNTextKind.Lead(), lead.id, p.id, gang);
+    RNLog("informant: bought a lead from " + p.Name() + ": " + lead.Describe());
+    return true;
   }
 
   // The faction whose members hate V most in total (Tyger Claws if nobody does yet).

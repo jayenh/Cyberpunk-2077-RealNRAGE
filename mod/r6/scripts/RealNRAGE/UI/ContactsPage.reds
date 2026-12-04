@@ -3,7 +3,8 @@ import RealNRAGE.Core.*
 import RealNRAGE.Nemesis.*
 
 // CONTACTS page (Phase 2): the people on V's side and the deals V can make.
-//   left:   V's CREW (nemeses who defected) and the PEOPLE V KNOWS (vendors: met, like, fear, informants);
+//   left:   V's CREW (nemeses who defected) and the PEOPLE V KNOWS (vendors: met, like, fear; informants can be
+//           paid for a lead once a game day);
 //   middle: LEADS (exposed members; select one to track, again to stop) and DEALS (tribute to a faction for a
 //           truce, or paying off one nemesis's grudge, prices in eddies);
 //   right:  the latest MESSAGES.
@@ -15,7 +16,7 @@ public class RNContactsPage extends IScriptable {
   private let m_left: ref<inkVerticalPanel>;
   private let m_middle: ref<inkVerticalPanel>;
   private let m_right: ref<inkVerticalPanel>;
-  // Actionable rows: 1 track lead, 2 tribute, 3 pay off.
+  // Actionable rows: 1 track lead, 2 tribute, 3 pay off, 4 buy a lead from an informant.
   private let m_rows: array<wref<inkCanvas>>;
   private let m_kinds: array<Int32>;
   private let m_ids: array<Int32>;
@@ -35,10 +36,10 @@ public class RNContactsPage extends IScriptable {
   private let m_confirmRow: Int32;
 
   public static func MaxCrew() -> Int32 { return 6; }
-  public static func MaxPeople() -> Int32 { return 8; }
-  public static func MaxLeads() -> Int32 { return 8; }
-  public static func MaxTributes() -> Int32 { return 4; }
-  public static func MaxPayOffs() -> Int32 { return 4; }
+  public static func MaxPeople() -> Int32 { return 7; }
+  public static func MaxLeads() -> Int32 { return 6; }
+  public static func MaxTributes() -> Int32 { return 3; }
+  public static func MaxPayOffs() -> Int32 { return 3; }
   public static func MaxTexts() -> Int32 { return 9; }
 
   public func Build(parent: ref<inkCanvas>, game: GameInstance) -> Void {
@@ -106,7 +107,17 @@ public class RNContactsPage extends IScriptable {
     let cost = 0;
     let what = "";
     let effect = "";
-    if this.m_kinds[row] == 2 {
+    if this.m_kinds[row] == 4 {
+      let p = RNStreetSystem.Get(this.m_game).FindPerson(this.m_ids[row]);
+      if !IsDefined(p) {
+        return;
+      }
+      cost = RNStreetRules.InformantLeadCost();
+      what = "Pay " + p.Name() + " " + ToString(cost) + " eddies for a lead?";
+      let wait = director.InformantWaitHours(p);
+      effect = wait > 0.0 ? "They have nothing new yet: ask again in about " + FloatToStringPrec(wait, 0) + " h (nothing is paid)."
+        : "A ranked member (rank 2 to 4) of the faction that hates you most.";
+    } else if this.m_kinds[row] == 2 {
       let gang = this.m_gangs[row];
       cost = director.TributeCost(gang);
       what = "Pay " + ToString(cost) + " eddies in tribute to the " + RNRules.FactionName(gang) + "?";
@@ -157,7 +168,12 @@ public class RNContactsPage extends IScriptable {
       return;
     }
     let director = NemesisDirector.Get(this.m_game);
-    let ok = this.m_kinds[row] == 2 ? director.PayTribute(this.m_gangs[row]) : director.PayOff(this.m_ids[row]);
+    let ok = false;
+    switch this.m_kinds[row] {
+      case 2: ok = director.PayTribute(this.m_gangs[row]); break;
+      case 3: ok = director.PayOff(this.m_ids[row]); break;
+      case 4: ok = director.BuyLead(this.m_ids[row]); break;
+    }
     GameInstance.GetAudioSystem(this.m_game).Play(ok ? n"ui_menu_onpress" : n"ui_menu_error");
     this.Fill();
   }
@@ -260,7 +276,7 @@ public class RNContactsPage extends IScriptable {
     let i = ArraySize(this.m_rows);
     let row = new inkCanvas();
     row.SetName(StringToName("rn_act_" + ToString(i)));
-    row.SetSize(new Vector2(1070.0, 84.0));
+    row.SetSize(new Vector2(1070.0, 110.0));
     row.SetInteractive(true);
     row.Reparent(col);
     RNUi.Rect(row, RNUi.PanelRed(), 0.0);
@@ -270,7 +286,9 @@ public class RNContactsPage extends IScriptable {
     box.SetMargin(new inkMargin(20.0, 0.0, 0.0, 0.0));
     box.Reparent(row);
     RNUi.Text(main, 32, n"Medium", RNUi.White()).Reparent(box);
-    RNUi.Text(sub, 26, n"Regular", RNUi.Grey()).Reparent(box);
+    let st = RNUi.Text(sub, 26, n"Regular", RNUi.Grey());
+    st.SetWrapping(true, 1030.0);
+    st.Reparent(box);
     row.RegisterToCallback(n"OnHoverOver", this, n"OnRowHover");
     row.RegisterToCallback(n"OnRelease", this, n"OnRowRelease");
     ArrayPush(this.m_rows, row);
@@ -316,7 +334,15 @@ public class RNContactsPage extends IScriptable {
       let p = people[best];
       let sub = RNStreetSystem.DistrictName(p.district) + "  ·  met " + ToString(p.met) + "x  ·  like " + ToString(p.like)
         + (p.fear > 0 ? "  ·  fear " + ToString(p.fear) : "");
-      this.Plain(this.m_left, p.Name() + (p.informant ? "  (informant)" : ""), sub, p.informant ? RNUi.Rgb(255, 220, 90) : RNUi.White());
+      if p.informant {
+        // Informants can be asked for a lead, for eddies, once a game day (James 23:47: no way to use an informant).
+        let director = NemesisDirector.Get(this.m_game);
+        let wait = director.InformantWaitHours(p);
+        this.Action(this.m_left, "Informant " + p.Name() + ": buy a lead, " + ToString(RNStreetRules.InformantLeadCost()) + " eddies",
+          sub + (wait > 0.0 ? ". Ask again in about " + FloatToStringPrec(wait, 0) + " h." : ". Ready to talk."), 4, p.id, n"");
+      } else {
+        this.Plain(this.m_left, p.Name(), sub, RNUi.White());
+      }
       n += 1;
     }
     if n == 0 {
@@ -337,7 +363,11 @@ public class RNContactsPage extends IScriptable {
     for r in core.Records() {
       if r.alive && r.exposed && !r.crew && n < RNContactsPage.MaxLeads() {
         let where = TDBID.IsValid(r.district) ? "Around " + RNStreetSystem.DistrictName(r.district) + ". " : "";
-        let sub = r.tracked ? where + "TRACKING: they turn up near you, marked on the map. Select to stop." : where + "Select to track them down.";
+        let street = RNStreetSystem.Get(this.m_game);
+        let stage = street.FactionStage(r.gang);
+        let waits = r.hate > 0 ? !NemesisDirector.Get(this.m_game).MayHunt(r) : !NemesisDirector.Get(this.m_game).MayComeOut(r);
+        let need = waits ? "Surfaces at heat stage " + ToString(r.rank) + " (now " + ToString(stage) + "). " : "";
+        let sub = r.tracked ? where + need + "TRACKING: they turn up near you, marked on the map. Select to stop." : where + need + "Select to track them down.";
         this.Action(this.m_middle, RNRules.Title(r.gang, r.rank) + " " + r.Name() + RNWorldPage.Of(r.gang), sub, 1, r.id, r.gang);
         n += 1;
       }
@@ -455,7 +485,7 @@ public class RNContactsPage extends IScriptable {
     if i < 0 || i >= ArraySize(this.m_rows) {
       return;
     }
-    if this.m_kinds[i] == 2 || this.m_kinds[i] == 3 {
+    if this.m_kinds[i] == 2 || this.m_kinds[i] == 3 || this.m_kinds[i] == 4 {
       this.OpenConfirm(i);
       return;
     }

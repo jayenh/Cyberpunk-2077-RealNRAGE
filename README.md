@@ -31,12 +31,13 @@ See [docs/PLAN.md](docs/PLAN.md).
 - **Interrogation.** Grab a ganger and hold them for a few seconds: they may give up the next rung of their ladder
   (rank 2 for a plain ganger, and so on up). Only a lieutenant knows the head, and almost never tells.
 - **Leads and tracking.** Pick a lead in CONTACTS to track them: they turn up near V with their crew, marked on the map.
+  A lead above the faction's current heat stage can still be tracked; they surface once the heat reaches their stage.
 - **Mercy and V's crew.** Beat a nemesis and leave them alive: one who fears V more than they hate V may text V and
   switch sides. Crew members come to back V up when a hunter arrives.
 - **Standing.** Each faction rates V per district (Known, Respected, Feared, Enemy) from what V does there. A faction
   that fears V sometimes loses its nerve; one that respects V calls off its small fry.
 - **People V knows.** Vendors remember V. Keep trading with one and they become an informant: a warning before a
-  hunter comes, and now and then a lead.
+  hunter comes, and now and then a lead. Select an informant in CONTACTS to buy a lead (750 eddies, once a day).
 - **Diplomacy.** Pay a faction tribute for a day's truce and cooler grudges, or pay one nemesis to drop theirs.
 - **Messages.** Nemeses taunt, defectors check in, informants warn: on screen as they arrive, and kept in CONTACTS.
 - **Nameplates.** Looking at a nemesis shows their name, title and scars, in a frame coloured by rank (grey, green,
