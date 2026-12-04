@@ -200,6 +200,36 @@ public class RealNRAGESystem extends ScriptableSystem {
     while ArraySize(this.m_events) > RNRules.MaxEvents() {
       ArrayErase(this.m_events, 0);
     }
+    if ArraySize(this.m_events) % 20 == 0 {
+      this.PruneDead();
+    }
+  }
+
+  // Off-screen deaths pile up. The dead are forgotten once nothing points at them: kept if V knew them (hate > 0)
+  // or the news still mentions them.
+  public func PruneDead() -> Void {
+    let i = ArraySize(this.m_records) - 1;
+    let removed = 0;
+    while i >= 0 {
+      let r = this.m_records[i];
+      if !r.alive && !r.IsSpike() && r.hate == 0 && !this.InNews(r.id) {
+        ArrayErase(this.m_records, i);
+        removed += 1;
+      }
+      i -= 1;
+    }
+    if removed > 0 {
+      RNLog("pruned " + ToString(removed) + " forgotten dead");
+    }
+  }
+
+  private func InNews(id: Int32) -> Bool {
+    for e in this.m_events {
+      if e.recId == id || e.otherRecId == id {
+        return true;
+      }
+    }
+    return false;
   }
 
   public func Events() -> array<ref<RNEvent>> {
