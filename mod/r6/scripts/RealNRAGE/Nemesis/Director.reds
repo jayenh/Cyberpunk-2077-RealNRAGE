@@ -85,7 +85,28 @@ public class NemesisDirector extends ScriptableSystem {
         return;
       }
     }
-    this.Promote(core, npc, killed);
+    if killed {
+      this.Promote(core, npc, true);
+      return;
+    }
+    // "Defeated" also fires as a ganger goes down on his way to dying. Wait a moment: if he's still alive then,
+    // he was knocked out; if he died, his death event has already been handled as a kill.
+    let check = new NemesisKnockoutCheck();
+    check.director = this;
+    check.npc = npc;
+    GameInstance.GetDelaySystem(npc.GetGame()).DelayCallback(check, 3.0, false);
+  }
+
+  public func ConfirmKnockout(npc: ref<ScriptedPuppet>) -> Void {
+    if !IsDefined(npc) || npc.IsDead() {
+      RNLog("knockout not confirmed: he died");
+      return;
+    }
+    let core = RealNRAGESystem.Get(npc.GetGame());
+    if IsDefined(core.RecordForEntity(npc.GetEntityID())) || core.LivingNemeses() >= RNRules.MaxLivingNemeses() {
+      return;
+    }
+    this.Promote(core, npc, false);
   }
 
   // A plain Claw becomes a nemesis.
@@ -350,6 +371,17 @@ public class NemesisTick extends DelayCallback {
   public func Call() -> Void {
     if IsDefined(this.director) {
       this.director.Tick();
+    }
+  }
+}
+
+public class NemesisKnockoutCheck extends DelayCallback {
+  public let director: wref<NemesisDirector>;
+  public let npc: wref<ScriptedPuppet>;
+
+  public func Call() -> Void {
+    if IsDefined(this.director) {
+      this.director.ConfirmKnockout(this.npc);
     }
   }
 }

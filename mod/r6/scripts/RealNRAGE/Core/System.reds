@@ -70,8 +70,7 @@ public class RealNRAGESystem extends ScriptableSystem {
     let rec = new NemesisRecord();
     rec.id = this.m_nextId;
     rec.nickIdx = this.FreeNick();
-    let families = RNNames.Families();
-    rec.familyIdx = RandRange(0, ArraySize(families));
+    rec.familyIdx = this.FreeFamily();
     rec.gang = gang;
     rec.recordID = recordID;
     rec.appearance = appearance;
@@ -95,6 +94,28 @@ public class RealNRAGESystem extends ScriptableSystem {
       let taken = false;
       for rec in this.m_records {
         if rec.alive && !rec.IsSpike() && rec.nickIdx == idx {
+          taken = true;
+        }
+      }
+      if !taken {
+        return idx;
+      }
+      i += 1;
+    }
+    return start;
+  }
+
+  // A family name no living nemesis has, if there is one.
+  private func FreeFamily() -> Int32 {
+    let families = RNNames.Families();
+    let count = ArraySize(families);
+    let start = RandRange(0, count);
+    let i = 0;
+    while i < count {
+      let idx = (start + i) % count;
+      let taken = false;
+      for rec in this.m_records {
+        if rec.alive && !rec.IsSpike() && rec.familyIdx == idx {
           taken = true;
         }
       }
