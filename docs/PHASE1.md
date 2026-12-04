@@ -61,3 +61,17 @@ Scavengers, Mox, Wraiths, Barghest, Arasaka, Militech, NCPD): 25 male and 25 fem
 `"Razorwire" Mori`, `Kenji "Razorwire"`), about 31,000 combinations per faction and body type. A new nemesis never
 gets a full name already in the save or a nickname a living nemesis of his faction has, and prefers nicknames nobody
 has had. Lists are append-only (saves store indices); the self-test checks a legacy and a new-style name never change.
+
+## All gangs and the pyramid hierarchy (2026-12-04)
+
+- All ten gangs in `RNRules.NemesisFactions()` run the nemesis loop, each with its own titles and chrome tiers.
+- Every gang gets a full hierarchy on the first tick of a save: 1 head, 2, 3, 5 seats, plus at least 8 named rank 1
+  recruits (19 members). Generated members have hate 0 and never hunt V until V crosses them.
+- Pyramid rule (James): nobody climbs a rank unless a seat above is empty. Surviving V only earns a step up if there is
+  room. When a ranked member dies, the member of the rank below who hates V most (then the longest-serving) steps up,
+  and so on down the ladder; rank 1 is topped up with a new recruit.
+- Seats open off-screen too: once a game day each gang has a 25% chance of losing a ranked member with no grudge
+  against V. Stand-in for the Phase 3 simulation.
+- Nameplate: the frame around the name is tinted by rank (grey, green, blue, purple, gold). If the nameplate has no
+  frame widget, the name text takes the colour. The first nemesis nameplate logs what the frame widget is.
+- Dev window (CET): `[` shows/hides the hierarchy, `'` next gang, `;` kills the head of the angriest nemesis's gang.
