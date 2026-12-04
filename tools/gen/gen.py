@@ -1,5 +1,5 @@
 import os
-exec(open('names.py').read().replace('print(','(lambda *a:0)('))
+exec(open(os.path.join(os.path.dirname(os.path.abspath(__file__)),'names.py')).read().replace('print(','(lambda *a:0)('))
 order=["TygerClaws","Maelstrom","Valentinos","SixthStreet","Animals","VoodooBoys","Scavengers","TheMox","Wraiths","Barghest","Arasaka","Militech","NCPD"]
 def arr(lst, ind="      "):
     out=[]; line=ind

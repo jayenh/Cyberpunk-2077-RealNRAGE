@@ -1,4 +1,7 @@
-# Phase 1: Tyger Claws nemesis loop
+# Phase 1 onwards: how the systems work, and play tests
+
+Started as the Tyger Claws nemesis loop; the later sections cover all factions, the hierarchy, the gang screen
+and off-screen life. Newest at the bottom.
 
 ## Slice 1 (2026-12-04): the core loop
 
@@ -17,8 +20,8 @@ Code: `Core/Rules.reds` (pure rules, self-tested at startup), `Core/Names.reds` 
 
 ## Not yet (later slices)
 
-Name and hate overlay above heads, Nemesis screen, Mod Settings, new chrome and records per rank, ambush set-pieces,
-territory rules (only in Claws districts), phone messages.
+Since built: nameplates, the gang screen, new chrome per rank, all factions (see below). Still to come: Mod Settings,
+ambush set-pieces, territory rules (hunts only in a faction's districts), phone messages.
 
 ## Play test 1 (2026-12-04)
 

@@ -22,6 +22,11 @@ loop: hurt a ganger, he survives, gets promoted and chromed, and hunts V.
 - **Game 2.5 only**, Steam. No backwards compatibility planned.
 - **Dev environment partly in the cloud**: code, reviews and checks happen in the cloud and on GitHub; the game only runs on James's PC for in-game tests.
 
+## Where we are (2026-12-04)
+
+Phases 0 and 1 done. Phase 2 in progress (all 13 factions, pyramid hierarchies, gang screen). Phase 3 started
+(feuds, arrests, deaths, standing, news). Details: [PHASE1.md](PHASE1.md) and the README's status table.
+
 ## Phases and gates
 
 | Phase | Scope | Gate to move on |

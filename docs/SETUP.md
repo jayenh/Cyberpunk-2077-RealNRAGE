@@ -37,7 +37,10 @@ Start the game. CET asks you to pick an overlay key on first run (Home or ` are 
 - `red4ext\logs\red4ext.log` lists Codeware as loaded;
 - `r6\logs\redscript_rCURRENT.log` ends without errors.
 
-Later phases add TweakXL, ArchiveXL, Mod Settings and RedFileSystem. `docs/SETUP.md` will say when.
+Later phases may add TweakXL, ArchiveXL, Mod Settings and RedFileSystem. This file will say when.
+
+The developer keys (CET overlay > Bindings > RealNRAGE-dev) are listed in the README. Avoid F5 and F9 (the game's
+quick save and quick load), F11 and F12 (Steam), and the navigation keys.
 
 ## 3. Tools
 
@@ -63,7 +66,18 @@ the scripts at launch.
 If the scripts don't compile, the game shows a redscript error window at start-up, and the full message is in
 `r6\logs\redscript_rCURRENT.log`. The mod's own log lines (`[RealNRAGE] ...`) go to CET's `bin\x64\plugins\cyber_engine_tweaks\gamelog.log`.
 
-## 5. A test save
+## 5. Checking scripts without the game
+
+`tools/lint.sh` type-checks `mod/` against a copy of the game's compiled scripts (`r6\cache\final.redscripts`) and
+Codeware's scripts, using a redscript 0.5.32 command-line build. It catches most compile errors before a launch:
+
+```bash
+tools/lint.sh <final.redscripts> <Codeware Scripts folder> <redscript-cli>
+```
+
+A clean run prints `lint: mod/ is clean`. It can't catch wrong game behaviour: that still needs an in-game test.
+
+## 6. A test save
 
 Make a dedicated save for testing, ideally standing in a quiet street in Japantown, Westbrook (Tyger Claws territory), outside any
 mission. Spikes spawn hostile NPCs; never test on a save you care about without a backup.
