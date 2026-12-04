@@ -43,4 +43,4 @@ rank 2 gangster2/biker2 (Sidewinder, Copperhead, Shingen), rank 3 gangster3 / ka
 rank 4 kunoichi or Zhuo elite, rank 5 kunoichi, Zhuo elite or the ozeki (kanabo heavy). His name stays; his look is
 re-picked once and then kept. Records missing in the game are skipped (logged). Flat buffs were cut to +15% health and
 +1 level per rank, since the records carry the difficulty now. Nemeses promoted before this catch up at their next hunt.
-Dev key F6 promotes the angriest waiting nemesis one rank.
+Dev keys: ] sends the next nemesis now, F6 promotes the angriest waiting nemesis one rank.
