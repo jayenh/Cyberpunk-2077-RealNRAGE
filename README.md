@@ -33,7 +33,7 @@ See [docs/PLAN.md](docs/PLAN.md).
     newest first, a page at a time, filtered by faction. A standings list shows every faction's members, open seats
     and how many are after V; click one to filter the feed.
 
-  ![The GANGS screen: the Animals pyramid, head at the top](docs/images/gang-screen-animals.jpg)
+  ![The GANGS screen: the Tyger Claws pyramid, head at the top, with the dossier on the right](docs/images/gang-screen-tyger-claws.jpg)
 - **Off-screen life.** Every 6 game hours factions feud with their rivals, gang members get arrested by NCPD, and
   members die. Standing won in feuds, together with hatred for V, decides who steps up into an empty seat.
 - Everything is saved **inside the game save**, so loading an older save rolls the world back with it.
