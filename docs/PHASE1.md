@@ -129,3 +129,9 @@ The 22:05 build sized each card by its content (one or two lines) and scaled the
 different. Now every card is the same size (the two-line size James liked on Tyger Claws), nothing is scaled, and the
 content is capped so the worst case fits at full size: the bottom rank shows at most 2 rows (16, "+N more" beyond),
 the fallen 1 row (newest 8). Worst case is about 1300 of the panel's 1600 units.
+
+### Hub pop-out menus out of place (22:11)
+
+Scaling the hub's button row to 0.76 moved the buttons on screen only; the game still opened the pop-out menus
+(Backpack / Crafting, Gallery / Shards / Tarot) where the full-size buttons would be. Now the row isn't scaled:
+every button in it is narrowed to 3000 / 7 (about 430) units, so the layout and the pop-outs agree.

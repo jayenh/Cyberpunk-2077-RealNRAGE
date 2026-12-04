@@ -27,8 +27,7 @@ protected cb func OnInitialize() -> Bool {
   this.RNAddButton(row, root, journal, n"rn_gangs", "GANGS", n"ico_journal", n"OnRNGangsClick");
   this.RNAddButton(row, root, journal, n"rn_world", "WORLD", n"ico_map", n"OnRNWorldClick");
   if IsDefined(row) {
-    // Seven buttons don't fit the row at full size: scale the row down so they sit together like the game's own.
-    row.SetScale(new Vector2(0.76, 0.76));
+    this.RNFitRow(row);
   }
   let screen = new RNMenuScreen();
   screen.Build(root, GetGameInstance());
@@ -47,6 +46,26 @@ private func RNAddButton(row: ref<inkCompoundWidget>, root: ref<inkCompoundWidge
   button.Reparent(IsDefined(row) ? row : root);
   button.RegisterToCallback(n"OnBtnClick", this, callback);
   ArrayPush(this.m_rnButtons, button);
+}
+
+// Seven buttons don't fit the row at the game's 600 width. Narrow every button instead of scaling the row: a scaled
+// row draws the buttons away from where the game thinks they are, and the pop-out menus (Backpack / Crafting,
+// Gallery / Shards / Tarot) open at the unscaled spots (play test 2026-12-04 22:11).
+@addMethod(MenuHubLogicController)
+private func RNFitRow(row: ref<inkCompoundWidget>) -> Void {
+  let n = row.GetNumChildren();
+  if n <= 5 {
+    return;
+  }
+  // The five game buttons span about 3000 units; keep the row that wide.
+  let width = MinF(600.0, 3000.0 / Cast<Float>(n));
+  let i = 0;
+  while i < n {
+    let b = row.GetWidgetByIndex(i);
+    b.SetSize(new Vector2(width, b.GetHeight()));
+    i += 1;
+  }
+  RNLog("hub menu: " + ToString(n) + " buttons, each " + FloatToStringPrec(width, 0) + " wide");
 }
 
 @addMethod(MenuHubLogicController)
