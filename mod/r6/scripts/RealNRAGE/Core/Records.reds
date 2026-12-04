@@ -89,3 +89,14 @@ public abstract class RNState {
     return "unknown(" + ToString(s) + ")";
   }
 }
+
+public abstract class RNNameplate {
+  // e.g. "Razorwire" Mori | Enforcer | scarred x1 (the game shows it in capitals)
+  public static func Text(rec: ref<NemesisRecord>) -> String {
+    let s = rec.Name() + "  |  " + RNRules.Title(rec.rank);
+    if rec.scars > 0 {
+      s += "  |  scarred x" + ToString(rec.scars);
+    }
+    return s;
+  }
+}
