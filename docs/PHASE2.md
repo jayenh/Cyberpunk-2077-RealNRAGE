@@ -1,0 +1,61 @@
+# Phase 2: the street remembers V
+
+Built 2026-12-04 (22:29 onwards, James: "complete phase 2 in full"). Lint-clean against the game's 2.5 scripts;
+**not yet compiled or played in the game**. Phase 1 notes, the boss heads and the menu screens are in
+[PHASE1.md](PHASE1.md).
+
+## Rules for faction heads (James, 22:31 to 22:42)
+
+- Always at least a 25% chance to survive a "death", whoever killed them, and the same roll when a feud would kill them.
+- Never join V's crew.
+- Interrogation gives **only the next rank up**: a plain ganger knows rank 2, rank 2 knows rank 3, and so on. Only a
+  rank-4 lieutenant knows the head, and gives them up 4% of the time. Informants never reveal heads.
+- **Standing gates who comes out** (hunting V, or as a tracked lead). Notoriety = the higher of the faction's
+  city-wide fear of V and its enmity (negative respect). Rank 1 always; rank *r* needs 10 x (*r* - 1); the head needs
+  40 **and** a lead from a lieutenant. Saves from before Phase 2 are seeded once from their history.
+
+## Systems
+
+| System | How it works | Code |
+| --- | --- | --- |
+| Fear | Each nemesis has fear (0..100) next to hate. Beatings +15, interrogation +20, sparing +5. | `NemesisRecord.fear`, `RNStreetRules` |
+| Mercy | A beaten nemesis still alive 25 s later (and not "killed" since) is spared: hate -10, respect +5 in the district. | `Director.WatchForMercy / ConfirmMercy` |
+| V's crew | A spared nemesis below rank 4 whose fear beats his hate may defect: `JoinPercent = 15 x spared + (fear - hate) / 2`, max 75%. Up to 6 crew; 2 come to back V up when a hunter arrives (friendly to V, hostile to the hunters). They leave their faction (gang `VCrew`, `formerGang` kept for names); their seat fills down the ladder. A crew member killed is gone. | `Director.JoinCrew / SpawnCrew / ArmCrew` |
+| Interrogation | Grab a ganger (the game's grab) and hold 3 s. Talk chance `75 + fear here / 4 - 12 x rank` (15..100). Gives one unexposed member of the next rank up. | `Hooks/GrabHook.reds`, `Director.Interrogate` |
+| Leads | An exposed member shows in CONTACTS and in their dossier. Track one (one at a time): when V is on foot and out of combat, he waits about 60 m ahead with his backup, pinned on the map (bounty pin), not hostile until V starts it. Walk 350 m away and he goes to ground for a game hour. | `Director.Track / StartTarget` |
+| District standing | Per faction per district, and city-wide: fear 0..100, respect -100..100. Labels Known, Respected, Feared, Enemy. Beating: fear +4, respect -2; killing: fear +6, respect -5; sparing: respect +5; interrogating: fear +3; tribute: respect +15 everywhere. | `RNStreetSystem.Shift` |
+| Hesitation | A due hunter may put it off 2 h while V is somewhere the faction fears V (`fear / 2 - 5 x rank`, max 60%), or, for ranks 1 to 2, where they respect V (50%). Enemies never hesitate. | `Director.Hesitates` |
+| People V knows | Every vendor whose shop V opens. Like +6 the first visit and once per game day after; fear = half the worst fear of V in their district. At like 30 they become an informant. | `Hooks/VendorHook.reds`, `RNStreetSystem.Visit` |
+| Informants | Before a hunt, 60% chance an informant texts a warning and the hunter comes about 15 game minutes later. Each world tick (6 h), 35% chance per informant (at most once a game day) of a lead on rank 2 to 4 of the faction that hates V most. | `Director.Hesitates / InformantTips` |
+| Diplomacy | CONTACTS > DEALS. Tribute to a faction: `1000 + 40 x its total hate` eddies, a 24 h truce (no hunts from it), every member's hate -15, respect +15. Pay-off: `500 x rank + 30 x hate` eddies ends one grudge (not while he's hunting V). | `Director.PayTribute / PayOff` |
+| Messages | Taunts (40% when a beaten nemesis climbs), defections, warnings, leads, new informants, truces, pay-offs, crew lost. Shown on screen ("Message from ...") and kept (last 30) in CONTACTS. Written fresh, built from templates when shown. | `RNStreetSystem.Send / TextLine` |
+
+## Decisions (Claude, by James's rule: weigh, recommend, act, list them here)
+
+1. **Texts are on-screen messages plus a CONTACTS list, not real phone texts.** The game's phone messages come only from
+   quest journal entries; scripts can't add new ones safely. Revisit with a phone framework in Phase 4.
+2. **A new CONTACTS tab** holds the crew, people, leads, deals and messages, instead of more panels on GANGS or a new
+   hub button. LB / RB reach it; the hub keeps two buttons.
+3. **Interrogation is the game's own grab, held for 3 seconds.** No new key, no dialogue choice to build; it works
+   the same on pad and keyboard.
+4. **Sparing is leaving a beaten nemesis alive for 25 seconds.** Cyberpunk has no "spare" button; walking away is the
+   natural choice.
+5. **Acquaintances are vendors for now** (every shop goes through one screen we can hook). Fixers, ripperdocs and
+   bartenders need their own hooks: later.
+6. **Diplomacy pays immediately on select**, with the price on the row. No confirmation popup yet.
+7. **Standing is per district and city-wide.** District standing drives hesitation; city-wide standing drives who
+   may come out and the head gate (James: "standing threshold with that gang").
+8. **The city-wide view takes the full change from each fight**, so a head is reachable in roughly 7 to 10 fights
+   rather than 20 or more.
+9. **Mod Settings is not in this phase.** It needs the Mod Settings mod, an extra dependency, and James tests on the
+   base game plus our frameworks only. Tuning stays in `RNRules` / `RNStreetRules`.
+10. **Crew do not follow V around yet.** They appear when a hunter comes. A follower AI command is untested ground; it
+    can come once the backup version works in game.
+
+## Not checked in the game yet
+
+- The grab hook (`NPCPuppet.MountingStartDisableComponents`) firing on V's grab, and the 3 s hold.
+- The vendor hook, and whether vendor and district names localise (they may show a raw key).
+- Map pin type and variant for tracked leads (`Mappins.QuestDynamicMappinDefinition`, `BountyHuntVariant`).
+- Crew attitudes: friendly to V and fighting the hunters.
+- Select on pad (A) and keyboard for CONTACTS rows.

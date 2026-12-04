@@ -160,16 +160,19 @@ Design notes and play test results: [docs/PHASE1.md](docs/PHASE1.md), [docs/PHAS
 
 ```
 mod/                 mirrors the game folder; copied into the game as-is
-  r6/scripts/RealNRAGE/Core/      saved records, rules (self-tested), names, chrome tables
+  r6/scripts/RealNRAGE/Core/      saved records, rules (self-tested), names, chrome tables, boss records,
+                                  the street (standing, people, texts)
   r6/scripts/RealNRAGE/Nemesis/   the director: hunts, the hierarchy, off-screen life
   r6/scripts/RealNRAGE/Hooks/     game hooks, one per file
-  r6/scripts/RealNRAGE/UI/        the GANGS and WORLD menu screens (MenuScreen, GangPage, WorldPage, Widgets)
+  r6/scripts/RealNRAGE/UI/        the GANGS, WORLD and CONTACTS menu screens (MenuScreen, GangPage, WorldPage,
+                                  ContactsPage, Widgets)
   r6/scripts/RealNRAGE/Spikes/    Phase 0 experiments
   bin/x64/plugins/cyber_engine_tweaks/mods/RealNRAGE-dev/   developer keys (CET), not for players
 docs/
   images/            screenshots used in this README
   PLAN.md            the plan, summarised, with a link to the full plan doc
   PHASE1.md          how the systems work, and play test results
+  PHASE2.md          Phase 2: interrogation, crew, standing, informants, diplomacy, and the decisions behind them
   SETUP.md           setting up a dev PC from nothing
   spikes/PHASE0.md   Phase 0 spikes and results
   decisions/         decisions and why
