@@ -23,7 +23,7 @@ public abstract class DownedSpike {
     let line = kind + ": " + TDBID.ToStringDEBUG(recordID) + " gang=" + NameToString(gang) + " byV=" + ToString(byV);
 
     let rec = core.RecordForEntity(npc.GetEntityID());
-    if IsDefined(rec) {
+    if IsDefined(rec) && rec.IsSpike() {
       if Equals(kind, "death") {
         rec.alive = false;
       } else if byV {

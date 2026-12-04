@@ -1,0 +1,33 @@
+# Phase 1: Tyger Claws nemesis loop
+
+## Slice 1 (2026-12-04): the core loop
+
+| What happens | Result |
+| --- | --- |
+| V knocks out a Tyger Claw (non-lethal) | After 3 s, if he is still alive (the game also sends "defeated" to gangers on their way to dying), he becomes a named nemesis ("Razorwire" Mori), hate 20, rank 1. On-screen: "Tyger Claws: Razorwire will remember you." |
+| V kills a Tyger Claw | 10% chance he lived anyway: a nemesis with a scar, hate 35, no message (the surprise is when he turns up). |
+| His return time comes (2 to 12 game hours, sooner the more he hates V) and V is on foot and out of combat | He spawns about 30 m behind V on the navmesh, with rank minus 1 backup (0 to 4), hostile and already aware of V. Health x1.35 and +3 levels per rank above 1. |
+| V beats him again | Rank +1 (Street Soldier, Enforcer, Lieutenant, Captain, Blade of the Clan), hate +20, he returns later. |
+| V kills him | Cheat-death roll: 10% + 8% per rank − 12% per scar (3% to 50%). Pass: scar, rank +1, hate +35. Fail: dead for good. |
+| V gets 250 m away during a hunt | Hunt called off; he tries again 2 game hours later. |
+| Save and reload during a hunt | Spawns don't survive reloads; he's back in the queue for 1 game hour later. |
+
+Code: `Core/Rules.reds` (pure rules, self-tested at startup), `Core/Names.reds` (name tables: append only),
+`Nemesis/Director.reds` (the loop), `Hooks/` (game hooks, one per file).
+
+## Not yet (later slices)
+
+Name and hate overlay above heads, Nemesis screen, Mod Settings, new chrome and records per rank, ambush set-pieces,
+territory rules (only in Claws districts), phone messages.
+
+## Play test 1 (2026-12-04)
+
+Pass: knockout made a nemesis, F11 hunt spawned him behind V, beaten -> Enforcer with 1 backup, killed -> dead.
+A plain Claw killed by V cheated death (roll 0 < 10): "Kickstand", a katana Claw, now waiting to return.
+Fixed after: two "will remember you" messages followed by "is dead" seconds later (lethal kills also send
+"defeated"); now confirmed after 3 s. Family names no longer repeat among living nemeses.
+
+## Play test 2 (2026-12-04)
+
+Pass. Kills with a gun gave no "will remember you"; knockouts gave it 3 s later. F11 hunt, beaten -> Enforcer worked
+again. (The save loaded was from before Kickstand, so he wasn't in it.) Hunt called off at 250 m: not tested yet.

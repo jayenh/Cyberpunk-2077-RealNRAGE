@@ -26,7 +26,7 @@ public class SpawnSpike extends ScriptableSystem {
 
     GameInstance.GetCallbackSystem()
       .RegisterCallback(n"Entity/Attached", this, n"OnSpawnAttached")
-      .AddTarget(DynamicEntityTarget.Tag(n"RealNRAGE"));
+      .AddTarget(DynamicEntityTarget.Tag(n"RealNRAGE.Spike"));
   }
 
   // CET console: try another character record without recompiling, e.g.

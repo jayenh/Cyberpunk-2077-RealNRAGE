@@ -24,12 +24,26 @@ public class RealNRAGESystem extends ScriptableSystem {
 
   public func OnAttach() -> Void {
     RNLog("system attached, " + ToString(ArraySize(this.m_records)) + " records");
+    let failed = RNRules.SelfTest();
+    RNLog("rules self-test: " + (failed == 0 ? "all passed" : ToString(failed) + " FAILED"));
   }
 
   public func OnRestored(saveVersion: Int32, gameVersion: Int32) -> Void {
     RNLog("restored from save (saveVersion " + ToString(saveVersion) + ", gameVersion " + ToString(gameVersion)
       + "): " + ToString(ArraySize(this.m_records)) + " records, next id " + ToString(this.m_nextId));
+    // Spawns never survive a reload, so a hunt in progress at save time starts again a little later.
+    let now = this.Now();
+    for rec in this.m_records {
+      if rec.state == RNState.Hunting() {
+        rec.state = RNState.Waiting();
+        rec.returnAt = now + RNRules.Hour();
+      }
+    }
     this.DumpRecords();
+  }
+
+  public func Now() -> Float {
+    return GameInstance.GetTimeSystem(this.GetGameInstance()).GetGameTimeStamp();
   }
 
   // ---- records ----
@@ -48,6 +62,79 @@ public class RealNRAGESystem extends ScriptableSystem {
     ArrayPush(this.m_records, rec);
     RNLog("new record " + rec.Describe());
     return rec;
+  }
+
+  // A Phase 1 nemesis, made from a real gang member V met.
+  public func NewNemesis(gang: CName, recordID: TweakDBID, appearance: CName) -> ref<NemesisRecord> {
+    this.m_nextId += 1;
+    let rec = new NemesisRecord();
+    rec.id = this.m_nextId;
+    rec.nickIdx = this.FreeNick();
+    rec.familyIdx = this.FreeFamily();
+    rec.gang = gang;
+    rec.recordID = recordID;
+    rec.appearance = appearance;
+    rec.rank = 1;
+    rec.hate = 0;
+    rec.alive = true;
+    rec.state = RNState.Waiting();
+    rec.createdAt = this.Now();
+    ArrayPush(this.m_records, rec);
+    return rec;
+  }
+
+  // A nickname no living nemesis has, if there is one.
+  private func FreeNick() -> Int32 {
+    let nicks = RNNames.Nicks();
+    let count = ArraySize(nicks);
+    let start = RandRange(0, count);
+    let i = 0;
+    while i < count {
+      let idx = (start + i) % count;
+      let taken = false;
+      for rec in this.m_records {
+        if rec.alive && !rec.IsSpike() && rec.nickIdx == idx {
+          taken = true;
+        }
+      }
+      if !taken {
+        return idx;
+      }
+      i += 1;
+    }
+    return start;
+  }
+
+  // A family name no living nemesis has, if there is one.
+  private func FreeFamily() -> Int32 {
+    let families = RNNames.Families();
+    let count = ArraySize(families);
+    let start = RandRange(0, count);
+    let i = 0;
+    while i < count {
+      let idx = (start + i) % count;
+      let taken = false;
+      for rec in this.m_records {
+        if rec.alive && !rec.IsSpike() && rec.familyIdx == idx {
+          taken = true;
+        }
+      }
+      if !taken {
+        return idx;
+      }
+      i += 1;
+    }
+    return start;
+  }
+
+  public func LivingNemeses() -> Int32 {
+    let n = 0;
+    for rec in this.m_records {
+      if rec.alive && !rec.IsSpike() {
+        n += 1;
+      }
+    }
+    return n;
   }
 
   public func FindRecord(id: Int32) -> ref<NemesisRecord> {
@@ -84,6 +171,18 @@ public class RealNRAGESystem extends ScriptableSystem {
     ArrayPush(this.m_liveRecordIds, recordId);
   }
 
+  public func UnlinkEntity(entityId: EntityID) -> Void {
+    let hash = EntityID.GetHash(entityId);
+    let i = ArraySize(this.m_liveEntities) - 1;
+    while i >= 0 {
+      if this.m_liveEntities[i] == hash {
+        ArrayErase(this.m_liveEntities, i);
+        ArrayErase(this.m_liveRecordIds, i);
+      }
+      i -= 1;
+    }
+  }
+
   public func RecordForEntity(entityId: EntityID) -> ref<NemesisRecord> {
     let hash = EntityID.GetHash(entityId);
     let i = 0;
@@ -112,4 +211,18 @@ public class RealNRAGESystem extends ScriptableSystem {
   public func WasHitByV(target: EntityID) -> Bool {
     return ArrayContains(this.m_hitByV, EntityID.GetHash(target));
   }
+}
+
+// A short message in the middle-top of the screen (the game's own on-screen message widget).
+public func RNNotify(game: GameInstance, msg: String) -> Void {
+  let m: SimpleScreenMessage;
+  m.isShown = true;
+  m.isInstant = true;
+  m.duration = 6.0;
+  m.message = msg;
+  m.type = SimpleMessageType.Undefined;
+  GameInstance.GetBlackboardSystem(game)
+    .Get(GetAllBlackboardDefs().UI_Notifications)
+    .SetVariant(GetAllBlackboardDefs().UI_Notifications.OnscreenMessage, ToVariant(m), true);
+  RNLog("notify: " + msg);
 }
