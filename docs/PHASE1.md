@@ -31,3 +31,16 @@ Fixed after: two "will remember you" messages followed by "is dead" seconds late
 
 Pass. Kills with a gun gave no "will remember you"; knockouts gave it 3 s later. F11 hunt, beaten -> Enforcer worked
 again. (The save loaded was from before Kickstand, so he wasn't in it.) Hunt called off at 250 m: not tested yet.
+
+## Slice 2: nameplates (2026-12-04)
+
+Looking at a nemesis shows `"NICK" FAMILY | RANK | scarred xN` on his nameplate (`Hooks/NameplateHook.reds`).
+
+## Slice 3: new chrome per rank (2026-12-04, James's pick)
+
+On promotion a nemesis moves to a tougher Tyger Claws record for his rank, same body type (`RNRules.ChromeForRank`):
+rank 2 gangster2/biker2 (Sidewinder, Copperhead, Shingen), rank 3 gangster3 / katana martial / tactician shotgun,
+rank 4 kunoichi or Zhuo elite, rank 5 kunoichi, Zhuo elite or the ozeki (kanabo heavy). His name stays; his look is
+re-picked once and then kept. Records missing in the game are skipped (logged). Flat buffs were cut to +15% health and
++1 level per rank, since the records carry the difficulty now. Nemeses promoted before this catch up at their next hunt.
+Dev key F6 promotes the angriest waiting nemesis one rank.

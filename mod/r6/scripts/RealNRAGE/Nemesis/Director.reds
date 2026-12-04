@@ -140,11 +140,14 @@ public class NemesisDirector extends ScriptableSystem {
       }
       rec.timesBeatenByV += 1;
       rec.hate = RNRules.HateAfterDefeat(rec.hate);
+      let oldRank = rec.rank;
       rec.rank = RNRules.RankAfterSurviving(rec.rank);
       rec.state = RNState.Waiting();
       rec.returnAt = now + Cast<Float>(RNRules.ReturnDelayHours(rec.hate)) * RNRules.Hour();
+      let chromed = rec.rank > oldRank && this.Rechrome(rec);
       RNLog("nemesis beaten " + rec.Describe());
-      RNNotify(npc.GetGame(), rec.Nick() + " is down, not out. Now " + RNRules.Title(rec.rank) + ".");
+      RNNotify(npc.GetGame(), rec.Nick() + " is down, not out. Now " + RNRules.Title(rec.rank)
+        + (chromed ? ", and getting new chrome." : "."));
     } else {
       let roll = RandRange(0, 100);
       let need = byV ? RNRules.CheatDeathPercent(rec.rank, rec.scars) : 0;
@@ -152,9 +155,13 @@ public class NemesisDirector extends ScriptableSystem {
       if roll < need {
         rec.scars += 1;
         rec.hate = RNRules.HateAfterCheatDeath(rec.hate);
+        let oldRank = rec.rank;
         rec.rank = RNRules.RankAfterSurviving(rec.rank);
         rec.state = RNState.Waiting();
         rec.returnAt = now + Cast<Float>(RNRules.ReturnDelayHours(rec.hate)) * RNRules.Hour();
+        if rec.rank > oldRank {
+          this.Rechrome(rec);
+        }
         RNLog("nemesis cheated death " + rec.Describe());
       } else {
         rec.alive = false;
@@ -170,6 +177,29 @@ public class NemesisDirector extends ScriptableSystem {
     if wasHunting {
       this.EndHunt(false);
     }
+  }
+
+  // Promotion: swap him to a tougher Claws record for his new rank, same body type. His name stays; his look
+  // changes (the old appearance belongs to the old record), and the new look is kept from his next spawn on.
+  private func Rechrome(rec: ref<NemesisRecord>) -> Bool {
+    let female = RNRules.IsFemaleRecordName(TDBID.ToStringDEBUG(rec.recordID));
+    let options = RNRules.ChromeForRank(rec.rank, female);
+    let valid: array<TweakDBID>;
+    for id in options {
+      if IsDefined(TweakDBInterface.GetCharacterRecord(id)) {
+        ArrayPush(valid, id);
+      } else {
+        RNLog("chrome: record missing in this game version: " + TDBID.ToStringDEBUG(id));
+      }
+    }
+    if ArraySize(valid) == 0 {
+      return false;
+    }
+    let pick = valid[RandRange(0, ArraySize(valid))];
+    RNLog("chrome: " + rec.Name() + " " + TDBID.ToStringDEBUG(rec.recordID) + " -> " + TDBID.ToStringDEBUG(pick));
+    rec.recordID = pick;
+    rec.appearance = n"";
+    return true;
   }
 
   // ---- the hunt ----
@@ -257,11 +287,41 @@ public class NemesisDirector extends ScriptableSystem {
     RNLog("hunt now: " + best.Describe() + " is due (hunts start out of combat and on foot)");
   }
 
+  // Dev key: promote the angriest waiting nemesis one rank (with new chrome), to test ranks without five fights.
+  public func PromoteNext() -> Void {
+    let core = RealNRAGESystem.Get(this.GetGameInstance());
+    let best: ref<NemesisRecord>;
+    for rec in core.Records() {
+      if rec.alive && !rec.IsSpike() && rec.state == RNState.Waiting() {
+        if !IsDefined(best) || rec.hate > best.hate {
+          best = rec;
+        }
+      }
+    }
+    if !IsDefined(best) {
+      RNNotify(this.GetGameInstance(), "RealNRAGE: no nemesis is waiting");
+      return;
+    }
+    let oldRank = best.rank;
+    best.rank = RNRules.RankAfterSurviving(best.rank);
+    if best.rank > oldRank {
+      this.Rechrome(best);
+    }
+    RNLog("promote (dev): " + best.Describe());
+    RNNotify(this.GetGameInstance(), best.Nick() + " is now " + RNRules.Title(best.rank) + ".");
+  }
+
   private func StartHunt(core: ref<RealNRAGESystem>, player: ref<PlayerPuppet>, rec: ref<NemesisRecord>) -> Void {
     let spot: Vector4;
     if !this.FindSpot(player, spot) {
       RNLog("hunt: no spot on the navmesh behind V, will try again");
       return;
+    }
+    // Nemeses promoted before chrome existed (or whose record vanished) catch up here.
+    let female = RNRules.IsFemaleRecordName(TDBID.ToStringDEBUG(rec.recordID));
+    let tier = RNRules.ChromeForRank(rec.rank, female);
+    if rec.rank >= 2 && !ArrayContains(tier, rec.recordID) {
+      this.Rechrome(rec);
     }
     let des = GameInstance.GetDynamicEntitySystem();
     let spec = new DynamicEntitySpec();

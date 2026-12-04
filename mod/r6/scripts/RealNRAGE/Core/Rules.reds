@@ -57,14 +57,45 @@ public abstract class RNRules {
     return RNRules.Clamp(rank - 1, 0, 4);
   }
 
-  // Health multiplier applied when he spawns (1.0 = unchanged).
+  // Health multiplier applied when he spawns (1.0 = unchanged). Small, because promotion also swaps him to a
+  // tougher character record (see ChromeForRank).
   public static func HealthMultiplier(rank: Int32) -> Float {
-    return 1.0 + 0.35 * Cast<Float>(RNRules.Clamp(rank, 1, RNRules.MaxRank()) - 1);
+    return 1.0 + 0.15 * Cast<Float>(RNRules.Clamp(rank, 1, RNRules.MaxRank()) - 1);
   }
 
   // Level added to his record's level when he spawns.
   public static func LevelBonus(rank: Int32) -> Float {
-    return 3.0 * Cast<Float>(RNRules.Clamp(rank, 1, RNRules.MaxRank()) - 1);
+    return 1.0 * Cast<Float>(RNRules.Clamp(rank, 1, RNRules.MaxRank()) - 1);
+  }
+
+  // "New chrome": the Tyger Claws character records a nemesis can be promoted into, per rank and body
+  // (female records end in _wa, male in _ma; _mb is a heavy male body). Rank 1 keeps the record he was met with.
+  // Names are the game's own TweakDB records; the director checks each exists before using it.
+  public static func ChromeForRank(rank: Int32, female: Bool) -> array<TweakDBID> {
+    switch rank {
+      case 2:
+        return female
+          ? [t"Character.jpn_tyger_claws_gangster2_ranged2_sidewinder_wa", t"Character.jpn_tyger_claws_biker2_ranged2_copperhead_wa", t"Character.jpn_tyger_claws_gangster2_ranged2_shingen_wa"]
+          : [t"Character.jpn_tyger_claws_gangster2_ranged2_shingen_ma", t"Character.jpn_tyger_claws_biker2_ranged2_copperhead_ma", t"Character.jpn_tyger_claws_biker2_melee2_baseball_ma"];
+      case 3:
+        return female
+          ? [t"Character.jpn_tyger_claws_biker3_shotgun2_tactician_wa"]
+          : [t"Character.jpn_tyger_claws_gangster3_ranged3_sidewinder_ma", t"Character.jpn_tyger_claws_martial_fmelee2_katana_ma_rare"];
+      case 4:
+        return female
+          ? [t"Character.jpn_tyger_claws_kunoichi_fmelee3_katana_wa_elite"]
+          : [t"Character.jpn_tyger_claws_kunoichi_fmelee3_fists_ma_elite", t"Character.nid_tyger_claws_biker3_shotgun3_zhuo_ma_elite"];
+      case 5:
+        return female
+          ? [t"Character.jpn_tyger_claws_kunoichi_fmelee3_katana_wa_elite"]
+          : [t"Character.jpn_tyger_claws_ozeki_hmelee3_kanabo_mb", t"Character.nid_tyger_claws_biker3_shotgun3_zhuo_ma_elite"];
+    }
+    return [];
+  }
+
+  // Body from a record name: female records end in _wa (sometimes followed by _rare/_elite).
+  public static func IsFemaleRecordName(name: String) -> Bool {
+    return StrContains(name, "_wa_") || StrEndsWith(name, "_wa") || StrContains(name, "_w_");
   }
 
   // Returns the number of failed checks and logs each one.
@@ -82,6 +113,12 @@ public abstract class RNRules {
     failed += RNRules.Expect("return delay, max hate", RNRules.ReturnDelayHours(100), 2);
     failed += RNRules.Expect("backup rank 1", RNRules.BackupCount(1), 0);
     failed += RNRules.Expect("backup rank 5", RNRules.BackupCount(5), 4);
+    failed += RNRules.Expect("female record", RNRules.IsFemaleRecordName("Character.jpn_tyger_claws_kunoichi_fmelee3_katana_wa_elite") ? 1 : 0, 1);
+    failed += RNRules.Expect("male record", RNRules.IsFemaleRecordName("Character.lch_tyger_claws_biker1_ranged1_saratoga_ma") ? 1 : 0, 0);
+    let r2 = RNRules.ChromeForRank(2, false);
+    failed += RNRules.Expect("chrome rank 2 exists", ArraySize(r2), 3);
+    let r1 = RNRules.ChromeForRank(1, false);
+    failed += RNRules.Expect("rank 1 keeps his record", ArraySize(r1), 0);
     return failed;
   }
 

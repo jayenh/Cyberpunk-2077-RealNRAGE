@@ -1,7 +1,8 @@
 -- RealNRAGE developer hotkeys. Not shipped to players (tools/deploy.ps1 -NoDev leaves this out).
 -- Bind the keys in the CET overlay: Bindings > RealNRAGE-dev. Not F5/F9: the game quick-saves/loads on them.
 -- Free in the game's r6\config\inputUserMappings.xml (2.5): F2, F6, F7, F8, F10, F11. Used: F1, F3, F4, F5, F9, Home.
--- James's PC: F2 spawn, F6 respawn, F7 despawn, F8 log records, F10 clear, F11 send the next nemesis now.
+-- James's PC: F2 spawn, F6 promote the next nemesis, F7 despawn, F8 log records, F10 clear, F11 send the next nemesis now.
+-- (rn_respawn_last is a Phase 0 spike key, now unbound.)
 -- Output goes to bin\x64\plugins\cyber_engine_tweaks\gamelog.log (lines start with [RealNRAGE]).
 
 local function system(name)
@@ -44,4 +45,8 @@ end)
 
 registerHotkey("rn_hunt_now", "Nemesis: send the angriest waiting nemesis after V now", function()
     local d = director(); if d then d:HuntNow() end
+end)
+
+registerHotkey("rn_promote", "Nemesis: promote the angriest waiting nemesis one rank (new chrome)", function()
+    local d = director(); if d then d:PromoteNext() end
 end)
