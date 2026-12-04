@@ -14,6 +14,12 @@ See [docs/PLAN.md](docs/PLAN.md).
 
 - **Nemeses.** Knock out a ganger (or, rarely, kill one who turns out to have lived) and they get a name and a grudge.
   Some game hours later they come hunting V, with backup, tougher each time.
+
+  | | |
+  | --- | --- |
+  | ![A Tyger Claws nemesis squares up to V](docs/images/nemesis-closeup.jpg) | ![The nemesis attacks](docs/images/nemesis-attacks.jpg) |
+  | ![A nemesis back on V's trail](docs/images/nemesis-hunting.jpg) | ![A returning nemesis brings backup](docs/images/nemesis-with-backup.jpg) |
+  | ![After the fight: the backup is down, the nemesis gets away](docs/images/nemesis-after-the-fight.jpg) | |
 - **13 factions.** Tyger Claws, Maelstrom, Valentinos, 6th Street, Animals, Voodoo Boys, Scavengers, Mox, Wraiths,
   Barghest, Arasaka, Militech and NCPD, each with its own rank titles, names and chrome.
 - **A pyramid hierarchy for every faction**, created when a save first loads: 1 head, 2, 3 and 5 ranked seats, and at least
@@ -22,8 +28,18 @@ See [docs/PLAN.md](docs/PLAN.md).
 - **New chrome per rank.** A nemesis who climbs swaps to a tougher character record for the new rank.
 - **Nameplates.** Looking at a nemesis shows their name, title and scars, in a frame coloured by rank (grey, green,
   blue, purple, gold).
-- **Gang screen.** A **GANGS** button beside Journal on the main menu screen shows each faction's pyramid, a member's
-  details when you hover over their card, the fallen and how they went, and recent news from the streets.
+
+  ![Nameplate with the gold frame of a gang head](docs/images/nameplate-rank-frame.jpg)
+- **GANGS and WORLD in the game's menu.** Two buttons after Journal on the main menu screen open the mod's own menu
+  section, with GANGS / WORLD tabs along the top like the game's other menus.
+  - **GANGS** shows each faction's pyramid, every member as a card framed in their rank colour, a dossier on the member
+    under the mouse, and the latest fallen and how they went. It always fits on screen: long rows wrap, and a tall
+    pyramid is scaled down.
+  - **WORLD** is the feed of what happened while V wasn't looking (feuds, arrests, deaths, step-ups, V's own kills),
+    newest first, a page at a time, filtered by faction. A standings list shows every faction's members, open seats
+    and how many are after V; click one to filter the feed.
+
+  ![The first draft of the gang screen (since redesigned; new screenshots to follow)](docs/images/gang-screen-first-draft.jpg)
 - **Off-screen life.** Every 6 game hours factions feud with their rivals, gang members get arrested by NCPD, and
   members die. Standing won in feuds, together with hatred for V, decides who steps up into an empty seat.
 - Everything is saved **inside the game save**, so loading an older save rolls the world back with it.
@@ -81,8 +97,8 @@ Cyberpunk 2077 **2.5** on PC (Steam, GOG or Epic), with these frameworks:
 - A nemesis comes for V when their return time is up and V is on foot and out of combat. They spawn about 30 m behind V.
   Moving 250 m away calls the hunt off for 2 game hours.
 - Beat them again and they may climb a rank, if a seat above is empty. Kill them and they may cheat death, less often each time.
-- Open **GANGS** in the menu to follow every faction. While it's open the menu behind it is hidden; **Esc** or
-  **CLOSE** goes back to the menu.
+- Open **GANGS** or **WORLD** in the menu to follow every faction. While they're open the menu behind is hidden;
+  **Esc** or **Back** goes back to the menu.
 
 ## Developer keys (Cyber Engine Tweaks)
 
@@ -106,7 +122,7 @@ F9 quick load), Steam's F11 and F12, and the navigation keys missing from compac
 | --- | --- | --- |
 | 0 | Repo, dev setup, spikes (spawn, save, downed NPCs) | Done |
 | 1 | The nemesis loop, nameplates, chrome per rank, names | Done (Tyger Claws first, now all factions) |
-| 2 | Every faction and its hierarchy, gang screen; next: intel, informants, recruiting into V's crew, people V knows, settings | In progress |
+| 2 | Every faction and its hierarchy, GANGS and WORLD screens; next: intel, informants, recruiting into V's crew, people V knows, settings | In progress |
 | 3 | A city that moves without V | Started: feuds, arrests, deaths, standing, news |
 | 4 | Extras and release | Not started |
 
@@ -119,10 +135,11 @@ mod/                 mirrors the game folder; copied into the game as-is
   r6/scripts/RealNRAGE/Core/      saved records, rules (self-tested), names, chrome tables
   r6/scripts/RealNRAGE/Nemesis/   the director: hunts, the hierarchy, off-screen life
   r6/scripts/RealNRAGE/Hooks/     game hooks, one per file
-  r6/scripts/RealNRAGE/UI/        the gang screen
+  r6/scripts/RealNRAGE/UI/        the GANGS and WORLD menu screens (MenuScreen, GangPage, WorldPage, Widgets)
   r6/scripts/RealNRAGE/Spikes/    Phase 0 experiments
   bin/x64/plugins/cyber_engine_tweaks/mods/RealNRAGE-dev/   developer keys (CET), not for players
 docs/
+  images/            screenshots used in this README
   PLAN.md            the plan, summarised, with a link to the full plan doc
   PHASE1.md          how the systems work, and play test results
   SETUP.md           setting up a dev PC from nothing

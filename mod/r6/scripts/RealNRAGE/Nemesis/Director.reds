@@ -178,11 +178,13 @@ public class NemesisDirector extends ScriptableSystem {
         rec.state = RNState.Waiting();
         rec.returnAt = now + Cast<Float>(RNRules.ReturnDelayHours(rec.hate)) * RNRules.Hour();
         this.ClimbIfSeat(core, rec);
+        core.AddEvent(RNEventKind.CheatedDeath(), rec.gang, n"", rec.id, 0, rec.rank);
         RNLog("nemesis cheated death " + rec.Describe());
       } else {
         rec.alive = false;
         rec.state = RNState.Dead();
         rec.fate = RNFate.KilledByV();
+        core.AddEvent(RNEventKind.KilledByV(), rec.gang, n"", rec.id, 0, rec.rank);
         RNLog("nemesis dead " + rec.Describe());
         RNNotify(npc.GetGame(), rec.Name() + " is dead.");
         this.FillSeat(core, rec.gang, rec.rank);

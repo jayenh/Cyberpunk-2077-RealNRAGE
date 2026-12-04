@@ -131,6 +131,10 @@ public abstract class RNEventKind {
   public static func Died() -> Int32 { return 5; }
   // recId joined at rank 1 as a new recruit.
   public static func Recruit() -> Int32 { return 6; }
+  // V killed recId (gang).
+  public static func KilledByV() -> Int32 { return 7; }
+  // recId (gang) survived a fight with V and swore revenge (cheated death).
+  public static func CheatedDeath() -> Int32 { return 8; }
 }
 
 // Where a nemesis is in the loop. Int32 constants rather than an enum, so saves stay readable if values are added.

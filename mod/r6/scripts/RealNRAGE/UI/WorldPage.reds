@@ -1,0 +1,313 @@
+module RealNRAGE.UI
+import RealNRAGE.Core.*
+import RealNRAGE.Nemesis.*
+
+// WORLD page: the feed of what happened in Night City's factions while V wasn't looking (feuds, arrests, deaths,
+// step-ups, V's own kills), newest first, a page at a time, filtered by the faction tabs (ALL, or one faction).
+// On the right, every faction's standing; clicking one filters the feed to it.
+public class RNWorldPage extends IScriptable {
+  private let m_game: GameInstance;
+  private let m_screen: wref<RNMenuScreen>;
+  private let m_root: ref<inkCanvas>;
+  private let m_feed: ref<inkVerticalPanel>;
+  private let m_standings: ref<inkVerticalPanel>;
+  private let m_pageText: ref<inkText>;
+  private let m_newer: ref<RNTab>;
+  private let m_older: ref<RNTab>;
+  private let m_gang: CName;
+  private let m_pageIndex: Int32;
+  private let m_pageCount: Int32;
+  private let m_rows: array<wref<inkWidget>>;
+  private let m_gangs: array<CName>;
+
+  public static func PerPage() -> Int32 { return 15; }
+
+  public func Build(parent: ref<inkCanvas>, game: GameInstance, screen: ref<RNMenuScreen>) -> Void {
+    this.m_game = game;
+    this.m_screen = screen;
+    this.m_gangs = RNRules.NemesisFactions();
+    let root = new inkCanvas();
+    root.SetAnchor(inkEAnchor.Fill);
+    root.SetVisible(false);
+    root.Reparent(parent);
+    this.m_root = root;
+
+    let feedPanel = RNUi.Panel(root, "ON THE STREETS", 140.0, 40.0, 2600.0, 1600.0);
+    let feed = new inkVerticalPanel();
+    feed.SetAnchor(inkEAnchor.TopLeft);
+    feed.SetMargin(new inkMargin(50.0, 40.0, 0.0, 0.0));
+    feed.SetChildMargin(new inkMargin(0.0, 4.0, 0.0, 4.0));
+    feed.Reparent(feedPanel);
+    this.m_feed = feed;
+
+    let pager = new inkHorizontalPanel();
+    pager.SetAnchor(inkEAnchor.BottomCenter);
+    pager.SetAnchorPoint(new Vector2(0.5, 1.0));
+    pager.SetMargin(new inkMargin(0.0, 0.0, 0.0, 30.0));
+    pager.SetChildMargin(new inkMargin(20.0, 0.0, 20.0, 0.0));
+    pager.Reparent(feedPanel);
+    this.m_newer = this.Listen(RNTab.Create(pager, n"rn_newer", "< Newer", 34, 260.0));
+    let pageText = RNUi.Text("", 32, n"Medium", RNUi.Grey());
+    pageText.SetVAlign(inkEVerticalAlign.Center);
+    pageText.Reparent(pager);
+    this.m_pageText = pageText;
+    this.m_older = this.Listen(RNTab.Create(pager, n"rn_older", "Older >", 34, 260.0));
+
+    let standPanel = RNUi.Panel(root, "STANDINGS", 2820.0, 40.0, 880.0, 1600.0);
+    let stand = new inkVerticalPanel();
+    stand.SetAnchor(inkEAnchor.TopLeft);
+    stand.SetMargin(new inkMargin(30.0, 30.0, 0.0, 0.0));
+    stand.Reparent(standPanel);
+    this.m_standings = stand;
+  }
+
+  private func Listen(t: ref<RNTab>) -> ref<RNTab> {
+    t.root.RegisterToCallback(n"OnRelease", this, n"OnPagerRelease");
+    t.root.RegisterToCallback(n"OnHoverOver", this, n"OnPagerHover");
+    t.root.RegisterToCallback(n"OnHoverOut", this, n"OnPagerOut");
+    return t;
+  }
+
+  public func SetVisible(on: Bool) -> Void {
+    this.m_root.SetVisible(on);
+  }
+
+  // gang n"" = every faction.
+  public func Fill(gang: CName) -> Void {
+    if NotEquals(gang, this.m_gang) {
+      this.m_pageIndex = 0;
+    }
+    this.m_gang = gang;
+    this.FillFeed();
+    this.FillStandings();
+  }
+
+  private func Matches(e: ref<RNEvent>) -> Bool {
+    return Equals(this.m_gang, n"") || Equals(e.gang, this.m_gang) || Equals(e.other, this.m_gang);
+  }
+
+  private func FillFeed() -> Void {
+    this.m_feed.RemoveAllChildren();
+    let core = RealNRAGESystem.Get(this.m_game);
+    if !IsDefined(core) {
+      return;
+    }
+    let lines: array<ref<RNEvent>>;
+    let events = core.Events();
+    let i = ArraySize(events) - 1;
+    while i >= 0 {
+      if this.Matches(events[i]) && NotEquals(RNWorldPage.EventText(core, events[i]), "") {
+        ArrayPush(lines, events[i]);
+      }
+      i -= 1;
+    }
+    let total = ArraySize(lines);
+    this.m_pageCount = Max(1, (total + RNWorldPage.PerPage() - 1) / RNWorldPage.PerPage());
+    this.m_pageIndex = Clamp(this.m_pageIndex, 0, this.m_pageCount - 1);
+    this.m_pageText.SetText("PAGE " + ToString(this.m_pageIndex + 1) + " / " + ToString(this.m_pageCount));
+    this.m_newer.root.SetVisible(this.m_pageIndex > 0);
+    this.m_older.root.SetVisible(this.m_pageIndex < this.m_pageCount - 1);
+    if total == 0 {
+      let quiet = RNUi.Text(Equals(this.m_gang, n"") ? "Quiet on the streets, for now." : "Nothing heard" + RNWorldPage.Of(this.m_gang) + " yet.", 34, n"Regular", RNUi.Grey());
+      quiet.Reparent(this.m_feed);
+      return;
+    }
+    let now = core.Now();
+    let n = this.m_pageIndex * RNWorldPage.PerPage();
+    let last = Min(total, n + RNWorldPage.PerPage());
+    while n < last {
+      this.Row(core, lines[n], now);
+      n += 1;
+    }
+  }
+
+  private func Row(core: ref<RealNRAGESystem>, e: ref<RNEvent>, now: Float) -> Void {
+    let row = new inkHorizontalPanel();
+    row.SetSize(new Vector2(2500.0, 88.0));
+    row.Reparent(this.m_feed);
+    RNWorldPage.Cell(row, RNUi.Text(RNWorldPage.KindLabel(e.kind), 28, n"Semi-Bold", RNWorldPage.KindColor(e.kind)), 250.0);
+    let hours = Cast<Int32>((now - e.time) / RNRules.Hour());
+    let when = hours < 1 ? "Just now" : (hours < 48 ? ToString(hours) + " h ago" : ToString(hours / 24) + " days ago");
+    RNWorldPage.Cell(row, RNUi.Text(when, 28, n"Regular", RNUi.Grey()), 220.0);
+    let t = RNUi.Text(RNWorldPage.EventText(core, e), 32, n"Regular", RNUi.White());
+    t.SetWrapping(true, 1980.0);
+    t.SetVAlign(inkEVerticalAlign.Center);
+    t.Reparent(row);
+  }
+
+  // A fixed-width column, so the feed's columns line up.
+  private static func Cell(row: ref<inkHorizontalPanel>, t: ref<inkText>, width: Float) -> Void {
+    let c = new inkCanvas();
+    c.SetSize(new Vector2(width, 80.0));
+    c.Reparent(row);
+    t.SetAnchor(inkEAnchor.CenterLeft);
+    t.SetAnchorPoint(new Vector2(0.0, 0.5));
+    t.Reparent(c);
+  }
+
+  private func FillStandings() -> Void {
+    this.m_standings.RemoveAllChildren();
+    ArrayClear(this.m_rows);
+    let core = RealNRAGESystem.Get(this.m_game);
+    if !IsDefined(core) {
+      return;
+    }
+    let i = 0;
+    while i < ArraySize(this.m_gangs) {
+      let gang = this.m_gangs[i];
+      let living = 0;
+      let enemies = 0;
+      for r in core.Records() {
+        if r.alive && !r.IsSpike() && Equals(r.gang, gang) {
+          living += 1;
+          if r.hate > 0 { enemies += 1; }
+        }
+      }
+      let open = 0;
+      let rank = 2;
+      while rank <= RNRules.MaxRank() {
+        open += Max(0, RNRules.Seats(rank) - core.CountAt(gang, rank));
+        rank += 1;
+      }
+      let selected = Equals(gang, this.m_gang);
+      let row = new inkCanvas();
+      row.SetName(StringToName("rn_stand_" + ToString(i)));
+      row.SetSize(new Vector2(820.0, 110.0));
+      row.SetInteractive(true);
+      row.Reparent(this.m_standings);
+      row.RegisterToCallback(n"OnRelease", this, n"OnStandRelease");
+      row.RegisterToCallback(n"OnHoverOver", this, n"OnStandHover");
+      row.RegisterToCallback(n"OnHoverOut", this, n"OnStandOut");
+      ArrayPush(this.m_rows, row);
+      RNUi.Rect(row, RNUi.PanelRed(), selected ? 0.5 : 0.0);
+      let lines = new inkVerticalPanel();
+      lines.SetAnchor(inkEAnchor.CenterLeft);
+      lines.SetAnchorPoint(new Vector2(0.0, 0.5));
+      lines.SetMargin(new inkMargin(20.0, 0.0, 0.0, 0.0));
+      lines.Reparent(row);
+      RNUi.Text(StrUpper(RNRules.FactionName(gang)), 34, n"Semi-Bold", selected ? RNUi.Cyan() : RNUi.Red()).Reparent(lines);
+      let sub = ToString(living) + " members   ·   " + ToString(open) + (open == 1 ? " open seat" : " open seats");
+      if enemies > 0 {
+        sub += "   ·   " + ToString(enemies) + " after V";
+      }
+      RNUi.Text(sub, 26, n"Regular", enemies > 0 ? RNUi.Rgb(230, 140, 130) : RNUi.Grey()).Reparent(lines);
+      i += 1;
+    }
+  }
+
+  protected cb func OnStandRelease(evt: ref<inkPointerEvent>) -> Bool {
+    if !evt.IsAction(n"click") {
+      return false;
+    }
+    let i = StringToInt(StrAfterFirst(NameToString(evt.GetCurrentTarget().GetName()), "rn_stand_"));
+    // Clicking the selected faction again goes back to ALL.
+    if IsDefined(this.m_screen) {
+      this.m_screen.PickWorldGang(Equals(this.m_gangs[i], this.m_gang) ? -1 : i);
+    }
+    return true;
+  }
+
+  protected cb func OnStandHover(evt: ref<inkPointerEvent>) -> Bool {
+    let row = evt.GetCurrentTarget() as inkCompoundWidget;
+    let i = StringToInt(StrAfterFirst(NameToString(row.GetName()), "rn_stand_"));
+    if !Equals(this.m_gangs[i], this.m_gang) {
+      row.GetWidgetByIndex(0).SetOpacity(0.3);
+    }
+    GameInstance.GetAudioSystem(this.m_game).Play(n"ui_menu_hover");
+    return false;
+  }
+
+  protected cb func OnStandOut(evt: ref<inkPointerEvent>) -> Bool {
+    let row = evt.GetCurrentTarget() as inkCompoundWidget;
+    let i = StringToInt(StrAfterFirst(NameToString(row.GetName()), "rn_stand_"));
+    row.GetWidgetByIndex(0).SetOpacity(Equals(this.m_gangs[i], this.m_gang) ? 0.5 : 0.0);
+    return false;
+  }
+
+  protected cb func OnPagerRelease(evt: ref<inkPointerEvent>) -> Bool {
+    if !evt.IsAction(n"click") {
+      return false;
+    }
+    let name = NameToString(evt.GetCurrentTarget().GetName());
+    this.m_pageIndex += Equals(name, "rn_older") ? 1 : -1;
+    this.FillFeed();
+    GameInstance.GetAudioSystem(this.m_game).Play(n"ui_menu_onpress");
+    return true;
+  }
+
+  protected cb func OnPagerHover(evt: ref<inkPointerEvent>) -> Bool {
+    let t = Equals(NameToString(evt.GetCurrentTarget().GetName()), "rn_older") ? this.m_older : this.m_newer;
+    t.Hover(true);
+    GameInstance.GetAudioSystem(this.m_game).Play(n"ui_menu_hover");
+    return false;
+  }
+
+  protected cb func OnPagerOut(evt: ref<inkPointerEvent>) -> Bool {
+    let t = Equals(NameToString(evt.GetCurrentTarget().GetName()), "rn_older") ? this.m_older : this.m_newer;
+    t.Hover(false);
+    return false;
+  }
+
+  public static func KindLabel(kind: Int32) -> String {
+    switch kind {
+      case RNEventKind.FeudKill(): return "KILLED";
+      case RNEventKind.FeudWon(): return "STREET FIGHT";
+      case RNEventKind.Arrest(): return "ARRESTED";
+      case RNEventKind.StepUp(): return "STEPPED UP";
+      case RNEventKind.Died(): return "DIED";
+      case RNEventKind.Recruit(): return "JOINED";
+      case RNEventKind.KilledByV(): return "V STRUCK";
+      case RNEventKind.CheatedDeath(): return "SURVIVED V";
+    }
+    return "";
+  }
+
+  public static func KindColor(kind: Int32) -> Color {
+    switch kind {
+      case RNEventKind.FeudKill(): return RNUi.Red();
+      case RNEventKind.FeudWon(): return RNUi.Rgb(255, 160, 70);
+      case RNEventKind.Arrest(): return RNUi.Rgb(70, 160, 255);
+      case RNEventKind.StepUp(): return RNRules.RankColor(5);
+      case RNEventKind.Recruit(): return RNRules.RankColor(2);
+      case RNEventKind.KilledByV(): return RNUi.Cyan();
+      case RNEventKind.CheatedDeath(): return RNUi.Rgb(190, 90, 255);
+    }
+    return RNUi.Grey();
+  }
+
+  // " of the Tyger Claws", " of Arasaka".
+  public static func Of(gang: CName) -> String {
+    if Equals(gang, n"Arasaka") || Equals(gang, n"Militech") {
+      return " of " + RNRules.FactionName(gang);
+    }
+    return " of the " + RNRules.FactionName(gang);
+  }
+
+  public static func EventText(core: ref<RealNRAGESystem>, e: ref<RNEvent>) -> String {
+    let a = core.FindRecord(e.recId);
+    let b = core.FindRecord(e.otherRecId);
+    if !IsDefined(a) {
+      return "";
+    }
+    let title = RNRules.Title(e.gang, e.rank);
+    switch e.kind {
+      case RNEventKind.FeudKill():
+        return IsDefined(b) ? a.Name() + " (" + RNRules.FactionName(a.gang) + ") killed " + b.Name() + ", " + RNRules.Title(b.gang, e.rank) + RNWorldPage.Of(b.gang) + "." : "";
+      case RNEventKind.FeudWon():
+        return IsDefined(b) ? a.Name() + " (" + RNRules.FactionName(a.gang) + ") beat " + b.Name() + RNWorldPage.Of(b.gang) + " in a street fight." : "";
+      case RNEventKind.Arrest():
+        return "NCPD arrested " + a.Name() + ", " + title + RNWorldPage.Of(e.gang) + ".";
+      case RNEventKind.StepUp():
+        return a.Name() + " stepped up to " + title + RNWorldPage.Of(e.gang) + ".";
+      case RNEventKind.Died():
+        return a.Name() + ", " + title + RNWorldPage.Of(e.gang) + ", turned up dead.";
+      case RNEventKind.Recruit():
+        return a.Name() + " joined the " + RNRules.FactionName(e.gang) + ".";
+      case RNEventKind.KilledByV():
+        return "V killed " + a.Name() + ", " + title + RNWorldPage.Of(e.gang) + ".";
+      case RNEventKind.CheatedDeath():
+        return a.Name() + " (" + RNRules.FactionName(e.gang) + ") lived through V's attack, and wants revenge.";
+    }
+    return "";
+  }
+}

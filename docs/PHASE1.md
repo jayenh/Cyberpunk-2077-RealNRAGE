@@ -102,3 +102,23 @@ has had. Lists are append-only (saves store indices); the self-test checks a leg
   `RNRules.NemesisFactions()` has no chrome or no names.
 - The gang screen fills every faction's hierarchy as it opens, so the ladder is full even if the screen is opened
   straight after loading (the background pass runs about 10 s after load) or a faction was added since the save.
+
+## GANGS redesign and the WORLD feed (2026-12-04, 22:00, not yet tested in game)
+
+James's play test: the gang screen ran off screen (Tyger Claws with fallen, long recruit rows) and looked plain black,
+not like the game's menus; the news panel on it didn't work for him and he asked for a WORLD menu item like the RDR2
+mod's, with gang filters.
+
+- **One menu section, two pages.** `UI/MenuScreen.reds` is the shell: GANGS / WORLD tabs at the top (red, cyan with an
+  underline when selected, like the game's tabs), a row of faction filter tabs, framed panels drawn with the game's
+  own nine-slice shapes (`atlas_shapes_sync`, the parts the hub buttons use), and Back [Esc] bottom right. The hub
+  gets GANGS and WORLD buttons after Journal (row scaled to 0.76 so seven fit).
+- **Why it was too big.** The 21:20 build lifted the screen to the top of the widget tree to hide the menu; that layer
+  isn't scaled to the screen, so the 3840x2160 layout drew at 1:1 pixels. The screen now stays in the hub's own
+  (scaled) layer and hides the hub's widgets around it instead.
+- **Background.** The hub's background widget (`m_bgFluff`, handed over by `Hooks/HubFluffHook.reds`) is kept visible,
+  with a lighter shade over it. If it can't be found the screen falls back to a dark backdrop. The log says which.
+- **Always fits.** GANGS rows wrap at 8 cards, the fallen row shows the newest 8 (the count says how many), and if
+  the pyramid is still taller than its panel it is scaled down to fit. WORLD pages 15 events at a time.
+- **WORLD.** Filters: ALL or one faction. V's kills and nemeses cheating death are now events too
+  (`RNEventKind.KilledByV` 7, `CheatedDeath` 8).
