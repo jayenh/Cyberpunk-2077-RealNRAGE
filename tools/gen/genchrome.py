@@ -58,11 +58,14 @@ o.append('''    return [];
   }
 
   // One record that exists in this game version for a generated member of this rank and body
-  // (rank 1: a plain ganger). False if the gang has none for that body.
+  // (rank 1: a plain ganger). False if the gang has none at all for that body.
   public static func PickRecord(gang: CName, rank: Int32, female: Bool, out id: TweakDBID) -> Bool {
     let list = rank <= 1 ? RNChrome.Tier(gang, 1, female) : RNChrome.ForRank(gang, rank, female);
-    if ArraySize(list) == 0 {
-      list = RNChrome.Tier(gang, 1, female);
+    // Some gangs have no records for the low tiers (the Mox have none below tier 3): use the lowest tier they have.
+    let t = 1;
+    while ArraySize(list) == 0 && t <= 5 {
+      list = RNChrome.Tier(gang, t, female);
+      t += 1;
     }
     let valid: array<TweakDBID>;
     for r in list {

@@ -111,18 +111,61 @@ public abstract class RNNameplate {
     return s;
   }
 
-  // Once per session: what the name frame widget is, so the rank colour can be aimed from the log.
-  public static func LogFrame(frame: wref<inkWidget>) -> Void {
+  // A frame of four thin edges, filling the name's wrapper with a little room around the text. Hidden until shown.
+  public static func MakeFrame(wrapper: ref<inkCompoundWidget>) -> ref<inkCanvas> {
+    if !IsDefined(wrapper) {
+      RNLog("nameplate frame: no name wrapper");
+      return null;
+    }
+    let frame = new inkCanvas();
+    frame.SetName(n"rn_rank_frame");
+    frame.SetMargin(new inkMargin(-14.0, -4.0, -14.0, -4.0));
+    frame.SetVisible(false);
+    RNNameplate.Edge(frame, inkEAnchor.TopFillHorizontaly);
+    RNNameplate.Edge(frame, inkEAnchor.BottomFillHorizontaly);
+    RNNameplate.Edge(frame, inkEAnchor.LeftFillVerticaly);
+    RNNameplate.Edge(frame, inkEAnchor.RightFillVerticaly);
+    frame.Reparent(wrapper);
+    return frame;
+  }
+
+  private static func Edge(frame: ref<inkCanvas>, anchor: inkEAnchor) -> Void {
+    let e = new inkRectangle();
+    e.SetAnchor(anchor);
+    e.SetSize(new Vector2(3.0, 3.0));
+    e.Reparent(frame);
+  }
+
+  public static func ShowFrame(frame: wref<inkCanvas>, colour: Color) -> Void {
     if !IsDefined(frame) {
-      RNLog("nameplate frame: none (the name text takes the rank colour instead)");
+      return;
+    }
+    let i = 0;
+    while i < frame.GetNumChildren() {
+      frame.GetWidgetByIndex(i).SetTintColor(colour);
+      i += 1;
+    }
+    frame.SetVisible(true);
+  }
+
+  public static func LogFrame(frame: wref<inkCanvas>) -> Void {
+    if !IsDefined(frame) {
+      RNLog("nameplate frame: not made");
       return;
     }
     let size = frame.GetSize();
-    let up = frame.GetParentWidget();
-    RNLog("nameplate frame: " + NameToString(frame.GetName()) + " " + NameToString(frame.GetClassName())
-      + " size " + FloatToStringPrec(size.X, 0) + "x" + FloatToStringPrec(size.Y, 0)
-      + " visible=" + ToString(frame.IsVisible()) + " opacity=" + FloatToStringPrec(frame.GetOpacity(), 2)
-      + (IsDefined(up) ? " parent=" + NameToString(up.GetName()) : ""));
+    RNLog("nameplate frame: made, size " + FloatToStringPrec(size.X, 0) + "x" + FloatToStringPrec(size.Y, 0)
+      + " visible=" + ToString(frame.IsVisible()));
+  }
+
+  private static func Describe(w: wref<inkWidget>) -> String {
+    let m = w.GetMargin();
+    let size = w.GetSize();
+    return NameToString(w.GetName()) + "(" + NameToString(w.GetClassName()) + " " + FloatToStringPrec(size.X, 0) + "x"
+      + FloatToStringPrec(size.Y, 0) + " margin " + FloatToStringPrec(m.left, 0) + "," + FloatToStringPrec(m.top, 0) + ","
+      + FloatToStringPrec(m.right, 0) + "," + FloatToStringPrec(m.bottom, 0) + " h=" + ToString(EnumInt(w.GetHAlign()))
+      + " v=" + ToString(EnumInt(w.GetVAlign())) + " anchor=" + ToString(EnumInt(w.GetAnchor()))
+      + (w.IsVisible() ? "" : " hidden") + ")";
   }
 
   // Once per session: the nameplate widgets around the health bar, so a layout fix can be aimed from the log.
@@ -138,13 +181,24 @@ public abstract class RNNameplate {
       let i = 0;
       while i < row.GetNumChildren() {
         let c = row.GetWidgetByIndex(i);
-        line += NameToString(c.GetName()) + (c.IsVisible() ? "" : "(hidden)") + " ";
+        line += RNNameplate.Describe(c) + " ";
         i += 1;
       }
       line += "]";
       let up = row.GetParentWidget();
+      line += " row is " + RNNameplate.Describe(row);
       if IsDefined(up) {
-        line += " rowParent=" + NameToString(up.GetName());
+        line += " rowParent=" + RNNameplate.Describe(up);
+      }
+      let barBox = bar as inkCompoundWidget;
+      if IsDefined(barBox) {
+        line += " bar children [";
+        let j = 0;
+        while j < barBox.GetNumChildren() {
+          line += RNNameplate.Describe(barBox.GetWidgetByIndex(j)) + " ";
+          j += 1;
+        }
+        line += "]";
       }
     }
     RNLog(line);
