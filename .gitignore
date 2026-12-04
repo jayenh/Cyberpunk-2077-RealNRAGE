@@ -1,0 +1,17 @@
+# Build and release output
+dist/
+*.zip
+*.7z
+
+# Game-side artefacts that must never be committed
+*.redscripts
+*.archive
+*.dll
+*.exe
+*.log
+
+# Editors and OS
+.vscode/settings.json
+.idea/
+.DS_Store
+Thumbs.db
