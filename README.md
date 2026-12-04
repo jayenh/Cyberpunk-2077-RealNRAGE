@@ -14,12 +14,6 @@ See [docs/PLAN.md](docs/PLAN.md).
 
 - **Nemeses.** Knock out a ganger (or, rarely, kill one who turns out to have lived) and they get a name and a grudge.
   Some game hours later they come hunting V, with backup, tougher each time.
-
-  | | |
-  | --- | --- |
-  | ![A Tyger Claws nemesis squares up to V](docs/images/nemesis-closeup.jpg) | ![The nemesis attacks](docs/images/nemesis-attacks.jpg) |
-  | ![A nemesis back on V's trail](docs/images/nemesis-hunting.jpg) | ![A returning nemesis brings backup](docs/images/nemesis-with-backup.jpg) |
-  | ![After the fight: the backup is down, the nemesis gets away](docs/images/nemesis-after-the-fight.jpg) | |
 - **13 factions.** Tyger Claws, Maelstrom, Valentinos, 6th Street, Animals, Voodoo Boys, Scavengers, Mox, Wraiths,
   Barghest, Arasaka, Militech and NCPD, each with its own rank titles, names and chrome.
 - **A pyramid hierarchy for every faction**, created when a save first loads: 1 head, 2, 3 and 5 ranked seats, and at least
