@@ -8,9 +8,8 @@ import RealNRAGE.Core.*
 //
 // Called from the developer CET hotkeys (mod/bin/x64/plugins/cyber_engine_tweaks/mods/RealNRAGE-dev/init.lua).
 public class SpawnSpike extends ScriptableSystem {
-  // A combat-ready gang record. The default is from Codeware's own example and is known to exist.
-  // Phase 0 task: find a Tyger Claws record in CET's Tweak Browser or WolvenKit (search "tyger"),
-  // try it with SetRecord() from the CET console, then make it the default here and note it in docs/spikes/PHASE0.md.
+  // A combat-ready Tyger Claws record. Seen on a game-spawned Tyger Claw in play test 1 (2026-12-04), so it exists in 2.5.
+  // SetRecord() below swaps it from the CET console without recompiling.
   private let m_recordID: TweakDBID;
   private let m_gang: CName;
 
@@ -19,8 +18,8 @@ public class SpawnSpike extends ScriptableSystem {
   }
 
   public func OnAttach() -> Void {
-    this.m_recordID = t"Character.spr_animals_bouncer1_ranged1_omaha_mb";
-    this.m_gang = n"Animals";
+    this.m_recordID = t"Character.lch_tyger_claws_biker1_melee1_baseball_ma";
+    this.m_gang = n"TygerClaws";
 
     GameInstance.GetCallbackSystem()
       .RegisterCallback(n"Entity/Attached", this, n"OnSpawnAttached")

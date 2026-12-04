@@ -73,6 +73,8 @@ which hook tells us V downed someone (spike C). Then the results below are fille
 
 | Spike | Date | Result | Notes |
 | --- | --- | --- | --- |
-| A spawning | | | |
-| B persistence | | | |
-| C downed NPC | | | |
+| A spawning | 2026-12-04 | Pass | Animals record spawned hostile 8 m ahead; appearance recorded on attach; F7 removed him. Bug: F6 while he was alive made a second copy (fixed: per-record tag, F6 refuses if he is in the world). |
+| B persistence | 2026-12-04 | Pass (partial) | A record made after the last load came back from a manual save (2 records, next id 2). Still to check: F6 after reload looks the same; an older save shows 0 records. |
+| C downed NPC | 2026-12-04 | Pass | Kill: `death ... byV=true`, record alive=false. Non-lethal takedown: `defeated ... byV=true`, beaten=1, hate=10, alive=true. Game-spawned Tyger Claws deaths seen with gang=TygerClaws (records `Character.lch_tyger_claws_biker1_melee1_baseball_ma`, `..._tireiron_ma`). |
+
+Logs: `RNLog` lines go to CET's `bin\x64\plugins\cyber_engine_tweaks\gamelog.log`, written in batches (closing the game flushes it).
