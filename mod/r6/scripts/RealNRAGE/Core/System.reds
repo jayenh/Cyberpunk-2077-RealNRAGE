@@ -10,10 +10,17 @@ public func RNLog(msg: String) -> Void {
 public class RealNRAGESystem extends ScriptableSystem {
   private persistent let m_records: array<ref<NemesisRecord>>;
   private persistent let m_nextId: Int32;
+  // Game time of the last daily off-screen loss roll (RNRules.DailyLossPercent).
+  private persistent let m_lastLossRoll: Float;
+  // Off-screen news, newest last, the latest RNRules.MaxEvents() kept.
+  private persistent let m_events: array<ref<RNEvent>>;
 
   // Live links between spawned entities and records. Not saved: rebuilt as nemeses are spawned.
   private let m_liveEntities: array<Uint32>;
   private let m_liveRecordIds: array<Int32>;
+
+  // Entities something has already happened to once (logging, buffs), so it isn't repeated when they re-attach.
+  private let m_seenOnce: array<Uint32>;
 
   // Entities V hit recently, newest last, so a death or defeat can be put down to V.
   private let m_hitByV: array<Uint32>;
@@ -65,13 +72,13 @@ public class RealNRAGESystem extends ScriptableSystem {
   }
 
   // A Phase 1 nemesis, made from a real gang member V met.
-  public func NewNemesis(gang: CName, recordID: TweakDBID, appearance: CName) -> ref<NemesisRecord> {
+  public func NewNemesis(gang: CName, recordID: TweakDBID, appearance: CName, female: Bool) -> ref<NemesisRecord> {
     this.m_nextId += 1;
     let rec = new NemesisRecord();
     rec.id = this.m_nextId;
-    rec.nickIdx = this.FreeNick();
-    rec.familyIdx = this.FreeFamily();
     rec.gang = gang;
+    rec.female = female;
+    this.PickName(rec);
     rec.recordID = recordID;
     rec.appearance = appearance;
     rec.rank = 1;
@@ -83,59 +90,154 @@ public class RealNRAGESystem extends ScriptableSystem {
     return rec;
   }
 
-  // A nickname no living nemesis has, if there is one.
-  private func FreeNick() -> Int32 {
-    let nicks = RNNames.Nicks();
-    let count = ArraySize(nicks);
-    let start = RandRange(0, count);
-    let i = 0;
-    while i < count {
-      let idx = (start + i) % count;
-      let taken = false;
-      for rec in this.m_records {
-        if rec.alive && !rec.IsSpike() && rec.nickIdx == idx {
-          taken = true;
+  // A name combination for his faction that avoids repetition: never the same full name as any record in this
+  // save, never a nickname a living nemesis of his faction has, and if possible a nickname nobody has had yet.
+  private func PickName(rec: ref<NemesisRecord>) -> Void {
+    let given = rec.female ? RNNames.Female(rec.gang) : RNNames.Male(rec.gang);
+    let nicks = RNNames.Nicks(rec.gang);
+    let fams = RNNames.Family(rec.gang);
+    rec.nameVersion = 1;
+    let fallbackSet = false;
+    let fbNick = 0;
+    let fbGiven = 0;
+    let fbFam = 0;
+    let fbStyle = 0;
+    let tries = 0;
+    while tries < 60 {
+      rec.nickIdx = RandRange(0, ArraySize(nicks));
+      rec.givenIdx = RandRange(0, ArraySize(given));
+      rec.familyIdx = RandRange(0, ArraySize(fams));
+      let roll = RandRange(0, 100);
+      rec.nameStyle = roll < 50 ? 0 : (roll < 80 ? 1 : 2);
+      let name = rec.Name();
+      let clash = false;
+      let nickEverUsed = false;
+      for other in this.m_records {
+        if !other.IsSpike() && Equals(other.gang, rec.gang) {
+          if Equals(other.Name(), name) {
+            clash = true;
+          }
+          if Equals(other.Nick(), rec.Nick()) {
+            nickEverUsed = true;
+            if other.alive {
+              clash = true;
+            }
+          }
         }
       }
-      if !taken {
-        return idx;
-      }
-      i += 1;
-    }
-    return start;
-  }
-
-  // A family name no living nemesis has, if there is one.
-  private func FreeFamily() -> Int32 {
-    let families = RNNames.Families();
-    let count = ArraySize(families);
-    let start = RandRange(0, count);
-    let i = 0;
-    while i < count {
-      let idx = (start + i) % count;
-      let taken = false;
-      for rec in this.m_records {
-        if rec.alive && !rec.IsSpike() && rec.familyIdx == idx {
-          taken = true;
+      if !clash {
+        if !nickEverUsed {
+          return;
+        }
+        if !fallbackSet {
+          fallbackSet = true;
+          fbNick = rec.nickIdx;
+          fbGiven = rec.givenIdx;
+          fbFam = rec.familyIdx;
+          fbStyle = rec.nameStyle;
         }
       }
-      if !taken {
-        return idx;
-      }
-      i += 1;
+      tries += 1;
     }
-    return start;
+    if fallbackSet {
+      rec.nickIdx = fbNick;
+      rec.givenIdx = fbGiven;
+      rec.familyIdx = fbFam;
+      rec.nameStyle = fbStyle;
+    }
   }
 
+  // Living members with a grudge against V (hate > 0): the ones who hunt V. The rest of each gang's hierarchy
+  // (generated up front) has never met V.
   public func LivingNemeses() -> Int32 {
     let n = 0;
     for rec in this.m_records {
-      if rec.alive && !rec.IsSpike() {
+      if rec.alive && !rec.IsSpike() && rec.hate > 0 {
         n += 1;
       }
     }
     return n;
   }
+
+  // Living members of a gang at a rank.
+  public func CountAt(gang: CName, rank: Int32) -> Int32 {
+    let n = 0;
+    for rec in this.m_records {
+      if rec.alive && !rec.IsSpike() && Equals(rec.gang, gang) && rec.rank == rank {
+        n += 1;
+      }
+    }
+    return n;
+  }
+
+  // A generated member of a gang's hierarchy: a name, a body and a character record for his rank. He has never met
+  // V (hate 0), so he doesn't hunt V until V crosses him.
+  public func NewMember(gang: CName, rank: Int32) -> ref<NemesisRecord> {
+    let female = RandRange(0, 100) < RNRules.FemalePercent(gang);
+    let id: TweakDBID;
+    if !RNChrome.PickRecord(gang, rank, female, id) {
+      female = !female;
+      if !RNChrome.PickRecord(gang, rank, female, id) {
+        RNLog("roster: no character record for " + NameToString(gang) + " rank " + ToString(rank));
+        return null;
+      }
+    }
+    let rec = this.NewNemesis(gang, id, n"", female);
+    rec.rank = rank;
+    return rec;
+  }
+
+  public func AddEvent(kind: Int32, gang: CName, other: CName, recId: Int32, otherRecId: Int32, rank: Int32) -> Void {
+    let e = new RNEvent();
+    e.kind = kind;
+    e.time = this.Now();
+    e.gang = gang;
+    e.other = other;
+    e.recId = recId;
+    e.otherRecId = otherRecId;
+    e.rank = rank;
+    ArrayPush(this.m_events, e);
+    while ArraySize(this.m_events) > RNRules.MaxEvents() {
+      ArrayErase(this.m_events, 0);
+    }
+    if ArraySize(this.m_events) % 20 == 0 {
+      this.PruneDead();
+    }
+  }
+
+  // Off-screen deaths pile up. The dead are forgotten once nothing points at them: kept if V knew them (hate > 0)
+  // or the news still mentions them.
+  public func PruneDead() -> Void {
+    let i = ArraySize(this.m_records) - 1;
+    let removed = 0;
+    while i >= 0 {
+      let r = this.m_records[i];
+      if !r.alive && !r.IsSpike() && r.hate == 0 && !this.InNews(r.id) {
+        ArrayErase(this.m_records, i);
+        removed += 1;
+      }
+      i -= 1;
+    }
+    if removed > 0 {
+      RNLog("pruned " + ToString(removed) + " forgotten dead");
+    }
+  }
+
+  private func InNews(id: Int32) -> Bool {
+    for e in this.m_events {
+      if e.recId == id || e.otherRecId == id {
+        return true;
+      }
+    }
+    return false;
+  }
+
+  public func Events() -> array<ref<RNEvent>> {
+    return this.m_events;
+  }
+
+  public func LastLossRoll() -> Float { return this.m_lastLossRoll; }
+  public func SetLastLossRoll(t: Float) -> Void { this.m_lastLossRoll = t; }
 
   public func FindRecord(id: Int32) -> ref<NemesisRecord> {
     for rec in this.m_records {
@@ -161,7 +263,9 @@ public class RealNRAGESystem extends ScriptableSystem {
     ArrayClear(this.m_records);
     ArrayClear(this.m_liveEntities);
     ArrayClear(this.m_liveRecordIds);
-    RNLog("records cleared");
+    this.m_lastLossRoll = 0.0;
+    ArrayClear(this.m_events);
+    RNLog("records cleared (the hierarchies are generated again on the next tick)");
   }
 
   // ---- live entities ----
@@ -193,6 +297,18 @@ public class RealNRAGESystem extends ScriptableSystem {
       i += 1;
     }
     return null;
+  }
+
+  // True the first time it's asked about this hash, false afterwards (keeps the newest 256).
+  public func FirstTime(hash: Uint32) -> Bool {
+    if ArrayContains(this.m_seenOnce, hash) {
+      return false;
+    }
+    ArrayPush(this.m_seenOnce, hash);
+    if ArraySize(this.m_seenOnce) > 256 {
+      ArrayErase(this.m_seenOnce, 0);
+    }
+    return true;
   }
 
   // ---- what V did ----

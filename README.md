@@ -1,57 +1,142 @@
 # Cyberpunk 2077 RealNRAGE
 
-A nemesis system and living-NPC mod for Cyberpunk 2077 (PC). Gang members you hurt, beat or let go remember you:
-they survive, get promoted, come back with new chrome, and hunt V. The people V meets keep track of what V did and
-how they feel about it.
+A nemesis system and living-faction mod for Cyberpunk 2077 (PC). Gang members you hurt, beat or let go remember you:
+they survive, climb their gang's hierarchy, come back with new chrome, and hunt V. Every gang, the corps and the NCPD
+have a full chain of command that keeps changing while you're not looking.
 
 It is a ground-up rewrite, for Night City, of the design of the owner's RDR2 mod RealNRAGE. **No code or written
 content is taken from the RDR2 mod or the mods it was built from** (enRAGE, RealNPCs): only the ideas carry over.
 See [docs/PLAN.md](docs/PLAN.md).
 
-## Status
+> **Early development.** Playable for testing, not released. Use a backed-up save.
 
-Phase 0: setting up and proving the risky parts. Nothing is playable yet.
+## What it does today
 
-| Phase | What | State |
-| --- | --- | --- |
-| 0 | Repo, dev setup, three spikes (spawn a named ganger, save a record in the game save, catch a downed NPC) | In progress |
-| 1 | The nemesis loop for one gang (Tyger Claws): first playable | Not started |
-| 2 | Every gang, and the people V knows | Not started |
-| 3 | A city that moves without V | Not started |
-| 4 | Extras and release | Not started |
+- **Nemeses.** Knock out a ganger (or, rarely, kill one who turns out to have lived) and they get a name and a grudge.
+  Some game hours later they come hunting V, with backup, tougher each time.
+- **13 factions.** Tyger Claws, Maelstrom, Valentinos, 6th Street, Animals, Voodoo Boys, Scavengers, Mox, Wraiths,
+  Barghest, Arasaka, Militech and NCPD, each with its own rank titles, names and chrome.
+- **A pyramid hierarchy for every faction**, created when a save first loads: 1 head, 2, 3 and 5 ranked seats, and at least
+  8 named recruits. Nobody climbs a rank without an empty seat above. When a member dies, the best member of the rank
+  below steps up, and so on down the ladder.
+- **New chrome per rank.** A nemesis who climbs swaps to a tougher character record for the new rank.
+- **Nameplates.** Looking at a nemesis shows their name, title and scars, in a frame coloured by rank (grey, green,
+  blue, purple, gold).
+- **Gang screen.** A **GANGS** button beside Journal on the main menu screen shows each faction's pyramid, a member's
+  details when you hover over their card, the fallen and how they went, and recent news from the streets.
+- **Off-screen life.** Every 6 game hours factions feud with their rivals, gang members get arrested by NCPD, and
+  members die. Standing won in feuds, together with hatred for V, decides who steps up into an empty seat.
+- Everything is saved **inside the game save**, so loading an older save rolls the world back with it.
 
-## Requirements (for players, once there is something to play)
+## Requirements
 
-Cyberpunk 2077 **2.5** on PC, with:
+Cyberpunk 2077 **2.5** on PC (Steam, GOG or Epic), with these frameworks:
 
 | Framework | Version tested | Why |
 | --- | --- | --- |
 | [RED4ext](https://www.nexusmods.com/cyberpunk2077/mods/2380) | 1.31.1 | Loads native plugins |
-| [redscript](https://github.com/jac3km4/redscript/releases/tag/v0.5.32) | 0.5.32 (not 1.0.x yet: it rejects Codeware 1.21.6) | The language the mod is written in |
+| [redscript](https://github.com/jac3km4/redscript/releases/tag/v0.5.32) | **0.5.32**. Not 1.0.x yet: 1.0.4 rejects Codeware 1.21.6 at launch | The language the mod is written in |
 | [Codeware](https://www.nexusmods.com/cyberpunk2077/mods/7780) | 1.21.6 | Spawning, game callbacks, UI |
+| [Cyber Engine Tweaks](https://www.nexusmods.com/cyberpunk2077/mods/107) | 1.38.1 | Optional: only for the developer keys and the mod's log |
 
-More (TweakXL, Mod Settings, RedFileSystem) join as later phases need them. Cyber Engine Tweaks is only needed
-for the developer commands.
+## Installation
+
+1. **Back up your saves**: `%USERPROFILE%\Saved Games\CD Projekt Red\Cyberpunk 2077`.
+2. **Install the frameworks** above, in that order. Download each one and extract it into the game folder, keeping
+   its folders. The game folder is the one that holds `bin\` and `r6\`, usually:
+   - Steam: `C:\Program Files (x86)\Steam\steamapps\common\Cyberpunk 2077`
+   - GOG: `C:\Program Files (x86)\GOG Galaxy\Games\Cyberpunk 2077`
+   - Epic: `C:\Program Files\Epic Games\Cyberpunk2077`
+3. **Install the mod.** Choose one of these:
+   - **By hand:** download this repository (Code > Download ZIP), open its `mod\` folder, and copy everything inside
+     it into the game folder, merging folders. The scripts end up in `<game>\r6\scripts\RealNRAGE\`.
+   - **With the script** (needs Git and PowerShell):
+     ```powershell
+     git clone https://github.com/jayenh/Cyberpunk-2077-RealNRAGE.git
+     cd Cyberpunk-2077-RealNRAGE
+     .\tools\deploy.ps1 -GameDir "C:\Program Files (x86)\Steam\steamapps\common\Cyberpunk 2077"
+     ```
+     Add `-NoDev` to leave out the developer keys, and `-Launch` to start the game afterwards. Close the game first.
+4. **Start the game and load a save.** The scripts compile at launch. Every faction's full hierarchy is generated
+   the first time a save loads (a few seconds in), or as soon as you open **GANGS**, whichever comes first. Factions
+   added by a later version of the mod are filled in the same way on existing saves.
+
+### Check it worked
+
+- No redscript error window at start-up. If one appears, the full message is in `<game>\r6\logs\redscript_rCURRENT.log`.
+- The menu shows a **GANGS** button after Journal.
+- With CET installed, `<game>\bin\x64\plugins\cyber_engine_tweaks\gamelog.log` has `[RealNRAGE] rules self-test: all passed`.
+  The log is written when the game closes.
+
+### Updating and uninstalling
+
+- **Update:** close the game and copy the new `mod\` contents over the old ones (or run `deploy.ps1` again).
+- **Uninstall:** delete `<game>\r6\scripts\RealNRAGE\` and, if present,
+  `<game>\bin\x64\plugins\cyber_engine_tweaks\mods\RealNRAGE-dev\`. Saves made with the mod are expected to
+  load without it (the mod's saved data is left unused), but this hasn't been tested yet: keep your backup.
+
+## Playing
+
+- Knock a ganger out (non-lethal weapons or fists) and wait about 3 seconds: "*Gang*: *Nick* will remember you."
+- A nemesis comes for V when their return time is up and V is on foot and out of combat. They spawn about 30 m behind V.
+  Moving 250 m away calls the hunt off for 2 game hours.
+- Beat them again and they may climb a rank, if a seat above is empty. Kill them and they may cheat death, less often each time.
+- Open **GANGS** in the menu to follow every faction. While it's open the menu behind it is hidden; **Esc** or
+  **CLOSE** goes back to the menu.
+
+## Developer keys (Cyber Engine Tweaks)
+
+Bound in the CET overlay under Bindings > RealNRAGE-dev. Chosen to avoid the game's own keys (F1, F3, F4, F5 quick save,
+F9 quick load), Steam's F11 and F12, and the navigation keys missing from compact keyboards.
+
+| Key | Does |
+| --- | --- |
+| `]` | Send the angriest waiting nemesis after V now |
+| F6 | The angriest waiting nemesis climbs a rank, if a seat above is empty |
+| `;` | The head of the angriest nemesis's faction dies (opens seats down the ladder) |
+| `\` | The streets move on: one round of off-screen feuds, arrests and deaths now |
+| F8 | Write every record to the log |
+| F10 | Delete every record in this save (hierarchies are regenerated) |
+| `[` / `'` | Old developer hierarchy window / next faction in it |
+| F2 / F7 | Phase 0 spike: spawn a named ganger / despawn everything the mod spawned |
+
+## Status
+
+| Phase | What | State |
+| --- | --- | --- |
+| 0 | Repo, dev setup, spikes (spawn, save, downed NPCs) | Done |
+| 1 | The nemesis loop, nameplates, chrome per rank, names | Done (Tyger Claws first, now all factions) |
+| 2 | Every faction and its hierarchy, gang screen; next: intel, informants, recruiting into V's crew, people V knows, settings | In progress |
+| 3 | A city that moves without V | Started: feuds, arrests, deaths, standing, news |
+| 4 | Extras and release | Not started |
+
+Design notes and play test results: [docs/PHASE1.md](docs/PHASE1.md). Dev PC setup: [docs/SETUP.md](docs/SETUP.md).
 
 ## Layout
 
 ```
-mod/                 mirrors the game folder; tools/deploy.ps1 copies it into your game
-  r6/scripts/RealNRAGE/Core/      the mod's system and its saved records
-  r6/scripts/RealNRAGE/Spikes/    Phase 0 experiments, removed once each question is answered
-  bin/x64/plugins/cyber_engine_tweaks/mods/RealNRAGE-dev/   developer hotkeys (CET), not shipped to players
+mod/                 mirrors the game folder; copied into the game as-is
+  r6/scripts/RealNRAGE/Core/      saved records, rules (self-tested), names, chrome tables
+  r6/scripts/RealNRAGE/Nemesis/   the director: hunts, the hierarchy, off-screen life
+  r6/scripts/RealNRAGE/Hooks/     game hooks, one per file
+  r6/scripts/RealNRAGE/UI/        the gang screen
+  r6/scripts/RealNRAGE/Spikes/    Phase 0 experiments
+  bin/x64/plugins/cyber_engine_tweaks/mods/RealNRAGE-dev/   developer keys (CET), not for players
 docs/
   PLAN.md            the plan, summarised, with a link to the full plan doc
+  PHASE1.md          how the systems work, and play test results
   SETUP.md           setting up a dev PC from nothing
-  spikes/PHASE0.md   how to run each spike and what to write down
+  spikes/PHASE0.md   Phase 0 spikes and results
   decisions/         decisions and why
 tools/deploy.ps1     copy mod/ into the game, optionally launching it
-tools/lint.sh        type-check mod/ against the game's compiled scripts, no game needed
+tools/lint.sh        type-check mod/ against the game's compiled scripts, no game needed; also checks every
+                     faction has chrome records and names
+tools/gen/           generators for Core/Names.reds and Core/Chrome.reds
 ```
 
-## Credits
+## Licence and credits
 
-Built on [RED4ext](https://github.com/WopsS/RED4ext), [redscript](https://github.com/jac3km4/redscript),
-[Codeware](https://github.com/psiberx/cp2077-codeware) and
+MIT, see [LICENSE](LICENSE). Built on [RED4ext](https://github.com/WopsS/RED4ext),
+[redscript](https://github.com/jac3km4/redscript), [Codeware](https://github.com/psiberx/cp2077-codeware) and
 [Cyber Engine Tweaks](https://github.com/maximegmd/CyberEngineTweaks). Cyberpunk 2077 belongs to CD PROJEKT RED.
 This is a fan project, not affiliated with or endorsed by them.

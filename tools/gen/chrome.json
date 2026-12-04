@@ -1,0 +1,423 @@
+{
+ "Maelstrom": {
+  "3m": [
+   "hil_maelstrom_fast2_fmelee2_knife_ma_rare",
+   "hil_maelstrom_fast_fmelee2_machete_ma_rare",
+   "hil_maelstrom_fast_franged2_pulsar_ma_rare",
+   "maelstrom_strong_gunner2_defender_mb_rare"
+  ],
+  "4f": [
+   "maelstrom_fast_fmelee3_mantis_wa_elite"
+  ],
+  "2m": [
+   "lch_maelstrom_fast_sniper2_grad_ma",
+   "maelstrom_grunt2_melee2_hammer_ma",
+   "cpz_maelstrom_grunt2_melee2_machete_ma",
+   "cpz_maelstrom_grunt2_ranged2_ajax_ma",
+   "lch_maelstrom_grunt2_ranged2_copperhead_ma",
+   "maelstrom_netrunner_netrunner2_lexington_ma"
+  ],
+  "1m": [
+   "kab_maelstrom_grunt1_melee1_knife_ma",
+   "lch_maelstrom_grunt1_melee1_wrench_ma",
+   "cpz_maelstrom_grunt1_ranged1_copperhead_ma",
+   "cpz_maelstrom_grunt1_ranged1_lexington_ma",
+   "maelstrom_officer_officer_lexington_ma"
+  ],
+  "1f": [
+   "kab_maelstrom_grunt1_melee1_wrench_wa",
+   "dtn_maelstrom_grunt1_ranged1_copperhead_wa",
+   "cpz_maelstrom_grunt1_ranged1_lexington_wa"
+  ],
+  "2f": [
+   "maelstrom_grunt2_melee2_hammer_wa",
+   "dtn_maelstrom_grunt2_melee2_machete_wa",
+   "cpz_maelstrom_grunt2_ranged2_ajax_wa",
+   "kab_maelstrom_grunt2_ranged2_copperhead_wa"
+  ]
+ },
+ "Valentinos": {
+  "3m": [
+   "arr_valentinos_elite2_ranged3_dual_ma_rare",
+   "gle_valentinos_grunt3_fmelee2_knife_ma_rare",
+   "gle_valentinos_grunt3_fmelee2_machete_ma_rare",
+   "gle_valentinos_grunt4_hmelee2_fists_mb_rare",
+   "gle_valentinos_grunt4_hmelee2_knife_mb_rare",
+   "dtn_valentinos_strong2_shotgun2_igla_ma_rare"
+  ],
+  "4m": [
+   "rey_valentinos_elite3_ranged3_dual_ma_elite",
+   "dtn_valentinos_machete_hmelee3_machete_mb_elite",
+   "dtn_valentinos_shotgun3_shotgun3_testera_ma_elite"
+  ],
+  "1m": [
+   "gle_valentinos_grunt1_melee1_baseball_ma",
+   "dtn_valentinos_grunt1_melee1_knife_ma",
+   "arr_valentinos_grunt1_ranged1_nova_ma",
+   "dtn_valentinos_grunt1_ranged1_nue_ma"
+  ],
+  "1f": [
+   "gle_valentinos_grunt1_melee1_baseball_wa",
+   "dtn_valentinos_grunt1_melee1_knife_wa",
+   "gle_valentinos_grunt1_ranged1_nova_wa",
+   "arr_valentinos_grunt1_ranged1_nue_wa"
+  ],
+  "2m": [
+   "arr_valentinos_grunt2_melee2_knife_ma",
+   "gle_valentinos_grunt2_melee2_machete_ma",
+   "arr_valentinos_grunt2_ranged2_ajax_ma",
+   "arr_valentinos_grunt2_ranged2_nue_ma",
+   "arr_valentinos_grunt2_ranged2_overture_ma"
+  ],
+  "2f": [
+   "arr_valentinos_grunt2_melee2_knife_wa",
+   "gle_valentinos_grunt2_melee2_machete_wa",
+   "arr_valentinos_grunt2_ranged2_ajax_wa",
+   "dtn_valentinos_grunt2_ranged2_nue_wa",
+   "arr_valentinos_grunt2_ranged2_overture_wa"
+  ],
+  "4f": [
+   "gle_valentinos_sniper_sniper3_grad_wa_elite"
+  ]
+ },
+ "SixthStreet": {
+  "1m": [
+   "arr_sixthstreet_hooligan_melee1_ironpipe_ma",
+   "arr_sixthstreet_hooligan_melee1_knife_ma",
+   "arr_sixthstreet_hooligan_ranged1_nova_ma",
+   "arr_sixthstreet_hooligan_ranged1_saratoga_ma",
+   "arr_sixthstreet_menace1_shotgun2_igla_ma",
+   "arr_sixthstreet_menace1_shotgun2_tactician_ma"
+  ],
+  "1f": [
+   "arr_sixthstreet_hooligan_melee1_ironpipe_wa",
+   "arr_sixthstreet_hooligan_melee1_knife_wa",
+   "arr_sixthstreet_hooligan_ranged1_nova_wa",
+   "arr_sixthstreet_hooligan_ranged1_saratoga_wa"
+  ],
+  "3f": [
+   "arr_sixthstreet_menace1_fmelee2_baton_wa_rare",
+   "gle_sixthstreet_menace1_fshotgun2_tactician_wa_rare"
+  ],
+  "2f": [
+   "arr_sixthstreet_patrol2_melee2_baseball_wa",
+   "arr_sixthstreet_patrol2_melee2_baton_wa",
+   "arr_sixthstreet_patrol2_ranged2_ajax_wa"
+  ],
+  "4m": [
+   "arr_sixthstreet_patrol2_shotgun3_satara_ma_elite"
+  ],
+  "3m": [
+   "arr_sixthstreet_prepers3_grenadier2_nova_ma_rare",
+   "arr_sixthstreet_prepers3_shotgun3_carnage_ma_rare",
+   "arr_sixthstreet_sniper2_sniper2_grad_ma_rare",
+   "arr_sixthstreet_sniper2_sniper2_sor22_ma_rare",
+   "arr_sixthstreet_veteran3_ranged2_ajax_ma"
+  ]
+ },
+ "Animals": {
+  "1m": [
+   "animals_bouncer1_melee1_baton_mb",
+   "animals_bouncer1_melee1_fists_mb",
+   "animals_bouncer1_ranged1_kenshin_mb",
+   "animals_bouncer1_ranged1_omaha_mb",
+   "animals_grunt1_melee1_baseball_mb",
+   "animals_grunt1_melee1_fists_mb"
+  ],
+  "3m": [
+   "animals_bouncer2_hmelee2_fists_mba_rare",
+   "animals_bouncer2_hmelee2_hammer_mba_rare",
+   "animals_elite2_hmelee2_fists_mba_rare",
+   "animals_elite2_hmelee2_hammer_mba_rare",
+   "animals_elite2_ranged3_burya_mba_rare",
+   "animals_grunt3_gunner2_defender_mb_rare"
+  ],
+  "2m": [
+   "animals_bouncer2_melee2_fists_mb",
+   "animals_bouncer2_ranged2_burya_mb",
+   "animals_bouncer2_ranged2_omaha_mb",
+   "animals_grunt2_melee2_hammer_mb",
+   "animals_grunt2_melee2_machete_mb",
+   "animals_grunt2_ranged2_overture_mb"
+  ],
+  "4m": [
+   "animals_bouncer3_hmelee3_fists_mba_elite",
+   "animals_elite3_gunner3_hmg_mba_elite",
+   "animals_elite3_hmelee3_fists_mba_elite",
+   "animals_elite3_shotgun3_carnage_mba_elite"
+  ],
+  "4f": [
+   "animals_elite2_shotgun3_carnage_wba_elite",
+   "animals_elite2_shotgun3_testera_wba_elite"
+  ],
+  "3f": [
+   "animals_grunt2_hmelee2_fists_wba_rare",
+   "animals_grunt2_hmelee2_hammer_wba_rare",
+   "animals_grunt2_shotgun2_igla_wba_rare",
+   "animals_grunt2_shotgun2_testera_wba_rare"
+  ]
+ },
+ "VoodooBoys": {
+  "3m": [
+   "bou_voodooboys_grunt1_fmelee2rare_baseball_ma_rare",
+   "bou_voodooboys_netrunner2_netrunner2_lexington_ma_rare"
+  ],
+  "1m": [
+   "bou_voodooboys_grunt1_ranged2_saratoga_ma",
+   "bou_voodooboys_grunt1_ranged2_sidewinder_ma",
+   "bou_voodooboys_grunt1coat_shotgun2_palica_ma"
+  ],
+  "1f": [
+   "bou_voodooboys_grunt1_ranged2_saratoga_wa",
+   "bou_voodooboys_grunt1_ranged2_sidewinder_wa"
+  ],
+  "2f": [
+   "bou_voodooboys_grunt2coat_shotgun2_palica_wa"
+  ],
+  "4m": [
+   "bou_voodooboys_grunt3coat_shotgun3_zhuo_ma_elite"
+  ],
+  "4f": [
+   "bou_voodooboys_grunt3coat_shotgun3_zhuo_wa_elite",
+   "bou_voodooboys_netrunner3_netrunner3_quasar_wa_elite"
+  ],
+  "3f": [
+   "bou_voodooboys_netrunner2_netrunner2_lexington_wa_rare"
+  ]
+ },
+ "Scavengers": {
+  "3m": [
+   "bou_scavenger_butcher3_hmelee2_machete_mb_rare",
+   "bou_scavenger_elite3_sniper2_grad_ma",
+   "bou_scavenger_fast2_fmelee2rare_knife_ma_rare",
+   "cvi_scavenger_grunt3_netrunner2_nova_ma_rare",
+   "bou_scavenger_strong3_gunner2_defender_mb_rare"
+  ],
+  "2m": [
+   "bou_scavenger_elite2_shotgun_igla_ma",
+   "bou_scavenger_elite2_shotgun_tactician_ma",
+   "bou_scavenger_grunt2_melee2_baseball_ma",
+   "bou_scavenger_grunt2_melee2_knife_ma",
+   "bou_scavenger_grunt2_melee2_pipewrench_ma",
+   "arr_scavenger_grunt2_ranged2_copperhead_ma"
+  ],
+  "4f": [
+   "bou_scavenger_fast3_fmelee3_machete_wa_elite"
+  ],
+  "1m": [
+   "bou_scavenger_grunt1_melee1_fists_ma",
+   "bou_scavenger_grunt1_melee1_pipewrench_ma",
+   "bou_scavenger_grunt1_melee1_tireiron_ma",
+   "bou_scavenger_grunt1_ranged1_nova_ma",
+   "arr_scavenger_grunt1_ranged1_pulsar_ma",
+   "arr_scavenger_grunt1_ranged1_slaughtomatic_ma"
+  ],
+  "1f": [
+   "bou_scavenger_grunt1_melee1_fists_wa",
+   "bou_scavenger_grunt1_melee1_pipewrench_wa",
+   "bou_scavenger_grunt1_melee1_tireiron_wa",
+   "arr_scavenger_grunt1_ranged1_nova_wa",
+   "arr_scavenger_grunt1_ranged1_pulsar_wa",
+   "bou_scavenger_grunt1_ranged1_slaughtomatic_wa"
+  ],
+  "2f": [
+   "arr_scavenger_grunt2_melee2_knife_wa",
+   "bou_scavenger_grunt2_melee2_pipewrench_wa",
+   "arr_scavenger_grunt2_ranged2_copperhead_wa",
+   "bou_scavenger_grunt2_ranged2_pulsar_wa"
+  ],
+  "3f": [
+   "bou_scavenger_netrunner2_netrunner2_nova_wa_rare"
+  ]
+ },
+ "TheMox": {
+  "3f": [
+   "the_mox_elite2_fmelee2_knife_wa_rare",
+   "the_mox_elite2_fmelee2_machete_wa_rare"
+  ],
+  "4f": [
+   "the_mox_elite3_fmelee3_mantis_wa_elite"
+  ]
+ },
+ "Wraiths": {
+  "3m": [
+   "rcr_wraiths_ghost2_sniper2_achilles_ma_rare",
+   "wraiths_operator3_shotgun2_crusher_ma_rare"
+  ],
+  "1m": [
+   "wraiths_grunt1_melee1_ironpipe_ma",
+   "wraiths_grunt1_melee1_tireiron_ma",
+   "rcr_wraiths_grunt1_ranged1_nova_ma",
+   "rcr_wraiths_grunt1_ranged1_pulsar_ma"
+  ],
+  "1f": [
+   "wraiths_grunt1_melee1_ironpipe_wa",
+   "wraiths_grunt1_melee1_tireiron_wa",
+   "nid_wraiths_grunt1_ranged1_nova_wa",
+   "nid_wraiths_grunt1_ranged1_pulsar_wa"
+  ],
+  "2m": [
+   "nid_wraiths_grunt2_melee2_crowbar_ma",
+   "nid_wraiths_grunt2_ranged2_copperhead_ma",
+   "nid_wraiths_grunt2_ranged2_pulsar_ma"
+  ],
+  "2f": [
+   "wraiths_grunt2_melee2_crowbar_wa",
+   "nid_wraiths_grunt2_ranged2_copperhead_wa",
+   "wraiths_grunt2_ranged2_pulsar_wa"
+  ],
+  "4m": [
+   "wraiths_prisoner_fmelee3_fists_ma_elite",
+   "rcr_wraiths_strong_gunner3_hmg_mb_elite",
+   "rcr_wraiths_strongarms_hmelee3_fists_mb_elite",
+   "rcr_wraiths_warrior3_shotgun3_palica_ma_elite",
+   "wraiths_warrior3_shotgun3_satara_ma_elite"
+  ],
+  "3f": [
+   "wraiths_warrior3_melee3_hammer_wa_rare",
+   "rcr_wraiths_warrior3_ranged3_quasar_wa_rare"
+  ]
+ },
+ "Barghest": {
+  "3m": [
+   "bou_kurtz_elite2_shotgun2_shotgun_ma_rare",
+   "kurtz_martial_fmelee3_fists_ma_rare",
+   "bou_kurtz_netrunner2_netrunner2_lexington_ma_rare",
+   "bou_kurtz_recon_sniper2_achilles_ma_rare",
+   "kurtz_rifle_flashlight3_ma",
+   "kurtz_soldier2_shotgun2_shotgun_ma_rare"
+  ],
+  "4m": [
+   "bou_kurtz_elite3_shotgun3_shotgun_ma_elite",
+   "kurtz_martial_hmelee3_fists_mb_elite",
+   "bou_kurtz_strongarms_hmelee3_fists_mb_elite"
+  ],
+  "1m": [
+   "bou_kurtz_grunt1_ranged1_handgun_ma",
+   "bou_kurtz_grunt1_ranged1_saratoga_ma",
+   "bou_kurtz_rifle_flashlight_ma",
+   "bou_kurtz_soldier1_ranged2_rifle_ma"
+  ],
+  "1f": [
+   "bou_kurtz_grunt1_ranged1_handgun_wa",
+   "bou_kurtz_grunt1_ranged1_saratoga_wa",
+   "kurtz_soldier1_generic_ranged2_rifle_wa",
+   "bou_kurtz_soldier1_ranged2_rifle_wa"
+  ],
+  "2m": [
+   "kurtz_rifle_flashlight2_ma",
+   "kurtz_soldier2_generic_ranged3_rifle_ma",
+   "kurtz_soldier2_shotgun3_shotgun_ma",
+   "kurtz_v2_grunt1_ranged1_saratoga_ma"
+  ],
+  "3f": [
+   "bou_kurtz_tech_franged2_handgun_wa_rare"
+  ],
+  "2f": [
+   "kurtz_v2_grunt1_ranged1_saratoga_wa"
+  ]
+ },
+ "Arasaka": {
+  "3m": [
+   "arasaka_agent_fmelee2rare_katana_ma_rare",
+   "arasaka_agent_fmelee2rare_knife_ma_rare",
+   "arasaka_agent_fshotgun2_tactician_ma_rare",
+   "arasaka_bodyguard_hmelee2_fists_mb_rare",
+   "arasaka_bodyguard_ranged3_kenshin_mb_rare",
+   "arasaka_bodyguard_ranged3_masamune_mb_rare"
+  ],
+  "3f": [
+   "arasaka_agent_fmelee2rare_katana_wa_rare",
+   "arasaka_agent_fmelee2rare_knife_wa_rare",
+   "arasaka_agent_franged2_yukimura_wa_rare",
+   "arasaka_agent_fshotgun2_tactician_wa_rare",
+   "arasaka_netrunner_netrunner2_yukimura_wa_rare"
+  ],
+  "4m": [
+   "arasaka_cyborg_franged3_shingen_ma_elite",
+   "arasaka_cyborg_fshotgun3_zhuo_ma_elite",
+   "arasaka_cyborg_grenadier3_yukimura_ma_elite",
+   "arasaka_ninja_fmelee3_katana_ma_elite",
+   "arasaka_ninja_fmelee3_mantis_ma_elite",
+   "arasaka_sniper_sniper3_ashura_ma_elite"
+  ],
+  "4f": [
+   "arasaka_cyborg_franged3_shingen_wa_elite",
+   "arasaka_ninja_fmelee3_katana_wa_elite",
+   "arasaka_ninja_fmelee3_mantis_wa_elite"
+  ],
+  "2m": [
+   "arasaka_guard2_melee1_baton_ma",
+   "arasaka_guard2_ranged1_kenshin_ma",
+   "arasaka_guard2_ranged1_shingen_ma",
+   "arasaka_guard2_ranged1_yukimura_ma"
+  ],
+  "2f": [
+   "arasaka_guard2_melee1_baton_wa",
+   "arasaka_guard2_ranged1_yukimura_wa"
+  ],
+  "1m": [
+   "arasaka_ranger1_melee2_knife_ma",
+   "arasaka_ranger1_ranged2_masamune_ma",
+   "arasaka_ranger1_ranged2_shingen_ma",
+   "arasaka_security1_melee1_baton_ma",
+   "arasaka_security1_ranged1_kenshin_ma",
+   "arasaka_security1_ranged1_shingen_ma"
+  ],
+  "1f": [
+   "arasaka_ranger1_ranged2_shingen_wa"
+  ]
+ },
+ "Militech": {
+  "1m": [
+   "militech_officer_officer_omaha_ma",
+   "militech_ranger1_ranged1_lexington_ma",
+   "arr_militech_ranger1_ranged1_saratoga_ma"
+  ],
+  "2m": [
+   "cpz_militech_ranger2_ranged2_ajax_ma",
+   "arr_militech_ranger2_ranged2_omaha_ma"
+  ],
+  "3m": [
+   "hil_militech_recon_sniper2_achilles_ma_rare",
+   "dtn_militech_tech_franged2_omaha_ma_rare",
+   "hil_militech_tech_grenadier2_omaha_ma_rare"
+  ],
+  "4m": [
+   "militech_strongarms_hmelee3_fists_mb_elite"
+  ]
+ },
+ "NCPD": {
+  "2m": [
+   "ncpd_biker_ranged2_omaha_ma",
+   "arr_ncpd_police_melee2_baton_ma",
+   "arr_ncpd_police_ranged2_copperhead_ma",
+   "arr_ncpd_police_ranged2_lexington_ma",
+   "arr_ncpd_police_ranged2_saratoga_ma"
+  ],
+  "1m": [
+   "arr_ncpd_constable_melee1_baton_ma",
+   "arr_ncpd_constable_ranged1_lexington_ma",
+   "kab_ncpd_fake_police_ma",
+   "gle_ncpd_inspector_melee1_baton_ma",
+   "arr_ncpd_inspector_ranged1_lexington_ma",
+   "arr_ncpd_investigator_officer_omaha_ma"
+  ],
+  "3m": [
+   "arr_ncpd_enforcer_shotgun2_tactician_ma_rare",
+   "arr_ncpd_hwp_gunner2_defender_mb_rare"
+  ],
+  "1f": [
+   "arr_ncpd_investigator_officer_omaha_wa"
+  ],
+  "2f": [
+   "jpn_ncpd_police_melee2_baton_wa",
+   "gle_ncpd_police_ranged2_copperhead_wa",
+   "jpn_ncpd_police_ranged2_lexington_wa",
+   "lch_ncpd_police_ranged2_saratoga_wa"
+  ],
+  "4m": [
+   "ncpd_police_shotgun3_crusher_mb_elite"
+  ]
+ }
+}

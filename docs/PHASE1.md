@@ -1,4 +1,7 @@
-# Phase 1: Tyger Claws nemesis loop
+# Phase 1 onwards: how the systems work, and play tests
+
+Started as the Tyger Claws nemesis loop; the later sections cover all factions, the hierarchy, the gang screen
+and off-screen life. Newest at the bottom.
 
 ## Slice 1 (2026-12-04): the core loop
 
@@ -17,8 +20,8 @@ Code: `Core/Rules.reds` (pure rules, self-tested at startup), `Core/Names.reds` 
 
 ## Not yet (later slices)
 
-Name and hate overlay above heads, Nemesis screen, Mod Settings, new chrome and records per rank, ambush set-pieces,
-territory rules (only in Claws districts), phone messages.
+Since built: nameplates, the gang screen, new chrome per rank, all factions (see below). Still to come: Mod Settings,
+ambush set-pieces, territory rules (hunts only in a faction's districts), phone messages.
 
 ## Play test 1 (2026-12-04)
 
@@ -31,3 +34,71 @@ Fixed after: two "will remember you" messages followed by "is dead" seconds late
 
 Pass. Kills with a gun gave no "will remember you"; knockouts gave it 3 s later. F11 hunt, beaten -> Enforcer worked
 again. (The save loaded was from before Kickstand, so he wasn't in it.) Hunt called off at 250 m: not tested yet.
+
+## Slice 2: nameplates (2026-12-04)
+
+Looking at a nemesis shows `"NICK" FAMILY | RANK | scarred xN` on his nameplate (`Hooks/NameplateHook.reds`).
+
+## Slice 3: new chrome per rank (2026-12-04, James's pick)
+
+On promotion a nemesis moves to a tougher Tyger Claws record for his rank, same body type (`RNRules.ChromeForRank`):
+rank 2 gangster2/biker2 (Sidewinder, Copperhead, Shingen), rank 3 gangster3 / katana martial / tactician shotgun,
+rank 4 kunoichi or Zhuo elite, rank 5 kunoichi, Zhuo elite or the ozeki (kanabo heavy). His name stays; his look is
+re-picked once and then kept. Records missing in the game are skipped (logged). Flat buffs were cut to +15% health and
++1 level per rank, since the records carry the difficulty now. Nemeses promoted before this catch up at their next hunt.
+Dev keys: ] sends the next nemesis now, F6 promotes the angriest waiting nemesis one rank.
+
+## Play test 3 (2026-12-04)
+
+Chrome: pass. Every tier record exists in 2.5 (no "missing" lines); Neon Fang went saratoga -> sidewinder ->
+tactician -> kunoichi elite; Glitch cheated death and went shingen -> gangster3 sidewinder.
+Fixed after: nameplate name didn't show (Claws' nameplates only show the name after a scan; `NameplateShowHook.reds`
+now forces it for nemeses); "hunter attached" ran 27 times in one hunt as he streamed in and out, stacking his stat
+buffs (now once per entity); `]` during a hunt now says the next one waits for this hunt to end.
+
+## Names (2026-12-04, James: "about 100 per faction, combinations to avoid repetition")
+
+`Core/Names.reds` has lists for 13 factions (Tyger Claws, Maelstrom, Valentinos, 6th Street, Animals, Voodoo Boys,
+Scavengers, Mox, Wraiths, Barghest, Arasaka, Militech, NCPD): 25 male and 25 female given names, 25+ family names and
+50+ nicknames each, all written for this mod. A name combines them in one of three styles (`Kenji "Razorwire" Mori`,
+`"Razorwire" Mori`, `Kenji "Razorwire"`), about 31,000 combinations per faction and body type. A new nemesis never
+gets a full name already in the save or a nickname a living nemesis of his faction has, and prefers nicknames nobody
+has had. Lists are append-only (saves store indices); the self-test checks a legacy and a new-style name never change.
+
+## All gangs and the pyramid hierarchy (2026-12-04)
+
+- All ten gangs in `RNRules.NemesisFactions()` run the nemesis loop, each with its own titles and chrome tiers.
+- Every gang gets a full hierarchy on the first tick of a save: 1 head, 2, 3, 5 seats, plus at least 8 named rank 1
+  recruits (19 members). Generated members have hate 0 and never hunt V until V crosses them.
+- Pyramid rule (James): nobody climbs a rank unless a seat above is empty. Surviving V only earns a step up if there is
+  room. When a ranked member dies, the member of the rank below who hates V most (then the longest-serving) steps up,
+  and so on down the ladder; rank 1 is topped up with a new recruit.
+- Seats open off-screen too: once a game day each gang has a 25% chance of losing a ranked member with no grudge
+  against V. Stand-in for the Phase 3 simulation.
+- Nameplate: the frame around the name is tinted by rank (grey, green, blue, purple, gold). If the nameplate has no
+  frame widget, the name text takes the colour. The first nemesis nameplate logs what the frame widget is.
+- Dev window (CET): `[` shows/hides the hierarchy, `'` next gang, `;` kills the head of the angriest nemesis's gang.
+
+## Gang screen, corps and police, off-screen life (2026-12-04 evening)
+
+- GANGS button beside Journal on the main menu screen (Hooks/HubMenuHook.reds); the button row is scaled to 0.84 so
+  six buttons fit. The screen (UI/GangScreen.reds) fades in, uses the menu sounds, Esc goes back to the menu
+  (Hooks/HubBackHook.reds), hovering a card shows details on the right, news on the left.
+- Arasaka, Militech and NCPD are nemesis factions (13 in all) with their own titles and chrome tiers.
+- Off-screen life: every 6 game hours each faction rolls: 20% feud with a rival (RNRules.Rivals; loser killed 40%),
+  5% NCPD arrest (gangs only), 3% other death. Wins add renown; merit = hate + 2 x renown decides who steps up.
+  Members keep a fate; news events (RNEvent) are saved, the latest 60. Forgotten dead are pruned.
+- Replaces the earlier 25%/day off-screen loss.
+- Dev key `\`: a world tick now.
+
+## Fixes after play test (2026-12-04, 21:20)
+
+- The menu behind the gang screen still took the mouse (Journal highlighted through it). The screen now lifts itself
+  to the top of the menu's widget tree and hides everything else there while open; Esc, CLOSE, or the menu closing
+  any other way (Hooks/HubCloseHook.reds) shows it all again.
+- Arasaka, Militech and NCPD had empty hierarchies: the chrome generator's faction list still held only the ten
+  gangs, so no character record could be picked ("roster: no character record for Arasaka rank 5" in the log).
+  genchrome.py now writes every faction in chrome.json, and `tools/lint.sh` fails if a faction in
+  `RNRules.NemesisFactions()` has no chrome or no names.
+- The gang screen fills every faction's hierarchy as it opens, so the ladder is full even if the screen is opened
+  straight after loading (the background pass runs about 10 s after load) or a faction was added since the save.
