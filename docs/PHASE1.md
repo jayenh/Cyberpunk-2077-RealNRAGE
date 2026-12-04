@@ -75,3 +75,15 @@ has had. Lists are append-only (saves store indices); the self-test checks a leg
 - Nameplate: the frame around the name is tinted by rank (grey, green, blue, purple, gold). If the nameplate has no
   frame widget, the name text takes the colour. The first nemesis nameplate logs what the frame widget is.
 - Dev window (CET): `[` shows/hides the hierarchy, `'` next gang, `;` kills the head of the angriest nemesis's gang.
+
+## Gang screen, corps and police, off-screen life (2026-12-04 evening)
+
+- GANGS button beside Journal on the main menu screen (Hooks/HubMenuHook.reds); the button row is scaled to 0.84 so
+  six buttons fit. The screen (UI/GangScreen.reds) fades in, uses the menu sounds, Esc goes back to the menu
+  (Hooks/HubBackHook.reds), hovering a card shows details on the right, news on the left.
+- Arasaka, Militech and NCPD are nemesis factions (13 in all) with their own titles and chrome tiers.
+- Off-screen life: every 6 game hours each faction rolls: 20% feud with a rival (RNRules.Rivals; loser killed 40%),
+  5% NCPD arrest (gangs only), 3% other death. Wins add renown; merit = hate + 2 x renown decides who steps up.
+  Members keep a fate; news events (RNEvent) are saved, the latest 60. Forgotten dead are pruned.
+- Replaces the earlier 25%/day off-screen loss.
+- Dev key `\`: a world tick now.
