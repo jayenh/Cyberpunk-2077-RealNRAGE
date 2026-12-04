@@ -135,3 +135,16 @@ the fallen 1 row (newest 8). Worst case is about 1300 of the panel's 1600 units.
 Scaling the hub's button row to 0.76 moved the buttons on screen only; the game still opened the pop-out menus
 (Backpack / Crafting, Gallery / Shards / Tarot) where the full-size buttons would be. Now the row isn't scaled:
 every button in it is narrowed to 3000 / 7 (about 430) units, so the layout and the pop-outs agree.
+
+### Controller support (22:15, James: "I want a unified experience")
+
+Read from the game's own hub scripts (decompiled locally with `redscript-cli decompile`, for reference only, not copied):
+the hub's input goes through `MenuHubGameController.OnButtonRelease` (global), its hint bar is a `ButtonHints`
+(`m_buttonHintsController`, widget `button_hints`), and the game's tab conventions are `prior_menu` / `next_menu`
+(LB / RB, keys 1 / 3) for top tabs and `prior_sub_menu` / `next_sub_menu` (LT / RT, keys 8 / 9) for sub tabs.
+
+- The hint bar now stays visible over GANGS and WORLD and shows the screen's own hints (device-correct icons).
+- LB / RB switch GANGS / WORLD, LT / RT step factions (WORLD includes ALL), the d-pad / arrow keys move a highlight
+  between members (dossier follows) or page the feed, B / Esc closes.
+- On the hub itself, LT opens GANGS and RT opens WORLD, with hints. Our hub buttons copy Journal's focus setting, and
+  the log lists Journal's controllers, in case the pad cursor needs a native navigation controller on them too.

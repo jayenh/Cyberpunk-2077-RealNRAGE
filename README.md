@@ -91,8 +91,15 @@ Cyberpunk 2077 **2.5** on PC (Steam, GOG or Epic), with these frameworks:
 - A nemesis comes for V when their return time is up and V is on foot and out of combat. They spawn about 30 m behind V.
   Moving 250 m away calls the hunt off for 2 game hours.
 - Beat them again and they may climb a rank, if a seat above is empty. Kill them and they may cheat death, less often each time.
-- Open **GANGS** or **WORLD** in the menu to follow every faction. While they're open the menu behind is hidden;
-  **Esc** or **Back** goes back to the menu.
+- Open **GANGS** or **WORLD** in the menu to follow every faction (on a pad: **LT** / **RT** from the main menu screen).
+  Inside, the game's own keys work, with hints at the bottom right for keyboard or pad:
+
+  | Does | Pad | Keyboard / mouse |
+  | --- | --- | --- |
+  | Switch GANGS / WORLD | LB / RB | 1 / 3, or click the tab |
+  | Previous / next faction | LT / RT | 8 / 9, or click the tab |
+  | Move between members (GANGS), pages (WORLD) | D-pad | Arrow keys, or point and click |
+  | Back to the menu | B | Esc or right click |
 
 ## Developer keys (Cyber Engine Tweaks)
 

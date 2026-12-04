@@ -224,6 +224,16 @@ public class RNWorldPage extends IScriptable {
     return false;
   }
 
+  // Pad / keyboard paging: +1 older, -1 newer.
+  public func Page(step: Int32) -> Void {
+    let next = Clamp(this.m_pageIndex + step, 0, this.m_pageCount - 1);
+    if next != this.m_pageIndex {
+      this.m_pageIndex = next;
+      this.FillFeed();
+      GameInstance.GetAudioSystem(this.m_game).Play(n"ui_menu_hover");
+    }
+  }
+
   protected cb func OnPagerRelease(evt: ref<inkPointerEvent>) -> Bool {
     if !evt.IsAction(n"click") {
       return false;

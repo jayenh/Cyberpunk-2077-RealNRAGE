@@ -46,6 +46,17 @@ private func RNAddButton(row: ref<inkCompoundWidget>, root: ref<inkCompoundWidge
   button.Reparent(IsDefined(row) ? row : root);
   button.RegisterToCallback(n"OnBtnClick", this, callback);
   ArrayPush(this.m_rnButtons, button);
+  // Pad: the game's buttons may be picked out by focus support; give ours the same, and log Journal's controllers
+  // (a native navigation controller there would be the next thing to copy).
+  let broot = button.GetRootWidget();
+  broot.SetSupportFocus(like.CanSupportFocus());
+  let names = "";
+  for c in like.GetControllers() {
+    if IsDefined(c) {
+      names += NameToString(c.GetClassName()) + " ";
+    }
+  }
+  RNLog("hub menu: " + text + " copies Journal: focus " + ToString(like.CanSupportFocus()) + ", controllers " + names);
 }
 
 // Seven buttons don't fit the row at the game's 600 width. Narrow every button instead of scaling the row: a scaled
@@ -94,6 +105,34 @@ public func RNCloseScreen() -> Void {
   if IsDefined(this.m_rnScreen) {
     this.m_rnScreen.Close();
   }
+}
+
+@addMethod(MenuHubLogicController)
+public func RNSetHints(hints: wref<ButtonHints>, root: wref<inkWidget>) -> Void {
+  if IsDefined(this.m_rnScreen) {
+    this.m_rnScreen.SetHints(hints, root);
+  }
+}
+
+// Keyboard / pad input from the hub's global handler (Hooks/HubBackHook.reds). True if the mod used it.
+@addMethod(MenuHubLogicController)
+public func RNHandleInput(evt: ref<inkPointerEvent>) -> Bool {
+  if !IsDefined(this.m_rnScreen) {
+    return false;
+  }
+  if this.m_rnScreen.IsOpen() {
+    return this.m_rnScreen.HandleInput(evt);
+  }
+  // On the hub: LT opens GANGS, RT opens WORLD.
+  if evt.IsAction(n"prior_sub_menu") {
+    this.m_rnScreen.Open(0);
+    return true;
+  }
+  if evt.IsAction(n"next_sub_menu") {
+    this.m_rnScreen.Open(1);
+    return true;
+  }
+  return false;
 }
 
 @addMethod(MenuHubLogicController)

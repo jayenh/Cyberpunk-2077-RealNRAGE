@@ -17,6 +17,11 @@ public class RNGangPage extends IScriptable {
   private let m_gang: CName;
   private let m_cards: array<wref<inkWidget>>;
   private let m_cardIds: array<Int32>;
+  // Row and column of each card, for pad / keyboard selection, and the selected card (-1 none).
+  private let m_cardRows: array<Int32>;
+  private let m_cardCols: array<Int32>;
+  private let m_rowSizes: array<Int32>;
+  private let m_selected: Int32;
 
   public static func PerRow() -> Int32 { return 8; }
   public static func CardWidth() -> Float { return 310.0; }
@@ -75,6 +80,10 @@ public class RNGangPage extends IScriptable {
     this.m_body.RemoveAllChildren();
     ArrayClear(this.m_cards);
     ArrayClear(this.m_cardIds);
+    ArrayClear(this.m_cardRows);
+    ArrayClear(this.m_cardCols);
+    ArrayClear(this.m_rowSizes);
+    this.m_selected = -1;
     this.m_title.SetText(StrUpper(RNRules.FactionName(gang)));
     let core = RealNRAGESystem.Get(this.m_game);
     if !IsDefined(core) {
@@ -143,11 +152,16 @@ public class RNGangPage extends IScriptable {
     let i = 0;
     while i < ArraySize(members) {
       if i % RNGangPage.PerRow() == 0 {
+        ArrayPush(this.m_rowSizes, 0);
         row = new inkHorizontalPanel();
         row.SetHAlign(inkEHorizontalAlign.Center);
         row.SetChildMargin(new inkMargin(7.0, 6.0, 7.0, 6.0));
         row.Reparent(this.m_body);
       }
+      let r = ArraySize(this.m_rowSizes) - 1;
+      ArrayPush(this.m_cardRows, r);
+      ArrayPush(this.m_cardCols, this.m_rowSizes[r]);
+      this.m_rowSizes[r] += 1;
       this.Card(row, members[i]);
       i += 1;
     }
@@ -205,10 +219,7 @@ public class RNGangPage extends IScriptable {
     let i = 0;
     while i < ArraySize(this.m_cards) {
       if this.m_cards[i] == w {
-        (w as inkCompoundWidget).GetWidgetByIndex(0).SetOpacity(0.35);
-        let core = RealNRAGESystem.Get(this.m_game);
-        this.ShowDetail(core.FindRecord(this.m_cardIds[i]));
-        GameInstance.GetAudioSystem(this.m_game).Play(n"ui_menu_hover");
+        this.Select(i);
       }
       i += 1;
     }
@@ -216,12 +227,68 @@ public class RNGangPage extends IScriptable {
   }
 
   protected cb func OnCardLeave(evt: ref<inkPointerEvent>) -> Bool {
-    let w = evt.GetCurrentTarget() as inkCompoundWidget;
-    if IsDefined(w) {
-      w.GetWidgetByIndex(0).SetOpacity(0.12);
-    }
-    this.ShowSummary();
+    this.Select(-1);
     return false;
+  }
+
+  // Highlights card i (or none for -1) and shows its dossier (or the faction summary).
+  private func Select(i: Int32) -> Void {
+    if this.m_selected >= 0 && this.m_selected < ArraySize(this.m_cards) {
+      (this.m_cards[this.m_selected] as inkCompoundWidget).GetWidgetByIndex(0).SetOpacity(0.12);
+    }
+    this.m_selected = i;
+    if i < 0 || i >= ArraySize(this.m_cards) {
+      this.m_selected = -1;
+      this.ShowSummary();
+      return;
+    }
+    (this.m_cards[i] as inkCompoundWidget).GetWidgetByIndex(0).SetOpacity(0.35);
+    let core = RealNRAGESystem.Get(this.m_game);
+    this.ShowDetail(core.FindRecord(this.m_cardIds[i]));
+    GameInstance.GetAudioSystem(this.m_game).Play(n"ui_menu_hover");
+  }
+
+  // Pad d-pad / arrow keys: left-right along a row, up-down to the nearest card in the next row.
+  public func Move(dx: Int32, dy: Int32) -> Void {
+    let n = ArraySize(this.m_cards);
+    if n == 0 {
+      return;
+    }
+    if this.m_selected < 0 {
+      this.Select(0);
+      return;
+    }
+    let row = this.m_cardRows[this.m_selected];
+    let col = this.m_cardCols[this.m_selected];
+    if dx != 0 {
+      let j = this.m_selected + dx;
+      if j >= 0 && j < n && this.m_cardRows[j] == row {
+        this.Select(j);
+      }
+      return;
+    }
+    let target = row + dy;
+    if target < 0 || target >= ArraySize(this.m_rowSizes) {
+      return;
+    }
+    // Same place along the row, measured from the row's centre (rows are centred).
+    let here = Cast<Float>(col) - Cast<Float>(this.m_rowSizes[row] - 1) / 2.0;
+    let best = -1;
+    let bestGap = 1000.0;
+    let i = 0;
+    while i < n {
+      if this.m_cardRows[i] == target {
+        let gap = AbsF(Cast<Float>(this.m_cardCols[i]) - Cast<Float>(this.m_rowSizes[target] - 1) / 2.0 - here);
+        if gap < bestGap {
+          bestGap = gap;
+          best = i;
+        }
+      }
+      i += 1;
+    }
+    if best >= 0 {
+      this.Select(best);
+    }
   }
 
   private func Line(s: String, size: Int32, style: CName, colour: Color) -> Void {

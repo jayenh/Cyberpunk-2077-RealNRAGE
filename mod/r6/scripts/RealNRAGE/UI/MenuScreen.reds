@@ -17,7 +17,9 @@ public class RNMenuScreen extends IScriptable {
   private let m_filters: array<ref<RNTab>>;
   private let m_filterRow: ref<inkHorizontalPanel>;
   private let m_content: ref<inkCanvas>;
-  private let m_back: ref<RNTab>;
+  // The hub's button hint bar (kept visible; the screen sets its own hints while open).
+  private let m_hints: wref<ButtonHints>;
+  private let m_hintsRoot: wref<inkWidget>;
   private let m_gangPage: ref<RNGangPage>;
   private let m_worldPage: ref<RNWorldPage>;
   private let m_gangs: array<CName>;
@@ -84,14 +86,6 @@ public class RNMenuScreen extends IScriptable {
     content.Reparent(root);
     this.m_content = content;
 
-    // Bottom right, like the game's button hints; clickable.
-    let foot = new inkHorizontalPanel();
-    foot.SetAnchor(inkEAnchor.BottomRight);
-    foot.SetAnchorPoint(new Vector2(1.0, 1.0));
-    foot.SetMargin(new inkMargin(0.0, 0.0, 140.0, 60.0));
-    foot.Reparent(root);
-    this.m_back = this.Listen(RNTab.Create(foot, n"rn_back", "Back  [Esc]", 40, 320.0));
-
     this.m_gangPage = new RNGangPage();
     this.m_gangPage.Build(content, game);
     this.m_worldPage = new RNWorldPage();
@@ -101,6 +95,89 @@ public class RNMenuScreen extends IScriptable {
   // Lets the hub hand over its background widget so it stays visible behind the screen.
   public func SetFluff(fluff: wref<inkWidget>) -> Void {
     this.m_fluff = fluff;
+  }
+
+  // The hub's hint bar: kept visible behind the screen; shows the right keys or pad buttons by itself.
+  public func SetHints(hints: wref<ButtonHints>, root: wref<inkWidget>) -> Void {
+    this.m_hints = hints;
+    this.m_hintsRoot = root;
+    this.HubHints();
+  }
+
+  // The hub's own hints, plus the pad shortcuts to GANGS and WORLD.
+  private func HubHints() -> Void {
+    if !IsDefined(this.m_hints) {
+      return;
+    }
+    this.m_hints.ClearButtonHints();
+    this.m_hints.AddButtonHint(n"prior_sub_menu", "Gangs");
+    this.m_hints.AddButtonHint(n"next_sub_menu", "World");
+    this.m_hints.AddButtonHint(n"back", GetLocalizedText("Common-Access-Close"));
+    this.m_hints.AddButtonHint(n"select", GetLocalizedText("UI-ScriptExports-Select0"));
+  }
+
+  private func ScreenHints() -> Void {
+    if !IsDefined(this.m_hints) {
+      return;
+    }
+    this.m_hints.ClearButtonHints();
+    if this.m_page == 0 {
+      this.m_hints.AddButtonHint(n"next_menu", "World");
+    } else {
+      this.m_hints.AddButtonHint(n"prior_menu", "Gangs");
+    }
+    this.m_hints.AddButtonHint(n"prior_sub_menu", "Previous faction");
+    this.m_hints.AddButtonHint(n"next_sub_menu", "Next faction");
+    this.m_hints.AddButtonHint(n"back", GetLocalizedText("Common-Access-Close"));
+  }
+
+  // Keyboard / pad, from the hub's global input handler. True if used.
+  public func HandleInput(evt: ref<inkPointerEvent>) -> Bool {
+    if evt.IsAction(n"back") {
+      this.Close();
+      return true;
+    }
+    if evt.IsAction(n"prior_menu") || evt.IsAction(n"next_menu") {
+      let page = evt.IsAction(n"prior_menu") ? 0 : 1;
+      if page != this.m_page {
+        this.ShowPage(page);
+        this.Sound(n"ui_menu_onpress");
+      }
+      return true;
+    }
+    if evt.IsAction(n"prior_sub_menu") || evt.IsAction(n"next_sub_menu") {
+      this.StepFaction(evt.IsAction(n"prior_sub_menu") ? -1 : 1);
+      return true;
+    }
+    let dx = evt.IsAction(n"left_button") ? -1 : (evt.IsAction(n"right_button") ? 1 : 0);
+    let dy = evt.IsAction(n"up_button") ? -1 : (evt.IsAction(n"down_button") ? 1 : 0);
+    if dx != 0 || dy != 0 {
+      if this.m_page == 0 {
+        this.m_gangPage.Move(dx, dy);
+      } else if dy != 0 {
+        this.m_worldPage.Page(dy);
+      } else {
+        this.StepFaction(dx);
+      }
+      return true;
+    }
+    return false;
+  }
+
+  // Next / previous faction tab, wrapping; on WORLD, ALL sits before the first faction.
+  private func StepFaction(step: Int32) -> Void {
+    let n = ArraySize(this.m_gangs);
+    if this.m_page == 0 {
+      this.m_gang = (this.m_gang + step + n) % n;
+      this.Refresh();
+    } else {
+      // -1 (ALL) .. n-1
+      let i = this.m_worldGang + 1;
+      i = (i + step + n + 1) % (n + 1);
+      this.m_worldGang = i - 1;
+      this.Refresh();
+    }
+    this.Sound(n"ui_menu_hover");
   }
 
   private func Listen(t: ref<RNTab>) -> ref<RNTab> {
@@ -152,12 +229,14 @@ public class RNMenuScreen extends IScriptable {
         }
       }
       ArrayClear(this.m_hidden);
+      this.HubHints();
       this.Sound(n"ui_menu_close");
     }
   }
 
   private func ShowPage(page: Int32) -> Void {
     this.m_page = page;
+    this.ScreenHints();
     let i = 0;
     while i < ArraySize(this.m_pages) {
       this.m_pages[i].Select(i == page);
@@ -213,9 +292,6 @@ public class RNMenuScreen extends IScriptable {
     for t in this.m_filters {
       if t.root == w { return t; }
     }
-    if this.m_back.root == w {
-      return this.m_back;
-    }
     return null;
   }
 
@@ -241,9 +317,7 @@ public class RNMenuScreen extends IScriptable {
       return false;
     }
     let name = NameToString(evt.GetCurrentTarget().GetName());
-    if Equals(name, "rn_back") {
-      this.Close();
-    } else if Equals(name, "rn_page_0") || Equals(name, "rn_page_1") {
+    if Equals(name, "rn_page_0") || Equals(name, "rn_page_1") {
       let page = Equals(name, "rn_page_0") ? 0 : 1;
       if page != this.m_page {
         this.ShowPage(page);
@@ -299,7 +373,8 @@ public class RNMenuScreen extends IScriptable {
           if depth < 3 {
             RNLog("menu screen: keep " + RNMenuScreen.Describe(w));
           }
-        } else if RNMenuScreen.Contains(w, this.m_root) || RNMenuScreen.Contains(w, this.m_fluff) {
+        } else if RNMenuScreen.Contains(w, this.m_root) || RNMenuScreen.Contains(w, this.m_fluff)
+            || RNMenuScreen.Contains(w, this.m_hintsRoot) {
           if this.Prune(w as inkCompoundWidget, depth + 1) {
             kept = true;
           }
@@ -320,8 +395,12 @@ public class RNMenuScreen extends IScriptable {
     if IsDefined(this.m_fluff) && w == this.m_fluff {
       return true;
     }
+    if IsDefined(this.m_hintsRoot) && w == this.m_hintsRoot {
+      return true;
+    }
     let n = StrLower(NameToString(w.GetName()));
-    return StrContains(n, "fluff") || Equals(n, "background") || Equals(n, "bg");
+    // By name too: the 22:18 log shows the hub's widgets as bgFluff and button_hints.
+    return StrContains(n, "fluff") || Equals(n, "background") || Equals(n, "bg") || Equals(n, "button_hints");
   }
 
   // Is target w itself or somewhere below it?
