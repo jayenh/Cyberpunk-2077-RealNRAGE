@@ -8,6 +8,6 @@
   tests) is done by James on his PC with `tools/deploy.ps1`. Say clearly when code has not been compiled or run.
 - Persistent fields: no `String`; mark nested classes' fields `persistent` too.
 - Every spawned entity carries the `RealNRAGE` tag.
-- Log with `RNLog(...)` (goes to `r6\logs\redscript_rCURRENT.log`).
+- Log with `RNLog(...)` (with CET installed it goes to `bin\x64\plugins\cyber_engine_tweaks\gamelog.log`; compile errors are in `r6\logs\redscript_rCURRENT.log`).
 - One game hook per file where the signature is unverified, so a wrong one can be deleted alone.
 - Target game version 2.5 only.

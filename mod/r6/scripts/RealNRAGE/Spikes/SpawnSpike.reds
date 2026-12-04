@@ -40,7 +40,17 @@ public class SpawnSpike extends ScriptableSystem {
     let handles: array<CName> = [n"Paper Tiger", n"Katana Ken", n"Neon Fang", n"Static", n"Glitch", n"Overclock"];
     let handle = handles[RandRange(0, ArraySize(handles))];
     let rec = RealNRAGESystem.Get(this.GetGameInstance()).NewRecord(handle, this.m_gang, this.m_recordID);
+    // One of him at a time: if he is still in the world, don't make a second copy.
+    if GameInstance.GetDynamicEntitySystem().IsPopulated(SpawnSpike.RecordTag(rec)) {
+      RNLog("respawn: " + NameToString(rec.handle) + " is already in the world");
+      return;
+    }
     this.Spawn(rec);
+  }
+
+  // A tag per record, so we can tell whether that man is already spawned.
+  private static func RecordTag(rec: ref<NemesisRecord>) -> CName {
+    return StringToName("RealNRAGE.Record." + IntToString(rec.id));
   }
 
   // Hotkey: spawn the newest record again, with the same record and appearance. Run it after a save and reload.
@@ -84,7 +94,7 @@ public class SpawnSpike extends ScriptableSystem {
     // The engine must not keep him: our record is the source of truth, and we spawn him when we want him.
     spec.persistState = false;
     spec.persistSpawn = false;
-    spec.tags = [n"RealNRAGE", n"RealNRAGE.Spike"];
+    spec.tags = [n"RealNRAGE", n"RealNRAGE.Spike", SpawnSpike.RecordTag(rec)];
 
     let entityId = GameInstance.GetDynamicEntitySystem().CreateEntity(spec);
     RealNRAGESystem.Get(this.GetGameInstance()).LinkEntity(entityId, rec.id);

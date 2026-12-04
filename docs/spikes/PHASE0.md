@@ -14,7 +14,7 @@ deleted without losing the rest.
 2. `.\tools\deploy.ps1 -GameDir "<your game folder>"`
 3. Start the game. In the CET overlay, open **Bindings** and give keys to the five `RealNRAGE-dev` hotkeys.
 4. Load your test save (Japantown is Tyger Claws territory; any quiet street outside a mission will do).
-5. Keep `r6\logs\redscript_rCURRENT.log` open in an editor that reloads (VS Code does). Lines start `[RealNRAGE]`.
+5. Keep `bin\x64\plugins\cyber_engine_tweaks\gamelog.log` open in an editor that reloads (VS Code does). Lines start `[RealNRAGE]`.
 
 ## Spike A: spawning
 

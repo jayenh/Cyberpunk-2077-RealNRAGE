@@ -61,7 +61,7 @@ what it copied. Add `-Launch` to start the game afterwards. The game must be clo
 the scripts at launch.
 
 If the scripts don't compile, the game shows a redscript error window at start-up, and the full message is in
-`r6\logs\redscript_rCURRENT.log`. The mod's own log lines (`[RealNRAGE] ...`) go to that same log.
+`r6\logs\redscript_rCURRENT.log`. The mod's own log lines (`[RealNRAGE] ...`) go to CET's `bin\x64\plugins\cyber_engine_tweaks\gamelog.log`.
 
 ## 5. A test save
 

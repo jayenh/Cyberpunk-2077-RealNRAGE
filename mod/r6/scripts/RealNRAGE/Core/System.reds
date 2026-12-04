@@ -1,7 +1,7 @@
 module RealNRAGE.Core
 
 public func RNLog(msg: String) -> Void {
-  // Goes to r6\logs\redscript_rCURRENT.log
+  // With CET installed this goes to bin\x64\plugins\cyber_engine_tweaks\gamelog.log (seen in play test 1), not the redscript log.
   ModLog(n"RealNRAGE", msg);
 }
 
