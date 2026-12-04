@@ -28,9 +28,11 @@ protected cb func OnInitialize() -> Bool {
   button.SetName(n"rn_gangs");
   button.SetText("GANGS");
   button.SetIcon(n"ico_journal");
-  button.SetWidth(journal.GetWidth());
+  button.GetRootWidget().SetSize(journal.GetSize());
   if IsDefined(row) {
     button.Reparent(row);
+    // Six buttons don't fit the row at full size: scale the whole row down so they sit together like the game's own.
+    row.SetScale(new Vector2(0.84, 0.84));
   } else {
     button.Reparent(root);
   }
@@ -49,4 +51,16 @@ protected cb func OnRNGangsClick(widget: wref<inkWidget>) -> Bool {
     this.m_rnGangScreen.Open();
   }
   return true;
+}
+
+@addMethod(MenuHubLogicController)
+public func RNGangScreenOpen() -> Bool {
+  return IsDefined(this.m_rnGangScreen) && this.m_rnGangScreen.IsOpen();
+}
+
+@addMethod(MenuHubLogicController)
+public func RNCloseGangScreen() -> Void {
+  if IsDefined(this.m_rnGangScreen) {
+    this.m_rnGangScreen.Close();
+  }
 }
