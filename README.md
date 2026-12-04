@@ -27,8 +27,8 @@ See [docs/PLAN.md](docs/PLAN.md).
 - **GANGS and WORLD in the game's menu.** Two buttons after Journal on the main menu screen open the mod's own menu
   section, with GANGS / WORLD tabs along the top like the game's other menus.
   - **GANGS** shows each faction's pyramid, every member as a card framed in their rank colour, a dossier on the member
-    under the mouse, and the latest fallen and how they went. It always fits on screen: long rows wrap, and a tall
-    pyramid is scaled down.
+    under the mouse, and the latest fallen and how they went. It always fits on screen at the same size on every tab:
+    cards are one fixed size, long rows wrap, and very long ranks show a count of the rest.
   - **WORLD** is the feed of what happened while V wasn't looking (feuds, arrests, deaths, step-ups, V's own kills),
     newest first, a page at a time, filtered by faction. A standings list shows every faction's members, open seats
     and how many are after V; click one to filter the feed.

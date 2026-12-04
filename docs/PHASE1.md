@@ -122,3 +122,10 @@ mod's, with gang filters.
   the pyramid is still taller than its panel it is scaled down to fit. WORLD pages 15 events at a time.
 - **WORLD.** Filters: ALL or one faction. V's kills and nemeses cheating death are now events too
   (`RNEventKind.KilledByV` 7, `CheatedDeath` 8).
+
+### Fixed GANGS layout (22:10, James: "the scaling is changing between tabs. This should never happen")
+
+The 22:05 build sized each card by its content (one or two lines) and scaled the pyramid to fit, so tabs looked
+different. Now every card is the same size (the two-line size James liked on Tyger Claws), nothing is scaled, and the
+content is capped so the worst case fits at full size: the bottom rank shows at most 2 rows (16, "+N more" beyond),
+the fallen 1 row (newest 8). Worst case is about 1300 of the panel's 1600 units.

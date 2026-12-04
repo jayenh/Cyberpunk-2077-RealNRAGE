@@ -4,8 +4,9 @@ import RealNRAGE.Nemesis.*
 
 // GANGS page: the selected faction's pyramid (head at the top, a card per member framed in his rank colour, the
 // same colours as the nameplates) in the left panel, and a dossier on the right for the card under the mouse
-// (the faction's summary when no card is). Rows longer than PerRow() wrap; if the whole pyramid is still taller
-// than the panel it is scaled down to fit, so no faction ever runs off screen.
+// (the faction's summary when no card is). The layout is fixed, the same on every tab (James, 2026-12-04: scaling
+// must never change between tabs): every card is the same size, rows wrap at PerRow(), the bottom rank shows at most
+// MaxRecruitRows() rows and the fallen one row, so the worst case still fits the panel at full size.
 public class RNGangPage extends IScriptable {
   private let m_game: GameInstance;
   private let m_root: ref<inkCanvas>;
@@ -19,8 +20,9 @@ public class RNGangPage extends IScriptable {
 
   public static func PerRow() -> Int32 { return 8; }
   public static func CardWidth() -> Float { return 310.0; }
-  public static func CardHeight(twoLines: Bool) -> Float { return twoLines ? 96.0 : 64.0; }
+  public static func CardHeight() -> Float { return 96.0; }
   public static func MaxFallen() -> Int32 { return 8; }
+  public static func MaxRecruitRows() -> Int32 { return 2; }
   // Pyramid panel and the room its body has under the faction title.
   public static func PanelWidth() -> Float { return 2780.0; }
   public static func PanelHeight() -> Float { return 1600.0; }
@@ -78,7 +80,6 @@ public class RNGangPage extends IScriptable {
     if !IsDefined(core) {
       return;
     }
-    let height = 0.0;
     let living = 0;
     let open = 0;
     let rank = RNRules.MaxRank();
@@ -101,7 +102,13 @@ public class RNGangPage extends IScriptable {
       } else {
         label += "   " + ToString(count);
       }
-      height += this.Section(label, RNRules.RankColor(rank), members, 0);
+      let more = 0;
+      let cap = RNGangPage.PerRow() * RNGangPage.MaxRecruitRows();
+      if count > cap {
+        more = count - cap;
+        ArrayResize(members, cap);
+      }
+      this.Section(label, RNRules.RankColor(rank), members, more, "more");
       rank -= 1;
     }
     let fallen: array<ref<NemesisRecord>>;
@@ -120,62 +127,44 @@ public class RNGangPage extends IScriptable {
     }
     if total > 0 {
       let more = total - ArraySize(fallen);
-      height += this.Section("FALLEN   " + ToString(total) + (more > 0 ? "   (latest " + ToString(ArraySize(fallen)) + ")" : ""), RNUi.Grey(), fallen, more);
+      this.Section("FALLEN   " + ToString(total) + (more > 0 ? "   (latest " + ToString(ArraySize(fallen)) + ")" : ""), RNUi.Grey(), fallen, more, "more in the WORLD feed");
     }
     this.m_sub.SetText(ToString(living) + " MEMBERS   ·   " + ToString(open) + (open == 1 ? " OPEN SEAT" : " OPEN SEATS"));
-    // Fit: never taller than the panel.
-    let room = RNGangPage.PanelHeight() - RNGangPage.BodyTop() - 30.0;
-    let scale = height > room ? room / height : 1.0;
-    this.m_body.SetScale(new Vector2(scale, scale));
     this.ShowSummary();
   }
 
-  // A rank label, then its cards in rows of PerRow(). Returns the height it takes.
-  private func Section(label: String, colour: Color, members: array<ref<NemesisRecord>>, more: Int32) -> Float {
+  // A rank label, then its cards in rows of PerRow(); `more` members beyond those shown are counted under them.
+  private func Section(label: String, colour: Color, members: array<ref<NemesisRecord>>, more: Int32, moreText: String) -> Void {
     let l = RNUi.Text(label, 32, n"Medium", colour);
     l.SetHAlign(inkEHorizontalAlign.Center);
     l.SetMargin(new inkMargin(0.0, 14.0, 0.0, 6.0));
     l.Reparent(this.m_body);
-    let height = 32.0 + 20.0 + 10.0;
     let row: ref<inkHorizontalPanel>;
-    let rowTall = false;
     let i = 0;
     while i < ArraySize(members) {
       if i % RNGangPage.PerRow() == 0 {
-        if IsDefined(row) {
-          height += RNGangPage.CardHeight(rowTall) + 12.0;
-        }
         row = new inkHorizontalPanel();
         row.SetHAlign(inkEHorizontalAlign.Center);
         row.SetChildMargin(new inkMargin(7.0, 6.0, 7.0, 6.0));
         row.Reparent(this.m_body);
-        rowTall = false;
       }
-      if this.Card(row, members[i]) {
-        rowTall = true;
-      }
+      this.Card(row, members[i]);
       i += 1;
-    }
-    if IsDefined(row) {
-      height += RNGangPage.CardHeight(rowTall) + 12.0;
     }
     if ArraySize(members) == 0 {
       let none = RNUi.Text("—  empty  —", 26, n"Regular", RNUi.Grey());
       none.SetHAlign(inkEHorizontalAlign.Center);
       none.Reparent(this.m_body);
-      height += 40.0;
     }
     if more > 0 {
-      let m = RNUi.Text("+ " + ToString(more) + " more in the WORLD feed", 24, n"Regular", RNUi.Grey());
+      let m = RNUi.Text("+ " + ToString(more) + " " + moreText, 24, n"Regular", RNUi.Grey());
       m.SetHAlign(inkEHorizontalAlign.Center);
       m.Reparent(this.m_body);
-      height += 34.0;
     }
-    return height;
   }
 
-  // A member's card. Returns true if it has a second line (grudge or fate).
-  private func Card(row: ref<inkHorizontalPanel>, r: ref<NemesisRecord>) -> Bool {
+  // A member's card, always the same size; a second line for a grudge or how they died.
+  private func Card(row: ref<inkHorizontalPanel>, r: ref<NemesisRecord>) -> Void {
     let colour = r.alive ? RNRules.RankColor(r.rank) : RNUi.Grey();
     let second = "";
     let secondColour = RNUi.Grey();
@@ -188,7 +177,7 @@ public class RNGangPage extends IScriptable {
     let tall = NotEquals(second, "");
     let card = new inkCanvas();
     card.SetName(StringToName("rn_card_" + ToString(r.id)));
-    card.SetSize(new Vector2(RNGangPage.CardWidth(), RNGangPage.CardHeight(tall)));
+    card.SetSize(new Vector2(RNGangPage.CardWidth(), RNGangPage.CardHeight()));
     card.SetInteractive(true);
     card.Reparent(row);
     card.RegisterToCallback(n"OnHoverOver", this, n"OnCardHover");
@@ -209,7 +198,6 @@ public class RNGangPage extends IScriptable {
       s.SetHAlign(inkEHorizontalAlign.Center);
       s.Reparent(lines);
     }
-    return tall;
   }
 
   protected cb func OnCardHover(evt: ref<inkPointerEvent>) -> Bool {
