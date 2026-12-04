@@ -26,3 +26,8 @@ Pass: knockout made a nemesis, F11 hunt spawned him behind V, beaten -> Enforcer
 A plain Claw killed by V cheated death (roll 0 < 10): "Kickstand", a katana Claw, now waiting to return.
 Fixed after: two "will remember you" messages followed by "is dead" seconds later (lethal kills also send
 "defeated"); now confirmed after 3 s. Family names no longer repeat among living nemeses.
+
+## Play test 2 (2026-12-04)
+
+Pass. Kills with a gun gave no "will remember you"; knockouts gave it 3 s later. F11 hunt, beaten -> Enforcer worked
+again. (The save loaded was from before Kickstand, so he wasn't in it.) Hunt called off at 250 m: not tested yet.
