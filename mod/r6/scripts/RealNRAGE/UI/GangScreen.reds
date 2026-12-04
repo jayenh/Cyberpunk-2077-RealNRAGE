@@ -23,6 +23,8 @@ public class RNGangScreen extends IScriptable {
   private let m_cards: array<wref<inkWidget>>;
   private let m_cardIds: array<Int32>;
   private let m_fade: ref<inkAnimProxy>;
+  // The menu widgets hidden while the screen is open, so nothing behind it takes the mouse (play test 2026-12-04).
+  private let m_hidden: array<wref<inkWidget>>;
 
   public static func Font() -> String { return "base\\gameplay\\gui\\fonts\\raj\\raj.inkfontfamily"; }
 
@@ -116,6 +118,7 @@ public class RNGangScreen extends IScriptable {
       return;
     }
     this.Fill();
+    this.HideMenuBehind();
     this.m_root.SetVisible(true);
     this.m_root.SetOpacity(0.0);
     let anim = new inkAnimDef();
@@ -128,6 +131,34 @@ public class RNGangScreen extends IScriptable {
     this.Sound(n"ui_menu_onpress");
   }
 
+  // Lift the screen to the top of the menu's widget tree and hide everything else there (the hub buttons, the time
+  // skip, Database, the header). Hidden widgets take no mouse input. Close() shows them again.
+  private func HideMenuBehind() -> Void {
+    let top = this.m_root.GetParentWidget();
+    while IsDefined(top) && IsDefined(top.GetParentWidget()) {
+      top = top.GetParentWidget();
+    }
+    let topBox = top as inkCompoundWidget;
+    if !IsDefined(topBox) {
+      return;
+    }
+    if this.m_root.GetParentWidget() != topBox {
+      this.m_root.Reparent(topBox);
+    }
+    ArrayClear(this.m_hidden);
+    RNLog("gang screen: covering " + NameToString(topBox.GetName()) + " (" + NameToString(topBox.GetClassName()) + ", "
+      + ToString(topBox.GetNumChildren()) + " children)");
+    let i = 0;
+    while i < topBox.GetNumChildren() {
+      let w = topBox.GetWidgetByIndex(i);
+      if IsDefined(w) && w != this.m_root && w.IsVisible() {
+        w.SetVisible(false);
+        ArrayPush(this.m_hidden, w);
+      }
+      i += 1;
+    }
+  }
+
   private func Sound(name: CName) -> Void {
     GameInstance.GetAudioSystem(this.m_game).Play(name);
   }
@@ -135,6 +166,12 @@ public class RNGangScreen extends IScriptable {
   public func Close() -> Void {
     if IsDefined(this.m_root) && this.m_root.IsVisible() {
       this.m_root.SetVisible(false);
+      for w in this.m_hidden {
+        if IsDefined(w) {
+          w.SetVisible(true);
+        }
+      }
+      ArrayClear(this.m_hidden);
       this.Sound(n"ui_menu_close");
     }
   }
