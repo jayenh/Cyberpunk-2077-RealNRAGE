@@ -10,6 +10,8 @@ public func RNLog(msg: String) -> Void {
 public class RealNRAGESystem extends ScriptableSystem {
   private persistent let m_records: array<ref<NemesisRecord>>;
   private persistent let m_nextId: Int32;
+  // Game time of the last daily off-screen loss roll (RNRules.DailyLossPercent).
+  private persistent let m_lastLossRoll: Float;
 
   // Live links between spawned entities and records. Not saved: rebuilt as nemeses are spawned.
   private let m_liveEntities: array<Uint32>;
@@ -143,15 +145,48 @@ public class RealNRAGESystem extends ScriptableSystem {
     }
   }
 
+  // Living members with a grudge against V (hate > 0): the ones who hunt V. The rest of each gang's hierarchy
+  // (generated up front) has never met V.
   public func LivingNemeses() -> Int32 {
     let n = 0;
     for rec in this.m_records {
-      if rec.alive && !rec.IsSpike() {
+      if rec.alive && !rec.IsSpike() && rec.hate > 0 {
         n += 1;
       }
     }
     return n;
   }
+
+  // Living members of a gang at a rank.
+  public func CountAt(gang: CName, rank: Int32) -> Int32 {
+    let n = 0;
+    for rec in this.m_records {
+      if rec.alive && !rec.IsSpike() && Equals(rec.gang, gang) && rec.rank == rank {
+        n += 1;
+      }
+    }
+    return n;
+  }
+
+  // A generated member of a gang's hierarchy: a name, a body and a character record for his rank. He has never met
+  // V (hate 0), so he doesn't hunt V until V crosses him.
+  public func NewMember(gang: CName, rank: Int32) -> ref<NemesisRecord> {
+    let female = RandRange(0, 100) < RNRules.FemalePercent(gang);
+    let id: TweakDBID;
+    if !RNChrome.PickRecord(gang, rank, female, id) {
+      female = !female;
+      if !RNChrome.PickRecord(gang, rank, female, id) {
+        RNLog("roster: no character record for " + NameToString(gang) + " rank " + ToString(rank));
+        return null;
+      }
+    }
+    let rec = this.NewNemesis(gang, id, n"", female);
+    rec.rank = rank;
+    return rec;
+  }
+
+  public func LastLossRoll() -> Float { return this.m_lastLossRoll; }
+  public func SetLastLossRoll(t: Float) -> Void { this.m_lastLossRoll = t; }
 
   public func FindRecord(id: Int32) -> ref<NemesisRecord> {
     for rec in this.m_records {
@@ -177,7 +212,8 @@ public class RealNRAGESystem extends ScriptableSystem {
     ArrayClear(this.m_records);
     ArrayClear(this.m_liveEntities);
     ArrayClear(this.m_liveRecordIds);
-    RNLog("records cleared");
+    this.m_lastLossRoll = 0.0;
+    RNLog("records cleared (the hierarchies are generated again on the next tick)");
   }
 
   // ---- live entities ----

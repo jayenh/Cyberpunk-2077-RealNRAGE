@@ -70,7 +70,7 @@ public class NemesisRecord {
   public func Describe() -> String {
     return "#" + ToString(this.id) + " " + this.Name()
       + " gang=" + NameToString(this.gang)
-      + " rank=" + ToString(this.rank) + " (" + RNRules.Title(this.rank) + ")"
+      + " rank=" + ToString(this.rank) + " (" + RNRules.Title(this.gang, this.rank) + ")"
       + " hate=" + ToString(this.hate)
       + " beaten=" + ToString(this.timesBeatenByV)
       + " scars=" + ToString(this.scars)
@@ -104,11 +104,25 @@ public abstract class RNState {
 public abstract class RNNameplate {
   // e.g. "Razorwire" Mori | Enforcer | scarred x1 (the game shows it in capitals)
   public static func Text(rec: ref<NemesisRecord>) -> String {
-    let s = rec.Name() + "  |  " + RNRules.Title(rec.rank);
+    let s = rec.Name() + "  |  " + RNRules.Title(rec.gang, rec.rank);
     if rec.scars > 0 {
       s += "  |  scarred x" + ToString(rec.scars);
     }
     return s;
+  }
+
+  // Once per session: what the name frame widget is, so the rank colour can be aimed from the log.
+  public static func LogFrame(frame: wref<inkWidget>) -> Void {
+    if !IsDefined(frame) {
+      RNLog("nameplate frame: none (the name text takes the rank colour instead)");
+      return;
+    }
+    let size = frame.GetSize();
+    let up = frame.GetParentWidget();
+    RNLog("nameplate frame: " + NameToString(frame.GetName()) + " " + NameToString(frame.GetClassName())
+      + " size " + FloatToStringPrec(size.X, 0) + "x" + FloatToStringPrec(size.Y, 0)
+      + " visible=" + ToString(frame.IsVisible()) + " opacity=" + FloatToStringPrec(frame.GetOpacity(), 2)
+      + (IsDefined(up) ? " parent=" + NameToString(up.GetName()) : ""));
   }
 
   // Once per session: the nameplate widgets around the health bar, so a layout fix can be aimed from the log.

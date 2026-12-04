@@ -23,6 +23,20 @@ private let m_rnRowAlign: inkEHorizontalAlign;
 @addField(NameplateVisualsLogicController)
 private let m_rnLayoutLogged: Bool;
 
+// Rank colour (RNRules.RankColor) on the frame around the name, put back for everyone else. If this nameplate has
+// no name frame widget, the name text itself takes the colour.
+@addField(NameplateVisualsLogicController)
+private let m_rnFrameTint: HDRColor;
+
+@addField(NameplateVisualsLogicController)
+private let m_rnFrameVisible: Bool;
+
+@addField(NameplateVisualsLogicController)
+private let m_rnTextTint: HDRColor;
+
+@addField(NameplateVisualsLogicController)
+private let m_rnTintSaved: Bool;
+
 @wrapMethod(NameplateVisualsLogicController)
 public final func SetVisualData(puppet: ref<GameObject>, const incomingData: script_ref<NPCNextToTheCrosshair>, opt isNewNpc: Bool) -> Void {
   wrappedMethod(puppet, incomingData, isNewNpc);
@@ -37,6 +51,15 @@ public final func SetVisualData(puppet: ref<GameObject>, const incomingData: scr
     }
     this.m_rnBarAlignSaved = true;
   }
+  let frame = inkWidgetRef.Get(this.m_nameFrame);
+  if !this.m_rnTintSaved {
+    if IsDefined(frame) {
+      this.m_rnFrameTint = frame.GetTintColor();
+      this.m_rnFrameVisible = frame.IsVisible();
+    }
+    this.m_rnTextTint = inkWidgetRef.GetTintColor(this.m_nameTextMain);
+    this.m_rnTintSaved = true;
+  }
   let rec: ref<NemesisRecord>;
   if IsDefined(puppet) && !puppet.IsPlayer() {
     let core = RealNRAGESystem.Get(puppet.GetGame());
@@ -45,6 +68,11 @@ public final func SetVisualData(puppet: ref<GameObject>, const incomingData: scr
     }
   }
   if !IsDefined(rec) || rec.IsSpike() || !rec.alive {
+    if IsDefined(frame) {
+      frame.SetTintColor(this.m_rnFrameTint);
+      frame.SetVisible(this.m_rnFrameVisible);
+    }
+    inkWidgetRef.SetTintColor(this.m_nameTextMain, this.m_rnTextTint);
     inkWidgetRef.SetHAlign(this.m_healthbarWidget, this.m_rnBarAlign);
     if IsDefined(this.m_rnRow) {
       this.m_rnRow.SetHAlign(this.m_rnRowAlign);
@@ -53,6 +81,13 @@ public final func SetVisualData(puppet: ref<GameObject>, const incomingData: scr
   }
   inkTextRef.SetText(this.m_nameTextMain, RNNameplate.Text(rec));
   inkWidgetRef.SetVisible(this.m_nameTextMain, true);
+  let colour = RNRules.RankColor(rec.rank);
+  if IsDefined(frame) {
+    frame.SetTintColor(colour);
+    frame.SetVisible(true);
+  } else {
+    inkWidgetRef.SetTintColor(this.m_nameTextMain, colour);
+  }
   inkWidgetRef.SetHAlign(this.m_healthbarWidget, this.m_rnBarAlign);
   if IsDefined(this.m_rnRow) {
     this.m_rnRow.SetHAlign(inkEHorizontalAlign.Center);
@@ -62,5 +97,6 @@ public final func SetVisualData(puppet: ref<GameObject>, const incomingData: scr
   if !this.m_rnLayoutLogged {
     this.m_rnLayoutLogged = true;
     RNNameplate.LogLayout(inkWidgetRef.Get(this.m_healthbarWidget));
+    RNNameplate.LogFrame(frame);
   }
 }

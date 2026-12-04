@@ -1,7 +1,8 @@
 -- RealNRAGE developer hotkeys. Not shipped to players (tools/deploy.ps1 -NoDev leaves this out).
 -- Bind the keys in the CET overlay: Bindings > RealNRAGE-dev. Not F5/F9: the game quick-saves/loads on them.
 -- Free in the game's r6\config\inputUserMappings.xml (2.5): F2, F6, F7, F8, F10, F11 and [ ] ; ' , . / \. Steam uses F11 (clip) and F12 (screenshot). Used: F1, F3, F4, F5, F9, Home.
--- James's PC: F2 spawn, F6 promote the next nemesis, F7 despawn, F8 log records, F10 clear, ] send the next nemesis now (not F11: Steam's clip key).
+-- James's PC: F2 spawn, F6 promote the next nemesis, F7 despawn, F8 log records, F10 clear, ] send the next nemesis now (not F11: Steam's clip key),
+--   [ hierarchy window, ' next gang in the window, ; kill the head of a gang (opens seats down the ladder).
 -- (rn_respawn_last is a Phase 0 spike key, now unbound.)
 -- Output goes to bin\x64\plugins\cyber_engine_tweaks\gamelog.log (lines start with [RealNRAGE]).
 
@@ -18,6 +19,128 @@ end
 local function core() return system("RealNRAGE.Core.RealNRAGESystem") end
 local function spawner() return system("RealNRAGE.Spikes.SpawnSpike") end
 local function director() return system("RealNRAGE.Nemesis.NemesisDirector") end
+
+-- ---- hierarchy window ----
+-- Shows each gang's pyramid, head first, coloured by rank like the nameplate frames (RNRules.RankColor).
+-- Opens with [ and stays on screen; ' moves to the next gang. With the CET overlay open (Home) the gang buttons
+-- can be clicked too.
+
+local rankColour = {
+    [1] = {0.78, 0.78, 0.78}, [2] = {0.35, 0.86, 0.39}, [3] = {0.27, 0.63, 1.0},
+    [4] = {0.75, 0.35, 1.0},  [5] = {1.0, 0.75, 0.16},
+}
+
+local hier = { open = false, gangs = {}, index = 1, rows = {}, nextRefresh = 0 }
+
+local function split(s)
+    local out = {}
+    for part in (s .. "|"):gmatch("(.-)|") do out[#out + 1] = part end
+    return out
+end
+
+local function refreshHierarchy()
+    local d = director()
+    if not d then return end
+    if #hier.gangs == 0 then
+        for _, line in ipairs(d:FactionList() or {}) do
+            local p = split(line)
+            hier.gangs[#hier.gangs + 1] = { key = p[1], name = p[2] }
+        end
+    end
+    local g = hier.gangs[hier.index]
+    if not g then return end
+    hier.rows = {}
+    for _, line in ipairs(d:HierarchyRows(g.key) or {}) do
+        local p = split(line)
+        hier.rows[#hier.rows + 1] = {
+            rank = tonumber(p[1]) or 1, title = p[2], name = p[3], hate = tonumber(p[4]) or 0,
+            beaten = tonumber(p[5]) or 0, scars = tonumber(p[6]) or 0, state = p[7], hours = p[8],
+            alive = p[9] == "true",
+        }
+    end
+end
+
+local function drawMember(r)
+    local c = rankColour[r.rank] or rankColour[1]
+    local line = "  " .. r.name
+    if r.hate > 0 then
+        line = line .. "   [grudge: hate " .. r.hate .. ", beaten by V " .. r.beaten .. ", scars " .. r.scars
+        if r.state == "waiting" then
+            line = line .. ", comes for V in " .. r.hours .. " h]"
+        else
+            line = line .. ", " .. r.state .. "]"
+        end
+    end
+    ImGui.TextColored(c[1], c[2], c[3], 1.0, line)
+end
+
+local function drawHierarchy()
+    if os.clock() >= hier.nextRefresh then
+        refreshHierarchy()
+        hier.nextRefresh = os.clock() + 1.0
+    end
+    local g = hier.gangs[hier.index]
+    ImGui.SetNextWindowSize(520, 560, ImGuiCond.FirstUseEver)
+    if ImGui.Begin("RealNRAGE hierarchy") then
+        if #hier.gangs == 0 then
+            ImGui.Text("No gangs yet: load a save first.")
+        else
+            for i, gang in ipairs(hier.gangs) do
+                if i > 1 and (i - 1) % 5 ~= 0 then ImGui.SameLine() end
+                if ImGui.Button(gang.name .. "##rn" .. i) then
+                    hier.index = i
+                    hier.nextRefresh = 0
+                end
+            end
+            ImGui.Separator()
+            ImGui.Text(g.name .. "   (' next gang, [ close)")
+            local fallen = {}
+            local lastRank = nil
+            for _, r in ipairs(hier.rows) do
+                if not r.alive then
+                    fallen[#fallen + 1] = r
+                else
+                    if r.rank ~= lastRank then
+                        local c = rankColour[r.rank] or rankColour[1]
+                        ImGui.Spacing()
+                        ImGui.TextColored(c[1], c[2], c[3], 1.0, r.title)
+                        lastRank = r.rank
+                    end
+                    drawMember(r)
+                end
+            end
+            if #fallen > 0 then
+                ImGui.Spacing()
+                ImGui.Separator()
+                ImGui.Text("Fallen")
+                for _, r in ipairs(fallen) do
+                    ImGui.TextColored(0.5, 0.5, 0.5, 1.0, "  " .. r.name .. " (was " .. r.title .. ")")
+                end
+            end
+        end
+    end
+    ImGui.End()
+end
+
+registerForEvent("onDraw", function()
+    if hier.open then drawHierarchy() end
+end)
+
+registerHotkey("rn_hierarchy", "Hierarchy window: show or hide", function()
+    hier.open = not hier.open
+    hier.nextRefresh = 0
+end)
+
+registerHotkey("rn_hierarchy_next", "Hierarchy window: next gang", function()
+    if #hier.gangs > 0 then
+        hier.index = hier.index % #hier.gangs + 1
+        hier.nextRefresh = 0
+    end
+end)
+
+registerHotkey("rn_open_seat", "Dev: the head of the angriest nemesis's gang dies (seats open down the ladder)", function()
+    local d = director(); if d then d:OpenSeat() end
+end)
 
 registerForEvent("onInit", function()
     print("[RealNRAGE-dev] loaded")
@@ -47,6 +170,6 @@ registerHotkey("rn_hunt_now", "Nemesis: send the angriest waiting nemesis after 
     local d = director(); if d then d:HuntNow() end
 end)
 
-registerHotkey("rn_promote", "Nemesis: promote the angriest waiting nemesis one rank (new chrome)", function()
+registerHotkey("rn_promote", "Nemesis: the angriest waiting nemesis climbs a rank if a seat above is empty", function()
     local d = director(); if d then d:PromoteNext() end
 end)

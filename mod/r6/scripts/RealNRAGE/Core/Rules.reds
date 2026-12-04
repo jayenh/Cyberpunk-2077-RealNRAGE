@@ -9,15 +9,102 @@ public abstract class RNRules {
   // One game hour in game-time seconds.
   public static func Hour() -> Float { return 3600.0; }
 
-  public static func Title(rank: Int32) -> String {
-    switch rank {
-      case 1: return "Street Soldier";
-      case 2: return "Enforcer";
-      case 3: return "Lieutenant";
-      case 4: return "Captain";
-      case 5: return "Blade of the Clan";
+  // Gangs that make nemeses (Phase 2 adds Arasaka, Militech and NCPD).
+  public static func NemesisFactions() -> array<CName> {
+    return [n"TygerClaws", n"Maelstrom", n"Valentinos", n"SixthStreet", n"Animals", n"VoodooBoys", n"Scavengers",
+      n"TheMox", n"Wraiths", n"Barghest"];
+  }
+
+  public static func IsNemesisFaction(gang: CName) -> Bool {
+    for f in RNRules.NemesisFactions() {
+      if Equals(f, gang) {
+        return true;
+      }
+    }
+    return false;
+  }
+
+  public static func FactionName(gang: CName) -> String {
+    switch gang {
+      case n"TygerClaws": return "Tyger Claws";
+      case n"SixthStreet": return "6th Street";
+      case n"VoodooBoys": return "Voodoo Boys";
+      case n"TheMox": return "Mox";
+    }
+    return NameToString(gang);
+  }
+
+  // Rank titles, 1 (lowest) to 5 (head of the gang). Written for this mod.
+  public static func Titles(gang: CName) -> array<String> {
+    switch gang {
+      case n"Maelstrom": return ["Scrap Rat", "Chromehead", "Wireboss", "Overseer", "Voice of the Static"];
+      case n"Valentinos": return ["Soldado", "Hermano", "Teniente", "Capitan", "Patron"];
+      case n"SixthStreet": return ["Recruit", "Private", "Sergeant", "Captain", "Commander"];
+      case n"Animals": return ["Pup", "Brawler", "Alpha", "Pack Leader", "Apex"];
+      case n"VoodooBoys": return ["Runner", "Initiate", "Houngan", "Elder", "Voice of the Loa"];
+      case n"Scavengers": return ["Picker", "Cutter", "Butcher", "Boss", "Ataman"];
+      case n"TheMox": return ["Rookie", "Bouncer", "Enforcer", "Lieutenant", "Matriarch"];
+      case n"Wraiths": return ["Drifter", "Raider", "Road Captain", "Warlord", "Ghost King"];
+      case n"Barghest": return ["Private", "Corporal", "Sergeant", "Lieutenant", "Colonel"];
+    }
+    return ["Street Soldier", "Enforcer", "Lieutenant", "Captain", "Blade of the Clan"];
+  }
+
+  public static func Title(gang: CName, rank: Int32) -> String {
+    let t = RNRules.Titles(gang);
+    if rank >= 1 && rank <= ArraySize(t) {
+      return t[rank - 1];
     }
     return "Rank " + ToString(rank);
+  }
+
+  // Seats in each gang's hierarchy, a pyramid: one head, two under them, and so on. Nobody moves up a rank unless a
+  // seat there is empty. Rank 1 has no hard limit (every ganger V crosses joins there), but each gang keeps at least
+  // BaseRecruits() named members at rank 1 so there is always someone to step up.
+  public static func Seats(rank: Int32) -> Int32 {
+    switch rank {
+      case 5: return 1;
+      case 4: return 2;
+      case 3: return 3;
+      case 2: return 5;
+    }
+    return 999;
+  }
+
+  public static func BaseRecruits() -> Int32 { return 8; }
+
+  // Members a fully staffed gang has: 1 + 2 + 3 + 5 + 8 = 19.
+  public static func FullRoster() -> Int32 { return 19; }
+
+  // A seat is open for someone of this rank to climb into.
+  public static func CanRankUp(rank: Int32, countAbove: Int32) -> Bool {
+    return rank < RNRules.MaxRank() && countAbove < RNRules.Seats(rank + 1);
+  }
+
+  // Off-screen life: once a game day, each gang has this percent chance of losing one ranked member who has no
+  // quarrel with V (turf war, NCPD, a rival's knife), which opens a seat and moves everyone below up.
+  // A stand-in until the Phase 3 off-screen simulation.
+  public static func DailyLossPercent() -> Int32 { return 25; }
+
+  // Percent of a gang's generated members who are women.
+  public static func FemalePercent(gang: CName) -> Int32 {
+    switch gang {
+      case n"TheMox": return 70;
+      case n"Animals": return 30;
+    }
+    return 35;
+  }
+
+  // Nameplate frame colour by rank, in the game's own loot-rarity order so it reads at a glance:
+  // 1 grey, 2 green, 3 blue, 4 purple, 5 gold. The dev hierarchy window (init.lua) uses the same colours.
+  public static func RankColor(rank: Int32) -> Color {
+    switch RNRules.Clamp(rank, 1, RNRules.MaxRank()) {
+      case 2: return new Color(Cast<Uint8>(90u), Cast<Uint8>(220u), Cast<Uint8>(100u), Cast<Uint8>(255u));
+      case 3: return new Color(Cast<Uint8>(70u), Cast<Uint8>(160u), Cast<Uint8>(255u), Cast<Uint8>(255u));
+      case 4: return new Color(Cast<Uint8>(190u), Cast<Uint8>(90u), Cast<Uint8>(255u), Cast<Uint8>(255u));
+      case 5: return new Color(Cast<Uint8>(255u), Cast<Uint8>(190u), Cast<Uint8>(40u), Cast<Uint8>(255u));
+    }
+    return new Color(Cast<Uint8>(200u), Cast<Uint8>(200u), Cast<Uint8>(200u), Cast<Uint8>(255u));
   }
 
   public static func Clamp(v: Int32, lo: Int32, hi: Int32) -> Int32 {
@@ -68,31 +155,6 @@ public abstract class RNRules {
     return 1.0 * Cast<Float>(RNRules.Clamp(rank, 1, RNRules.MaxRank()) - 1);
   }
 
-  // "New chrome": the Tyger Claws character records a nemesis can be promoted into, per rank and body
-  // (female records end in _wa, male in _ma; _mb is a heavy male body). Rank 1 keeps the record he was met with.
-  // Names are the game's own TweakDB records; the director checks each exists before using it.
-  public static func ChromeForRank(rank: Int32, female: Bool) -> array<TweakDBID> {
-    switch rank {
-      case 2:
-        return female
-          ? [t"Character.jpn_tyger_claws_gangster2_ranged2_sidewinder_wa", t"Character.jpn_tyger_claws_biker2_ranged2_copperhead_wa", t"Character.jpn_tyger_claws_gangster2_ranged2_shingen_wa"]
-          : [t"Character.jpn_tyger_claws_gangster2_ranged2_shingen_ma", t"Character.jpn_tyger_claws_biker2_ranged2_copperhead_ma", t"Character.jpn_tyger_claws_biker2_melee2_baseball_ma"];
-      case 3:
-        return female
-          ? [t"Character.jpn_tyger_claws_biker3_shotgun2_tactician_wa"]
-          : [t"Character.jpn_tyger_claws_gangster3_ranged3_sidewinder_ma", t"Character.jpn_tyger_claws_martial_fmelee2_katana_ma_rare"];
-      case 4:
-        return female
-          ? [t"Character.jpn_tyger_claws_kunoichi_fmelee3_katana_wa_elite"]
-          : [t"Character.jpn_tyger_claws_kunoichi_fmelee3_fists_ma_elite", t"Character.nid_tyger_claws_biker3_shotgun3_zhuo_ma_elite"];
-      case 5:
-        return female
-          ? [t"Character.jpn_tyger_claws_kunoichi_fmelee3_katana_wa_elite"]
-          : [t"Character.jpn_tyger_claws_ozeki_hmelee3_kanabo_mb", t"Character.nid_tyger_claws_biker3_shotgun3_zhuo_ma_elite"];
-    }
-    return [];
-  }
-
   // Body from a record name: female records end in _wa (sometimes followed by _rare/_elite).
   public static func IsFemaleRecordName(name: String) -> Bool {
     return StrContains(name, "_wa_") || StrEndsWith(name, "_wa") || StrContains(name, "_w_");
@@ -115,10 +177,22 @@ public abstract class RNRules {
     failed += RNRules.Expect("backup rank 5", RNRules.BackupCount(5), 4);
     failed += RNRules.Expect("female record", RNRules.IsFemaleRecordName("Character.jpn_tyger_claws_kunoichi_fmelee3_katana_wa_elite") ? 1 : 0, 1);
     failed += RNRules.Expect("male record", RNRules.IsFemaleRecordName("Character.lch_tyger_claws_biker1_ranged1_saratoga_ma") ? 1 : 0, 0);
-    let r2 = RNRules.ChromeForRank(2, false);
+    let r2 = RNChrome.ForRank(n"TygerClaws", 2, false);
     failed += RNRules.Expect("chrome rank 2 exists", ArraySize(r2), 3);
-    let r1 = RNRules.ChromeForRank(1, false);
+    let r1 = RNChrome.ForRank(n"TygerClaws", 1, false);
     failed += RNRules.Expect("rank 1 keeps his record", ArraySize(r1), 0);
+    for g in RNRules.NemesisFactions() {
+      let t = RNRules.Titles(g);
+      failed += RNRules.Expect("titles for " + NameToString(g), ArraySize(t), 5);
+      let top = RNChrome.ForRank(g, 5, true);
+      let topM = RNChrome.ForRank(g, 5, false);
+      failed += RNRules.Expect("some chrome for " + NameToString(g), ArraySize(top) + ArraySize(topM) > 0 ? 1 : 0, 1);
+    }
+    failed += RNRules.Expect("one head per gang", RNRules.Seats(5), 1);
+    failed += RNRules.Expect("roster adds up", RNRules.Seats(5) + RNRules.Seats(4) + RNRules.Seats(3) + RNRules.Seats(2) + RNRules.BaseRecruits(), RNRules.FullRoster());
+    failed += RNRules.Expect("no climb into a full rank", RNRules.CanRankUp(3, 2) ? 1 : 0, 0);
+    failed += RNRules.Expect("climb into an open seat", RNRules.CanRankUp(3, 1) ? 1 : 0, 1);
+    failed += RNRules.Expect("head can't climb", RNRules.CanRankUp(5, 0) ? 1 : 0, 0);
     // Saved names must never change: legacy index 0/0 and a new-style name.
     failed += RNRules.Expect("legacy name", Equals(RNNames.LegacyFull(0, 0), "\"Razorwire\" Mori") ? 1 : 0, 1);
     failed += RNRules.Expect("format", Equals(RNNames.Format(n"TygerClaws", false, 0, 0, 0, 0), "Kenji \"Razorwire\" Mori") ? 1 : 0, 1);
