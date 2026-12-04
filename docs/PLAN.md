@@ -1,0 +1,41 @@
+# Plan
+
+The full plan (feature mapping from RDR2, architecture, persistence, risks, open questions) is a shared doc:
+[Cyberpunk RealNRAGE: Mod Plan](https://claude.ai/artifact/J97BsyRmfBtyVGNyBufJ3S). This file is the short version
+that lives with the code.
+
+## In one paragraph
+
+A fresh redscript mod on RED4ext and Codeware. It carries over the RDR2 mod's design (nemeses, grudges, gang
+hierarchy, NPC memory and opinions) and none of its code or text. Everything is saved inside the game save, so loading
+an older save rolls the world back with it. The first playable build is one gang, Tyger Claws, with a working nemesis
+loop: hurt a ganger, he survives, gets promoted and chromed, and hunts V.
+
+## Scope decisions (James, 2026-12-04)
+
+- **Public release on Nexus**, MIT licence. Everything is written fresh: no code or text from the RDR2 mod, enRAGE or RealNPCs.
+- **Tyger Claws first** (Phase 1). The other gangs follow in Phase 2.
+- **Corporations and NCPD are factions too**: Arasaka, Militech and NCPD can hold grudges, send people after V, and appear in the hierarchy.
+- **CyberBane-style features are in scope**, built our own way: V's own crew, per-district reputation, diplomacy with gangs, informants, turf wars, permadeath and betrayal.
+- **Romance is in scope** (it was cut from the RDR2 merge). The West World layer (NPCs waking up, hosts, loops) stays out.
+- **Local AI and voice**: wanted, last, as a nice-to-have.
+- **Game 2.5 only**, Steam. No backwards compatibility planned.
+- **Dev environment partly in the cloud**: code, reviews and checks happen in the cloud and on GitHub; the game only runs on James's PC for in-game tests.
+
+## Phases and gates
+
+| Phase | Scope | Gate to move on |
+| --- | --- | --- |
+| 0 | Dev setup; spikes for spawning, persistence and downed-NPC hooks | A spawned, named Tyger Claws ganger survives a save and reload |
+| 1 | Tyger Claws only: records, grudges, hate tiers, survive and return with new chrome, promotions, hunters and ambushes, name and hate overlay, Nemesis screen, Mod Settings, debug commands | Two hours of play with no broken saves or stuck spawns |
+| 2 | All gangs plus Arasaka, Militech and NCPD; hierarchies, succession, interrogation and intel, informants, spare and recruit into V's crew, acquaintances with like and fear, phone texts, district reputation, diplomacy | A full playthrough where the city clearly remembers V |
+| 3 | Off-screen sim: wars, turf, hideouts changing hands, betrayal, revenge plots; minds, memories, ties, romance, rumours, news feed | Performance and save size within budget on a long save |
+| 4 | Optional local AI lines and voice, polish, Nexus release | |
+
+## Rules of the road
+
+- Port ideas, never code or written lines, from the RDR2 mod, enRAGE or RealNPCs.
+- Keep rules (hate, fear, opinion, odds) as pure functions with no game calls, so they can be self-tested.
+- Every feature switch is a runtime setting, never a compile-time constant.
+- Persistent fields cannot hold `String`: store `CName`s or indices into content tables.
+- Every spawn the mod makes carries the `RealNRAGE` tag, so the mod can find and clean up its own entities.

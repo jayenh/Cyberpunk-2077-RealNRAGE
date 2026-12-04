@@ -1,0 +1,40 @@
+-- RealNRAGE developer hotkeys. Not shipped to players (tools/deploy.ps1 -NoDev leaves this out).
+-- Bind the keys in the CET overlay: Bindings > RealNRAGE-dev.
+-- Output goes to r6\logs\redscript_rCURRENT.log (lines start with [RealNRAGE]).
+
+local function system(name)
+    local container = Game.GetScriptableSystemsContainer()
+    if not container then return nil end
+    local sys = container:Get(name)
+    if not sys then
+        print("[RealNRAGE-dev] " .. name .. " not found: did the scripts compile? Check redscript_rCURRENT.log")
+    end
+    return sys
+end
+
+local function core() return system("RealNRAGE.Core.RealNRAGESystem") end
+local function spawner() return system("RealNRAGE.Spikes.SpawnSpike") end
+
+registerForEvent("onInit", function()
+    print("[RealNRAGE-dev] loaded")
+end)
+
+registerHotkey("rn_spawn_new", "Spike: spawn a new named ganger", function()
+    local s = spawner(); if s then s:SpawnNew() end
+end)
+
+registerHotkey("rn_respawn_last", "Spike: respawn the newest saved nemesis", function()
+    local s = spawner(); if s then s:RespawnLast() end
+end)
+
+registerHotkey("rn_despawn_all", "Spike: despawn everything RealNRAGE spawned", function()
+    local s = spawner(); if s then s:DespawnAll() end
+end)
+
+registerHotkey("rn_dump", "Log every nemesis record in this save", function()
+    local c = core(); if c then c:DumpRecords() end
+end)
+
+registerHotkey("rn_clear", "Delete every nemesis record in this save", function()
+    local c = core(); if c then c:ClearRecords() end
+end)
