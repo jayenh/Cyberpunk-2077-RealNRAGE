@@ -18,7 +18,7 @@ public class SpawnSpike extends ScriptableSystem {
     return GameInstance.GetScriptableSystemsContainer(game).Get(n"RealNRAGE.Spikes.SpawnSpike") as SpawnSpike;
   }
 
-  private func OnAttach() -> Void {
+  public func OnAttach() -> Void {
     this.m_recordID = t"Character.spr_animals_bouncer1_ranged1_omaha_mb";
     this.m_gang = n"Animals";
 

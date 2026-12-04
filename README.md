@@ -27,7 +27,7 @@ Cyberpunk 2077 **2.5** on PC, with:
 | Framework | Version tested | Why |
 | --- | --- | --- |
 | [RED4ext](https://www.nexusmods.com/cyberpunk2077/mods/2380) | 1.31.1 | Loads native plugins |
-| [redscript](https://www.nexusmods.com/cyberpunk2077/mods/1511) | 0.5.32 or newer | The language the mod is written in |
+| [redscript](https://github.com/jac3km4/redscript/releases/tag/v0.5.32) | 0.5.32 (not 1.0.x yet: it rejects Codeware 1.21.6) | The language the mod is written in |
 | [Codeware](https://www.nexusmods.com/cyberpunk2077/mods/7780) | 1.21.6 | Spawning, game callbacks, UI |
 
 More (TweakXL, Mod Settings, RedFileSystem) join as later phases need them. Cyber Engine Tweaks is only needed
@@ -46,6 +46,7 @@ docs/
   spikes/PHASE0.md   how to run each spike and what to write down
   decisions/         decisions and why
 tools/deploy.ps1     copy mod/ into the game, optionally launching it
+tools/lint.sh        type-check mod/ against the game's compiled scripts, no game needed
 ```
 
 ## Credits

@@ -27,7 +27,7 @@ this order:
 | # | Framework | Version | Lands in |
 | --- | --- | --- | --- |
 | 1 | [RED4ext](https://www.nexusmods.com/cyberpunk2077/mods/2380) | 1.31.1 | `bin\x64\winmm.dll`, `red4ext\` |
-| 2 | [redscript](https://www.nexusmods.com/cyberpunk2077/mods/1511) | 0.5.32 (or the newest stable) | `engine\`, `r6\config\`, `red4ext\plugins\` |
+| 2 | [redscript](https://github.com/jac3km4/redscript/releases/tag/v0.5.32) | **0.5.32** (`redscript-v0.5.32-windows.zip`). Not 1.0.x: redscript 1.0.4 rejects Codeware 1.21.6's own scripts at launch | `engine\`, `r6\config\` |
 | 3 | [Cyber Engine Tweaks](https://www.nexusmods.com/cyberpunk2077/mods/107) | 1.38.1 | `bin\x64\plugins\` |
 | 4 | [Codeware](https://www.nexusmods.com/cyberpunk2077/mods/7780) | 1.21.6 | `red4ext\plugins\Codeware\` |
 
