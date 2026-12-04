@@ -8,19 +8,21 @@ import RealNRAGE.Core.*
 //
 // Called from the developer CET hotkeys (mod/bin/x64/plugins/cyber_engine_tweaks/mods/RealNRAGE-dev/init.lua).
 public class SpawnSpike extends ScriptableSystem {
-  // A combat-ready gang record. The default is from Codeware's own example and is known to exist.
-  // Phase 0 task: find a Tyger Claws record in CET's Tweak Browser or WolvenKit (search "tyger"),
-  // try it with SetRecord() from the CET console, then make it the default here and note it in docs/spikes/PHASE0.md.
+  // A combat-ready Tyger Claws record. Seen on a game-spawned Tyger Claw in play test 1 (2026-12-04), so it exists in 2.5.
+  // SetRecord() below swaps it from the CET console without recompiling.
   private let m_recordID: TweakDBID;
   private let m_gang: CName;
+  // What this session spawned, for the one-at-a-time check (not saved: spawns don't persist).
+  private let m_spawnedIds: array<EntityID>;
+  private let m_spawnedRecs: array<Int32>;
 
   public static func Get(game: GameInstance) -> ref<SpawnSpike> {
     return GameInstance.GetScriptableSystemsContainer(game).Get(n"RealNRAGE.Spikes.SpawnSpike") as SpawnSpike;
   }
 
   public func OnAttach() -> Void {
-    this.m_recordID = t"Character.spr_animals_bouncer1_ranged1_omaha_mb";
-    this.m_gang = n"Animals";
+    this.m_recordID = t"Character.lch_tyger_claws_biker1_melee1_baseball_ma";
+    this.m_gang = n"TygerClaws";
 
     GameInstance.GetCallbackSystem()
       .RegisterCallback(n"Entity/Attached", this, n"OnSpawnAttached")
@@ -43,6 +45,11 @@ public class SpawnSpike extends ScriptableSystem {
     this.Spawn(rec);
   }
 
+  // A tag per record, so we can tell whether that man is already spawned.
+  private static func RecordTag(rec: ref<NemesisRecord>) -> CName {
+    return StringToName("RealNRAGE.Record." + IntToString(rec.id));
+  }
+
   // Hotkey: spawn the newest record again, with the same record and appearance. Run it after a save and reload.
   public func RespawnLast() -> Void {
     let records = RealNRAGESystem.Get(this.GetGameInstance()).Records();
@@ -55,12 +62,38 @@ public class SpawnSpike extends ScriptableSystem {
       RNLog("respawn: " + NameToString(rec.handle) + " is dead in this save");
       return;
     }
+    // One of him at a time: if he is still in the world, don't make a second copy.
+    if this.IsInWorld(rec) {
+      RNLog("respawn: " + NameToString(rec.handle) + " is already in the world");
+      return;
+    }
     this.Spawn(rec);
+  }
+
+  // Two checks, because neither is proven in game yet: the per-record tag, and the entity ids we spawned.
+  private func IsInWorld(rec: ref<NemesisRecord>) -> Bool {
+    let des = GameInstance.GetDynamicEntitySystem();
+    let byTag = des.IsPopulated(SpawnSpike.RecordTag(rec));
+    let byId = false;
+    let i = 0;
+    while i < ArraySize(this.m_spawnedIds) {
+      if this.m_spawnedRecs[i] == rec.id {
+        let id = this.m_spawnedIds[i];
+        if des.IsSpawned(id) || des.IsSpawning(id) {
+          byId = true;
+        }
+      }
+      i += 1;
+    }
+    RNLog("in-world check for #" + IntToString(rec.id) + ": byTag=" + ToString(byTag) + " byId=" + ToString(byId));
+    return byTag || byId;
   }
 
   // Hotkey: remove every entity this mod spawned.
   public func DespawnAll() -> Void {
     GameInstance.GetDynamicEntitySystem().DeleteTagged(n"RealNRAGE");
+    ArrayClear(this.m_spawnedIds);
+    ArrayClear(this.m_spawnedRecs);
     RNLog("despawned all RealNRAGE entities");
   }
 
@@ -84,9 +117,11 @@ public class SpawnSpike extends ScriptableSystem {
     // The engine must not keep him: our record is the source of truth, and we spawn him when we want him.
     spec.persistState = false;
     spec.persistSpawn = false;
-    spec.tags = [n"RealNRAGE", n"RealNRAGE.Spike"];
+    spec.tags = [n"RealNRAGE", n"RealNRAGE.Spike", SpawnSpike.RecordTag(rec)];
 
     let entityId = GameInstance.GetDynamicEntitySystem().CreateEntity(spec);
+    ArrayPush(this.m_spawnedIds, entityId);
+    ArrayPush(this.m_spawnedRecs, rec.id);
     RealNRAGESystem.Get(this.GetGameInstance()).LinkEntity(entityId, rec.id);
     RNLog("spawn requested for " + rec.Describe());
   }
