@@ -151,6 +151,14 @@ registerHotkey("rn_boss_test", "Dev: the head of the next faction comes after V 
     local d = director(); if d then d:BossTest() end
 end)
 
+registerHotkey("rn_dev_informants", "Dev: every vendor you know becomes an informant on your next visit", function()
+    local d = director(); if d then d:DevInformants() end
+end)
+
+registerHotkey("rn_dev_crew", "Dev: the angriest waiting nemesis (below rank 4) joins V's crew", function()
+    local d = director(); if d then d:DevJoinCrew() end
+end)
+
 registerForEvent("onInit", function()
     print("[RealNRAGE-dev] loaded")
 end)

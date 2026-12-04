@@ -15,6 +15,10 @@ public abstract class RNRules {
       n"TheMox", n"Wraiths", n"Barghest", n"Arasaka", n"Militech", n"NCPD"];
   }
 
+  // The faction a nemesis moves to when he joins V's crew. Not a nemesis faction: the world tick, hunts and the
+  // hierarchies all skip it.
+  public static func CrewGang() -> CName { return n"VCrew"; }
+
   public static func IsNemesisFaction(gang: CName) -> Bool {
     for f in RNRules.NemesisFactions() {
       if Equals(f, gang) {
@@ -30,6 +34,7 @@ public abstract class RNRules {
       case n"SixthStreet": return "6th Street";
       case n"VoodooBoys": return "Voodoo Boys";
       case n"TheMox": return "Mox";
+      case n"VCrew": return "V's crew";
     }
     return NameToString(gang);
   }
@@ -49,6 +54,7 @@ public abstract class RNRules {
       case n"Arasaka": return ["Guard", "Operative", "Shadow Agent", "Section Chief", "Director"];
       case n"Militech": return ["Rifleman", "Ranger", "Specialist", "Field Commander", "General"];
       case n"NCPD": return ["Patrol Officer", "Corporal", "Sergeant", "Lieutenant", "Precinct Captain"];
+      case n"VCrew": return ["Crew", "Crew", "Crew", "Crew", "Crew"];
     }
     return ["Street Soldier", "Enforcer", "Lieutenant", "Captain", "Blade of the Clan"];
   }
@@ -248,6 +254,7 @@ public abstract class RNRules {
       let topM = RNChrome.ForRank(g, 5, false);
       failed += RNRules.Expect("some chrome for " + NameToString(g), ArraySize(top) + ArraySize(topM) > 0 ? 1 : 0, 1);
     }
+    failed += RNStreetRules.SelfTest();
     failed += RNRules.Expect("one head per gang", RNRules.Seats(5), 1);
     failed += RNRules.Expect("roster adds up", RNRules.Seats(5) + RNRules.Seats(4) + RNRules.Seats(3) + RNRules.Seats(2) + RNRules.BaseRecruits(), RNRules.FullRoster());
     failed += RNRules.Expect("no climb into a full rank", RNRules.CanRankUp(3, 2) ? 1 : 0, 0);

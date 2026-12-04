@@ -1,0 +1,498 @@
+module RealNRAGE.Core
+
+// Phase 2: how the street sees V. District standing per faction, truces, the people V knows (vendors), and the
+// texts V gets. Saved in the game save like the nemesis records (persistent fields, no Strings: text is built
+// from templates when shown). Game events reach it through Nemesis/Director.reds and the hooks.
+
+// One faction's view of V in one district (a District record; an empty id is the faction's city-wide view).
+public class RNStanding {
+  public persistent let gang: CName;
+  public persistent let district: TweakDBID;
+  // How much they fear V (0..100) and respect V (-100..100; below zero they want V dead).
+  public persistent let fear: Int32;
+  public persistent let respect: Int32;
+}
+
+public class RNTruce {
+  public persistent let gang: CName;
+  public persistent let until: Float;
+}
+
+// Someone V knows who is not a gang member: for now the vendors V trades with.
+public class RNPerson {
+  public persistent let id: Int32;
+  // The Vendor record (its name and shop).
+  public persistent let vendorID: TweakDBID;
+  public persistent let district: TweakDBID;
+  public persistent let met: Int32;
+  public persistent let like: Int32;
+  public persistent let fear: Int32;
+  public persistent let informant: Bool;
+  public persistent let lastVisit: Float;
+  public persistent let lastTip: Float;
+
+  public func Name() -> String {
+    let r = TweakDBInterface.GetVendorRecord(this.vendorID);
+    if IsDefined(r) {
+      let n = GetLocalizedText(r.LocalizedName());
+      if NotEquals(n, "") {
+        return n;
+      }
+    }
+    return "A vendor";
+  }
+}
+
+// A text message to V. kind is an RNTextKind; recId a nemesis (or 0), personId a person (or 0).
+public class RNText {
+  public persistent let kind: Int32;
+  public persistent let recId: Int32;
+  public persistent let personId: Int32;
+  public persistent let gang: CName;
+  public persistent let time: Float;
+  public persistent let variant: Int32;
+}
+
+public abstract class RNTextKind {
+  // A nemesis taunts V (after cheating death or climbing).
+  public static func Taunt() -> Int32 { return 1; }
+  // A spared nemesis joins V's crew.
+  public static func Joined() -> Int32 { return 2; }
+  // An informant warns V that a hunter is coming.
+  public static func Warning() -> Int32 { return 3; }
+  // An informant gives V a lead.
+  public static func Lead() -> Int32 { return 4; }
+  // A vendor becomes V's informant.
+  public static func Informant() -> Int32 { return 5; }
+  // A faction accepts V's tribute.
+  public static func Truce() -> Int32 { return 6; }
+  // A nemesis takes V's money and drops the grudge.
+  public static func PaidOff() -> Int32 { return 7; }
+  // A crew member died fighting for V (sent by another crew member, or unsigned).
+  public static func CrewLost() -> Int32 { return 8; }
+}
+
+// The rules for all of the above, pure (no game calls), checked by RNStreetRules.SelfTest at startup.
+public abstract class RNStreetRules {
+  public static func FearFromBeating() -> Int32 { return 15; }
+  public static func FearFromInterrogation() -> Int32 { return 20; }
+  public static func FearFromSparing() -> Int32 { return 5; }
+  public static func HateFromSparing() -> Int32 { return -10; }
+
+  // Seconds V must leave a beaten nemesis alive for it to count as sparing him.
+  public static func SpareSeconds() -> Float { return 25.0; }
+  // Seconds V must hold a grabbed ganger before he talks.
+  public static func InterrogateSeconds() -> Float { return 3.0; }
+
+  // A spared nemesis who fears V more than he hates V may leave his faction for V. Heads never do.
+  public static func JoinPercent(rank: Int32, hate: Int32, fear: Int32, spared: Int32) -> Int32 {
+    if rank >= 4 || fear <= hate || spared <= 0 {
+      return 0;
+    }
+    return RNRules.Clamp(15 * spared + (fear - hate) / 2, 0, 75);
+  }
+
+  public static func MaxCrew() -> Int32 { return 6; }
+  // Crew members who come to back V up when a hunter arrives.
+  public static func CrewPerHunt() -> Int32 { return 2; }
+
+  // A grabbed ganger talks more readily the more his faction fears V here, and less the higher he stands.
+  public static func TalkPercent(rank: Int32, standingFear: Int32) -> Int32 {
+    return RNRules.Clamp(75 + standingFear / 4 - 12 * rank, 15, 100);
+  }
+
+  // Standing changes for what V does in a district.
+  public static func FearForBeating() -> Int32 { return 4; }
+  public static func RespectForBeating() -> Int32 { return -2; }
+  public static func FearForKilling() -> Int32 { return 6; }
+  public static func RespectForKilling() -> Int32 { return -5; }
+  public static func RespectForSparing() -> Int32 { return 5; }
+  public static func FearForInterrogating() -> Int32 { return 3; }
+  public static func RespectForTribute() -> Int32 { return 15; }
+
+  // Labels: 0 Unknown, 1 Known, 2 Respected, 3 Feared, 4 Enemy.
+  public static func Standing(fear: Int32, respect: Int32) -> Int32 {
+    if respect <= -40 && fear < 40 {
+      return 4;
+    }
+    if fear >= 40 && fear >= respect {
+      return 3;
+    }
+    if respect >= 40 {
+      return 2;
+    }
+    if respect <= -40 {
+      return 4;
+    }
+    return fear != 0 || respect != 0 ? 1 : 0;
+  }
+
+  public static func StandingLabel(s: Int32) -> String {
+    switch s {
+      case 1: return "Known";
+      case 2: return "Respected";
+      case 3: return "Feared";
+      case 4: return "Enemy";
+    }
+    return "Unknown";
+  }
+
+  // Chance a due hunter puts it off while V is in this district: fear makes them hesitate; respect calls off the
+  // small fry. Enemies never hesitate.
+  public static func PostponePercent(rank: Int32, fear: Int32, respect: Int32) -> Int32 {
+    let s = RNStreetRules.Standing(fear, respect);
+    if s == 3 {
+      return RNRules.Clamp(fear / 2 - 5 * rank, 0, 60);
+    }
+    if s == 2 && rank <= 2 {
+      return 50;
+    }
+    return 0;
+  }
+
+  public static func PostponeHours() -> Float { return 2.0; }
+
+  // Diplomacy prices, in eddies.
+  public static func TributeCost(totalHate: Int32) -> Int32 {
+    return 1000 + 40 * totalHate;
+  }
+
+  public static func PayOffCost(rank: Int32, hate: Int32) -> Int32 {
+    return 500 * RNRules.Clamp(rank, 1, 5) + 30 * hate;
+  }
+
+  public static func TruceHours() -> Float { return 24.0; }
+  // Tribute cools every grudge in the faction by this much.
+  public static func TributeCooling() -> Int32 { return 15; }
+
+  // Vendors: like grows once per game day V visits; at InformantLike they start passing V information.
+  public static func LikePerVisit() -> Int32 { return 6; }
+  public static func InformantLike() -> Int32 { return 30; }
+  public static func WarnPercent() -> Int32 { return 60; }
+  // Each world tick (6 game hours), the chance an informant has a lead for V, at most once a game day each.
+  public static func TipPercent() -> Int32 { return 35; }
+
+  public static func MaxTexts() -> Int32 { return 30; }
+  public static func MaxPeople() -> Int32 { return 60; }
+
+  public static func SelfTest() -> Int32 {
+    let failed = 0;
+    failed += RNRules.Expect("heads never defect", RNStreetRules.JoinPercent(5, 0, 100, 3), 0);
+    failed += RNRules.Expect("no defecting while hate wins", RNStreetRules.JoinPercent(2, 60, 50, 2), 0);
+    failed += RNRules.Expect("defecting needs sparing", RNStreetRules.JoinPercent(2, 0, 60, 0), 0);
+    failed += RNRules.Expect("spared and afraid", RNStreetRules.JoinPercent(2, 20, 60, 1), 35);
+    failed += RNRules.Expect("talk floor", RNStreetRules.TalkPercent(5, 0), 15);
+    failed += RNRules.Expect("plain ganger talks", RNStreetRules.TalkPercent(0, 0), 75);
+    failed += RNRules.Expect("feared", RNStreetRules.Standing(50, -20), 3);
+    failed += RNRules.Expect("respected", RNStreetRules.Standing(10, 50), 2);
+    failed += RNRules.Expect("enemy", RNStreetRules.Standing(10, -50), 4);
+    failed += RNRules.Expect("unknown", RNStreetRules.Standing(0, 0), 0);
+    failed += RNRules.Expect("enemies never hesitate", RNStreetRules.PostponePercent(1, 10, -60), 0);
+    failed += RNRules.Expect("tribute price", RNStreetRules.TributeCost(100), 5000);
+    return failed;
+  }
+}
+
+public class RNStreetSystem extends ScriptableSystem {
+  private persistent let m_standings: array<ref<RNStanding>>;
+  private persistent let m_truces: array<ref<RNTruce>>;
+  private persistent let m_people: array<ref<RNPerson>>;
+  private persistent let m_texts: array<ref<RNText>>;
+  private persistent let m_nextPersonId: Int32;
+
+  public static func Get(game: GameInstance) -> ref<RNStreetSystem> {
+    return GameInstance.GetScriptableSystemsContainer(game).Get(n"RealNRAGE.Core.RNStreetSystem") as RNStreetSystem;
+  }
+
+  public func OnAttach() -> Void {
+    let failed = RNStreetRules.SelfTest();
+    RNLog("street rules self-test: " + (failed == 0 ? "all passed" : ToString(failed) + " FAILED"));
+  }
+
+  private func Now() -> Float {
+    return GameInstance.GetTimeSystem(this.GetGameInstance()).GetGameTimeStamp();
+  }
+
+  // ---- districts ----
+
+  // The district V is in, one level below the whole city (Watson, Westbrook, ...), or an empty id.
+  public func CurrentDistrict() -> TweakDBID {
+    let prevention = GameInstance.GetScriptableSystemsContainer(this.GetGameInstance()).Get(n"PreventionSystem") as PreventionSystem;
+    if !IsDefined(prevention) {
+      return TDBID.None();
+    }
+    let d = prevention.GetCurrentDistrict();
+    if !IsDefined(d) {
+      return TDBID.None();
+    }
+    let rec = d.GetDistrictRecord();
+    if !IsDefined(rec) {
+      return d.GetDistrictID();
+    }
+    // Walk up until the parent is the city itself.
+    let guard = 0;
+    while IsDefined(rec.ParentDistrict()) && IsDefined(rec.ParentDistrict().ParentDistrict()) && guard < 6 {
+      rec = rec.ParentDistrict();
+      guard += 1;
+    }
+    return rec.GetID();
+  }
+
+  public static func DistrictName(id: TweakDBID) -> String {
+    if !TDBID.IsValid(id) {
+      return "Night City";
+    }
+    let r = TweakDBInterface.GetDistrictRecord(id);
+    if !IsDefined(r) {
+      return "Night City";
+    }
+    let n = GetLocalizedText(r.LocalizedName());
+    return NotEquals(n, "") ? n : "Night City";
+  }
+
+  // ---- standing ----
+
+  public func StandingAt(gang: CName, district: TweakDBID) -> ref<RNStanding> {
+    for s in this.m_standings {
+      if Equals(s.gang, gang) && s.district == district {
+        return s;
+      }
+    }
+    let s = new RNStanding();
+    s.gang = gang;
+    s.district = district;
+    ArrayPush(this.m_standings, s);
+    return s;
+  }
+
+  // Changes standing with a faction in the district V is in now, and a little city-wide.
+  public func Shift(gang: CName, dFear: Int32, dRespect: Int32) -> Void {
+    if !RNRules.IsNemesisFaction(gang) {
+      return;
+    }
+    let here = this.StandingAt(gang, this.CurrentDistrict());
+    here.fear = RNRules.Clamp(here.fear + dFear, 0, 100);
+    here.respect = RNRules.Clamp(here.respect + dRespect, -100, 100);
+    let city = this.StandingAt(gang, TDBID.None());
+    city.fear = RNRules.Clamp(city.fear + dFear / 2, 0, 100);
+    city.respect = RNRules.Clamp(city.respect + dRespect / 2, -100, 100);
+  }
+
+  public func StandingsFor(gang: CName) -> array<ref<RNStanding>> {
+    let out: array<ref<RNStanding>>;
+    for s in this.m_standings {
+      if Equals(s.gang, gang) && TDBID.IsValid(s.district) {
+        ArrayPush(out, s);
+      }
+    }
+    return out;
+  }
+
+  public func CityStanding(gang: CName) -> ref<RNStanding> {
+    return this.StandingAt(gang, TDBID.None());
+  }
+
+  // ---- truces ----
+
+  public func HasTruce(gang: CName) -> Bool {
+    let now = this.Now();
+    for t in this.m_truces {
+      if Equals(t.gang, gang) && t.until > now {
+        return true;
+      }
+    }
+    return false;
+  }
+
+  public func TruceEnds(gang: CName) -> Float {
+    for t in this.m_truces {
+      if Equals(t.gang, gang) {
+        return t.until;
+      }
+    }
+    return 0.0;
+  }
+
+  public func SetTruce(gang: CName, hours: Float) -> Void {
+    let until = this.Now() + hours * RNRules.Hour();
+    for t in this.m_truces {
+      if Equals(t.gang, gang) {
+        t.until = until;
+        return;
+      }
+    }
+    let t = new RNTruce();
+    t.gang = gang;
+    t.until = until;
+    ArrayPush(this.m_truces, t);
+  }
+
+  // ---- people ----
+
+  // V opened a vendor's shop. Like grows once per game day; enough of it and they become V's informant.
+  public func Visit(vendorID: TweakDBID) -> ref<RNPerson> {
+    if !TDBID.IsValid(vendorID) {
+      return null;
+    }
+    let now = this.Now();
+    let p: ref<RNPerson>;
+    for x in this.m_people {
+      if x.vendorID == vendorID {
+        p = x;
+      }
+    }
+    if !IsDefined(p) {
+      if ArraySize(this.m_people) >= RNStreetRules.MaxPeople() {
+        this.ForgetOne();
+      }
+      this.m_nextPersonId += 1;
+      p = new RNPerson();
+      p.id = this.m_nextPersonId;
+      p.vendorID = vendorID;
+      p.district = this.CurrentDistrict();
+      ArrayPush(this.m_people, p);
+    }
+    p.met += 1;
+    if p.met == 1 || now - p.lastVisit >= 24.0 * RNRules.Hour() {
+      p.like = RNRules.Clamp(p.like + RNStreetRules.LikePerVisit(), -100, 100);
+    }
+    // They fear V as much as the street around them does.
+    let worst = 0;
+    for s in this.m_standings {
+      if s.district == p.district && s.fear > worst {
+        worst = s.fear;
+      }
+    }
+    p.fear = worst / 2;
+    p.lastVisit = now;
+    if !p.informant && p.like >= RNStreetRules.InformantLike() {
+      p.informant = true;
+      p.lastTip = now;
+      this.Send(RNTextKind.Informant(), 0, p.id, n"");
+    }
+    RNLog("street: visited " + p.Name() + ", met " + ToString(p.met) + ", like " + ToString(p.like)
+      + ", fear " + ToString(p.fear) + (p.informant ? ", informant" : ""));
+    return p;
+  }
+
+  // Makes room: the least-liked non-informant goes.
+  private func ForgetOne() -> Void {
+    let worst = -1;
+    let i = 0;
+    while i < ArraySize(this.m_people) {
+      if !this.m_people[i].informant && (worst < 0 || this.m_people[i].like < this.m_people[worst].like) {
+        worst = i;
+      }
+      i += 1;
+    }
+    if worst >= 0 {
+      ArrayErase(this.m_people, worst);
+    }
+  }
+
+  public func People() -> array<ref<RNPerson>> {
+    return this.m_people;
+  }
+
+  public func FindPerson(id: Int32) -> ref<RNPerson> {
+    for p in this.m_people {
+      if p.id == id {
+        return p;
+      }
+    }
+    return null;
+  }
+
+  public func Informants() -> array<ref<RNPerson>> {
+    let out: array<ref<RNPerson>>;
+    for p in this.m_people {
+      if p.informant {
+        ArrayPush(out, p);
+      }
+    }
+    return out;
+  }
+
+  public func AnyInformant() -> ref<RNPerson> {
+    let list = this.Informants();
+    if ArraySize(list) == 0 {
+      return null;
+    }
+    return list[RandRange(0, ArraySize(list))];
+  }
+
+  // ---- texts ----
+
+  public func Send(kind: Int32, recId: Int32, personId: Int32, gang: CName) -> Void {
+    let t = new RNText();
+    t.kind = kind;
+    t.recId = recId;
+    t.personId = personId;
+    t.gang = gang;
+    t.time = this.Now();
+    t.variant = RandRange(0, 3);
+    ArrayPush(this.m_texts, t);
+    while ArraySize(this.m_texts) > RNStreetRules.MaxTexts() {
+      ArrayErase(this.m_texts, 0);
+    }
+    let line = this.TextLine(t);
+    if NotEquals(line, "") {
+      RNNotify(this.GetGameInstance(), "Message from " + this.Sender(t) + ": " + line);
+    }
+  }
+
+  public func Texts() -> array<ref<RNText>> {
+    return this.m_texts;
+  }
+
+  public func Sender(t: ref<RNText>) -> String {
+    let core = RealNRAGESystem.Get(this.GetGameInstance());
+    if t.personId != 0 {
+      let p = this.FindPerson(t.personId);
+      return IsDefined(p) ? p.Name() : "Unknown";
+    }
+    let r = core.FindRecord(t.recId);
+    if t.kind == RNTextKind.Truce() || !IsDefined(r) {
+      return RNRules.FactionName(t.gang);
+    }
+    return r.Nick();
+  }
+
+  // The message itself, written fresh for this mod. Built when shown, so nothing but numbers is saved.
+  public func TextLine(t: ref<RNText>) -> String {
+    let core = RealNRAGESystem.Get(this.GetGameInstance());
+    let r = core.FindRecord(t.recId);
+    let who = IsDefined(r) ? RNRules.Title(r.NameGang(), r.rank) + " " + r.Name() : "someone";
+    let faction = RNRules.FactionName(IsDefined(r) ? r.NameGang() : t.gang);
+    switch t.kind {
+      case RNTextKind.Taunt():
+        if t.variant == 0 { return "Still breathing, V. Bet that keeps you up at night."; }
+        if t.variant == 1 { return "You should've made sure. Next time I make sure."; }
+        return "Every scar's got your name on it. See you soon.";
+      case RNTextKind.Joined():
+        if t.variant == 0 { return "You could've finished me. You didn't. I'm done with the " + faction + ". Need muscle? I'm yours."; }
+        if t.variant == 1 { return "The " + faction + " would've left me to bleed. You didn't. Call, I'll come."; }
+        return "Owe you one. More than one. I'm out of the " + faction + ". If it gets loud, I'll be there.";
+      case RNTextKind.Warning():
+        if t.variant == 0 { return "Heads up. " + who + " of the " + faction + " is asking where you are."; }
+        if t.variant == 1 { return "Saw " + who + "'s crew loading up. They're coming for you. Soon."; }
+        return "Word is " + who + " wants you dead tonight. Watch your back.";
+      case RNTextKind.Lead():
+        if t.variant == 0 { return "Got something for you. " + who + " of the " + faction + " has been hanging around. Check your contacts."; }
+        if t.variant == 1 { return "Heard where " + who + " lays low. It's yours, check your contacts."; }
+        return "A name for you: " + who + ", " + faction + ". Don't say where you heard it.";
+      case RNTextKind.Informant():
+        if t.variant == 0 { return "You've been good to me. I hear things in this shop. You'll hear them too."; }
+        if t.variant == 1 { return "Customers talk. If they talk about you, I'll let you know."; }
+        return "You keep coming back, so I'll keep my ears open for you. Deal?";
+      case RNTextKind.Truce():
+        return "Money's good. We'll leave you be. For now.";
+      case RNTextKind.PaidOff():
+        if t.variant == 0 { return "Eddies talk. Fine. We're square."; }
+        return "Didn't think you'd pay. Guess we're done, V.";
+      case RNTextKind.CrewLost():
+        return who + " didn't make it. Went down fighting for you.";
+    }
+    return "";
+  }
+}

@@ -47,6 +47,26 @@ public class NemesisRecord {
   // How he left the hierarchy (RNFate); Alive while he's in it.
   public persistent let fate: Int32;
 
+  // Phase 2. Fear of V (0..100), next to hate: beatings, interrogation and V's reputation raise it.
+  public persistent let fear: Int32;
+  // V has a lead on him (from an interrogation or an informant): his dossier says where he is, and V can track him.
+  public persistent let exposed: Bool;
+  // V chose to track him: he waits at a pinned spot for V to come and get him.
+  public persistent let tracked: Bool;
+  // Times V left him alive when he was down and helpless.
+  public persistent let spared: Int32;
+  // He left his faction to work for V (fate JoinedV). Crew members back V up when a hunter comes.
+  public persistent let crew: Bool;
+  // The district V last met him in (a District record), for reputation and dossiers. Empty if never met.
+  public persistent let district: TweakDBID;
+  // His faction before he joined V's crew (gang is then RNRules.CrewGang()). Names come from this faction's lists.
+  public persistent let formerGang: CName;
+
+  // The faction whose name lists and titles he uses: his old one once he is in V's crew.
+  public func NameGang() -> CName {
+    return this.crew && NotEquals(this.formerGang, n"") ? this.formerGang : this.gang;
+  }
+
   // Phase 0 spike records carry a handle; Phase 1 records leave it empty (old saves load new fields as 0).
   public func IsSpike() -> Bool {
     return NotEquals(this.handle, n"");
@@ -59,7 +79,7 @@ public class NemesisRecord {
     if this.nameVersion == 0 {
       return RNNames.LegacyFull(this.nickIdx, this.familyIdx);
     }
-    return RNNames.Format(this.gang, this.female, this.nameStyle, this.givenIdx, this.nickIdx, this.familyIdx);
+    return RNNames.Format(this.NameGang(), this.female, this.nameStyle, this.givenIdx, this.nickIdx, this.familyIdx);
   }
 
   public func Nick() -> String {
@@ -69,7 +89,7 @@ public class NemesisRecord {
     if this.nameVersion == 0 {
       return RNNames.LegacyNick(this.nickIdx);
     }
-    return RNNames.Pick(RNNames.Nicks(this.gang), this.nickIdx);
+    return RNNames.Pick(RNNames.Nicks(this.NameGang()), this.nickIdx);
   }
 
   public func Describe() -> String {
@@ -83,7 +103,9 @@ public class NemesisRecord {
       + " alive=" + ToString(this.alive)
       + " returnAt=" + FloatToString(this.returnAt)
       + " record=" + TDBID.ToStringDEBUG(this.recordID)
-      + " appearance=" + NameToString(this.appearance);
+      + " appearance=" + NameToString(this.appearance)
+      + " fear=" + ToString(this.fear)
+      + (this.exposed ? " exposed" : "") + (this.tracked ? " tracked" : "") + (this.crew ? " crew" : "");
   }
 }
 
@@ -94,6 +116,7 @@ public abstract class RNFate {
   public static func KilledInFeud() -> Int32 { return 2; }
   public static func Arrested() -> Int32 { return 3; }
   public static func DiedOffscreen() -> Int32 { return 4; }
+  public static func JoinedV() -> Int32 { return 5; }
 
   public static func Label(f: Int32) -> String {
     switch f {
@@ -101,6 +124,7 @@ public abstract class RNFate {
       case 2: return "killed in a feud";
       case 3: return "arrested by NCPD";
       case 4: return "died off-screen";
+      case 5: return "joined V's crew";
     }
     return "alive";
   }
@@ -135,6 +159,18 @@ public abstract class RNEventKind {
   public static func KilledByV() -> Int32 { return 7; }
   // recId (gang) survived a fight with V and swore revenge (cheated death).
   public static func CheatedDeath() -> Int32 { return 8; }
+  // Phase 2. recId (gang) talked under interrogation and gave up otherRecId.
+  public static func Interrogated() -> Int32 { return 9; }
+  // recId left gang to work for V.
+  public static func JoinedCrew() -> Int32 { return 10; }
+  // V paid gang tribute; a truce holds for a while.
+  public static func Truce() -> Int32 { return 11; }
+  // V paid off recId's grudge.
+  public static func PaidOff() -> Int32 { return 12; }
+  // An informant warned V about recId (gang) or gave up a lead on him.
+  public static func Tip() -> Int32 { return 13; }
+  // V's crew member recId fought beside V against otherRecId.
+  public static func CrewFought() -> Int32 { return 14; }
 }
 
 // Where a nemesis is in the loop. Int32 constants rather than an enum, so saves stay readable if values are added.
