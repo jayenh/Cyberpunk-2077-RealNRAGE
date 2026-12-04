@@ -173,7 +173,7 @@ public class NemesisDirector extends ScriptableSystem {
       }
     } else {
       let roll = RandRange(0, 100);
-      let need = byV ? RNRules.CheatDeathPercent(rec.rank, rec.scars) : 0;
+      let need = byV || RNRules.IsBossRank(rec.rank) ? RNRules.CheatDeathPercent(rec.rank, rec.scars) : 0;
       RNLog("nemesis killed (byV=" + ToString(byV) + "): cheat-death roll " + ToString(roll) + " < " + ToString(need) + "?");
       if roll < need {
         rec.scars += 1;
@@ -361,7 +361,14 @@ public class NemesisDirector extends ScriptableSystem {
     let winner = xWins ? x : y;
     let loser = xWins ? y : x;
     winner.renown += loser.rank;
-    if RandRange(0, 100) < RNRules.FeudKillPercent() {
+    // A head who would die here still gets his survival roll, as he would against V.
+    let killed = RandRange(0, 100) < RNRules.FeudKillPercent();
+    if killed && RNRules.IsBossRank(loser.rank) && RandRange(0, 100) < RNRules.BossSurvivePercent() {
+      killed = false;
+      loser.scars += 1;
+      RNLog("feud: " + loser.Name() + " should have died but survived (head's survival roll)");
+    }
+    if killed {
       core.AddEvent(RNEventKind.FeudKill(), winner.gang, loser.gang, winner.id, loser.id, loser.rank);
       this.Remove(core, loser, RNFate.KilledInFeud());
     } else {

@@ -165,8 +165,16 @@ public abstract class RNRules {
   // Percent chance that a killed nemesis turns out to have survived. Higher ranks have better ripperdocs; every
   // scar makes the next miracle less likely. A plain ganger (not yet a nemesis) uses rank 0, scars 0.
   public static func CheatDeathPercent(rank: Int32, scars: Int32) -> Int32 {
-    return RNRules.Clamp(10 + 8 * rank - 12 * scars, 3, 50);
+    let p = RNRules.Clamp(10 + 8 * rank - 12 * scars, 3, 50);
+    // A faction head always has a real chance to survive, however often he has cheated death before, and whoever
+    // killed him (James, 22:31: "Bosses should always have a chance to survive").
+    if RNRules.IsBossRank(rank) {
+      return Max(p, RNRules.BossSurvivePercent());
+    }
+    return p;
   }
+
+  public static func BossSurvivePercent() -> Int32 { return 25; }
 
   // Hours until he comes after V again: the more he hates V, the sooner.
   public static func ReturnDelayHours(hate: Int32) -> Int32 {
@@ -219,6 +227,7 @@ public abstract class RNRules {
     failed += RNRules.Expect("cheat death, rank 3", RNRules.CheatDeathPercent(3, 0), 34);
     failed += RNRules.Expect("cheat death floor", RNRules.CheatDeathPercent(1, 5), 3);
     failed += RNRules.Expect("cheat death cap", RNRules.CheatDeathPercent(9, 0), 50);
+    failed += RNRules.Expect("a head always may survive", RNRules.CheatDeathPercent(5, 10), 25);
     failed += RNRules.Expect("return delay, no hate", RNRules.ReturnDelayHours(0), 12);
     failed += RNRules.Expect("return delay, max hate", RNRules.ReturnDelayHours(100), 2);
     failed += RNRules.Expect("backup rank 1", RNRules.BackupCount(1), 0);

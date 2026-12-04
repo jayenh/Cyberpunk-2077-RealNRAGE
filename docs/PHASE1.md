@@ -160,6 +160,7 @@ the hub's input goes through `MenuHubGameController.OnButtonRelease` (global), i
   and its Affiliation is his gang) and the first fight logs every rejection. The pick is fixed per head (by id) and is
   not saved: his own elite record stays his. A boss body gets x1.5 health (its record is already a boss); a head
   with no boss body keeps his record with x4.0.
+- Heads always have a chance to survive (James 22:31): at least 25% to cheat death, whoever killed them, and the same roll when a feud would kill them.
 - Dev key `.`: the next faction's head comes after V now (one faction per press), to try every boss.
 - Not yet checked in game: whether quest bosses (Royce, Sasquatch, Oda) behave outside their quests, and which
   outpost minibosses belong to which gang. The log says which records were used or skipped.
