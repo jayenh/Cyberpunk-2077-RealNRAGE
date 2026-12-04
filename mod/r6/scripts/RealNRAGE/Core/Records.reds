@@ -1,19 +1,23 @@
 module RealNRAGE.Core
 
-// A remembered gang member. Phase 0 keeps only what the persistence spike needs to prove:
-// numbers, enums, CNames and TweakDBIDs survive a save and reload inside the game save.
+// A remembered gang member.
 //
 // Rules for anything saved (see docs/decisions/D-001-stack-and-persistence.md):
 // - every field the save must keep is marked `persistent`, including fields of nested classes;
-// - no String fields: persistent String is not supported, so names are CNames or indices into content tables.
+// - no String fields, and no CNames made at runtime from strings (they may not resolve after a reload):
+//   names are indices into the tables in Core/Names.reds.
 public class NemesisRecord {
   // Our own id, never reused within a save.
   public persistent let id: Int32;
 
-  // Handle shown to the player, e.g. n"Chrome-Jaw". Phase 1 replaces this with name-bank indices.
+  // Phase 0 spike records only (a CName literal). Phase 1 records leave it empty and use the name indices.
   public persistent let handle: CName;
 
-  // The character record and appearance he was spawned with, so he looks the same every time.
+  // Indices into RNNames tables (Phase 1 records).
+  public persistent let nickIdx: Int32;
+  public persistent let familyIdx: Int32;
+
+  // The character record and appearance he was first seen with, so he looks the same every time.
   public persistent let recordID: TweakDBID;
   public persistent let appearance: CName;
 
@@ -23,20 +27,65 @@ public class NemesisRecord {
   public persistent let rank: Int32;
   public persistent let hate: Int32;
   public persistent let timesBeatenByV: Int32;
+  // Times he "died" at V's hands and came back.
+  public persistent let scars: Int32;
   public persistent let alive: Bool;
 
-  // Game time (seconds) when the record was made, to check that time survives a reload too.
+  // RNState values.
+  public persistent let state: Int32;
+  // Game time (seconds) when he may come after V again.
+  public persistent let returnAt: Float;
   public persistent let createdAt: Float;
 
+  // Phase 0 spike records carry a handle; Phase 1 records leave it empty (old saves load new fields as 0).
+  public func IsSpike() -> Bool {
+    return NotEquals(this.handle, n"");
+  }
+
+  public func Name() -> String {
+    if this.IsSpike() {
+      return NameToString(this.handle);
+    }
+    return RNNames.Full(this.nickIdx, this.familyIdx);
+  }
+
+  public func Nick() -> String {
+    if this.IsSpike() {
+      return NameToString(this.handle);
+    }
+    return RNNames.Nick(this.nickIdx);
+  }
+
   public func Describe() -> String {
-    return "#" + ToString(this.id) + " " + NameToString(this.handle)
+    return "#" + ToString(this.id) + " " + this.Name()
       + " gang=" + NameToString(this.gang)
-      + " rank=" + ToString(this.rank)
+      + " rank=" + ToString(this.rank) + " (" + RNRules.Title(this.rank) + ")"
       + " hate=" + ToString(this.hate)
       + " beaten=" + ToString(this.timesBeatenByV)
+      + " scars=" + ToString(this.scars)
+      + " state=" + RNState.Label(this.state)
       + " alive=" + ToString(this.alive)
+      + " returnAt=" + FloatToString(this.returnAt)
       + " record=" + TDBID.ToStringDEBUG(this.recordID)
-      + " appearance=" + NameToString(this.appearance)
-      + " createdAt=" + FloatToString(this.createdAt);
+      + " appearance=" + NameToString(this.appearance);
+  }
+}
+
+// Where a nemesis is in the loop. Int32 constants rather than an enum, so saves stay readable if values are added.
+public abstract class RNState {
+  // Licking his wounds; comes back after returnAt.
+  public static func Waiting() -> Int32 { return 0; }
+  // Spawned and hunting V right now.
+  public static func Hunting() -> Int32 { return 1; }
+  // Gone for good.
+  public static func Dead() -> Int32 { return 2; }
+
+  public static func Label(s: Int32) -> String {
+    switch s {
+      case 0: return "waiting";
+      case 1: return "hunting";
+      case 2: return "dead";
+    }
+    return "unknown(" + ToString(s) + ")";
   }
 }

@@ -1,7 +1,7 @@
 -- RealNRAGE developer hotkeys. Not shipped to players (tools/deploy.ps1 -NoDev leaves this out).
 -- Bind the keys in the CET overlay: Bindings > RealNRAGE-dev. Not F5/F9: the game quick-saves/loads on them.
 -- Free in the game's r6\config\inputUserMappings.xml (2.5): F2, F6, F7, F8, F10, F11. Used: F1, F3, F4, F5, F9, Home.
--- James's PC: F2 spawn, F6 respawn, F7 despawn, F8 log records, F10 clear.
+-- James's PC: F2 spawn, F6 respawn, F7 despawn, F8 log records, F10 clear, F11 send the next nemesis now.
 -- Output goes to bin\x64\plugins\cyber_engine_tweaks\gamelog.log (lines start with [RealNRAGE]).
 
 local function system(name)
@@ -16,6 +16,7 @@ end
 
 local function core() return system("RealNRAGE.Core.RealNRAGESystem") end
 local function spawner() return system("RealNRAGE.Spikes.SpawnSpike") end
+local function director() return system("RealNRAGE.Nemesis.NemesisDirector") end
 
 registerForEvent("onInit", function()
     print("[RealNRAGE-dev] loaded")
@@ -39,4 +40,8 @@ end)
 
 registerHotkey("rn_clear", "Delete every nemesis record in this save", function()
     local c = core(); if c then c:ClearRecords() end
+end)
+
+registerHotkey("rn_hunt_now", "Nemesis: send the angriest waiting nemesis after V now", function()
+    local d = director(); if d then d:HuntNow() end
 end)
