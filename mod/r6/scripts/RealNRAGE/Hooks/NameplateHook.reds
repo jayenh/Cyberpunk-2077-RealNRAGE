@@ -3,22 +3,25 @@ import RealNRAGE.Core.*
 // A nemesis's nameplate (shown when V looks at him) carries his name and rank instead of the generic "Tyger Claw".
 // One hook per file: if the signature breaks in a game update, delete this file alone.
 //
-// The nameplate is centred over the head and as wide as its widest line. A long nemesis name makes it wider than
-// the health bar, and the bar sits at the left edge (play test 2026-12-04), so for nemeses the bar is centred too.
-// The controller is reused for other NPCs, so the bar's own alignment is saved and put back for everyone else.
+// The nameplate is centred over the head and as wide as its widest line. Layout (logged 2026-12-04): a vertical
+// panel name_health_horiz_panel holds the name (name_wrapper) and healthBar, a canvas that fills the panel's width.
+// Inside healthBar the visible bar ("wrapper") is anchored bottom-left, so under a long nemesis name it sits at the
+// left edge. For nemeses it is anchored bottom-centre instead; the controller is reused for other NPCs, so the
+// original anchor, anchor point and margin are saved and put back for everyone else.
 @addField(NameplateVisualsLogicController)
-private let m_rnBarAlign: inkEHorizontalAlign;
+private let m_rnBarInner: wref<inkWidget>;
 
 @addField(NameplateVisualsLogicController)
-private let m_rnBarAlignSaved: Bool;
-
-// The bar shares a row with the level number; centring the bar alone left the level overlapping the name
-// (play test 2026-12-04). So the bar's parent row is centred instead.
-@addField(NameplateVisualsLogicController)
-private let m_rnRow: wref<inkWidget>;
+private let m_rnBarAnchor: inkEAnchor;
 
 @addField(NameplateVisualsLogicController)
-private let m_rnRowAlign: inkEHorizontalAlign;
+private let m_rnBarPivot: Vector2;
+
+@addField(NameplateVisualsLogicController)
+private let m_rnBarMargin: inkMargin;
+
+@addField(NameplateVisualsLogicController)
+private let m_rnBarSaved: Bool;
 
 @addField(NameplateVisualsLogicController)
 private let m_rnLayoutLogged: Bool;
@@ -35,16 +38,22 @@ private let m_rnFrameTried: Bool;
 @wrapMethod(NameplateVisualsLogicController)
 public final func SetVisualData(puppet: ref<GameObject>, const incomingData: script_ref<NPCNextToTheCrosshair>, opt isNewNpc: Bool) -> Void {
   wrappedMethod(puppet, incomingData, isNewNpc);
-  if !this.m_rnBarAlignSaved {
-    this.m_rnBarAlign = inkWidgetRef.GetHAlign(this.m_healthbarWidget);
-    let bar = inkWidgetRef.Get(this.m_healthbarWidget);
+  if !this.m_rnBarSaved {
+    this.m_rnBarSaved = true;
+    let bar = inkWidgetRef.Get(this.m_healthbarWidget) as inkCompoundWidget;
     if IsDefined(bar) {
-      this.m_rnRow = bar.GetParentWidget();
-      if IsDefined(this.m_rnRow) {
-        this.m_rnRowAlign = this.m_rnRow.GetHAlign();
+      let i = 0;
+      while i < bar.GetNumChildren() {
+        let c = bar.GetWidgetByIndex(i);
+        if Equals(c.GetName(), n"wrapper") {
+          this.m_rnBarInner = c;
+          this.m_rnBarAnchor = c.GetAnchor();
+          this.m_rnBarPivot = c.GetAnchorPoint();
+          this.m_rnBarMargin = c.GetMargin();
+        }
+        i += 1;
       }
     }
-    this.m_rnBarAlignSaved = true;
   }
   if !this.m_rnFrameTried {
     this.m_rnFrameTried = true;
@@ -61,24 +70,26 @@ public final func SetVisualData(puppet: ref<GameObject>, const incomingData: scr
     if IsDefined(this.m_rnFrame) {
       this.m_rnFrame.SetVisible(false);
     }
-    inkWidgetRef.SetHAlign(this.m_healthbarWidget, this.m_rnBarAlign);
-    if IsDefined(this.m_rnRow) {
-      this.m_rnRow.SetHAlign(this.m_rnRowAlign);
+    if IsDefined(this.m_rnBarInner) {
+      this.m_rnBarInner.SetAnchor(this.m_rnBarAnchor);
+      this.m_rnBarInner.SetAnchorPoint(this.m_rnBarPivot);
+      this.m_rnBarInner.SetMargin(this.m_rnBarMargin);
     }
     return;
   }
   inkTextRef.SetText(this.m_nameTextMain, RNNameplate.Text(rec));
   inkWidgetRef.SetVisible(this.m_nameTextMain, true);
   RNNameplate.ShowFrame(this.m_rnFrame, RNRules.RankColor(rec.rank));
-  inkWidgetRef.SetHAlign(this.m_healthbarWidget, this.m_rnBarAlign);
-  if IsDefined(this.m_rnRow) {
-    this.m_rnRow.SetHAlign(inkEHorizontalAlign.Center);
-  } else {
-    inkWidgetRef.SetHAlign(this.m_healthbarWidget, inkEHorizontalAlign.Center);
+  if IsDefined(this.m_rnBarInner) {
+    this.m_rnBarInner.SetAnchor(inkEAnchor.BottomCenter);
+    this.m_rnBarInner.SetAnchorPoint(new Vector2(0.5, this.m_rnBarPivot.Y));
+    this.m_rnBarInner.SetMargin(new inkMargin(0.0, this.m_rnBarMargin.top, 0.0, this.m_rnBarMargin.bottom));
   }
   if !this.m_rnLayoutLogged {
     this.m_rnLayoutLogged = true;
     RNNameplate.LogLayout(inkWidgetRef.Get(this.m_healthbarWidget));
     RNNameplate.LogFrame(this.m_rnFrame);
+    RNLog("nameplate bar: " + (IsDefined(this.m_rnBarInner) ? "centring wrapper, original pivot "
+      + FloatToStringPrec(this.m_rnBarPivot.X, 2) + "," + FloatToStringPrec(this.m_rnBarPivot.Y, 2) : "wrapper not found"));
   }
 }
