@@ -509,7 +509,7 @@ public abstract class RNSubtitle {
     if !IsDefined(window) {
       return null;
     }
-    let found = window.GetWidget(n"rn_subtitle") as inkCompoundWidget;
+    let found = window.GetWidget(n"rn_subtitle");
     if IsDefined(found) {
       return found.GetController() as RNSubtitleLine;
     }
@@ -521,7 +521,7 @@ public abstract class RNSubtitle {
 }
 
 public class RNSubtitleLine extends inkLogicController {
-  private let m_root: wref<inkCompoundWidget>;
+  private let m_root: wref<inkHorizontalPanel>;
   private let m_name: wref<inkText>;
   private let m_text: wref<inkText>;
   private let m_id: Uint64;
@@ -530,36 +530,29 @@ public class RNSubtitleLine extends inkLogicController {
     let t = new inkText();
     t.SetFontFamily("base\\gameplay\\gui\\fonts\\raj\\raj.inkfontfamily");
     t.SetFontStyle(n"Medium");
-    t.SetFontSize(44);
+    t.SetFontSize(40);
     t.SetTintColor(colour);
     t.SetFitToContent(true);
     return t;
   }
 
+  // Centred at the bottom of the screen, under the game's choice list (play test 13:41: higher up it ran into
+  // Claire's choices, and a canvas didn't take the centring). The panel sizes itself to the line.
   public static func Create(parent: ref<inkCompoundWidget>) -> ref<RNSubtitleLine> {
-    let root = new inkCanvas();
+    let root = new inkHorizontalPanel();
     root.SetName(n"rn_subtitle");
     root.SetAnchor(inkEAnchor.BottomCenter);
     root.SetAnchorPoint(new Vector2(0.5, 1.0));
-    root.SetMargin(new inkMargin(0.0, 0.0, 0.0, 330.0));
+    root.SetMargin(new inkMargin(0.0, 0.0, 0.0, RNSubtitleLine.Bottom()));
     root.SetFitToContent(true);
     root.SetVisible(false);
     root.Reparent(parent);
-    let band = new inkRectangle();
-    band.SetAnchor(inkEAnchor.Fill);
-    band.SetMargin(new inkMargin(-28.0, -10.0, -28.0, -10.0));
-    band.SetTintColor(new Color(Cast<Uint8>(0), Cast<Uint8>(0), Cast<Uint8>(0), Cast<Uint8>(255)));
-    band.SetOpacity(0.45);
-    band.Reparent(root);
-    let row = new inkHorizontalPanel();
-    row.SetFitToContent(true);
-    row.Reparent(root);
     let n = RNSubtitleLine.Text(new Color(Cast<Uint8>(240), Cast<Uint8>(210), Cast<Uint8>(90), Cast<Uint8>(255)));
-    n.SetMargin(new inkMargin(0.0, 0.0, 14.0, 0.0));
-    n.Reparent(row);
+    n.SetMargin(new inkMargin(0.0, 0.0, 12.0, 0.0));
+    n.Reparent(root);
     let t = RNSubtitleLine.Text(new Color(Cast<Uint8>(236), Cast<Uint8>(236), Cast<Uint8>(236), Cast<Uint8>(255)));
-    t.SetWrapping(true, 1700.0);
-    t.Reparent(row);
+    t.SetWrapping(true, 1500.0);
+    t.Reparent(root);
     let c = new RNSubtitleLine();
     c.m_root = root;
     c.m_name = n;
@@ -567,6 +560,9 @@ public class RNSubtitleLine extends inkLogicController {
     root.AttachController(c);
     return c;
   }
+
+  // Distance from the bottom of the HUD (3840x2160 space), level with the game's own subtitles.
+  public static func Bottom() -> Float { return 150.0; }
 
   public func Show(speakerName: String, text: String, id: Uint64) -> Void {
     this.m_id = id;
@@ -854,7 +850,9 @@ public class RNTalkPrompt extends IScriptable {
     let answer = new RNTalkAnswer();
     answer.prompt = this;
     answer.speaker = npc;
-    answer.speakerName = RNTalk.VendorName(vendor);
+    // The person's own name (CLAIRE), not their shop's (AFTERLIFE); the shop if they have none.
+    let own = npc.GetDisplayName();
+    answer.speakerName = NotEquals(own, "") ? own : RNTalk.VendorName(vendor);
     answer.text = r.reply;
     let delay = MinF(asked, RNTalkRules.ReplyDelay());
     GameInstance.GetDelaySystem(this.m_game).DelayCallback(answer, delay, false);
