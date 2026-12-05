@@ -77,21 +77,26 @@ public abstract class RNTurfRules {
     return wasWar ? value <= RNTurfRules.PeaceAt() : value <= RNTurfRules.WarAt();
   }
 
-  // Each world tick relations drift 2 back toward where they started.
+  // Each world tick relations drift 1 back toward where they started.
   public static func Drift(value: Int32, start: Int32) -> Int32 {
     if value < start {
-      return Min(start, value + 2);
+      return Min(start, value + 1);
     }
     if value > start {
-      return Max(start, value - 2);
+      return Max(start, value - 1);
     }
     return value;
   }
 
   // What a street fight does to the pair: a kill hurts more.
   public static func FeudShift(killed: Bool) -> Int32 {
-    return killed ? -12 : -5;
+    return killed ? -15 : -8;
   }
+
+  // Old rivals flare up now and then (percent per world tick, and by how much), so wars break out within a few
+  // in-game days of play rather than never.
+  public static func FlarePercent() -> Int32 { return 6; }
+  public static func FlareShift() -> Int32 { return -15; }
 
   // Strength of a faction for a raid: its living members weighted by rank (rank 5 counts 5).
   // Chance in percent that an attacker of strength s takes a hideout from a defender of strength d.
@@ -105,8 +110,7 @@ public abstract class RNTurfRules {
   // Percent per world tick that two warring factions fight over a hideout.
   public static func RaidChance() -> Int32 { return 35; }
 
-  // Rumours: when V's standing with one faction moves, its allies (relation above this) hear a share of it.
-  public static func AllyAt() -> Int32 { return 20; }
+  // Rumours: when V frightens one faction, the others on the same streets hear a share of it.
   public static func RumourShare(delta: Int32) -> Int32 {
     return delta / 4;
   }
@@ -118,7 +122,7 @@ public abstract class RNTurfRules {
     if RNTurfRules.StartValue(n"TheMox", n"Wraiths") != -10 { failed += 1; }
     if !RNTurfRules.IsWar(-70, false) || RNTurfRules.IsWar(-69, false) { failed += 1; }
     if !RNTurfRules.IsWar(-41, true) || RNTurfRules.IsWar(-39, true) { failed += 1; }
-    if RNTurfRules.Drift(-50, -45) != -48 || RNTurfRules.Drift(-44, -45) != -45 { failed += 1; }
+    if RNTurfRules.Drift(-50, -45) != -49 || RNTurfRules.Drift(-44, -45) != -45 { failed += 1; }
     if RNTurfRules.RaidPercent(0, 0) != 0 || RNTurfRules.RaidPercent(10, 10) != 40 || RNTurfRules.RaidPercent(100, 0) != 65 { failed += 1; }
     if RNTurfRules.RumourShare(10) != 2 || RNTurfRules.RumourShare(-8) != -2 { failed += 1; }
     if failed > 0 {
@@ -308,19 +312,4 @@ public class RNTurfSystem extends ScriptableSystem {
       }
     }
     return out;
-  }
-
-  public func Allies(gang: CName) -> array<CName> {
-    let out: array<CName>;
-    for r in this.m_relations {
-      if r.value > RNTurfRules.AllyAt() {
-        if Equals(r.a, gang) {
-          ArrayPush(out, r.b);
-        } else if Equals(r.b, gang) {
-          ArrayPush(out, r.a);
-        }
-      }
-    }
-    return out;
-  }
-}
+  }}

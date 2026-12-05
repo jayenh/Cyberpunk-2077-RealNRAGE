@@ -75,9 +75,10 @@ public class NemesisRecord {
   public func Loyalty() -> Int32 { return RNMind.Trait(this.id, 2); }
   public func Ambition() -> Int32 { return RNMind.Trait(this.id, 3); }
 
-  // The faction whose name lists and titles he uses: his old one once he is in V's crew.
+  // The faction whose name lists he uses: the one he started in, if he has since joined V's crew or gone over to
+  // another faction (Phase 3 defection), so his name never changes.
   public func NameGang() -> CName {
-    return this.crew && NotEquals(this.formerGang, n"") ? this.formerGang : this.gang;
+    return NotEquals(this.formerGang, n"") ? this.formerGang : this.gang;
   }
 
   // Phase 0 spike records carry a handle; Phase 1 records leave it empty (old saves load new fields as 0).
@@ -285,8 +286,6 @@ public abstract class RNEventKind {
   public static func Revenge() -> Int32 { return 29; }
   // gang moved into an empty hideout (detail the hideout id).
   public static func HideoutSettled() -> Int32 { return 30; }
-  // A rumour about V reached gang from other (detail: 1 fear, 2 respect).
-  public static func Rumour() -> Int32 { return 31; }
 }
 
 // Where a nemesis is in the loop. Int32 constants rather than an enum, so saves stay readable if values are added.

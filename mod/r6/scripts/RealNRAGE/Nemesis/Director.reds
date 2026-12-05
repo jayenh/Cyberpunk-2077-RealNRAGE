@@ -296,6 +296,7 @@ public class NemesisDirector extends ScriptableSystem {
         rec.fate = RNFate.KilledByV();
         core.AddEvent(RNEventKind.KilledByV(), rec.gang, n"", rec.id, 0, rec.rank);
         RNLog("nemesis dead " + rec.Describe());
+        RNWorldSim.OnDeath(core, rec, n"", npc.GetGame());
         RNNotify(npc.GetGame(), rec.Name() + " is dead.");
         this.FillSeat(core, rec.gang, rec.rank);
       }
@@ -422,6 +423,7 @@ public class NemesisDirector extends ScriptableSystem {
         this.FactionTurn(core, f);
       }
       this.InformantTips(core);
+      RNWorldSim.Turn(this, core, this.GetGameInstance());
       ticks += 1;
     }
     if now - core.LastLossRoll() >= step {
@@ -431,10 +433,13 @@ public class NemesisDirector extends ScriptableSystem {
 
   private func FactionTurn(core: ref<RealNRAGESystem>, f: CName) -> Void {
     let roll = RandRange(0, 100);
-    if roll < RNRules.FeudPercent() {
-      let rivals = RNRules.Rivals(f);
-      if ArraySize(rivals) > 0 {
-        this.Feud(core, f, rivals[RandRange(0, ArraySize(rivals))]);
+    // Factions at war fight twice as often (Phase 3).
+    let enemies = RNTurfSystem.Get(this.GetGameInstance()).Enemies(f);
+    let atWar = ArraySize(enemies) > 0;
+    if roll < RNRules.FeudPercent() || (atWar && roll < 2 * RNRules.FeudPercent()) {
+      let foe = RNWorldSim.FeudTarget(core, f, this.GetGameInstance());
+      if NotEquals(foe, n"") {
+        this.Feud(core, f, foe);
       }
       return;
     }
@@ -476,9 +481,11 @@ public class NemesisDirector extends ScriptableSystem {
       loser.scars += 1;
       RNLog("feud: " + loser.Name() + " should have died but survived (head's survival roll)");
     }
+    RNWorldSim.OnFeud(RNTurfSystem.Get(this.GetGameInstance()), winner.gang, loser.gang, killed);
     if killed {
       core.AddEvent(RNEventKind.FeudKill(), winner.gang, loser.gang, winner.id, loser.id, loser.rank);
       this.Remove(core, loser, RNFate.KilledInFeud());
+      RNWorldSim.OnDeath(core, loser, winner.gang, this.GetGameInstance());
     } else {
       core.AddEvent(RNEventKind.FeudWon(), winner.gang, loser.gang, winner.id, loser.id, loser.rank);
     }
@@ -504,6 +511,19 @@ public class NemesisDirector extends ScriptableSystem {
       return null;
     }
     return pool[RandRange(0, ArraySize(pool))];
+  }
+
+  // For the off-screen world (RNWorldSim).
+  public func RemoveMember(core: ref<RealNRAGESystem>, r: ref<NemesisRecord>, fate: Int32) -> Void {
+    this.Remove(core, r, fate);
+  }
+
+  public func RechromeMember(r: ref<NemesisRecord>) -> Void {
+    this.Rechrome(r);
+  }
+
+  public func Game() -> GameInstance {
+    return this.GetGameInstance();
   }
 
   // He leaves the hierarchy; his seat opens and the rank below steps up.

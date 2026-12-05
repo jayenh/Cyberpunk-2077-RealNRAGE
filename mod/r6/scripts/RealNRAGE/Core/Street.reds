@@ -388,6 +388,16 @@ public class RNStreetSystem extends ScriptableSystem {
     let city = this.StandingAt(gang, TDBID.None());
     city.fear = RNRules.Clamp(city.fear + dFear, 0, 100);
     city.respect = RNRules.Clamp(city.respect + dRespect, -100, 100);
+    // Phase 3 rumours: word of what V did gets around the other factions on these streets (a quarter of the fear).
+    let heard = RNTurfRules.RumourShare(dFear);
+    if heard > 0 {
+      for f in this.FactionsHere() {
+        if NotEquals(f, gang) {
+          let theirs = this.StandingAt(f, TDBID.None());
+          theirs.fear = RNRules.Clamp(theirs.fear + heard, 0, 100);
+        }
+      }
+    }
   }
 
   public func IsSeeded() -> Bool { return this.m_seeded; }
