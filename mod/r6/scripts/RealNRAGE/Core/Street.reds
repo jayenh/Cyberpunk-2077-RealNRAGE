@@ -269,8 +269,8 @@ public abstract class RNStreetRules {
   // V this far away: the group goes.
   public static func StreetGroupLeaveDistance() -> Float { return 250.0; }
   // How far from V a group turns up.
-  public static func StreetGroupMinDistance() -> Float { return 45.0; }
-  public static func StreetGroupMaxDistance() -> Float { return 80.0; }
+  public static func StreetGroupMinDistance() -> Float { return 32.0; }
+  public static func StreetGroupMaxDistance() -> Float { return 55.0; }
   // Ordinary gangers with them.
   public static func StreetGroupGangers(roll: Int32) -> Int32 { return 2 + roll % 2; }
   // Named members in a group: one, sometimes two.

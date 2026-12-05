@@ -46,7 +46,7 @@ public abstract class RNTurfRules {
   // A lead's hideout is at least this far from V when it is chosen, so V has somewhere to go.
   public static func LeadMinDistance() -> Float { return 200.0; }
   // V within this distance of a pinned hideout: the lead and their people are placed there.
-  public static func CampSpawnDistance() -> Float { return 220.0; }
+  public static func CampSpawnDistance() -> Float { return 110.0; }
   // V further than this from the hideout: they are taken out of the world again (they stay there).
   public static func CampDespawnDistance() -> Float { return 380.0; }
   // A hideout V cleared lies empty this long before someone moves in.
