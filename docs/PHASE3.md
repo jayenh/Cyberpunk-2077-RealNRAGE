@@ -304,3 +304,6 @@ Burnout rolls first (25%+5%/rank, max 50): a burnout gives NO intel. Otherwise i
 
 ### Lead pin tooltip (James 16:42)
 `Hooks/LeadPinTooltipHook.reds` wraps `WorldMapTooltipController.SetData`: the lead pin's tooltip reads "Lead: <name>" with "<rank> of the <faction>. Hideout." (replaces "Gun for hire").
+
+### Lead route on map open (James 17:02)
+Log confirmed hover-select tracks the pin (route on the minimap). The game only lets the world map's own controller track a pin, so a lead picked in CONTACTS cannot start its route until the map exists: `Hooks/LeadPinTrackHook.reds` now also tracks the lead's pin once, a moment after the map opens (retries 4 x 0.8 s), without needing a hover.

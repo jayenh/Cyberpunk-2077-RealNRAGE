@@ -114,6 +114,15 @@ public class NemesisDirector extends ScriptableSystem {
   // Play test log: which of the game's mappin widgets draw the lead pin (map, minimap, world), once each per pin.
   private let m_pinDrawnLogged: array<CName>;
 
+  // The map's own widget for the lead pin while the map is open, and whether this pin has been tracked for GPS yet
+  // (Hooks/LeadPinTrackHook.reds): tracking needs the map's controller, so it happens when the map opens.
+  private let m_pinCtrl: wref<BaseWorldMapMappinController>;
+  private let m_pinTracked: Bool;
+  public func NotePinCtrl(c: wref<BaseWorldMapMappinController>) -> Void { this.m_pinCtrl = c; }
+  public func PinCtrl() -> wref<BaseWorldMapMappinController> { return this.m_pinCtrl; }
+  public func PinTracked() -> Bool { return this.m_pinTracked; }
+  public func NotePinTracked(done: Bool) -> Void { this.m_pinTracked = done; }
+
   public func NotePinDrawn(where: CName) -> Void {
     if !ArrayContains(this.m_pinDrawnLogged, where) {
       ArrayPush(this.m_pinDrawnLogged, where);
@@ -1663,6 +1672,7 @@ public class NemesisDirector extends ScriptableSystem {
     pos.Z += 2.0;
     this.m_leadPin = mappins.RegisterMappin(pin, pos);
     this.m_leadArmed = false;
+    this.m_pinTracked = false;
     ArrayClear(this.m_pinDrawnLogged);
     let first = this.m_leadPinRec != lead.id;
     this.m_leadPinRec = lead.id;
