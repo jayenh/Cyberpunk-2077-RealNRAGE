@@ -571,7 +571,8 @@ public class NemesisDirector extends ScriptableSystem {
       c.near += 1;
       if c.near >= 2 {
         ArrayRemove(this.m_checking, c.recId);
-        this.ConfirmDead(core, rec, c.cause, true);
+        // James 19:04: even with V standing over the body there is a chance they live, and V is told nothing.
+        this.RollSurvival(core, rec, c.cause);
         return;
       }
     } else {
