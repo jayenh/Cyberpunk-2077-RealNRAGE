@@ -21,8 +21,9 @@ See [docs/PLAN.md](docs/PLAN.md).
   never below 25%). V finds out when they turn up again, with chrome against whatever nearly killed them, maybe an
   earned title (355 of them, never two alike at once: "Kenji Mori, the Scorched"), and a line about where V left them.
 - **Escapes.** A named nemesis below a quarter health may cloak and run (calculating ones more often than hot-heads).
-- **Heirs.** When V kills a nemesis, whoever takes their seat (or someone close to them) takes up the grudge, and,
-  with the same body, their chrome.
+- **Vacant seats and heirs.** A dead or presumed-dead member's seat stays VACANT for a while (no instant reshuffles,
+  nothing given away). When V's kill is settled, the ladder moves up and their kin joins at the bottom as heir,
+  already toughened against whatever killed them, and comes for V.
 - **Stories.** Each member's GANGS dossier keeps a HISTORY WITH V: how and where every fight went. A survival stays
   secret (the card says PRESUMED DEAD) until they come back. WORLD > FALLEN lists V's dead enemies and their stories.
 - **13 factions.** Tyger Claws, Maelstrom, Valentinos, 6th Street, Animals, Voodoo Boys, Scavengers, Mox, Wraiths,
