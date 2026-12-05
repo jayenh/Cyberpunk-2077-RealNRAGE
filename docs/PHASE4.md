@@ -94,3 +94,7 @@ A SETTINGS hub button (below the GANGS / WORLD / CONTACTS row, same size, centre
 ## Light romance (4c)
 
 A vendor V gets close to (like 70+, 6+ visits) becomes **fond** (`RNPerson.fond`). Fond people: send a warm text about every 2 days at most (25% each 6-hour turn), send a "miss you" text after 5 days without a visit, and greet V warmly at the counter (22 lines). It is only texts and greetings, never forced, and it fades if like drops under 30. Settings > Fondness ON/OFF (default ON) switches it off and drops existing fondness. 60 new lines (TextFond 22, TextMiss 16, MemFond 22). Decision: no scenes, no quests; the plan's fuller romance can be built on `fond` later.
+
+## Indoors counts as safe (log 23:06)
+
+The default apartment (Megabuilding H10) reports PSM zone 1 (public), so a hunt started there. `RNSpawnSpot.SafeHere` is now zone 2 **or indoors**: a ceiling within 5 m straight above V and above at least 4 of 5 points (V and four points 3 m around). Hunts, street groups and the 6-second call-off all use it.

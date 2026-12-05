@@ -12,10 +12,30 @@ public abstract class RNSpawnSpot {
   // How high a roof check looks (metres).
   public static func RoofCheckHeight() -> Float { return 14.0; }
 
-  // V is in a zone the game calls safe (apartments, Lizzie's Bar, the Afterlife, clinics...): PSM zone 2.
+  // V is somewhere safe: in a zone the game calls safe (Lizzie's Bar, the Afterlife, clinics...: PSM zone 2), or indoors.
+  // Log 23:06: the default apartment (Megabuilding H10) reports zone 1 (public), so a hunt started there; being indoors counts too.
   public static func SafeHere(game: GameInstance, player: ref<PlayerPuppet>) -> Bool {
     let bb = GameInstance.GetBlackboardSystem(game).GetLocalInstanced(player.GetEntityID(), GetAllBlackboardDefs().PlayerStateMachine);
-    return IsDefined(bb) && bb.GetInt(GetAllBlackboardDefs().PlayerStateMachine.Zones) == EnumInt(gamePSMZones.Safe);
+    if IsDefined(bb) && bb.GetInt(GetAllBlackboardDefs().PlayerStateMachine.Zones) == EnumInt(gamePSMZones.Safe) {
+      return true;
+    }
+    return RNSpawnSpot.Indoors(game, player);
+  }
+
+  // Inside a room: a ceiling within 5 m straight above V and above four points 3 m around V (a single awning, a street
+  // light or a bridge far above does not count; an apartment, a corridor or a shop does).
+  public static func Indoors(game: GameInstance, player: ref<PlayerPuppet>) -> Bool {
+    let v = player.GetWorldPosition();
+    let offsets: array<Vector4> = [new Vector4(0.0, 0.0, 0.0, 0.0), new Vector4(3.0, 0.0, 0.0, 0.0), new Vector4(-3.0, 0.0, 0.0, 0.0),
+      new Vector4(0.0, 3.0, 0.0, 0.0), new Vector4(0.0, -3.0, 0.0, 0.0)];
+    let covered = 0;
+    for o in offsets {
+      let p = v + o;
+      if RNSpawnSpot.Blocked(game, p + new Vector4(0.0, 0.0, 1.0, 0.0), p + new Vector4(0.0, 0.0, 5.0, 0.0)) {
+        covered += 1;
+      }
+    }
+    return covered >= 4;
   }
 
   // The zone the game reports for V (PSM Zones): 0 default/not yet set (right after a load), 1 public, 2 safe, 3 restricted, 4 dangerous.
