@@ -66,7 +66,14 @@ public class RNContactsPage extends IScriptable {
     c.SetVisible(false);
     c.Reparent(root);
     this.m_confirm = c;
-    RNUi.Rect(c, RNUi.Dark(), 0.75);
+    // Nearly opaque, with a solid box: see-through, the page behind made it hard to read (James 13:01).
+    RNUi.Rect(c, RNUi.Dark(), 0.92);
+    let solid = new inkCanvas();
+    solid.SetAnchor(inkEAnchor.TopLeft);
+    solid.SetMargin(new inkMargin(920.0, 520.0, 0.0, 0.0));
+    solid.SetSize(new Vector2(2000.0, 560.0));
+    solid.Reparent(c);
+    RNUi.Shape(solid, n"button_big2_bg", RNUi.Dark(), 1.0);
     let box = RNUi.Panel(c, "CONFIRM", 920.0, 520.0, 2000.0, 560.0);
     let lines = new inkVerticalPanel();
     lines.SetAnchor(inkEAnchor.TopCenter);
