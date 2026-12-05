@@ -353,3 +353,12 @@ When ranks 2 to 4 of a gang have no active member (presumed-dead survivors count
 `NemesisDirector.Depleted(gang)` is true. Its head then may hunt V without a lead or the last heat stage: `MayHunt` allows him,
 and `NextDue` gives a head with no grudge hate 25 and a Revenge origin (log line "head draws out"). He hunts like any
 nemesis, with the boss body and health. When the ladder fills again he is hidden again, unless he has a grudge.
+
+## Returning survivors act on their character (2026-12-05, James 19:30)
+
+When a presumed-dead survivor's return time comes, their own mind picks between hunting V at once and quietly taking
+their seat back off-screen. `RNMind.ReturnHuntPercent` = (2 x temper + (100 - loyalty)) / 3: hot tempers and the
+disloyal hunt, the cold and the loyal go back to the ranks. Their own fixed roll per survival
+(`RNMind.ReturnsHunting`, trait slot 10 + survivals) decides, so it is different for every return. A survivor who hunts skips
+the truce, postponing and informant warning (`Hesitates`) and comes straight away; one who takes the seat back resurfaces
+as before (`ResurfaceOffscreen`). Heads who may not hunt still resurface. Ambition is not used yet.

@@ -605,14 +605,15 @@ public class NemesisDirector extends ScriptableSystem {
     }
   }
 
-  // A survivor who can't come hunting (a head: they need a lead and heat stage 5, and V's lead died with the "kill")
+  // A survivor who chooses their seat over revenge (by their own temper and loyalty, RNMind.ReturnsHunting), or who can't
+  // come hunting (a head: they need a lead and heat stage 5, and V's lead died with the "kill")
   // would stay presumed dead for ever. Once their return time is up they turn up alive off-screen and take their seat
   // back (James, 05:33); whoever holds it moves down a rank. From then on the usual rules for them apply.
   private func ResurfaceOffscreen(core: ref<RealNRAGESystem>) -> Void {
     let now = core.Now();
     for r in core.Records() {
       if r.alive && r.presumedDead && !r.Pending() && r.returnAt <= now
-        && (!this.MayHunt(r) || now > r.returnAt + RNStoryRules.LateHours() * RNRules.Hour()) {
+        && (!this.MayHunt(r) || !RNMind.ReturnsHunting(r.id, r.Survivals()) || now > r.returnAt + RNStoryRules.LateHours() * RNRules.Hour()) {
         r.presumedDead = false;
         r.seatHeldUntil = 0.0;
         r.RevealStory();
@@ -1517,6 +1518,10 @@ public class NemesisDirector extends ScriptableSystem {
       due.returnAt = now + 0.1 * RNRules.Hour();
       RNLog("hunt put off: a street group is about: " + due.Name());
       return true;
+    }
+    // Someone back from the dead who chose to hunt comes at once: no truce, postponing or warning (James 19:30).
+    if due.presumedDead {
+      return false;
     }
     if street.HasTruce(due.gang) {
       due.returnAt = street.TruceEnds(due.gang) + 0.5 * RNRules.Hour();

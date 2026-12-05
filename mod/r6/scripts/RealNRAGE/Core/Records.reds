@@ -403,6 +403,17 @@ public abstract class RNMind {
     return Abs(h) % 101;
   }
 
+  // How likely someone back from the dead comes for V rather than quietly taking their seat back (James 19:30): hot
+  // tempers and the disloyal hunt, the cold and the loyal go back to the ranks.
+  public static func ReturnHuntPercent(id: Int32) -> Int32 {
+    return (2 * RNMind.Trait(id, 1) + (100 - RNMind.Trait(id, 2))) / 3;
+  }
+
+  // The choice itself: fixed for this person and this survival (their own roll, different for every return).
+  public static func ReturnsHunting(id: Int32, survivals: Int32) -> Bool {
+    return RNMind.Trait(id, 10 + survivals) < RNMind.ReturnHuntPercent(id);
+  }
+
   public static func TemperLabel(v: Int32) -> String {
     return v >= 70 ? "hot-headed" : (v <= 30 ? "cold" : "steady");
   }
