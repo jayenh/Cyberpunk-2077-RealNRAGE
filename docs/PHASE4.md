@@ -71,3 +71,9 @@ After a load the director waits (its first tick, plus a 2 s calm) before it may 
 All the pacing gaps added today (15-75 s calm, 180 s event gap, 300 s hunt gap, 8 min street group life) now use the engine's real clock
 (`RealNow`), not `core.Now()`: game time runs about 2.7x faster than real time (log: 80 game seconds between hunts 30 s apart), so those gaps were
 much shorter than meant.
+
+## Floating spawns, second cause (James 20:57)
+
+Backup, contract squad, specialists, rescue captives and the extra street-group places were put 1-10 m off a spawn point
+without checking the navmesh, so some hung in the air. `NemesisDirector.Snap` now moves each onto the walkable mesh (within 6 m and 3 m of the
+point's height), else onto the spawn point itself.

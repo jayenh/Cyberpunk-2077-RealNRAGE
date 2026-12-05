@@ -1287,6 +1287,17 @@ public class NemesisDirector extends ScriptableSystem {
     this.WorldTickNow();
   }
 
+  // James 20:57: backup, squad and crew placed a few metres off a spawn point were off the navmesh, so some hung in the air.
+  // Every offset spawn position is snapped onto the walkable navmesh (within 6 m); if there is none, the original point is used.
+  private func Snap(p: Vector4, fallback: Vector4) -> Vector4 {
+    let nav = GameInstance.GetNavigationSystem(this.GetGameInstance());
+    let r = nav.FindPointInSphereOnlyHumanNavmesh(p, 6.0, NavGenAgentSize.Human, false);
+    if Equals(r.status, worldNavigationRequestStatus.OK) && AbsF(r.point.Z - fallback.Z) < 3.0 {
+      return r.point;
+    }
+    return fallback;
+  }
+
   // Real seconds (the engine clock): the pacing gaps are in real time, not game time, which runs several times faster.
   private func RealNow() -> Float {
     return EngineTime.ToFloat(GameInstance.GetEngineTime(this.GetGameInstance()));
@@ -2860,6 +2871,7 @@ public class NemesisDirector extends ScriptableSystem {
       b.position = spot;
       b.position.X += RandRangeF(-3.0, 3.0);
       b.position.Y += RandRangeF(-3.0, 3.0);
+      b.position = this.Snap(b.position, spot);
       b.orientation = spec.orientation;
       b.persistState = false;
       b.persistSpawn = false;
@@ -2896,6 +2908,7 @@ public class NemesisDirector extends ScriptableSystem {
       }
       m.position = spot;
       m.position.X += 4.0;
+      m.position = this.Snap(m.position, spot);
       m.orientation = facing;
       m.persistState = false;
       m.persistSpawn = false;
@@ -2932,6 +2945,7 @@ public class NemesisDirector extends ScriptableSystem {
       // Netrunners and snipers hang back.
       b.position.X -= 10.0 + 4.0 * Cast<Float>(i);
       b.position.Y -= 6.0;
+      b.position = this.Snap(b.position, spot);
       b.orientation = facing;
       b.persistState = false;
       b.persistSpawn = false;
@@ -3132,7 +3146,7 @@ public class NemesisDirector extends ScriptableSystem {
     while i < 2 {
       let b = new DynamicEntitySpec();
       b.recordID = records[i];
-      b.position = new Vector4(r.point.X + Cast<Float>(i) * 1.2, r.point.Y, r.point.Z, 1.0);
+      b.position = this.Snap(new Vector4(r.point.X + Cast<Float>(i) * 1.2, r.point.Y, r.point.Z, 1.0), r.point);
       b.orientation = Quaternion.BuildFromDirectionVector(Vector4.Normalize(spot - r.point), new Vector4(0.0, 0.0, 1.0, 0.0));
       b.persistState = false;
       b.persistSpawn = false;
@@ -3177,8 +3191,11 @@ public class NemesisDirector extends ScriptableSystem {
         let r = radius + RandRangeF(-0.1, 0.15);
         let p = new Vector4(c.X + CosF(a) * r, c.Y + SinF(a) * r, c.Z, 1.0);
         let snap = nav.FindPointInSphereOnlyHumanNavmesh(p, 1.0, NavGenAgentSize.Human, false);
-        if Equals(snap.status, worldNavigationRequestStatus.OK) {
+        if Equals(snap.status, worldNavigationRequestStatus.OK) && AbsF(snap.point.Z - centre.Z) < 3.0 {
           p = snap.point;
+        } else {
+          // Off the walkable mesh: stand on the group's own point rather than hang in the air (James 20:57).
+          p = this.Snap(p, centre);
         }
         // Look at the middle of the knot, a little to one side or the other.
         let side = RandRangeF(-0.35, 0.35);
@@ -3649,6 +3666,7 @@ public class NemesisDirector extends ScriptableSystem {
     }
     spec.position = spot;
     spec.position.Y += 3.0;
+    spec.position = this.Snap(spec.position, spot);
     spec.orientation = player.GetWorldOrientation();
     spec.persistState = false;
     spec.persistSpawn = false;
