@@ -63,6 +63,14 @@ public class NemesisDirector extends ScriptableSystem {
   private let m_streetRecIds: array<Int32>;
   private let m_streetAt: Vector4;
   private let m_nextStreetAt: Float;
+  // Controlled events (James 20:15): after V leaves a safe place nothing starts for a short random while, and once any
+  // event has started the next one waits a few minutes, so waiting events never all fire together.
+  private let m_streetSince: Float;
+  private let m_nextHuntAt: Float;
+  private let m_loadWaited: Bool;
+  private let m_wasSafe: Bool;
+  private let m_calmUntil: Float;
+  private let m_nextEventAt: Float;
   // The street group watching V (James 15:14): turned toward V, how long V has crowded them, gone hostile.
   private let m_streetNoticed: Bool;
   private let m_streetCrowded: Float;
@@ -514,6 +522,10 @@ public class NemesisDirector extends ScriptableSystem {
   private func KilledByV(core: ref<RealNRAGESystem>, npc: ref<ScriptedPuppet>, rec: ref<NemesisRecord>) -> Void {
     let game = npc.GetGame();
     let id = npc.GetEntityID();
+    let helpStreet = RNStreetSystem.Get(game);
+    if IsDefined(helpStreet) {
+      helpStreet.OnHelped(rec.gang);
+    }
     // A burned-out jack-in is never a sure kill (James 16:10): it takes the survival roll straight away, since V
     // is standing right there, and a survivor comes back adapted to how they were down AND to the burnout.
     let burn = this.TakeBurn(id);
@@ -1076,14 +1088,22 @@ public class NemesisDirector extends ScriptableSystem {
       return;
     }
     let ticks = 0;
-    while now - core.LastLossRoll() >= step && ticks < 4 {
-      core.SetLastLossRoll(core.LastLossRoll() + step);
+    let slowStep = RNRules.SlowHours() * RNRules.Hour();
+    while now - core.LastLossRoll() >= step && ticks < 24 {
+      let before = core.LastLossRoll();
+      core.SetLastLossRoll(before + step);
+      // Once per SlowHours the slow things turn too.
+      let slow = FloorF((before + step) / slowStep) > FloorF(before / slowStep);
+      // Self-correcting pace (James 20:43): few events in the last 6 hours -> chances up by half; a flood -> halved.
+      let slices = this.PacedSlices(core, before + step);
       for f in RNRules.NemesisFactions() {
-        this.FactionTurn(core, f);
+        this.FactionTurn(core, f, slices);
       }
-      this.InformantTips(core);
-      RNWorldSim.Turn(this, core, this.GetGameInstance());
-      this.HeatTurn(core);
+      RNWorldSim.Turn(this, core, this.GetGameInstance(), slow, slices);
+      if slow {
+        this.InformantTips(core);
+        this.HeatTurn(core);
+      }
       ticks += 1;
     }
     if now - core.LastLossRoll() >= step {
@@ -1091,8 +1111,26 @@ public class NemesisDirector extends ScriptableSystem {
     }
   }
 
-  private func FactionTurn(core: ref<RealNRAGESystem>, f: CName) -> Void {
-    let roll = RandRange(0, 100);
+  // The slices for this hour: normally EventSlices; a quiet stretch makes events more likely, a busy one less, so the
+  // 6-hour average holds without long droughts or bursts. Events V caused (messages, tips) do not count.
+  private func PacedSlices(core: ref<RealNRAGESystem>, at: Float) -> Int32 {
+    let n = 0;
+    for e in core.Events() {
+      if at - e.time <= RNRules.SlowHours() * RNRules.Hour() && at >= e.time && e.kind != RNEventKind.Message() && e.kind != RNEventKind.Tip() {
+        n += 1;
+      }
+    }
+    let slices = RNRules.EventSlices();
+    if n < RNRules.QuietEvents() {
+      slices = slices * 2 / 3;
+    } else if n >= RNRules.BusyEvents() {
+      slices = slices * 2;
+    }
+    return slices;
+  }
+
+  private func FactionTurn(core: ref<RealNRAGESystem>, f: CName, slices: Int32) -> Void {
+    let roll = RandRange(0, 100 * slices);
     // Factions at war fight twice as often (Phase 3).
     let enemies = RNTurfSystem.Get(this.GetGameInstance()).Enemies(f);
     let atWar = ArraySize(enemies) > 0;
@@ -1226,10 +1264,11 @@ public class NemesisDirector extends ScriptableSystem {
     let evBefore = core.Events();
     let before = ArraySize(evBefore);
     for f in RNRules.NemesisFactions() {
-      this.FactionTurn(core, f);
+      this.FactionTurn(core, f, 1);
     }
-    RNWorldSim.Turn(this, core, this.GetGameInstance());
+    RNWorldSim.Turn(this, core, this.GetGameInstance(), true, 1);
     this.HeatTurn(core);
+    this.InformantTips(core);
     let evAfter = core.Events();
     let after = ArraySize(evAfter);
     RNNotify(this.GetGameInstance(), "RealNRAGE dev: the streets moved on (" + ToString(Max(0, after - before)) + " new events).");
@@ -1246,6 +1285,43 @@ public class NemesisDirector extends ScriptableSystem {
     let r = RNTurfSystem.Get(this.GetGameInstance()).Relation(gang, rivals[0]);
     r.value = RNTurfRules.WarAt() - 5;
     this.WorldTickNow();
+  }
+
+  // James 20:57: backup, squad and crew placed a few metres off a spawn point were off the navmesh, so some hung in the air.
+  // Every offset spawn position is snapped onto the walkable navmesh (within 6 m); if there is none, the original point is used.
+  private func Snap(p: Vector4, fallback: Vector4) -> Vector4 {
+    let nav = GameInstance.GetNavigationSystem(this.GetGameInstance());
+    let r = nav.FindPointInSphereOnlyHumanNavmesh(p, 6.0, NavGenAgentSize.Human, false);
+    if Equals(r.status, worldNavigationRequestStatus.OK) && AbsF(r.point.Z - fallback.Z) < 3.0 {
+      return r.point;
+    }
+    return fallback;
+  }
+
+  // Real seconds (the engine clock): the pacing gaps are in real time, not game time, which runs several times faster.
+  private func RealNow() -> Float {
+    return EngineTime.ToFloat(GameInstance.GetEngineTime(this.GetGameInstance()));
+  }
+
+  // Dev key (James 20:48): a text from a vendor V knows, using the longest wording, to check size, wrapping and sound.
+  public func DevText() -> Void {
+    let core = RealNRAGESystem.Get(this.GetGameInstance());
+    let street = RNStreetSystem.Get(this.GetGameInstance());
+    let people = street.People();
+    if ArraySize(people) == 0 {
+      RNNotify(this.GetGameInstance(), "RealNRAGE dev: visit a vendor first, so there is someone to text.");
+      return;
+    }
+    let pool = RNDialogue.Lines(RNLines.TextFavour());
+    let longest = 0;
+    let i = 0;
+    while i < ArraySize(pool) {
+      if StrLen(pool[i]) > StrLen(pool[longest]) {
+        longest = i;
+      }
+      i += 1;
+    }
+    street.SendVariant(RNTextKind.Favour(), 0, people[RandRange(0, ArraySize(people))].id, this.AngriestFaction(core), longest);
   }
 
   // Dev key: a street group of a local faction turns up near V now (replacing one already out).
@@ -1504,6 +1580,26 @@ public class NemesisDirector extends ScriptableSystem {
       RNLog("cleaned up hunt leftovers");
     }
 
+    // James 20:11: nothing turns up while V is somewhere the game makes safe (apartments, Lizzie's Bar, the Afterlife):
+    // no hunts, camps, rescues or street groups until V is out again.
+    // James 20:56: after a load nothing spawns for 2 real seconds, so the zone the game reports is real before it is checked.
+    if !this.m_loadWaited {
+      this.m_loadWaited = true;
+      this.m_calmUntil = this.RealNow() + 2.0;
+      return;
+    }
+    if RNSpawnSpot.SafeHere(this.GetGameInstance(), player) {
+      this.m_wasSafe = true;
+      return;
+    }
+    if this.m_wasSafe {
+      this.m_wasSafe = false;
+      this.m_calmUntil = this.RealNow() + RandRangeF(15.0, 75.0);
+      RNLog("left a safe place: events held for a few seconds, then one at a time");
+    }
+    if this.RealNow() < this.m_calmUntil || this.RealNow() < this.m_nextEventAt {
+      return;
+    }
     // A crew member held hostage: pinned where they are held; V going there starts the rescue.
     if this.TickHostage(core, player, vPos) {
       return;
@@ -1531,7 +1627,8 @@ public class NemesisDirector extends ScriptableSystem {
     if player.IsInCombat() || VehicleComponent.IsMountedToVehicle(this.GetGameInstance(), player) {
       return;
     }
-    let due = this.NextDue(core);
+    // James 20:54: no more than one hunt every 5 minutes, however many are waiting (log 20:52: three starts 30 s apart).
+    let due = this.RealNow() < this.m_nextHuntAt ? null : this.NextDue(core);
     if IsDefined(due) {
       if this.Hesitates(core, due) {
         return;
@@ -2659,6 +2756,7 @@ public class NemesisDirector extends ScriptableSystem {
       return;
     }
     best.returnAt = 0.0;
+    this.m_nextHuntAt = 0.0;
     this.EnsureTicking();
     if this.m_huntRecId != 0 {
       RNNotify(this.GetGameInstance(), best.Nick() + " is next, once the current hunt is over.");
@@ -2695,6 +2793,8 @@ public class NemesisDirector extends ScriptableSystem {
       RNLog("hunt: no spot on the navmesh behind V, will try again");
       return;
     }
+    this.m_nextHuntAt = this.RealNow() + 300.0;
+    this.m_nextEventAt = this.RealNow() + 180.0;
     // Back from the dead: the story comes out, and he takes his place in the hierarchy again (whoever has the least
     // quarrel with V at his rank moves down, see EnsureRoster).
     let back = rec.presumedDead;
@@ -2723,6 +2823,7 @@ public class NemesisDirector extends ScriptableSystem {
   // Spawns him and his backup at spot. hunting: he comes for V; else he waits there as a tracked lead.
   private func SpawnHunt(core: ref<RealNRAGESystem>, player: ref<PlayerPuppet>, rec: ref<NemesisRecord>, spot: Vector4, hunting: Bool) -> Void {
     // Nemeses promoted before chrome existed (or whose record vanished) catch up here.
+    this.m_nextEventAt = this.RealNow() + 180.0;
     let female = RNRules.IsFemaleRecordName(TDBID.ToStringDEBUG(rec.recordID));
     let tier = RNChrome.ForRank(rec.gang, rec.rank, female);
     if rec.rank >= 2 && !ArrayContains(tier, rec.recordID) {
@@ -2770,6 +2871,7 @@ public class NemesisDirector extends ScriptableSystem {
       b.position = spot;
       b.position.X += RandRangeF(-3.0, 3.0);
       b.position.Y += RandRangeF(-3.0, 3.0);
+      b.position = this.Snap(b.position, spot);
       b.orientation = spec.orientation;
       b.persistState = false;
       b.persistSpawn = false;
@@ -2806,6 +2908,7 @@ public class NemesisDirector extends ScriptableSystem {
       }
       m.position = spot;
       m.position.X += 4.0;
+      m.position = this.Snap(m.position, spot);
       m.orientation = facing;
       m.persistState = false;
       m.persistSpawn = false;
@@ -2842,6 +2945,7 @@ public class NemesisDirector extends ScriptableSystem {
       // Netrunners and snipers hang back.
       b.position.X -= 10.0 + 4.0 * Cast<Float>(i);
       b.position.Y -= 6.0;
+      b.position = this.Snap(b.position, spot);
       b.orientation = facing;
       b.persistState = false;
       b.persistSpawn = false;
@@ -2873,6 +2977,7 @@ public class NemesisDirector extends ScriptableSystem {
   // faction's heat colour. They are the game's own street gangers: they only fight if V starts it, and they go when
   // V moves away. No head is ever among them.
   private func SpawnStreetGroup(core: ref<RealNRAGESystem>, player: ref<PlayerPuppet>) -> Void {
+    this.m_nextEventAt = this.RealNow() + 180.0;
     let street = RNStreetSystem.Get(this.GetGameInstance());
     let here = street.FactionsHere();
     if ArraySize(here) == 0 {
@@ -2971,6 +3076,7 @@ public class NemesisDirector extends ScriptableSystem {
     }
     this.SpawnClash(gang, spot, player);
     this.m_hasStreet = true;
+    this.m_streetSince = this.RealNow();
     this.m_streetAt = spot;
     this.m_streetNoticed = false;
     this.m_streetCrowded = 0.0;
@@ -3040,7 +3146,7 @@ public class NemesisDirector extends ScriptableSystem {
     while i < 2 {
       let b = new DynamicEntitySpec();
       b.recordID = records[i];
-      b.position = new Vector4(r.point.X + Cast<Float>(i) * 1.2, r.point.Y, r.point.Z, 1.0);
+      b.position = this.Snap(new Vector4(r.point.X + Cast<Float>(i) * 1.2, r.point.Y, r.point.Z, 1.0), r.point);
       b.orientation = Quaternion.BuildFromDirectionVector(Vector4.Normalize(spot - r.point), new Vector4(0.0, 0.0, 1.0, 0.0));
       b.persistState = false;
       b.persistSpawn = false;
@@ -3085,8 +3191,11 @@ public class NemesisDirector extends ScriptableSystem {
         let r = radius + RandRangeF(-0.1, 0.15);
         let p = new Vector4(c.X + CosF(a) * r, c.Y + SinF(a) * r, c.Z, 1.0);
         let snap = nav.FindPointInSphereOnlyHumanNavmesh(p, 1.0, NavGenAgentSize.Human, false);
-        if Equals(snap.status, worldNavigationRequestStatus.OK) {
+        if Equals(snap.status, worldNavigationRequestStatus.OK) && AbsF(snap.point.Z - centre.Z) < 3.0 {
           p = snap.point;
+        } else {
+          // Off the walkable mesh: stand on the group's own point rather than hang in the air (James 20:57).
+          p = this.Snap(p, centre);
         }
         // Look at the middle of the knot, a little to one side or the other.
         let side = RandRangeF(-0.35, 0.35);
@@ -3205,7 +3314,9 @@ public class NemesisDirector extends ScriptableSystem {
 
   // Every tick: the group goes once V is well away (bodies too). Named members still alive go back to waiting.
   private func TickStreet(core: ref<RealNRAGESystem>, vPos: Vector4) -> Void {
-    if !this.m_hasStreet || Vector4.Distance(vPos, this.m_streetAt) < RNStreetRules.StreetGroupLeaveDistance() {
+    // Log 20:45: a group that stayed 17 minutes held every hunt back. After 8 minutes a calm group (nobody turned on V) leaves too.
+    let stale = this.m_hasStreet && !this.m_streetHostile && this.RealNow() - this.m_streetSince > 480.0;
+    if !this.m_hasStreet || (Vector4.Distance(vPos, this.m_streetAt) < RNStreetRules.StreetGroupLeaveDistance() && !stale) {
       return;
     }
     let des = GameInstance.GetDynamicEntitySystem();
@@ -3230,7 +3341,7 @@ public class NemesisDirector extends ScriptableSystem {
     this.m_streetNoticed = false;
     this.m_hasStreet = false;
     this.m_nextStreetAt = core.Now() + RNStreetRules.StreetGroupCooldownHours() * RNRules.Hour();
-    RNLog("street group gone: V moved away");
+    RNLog(stale ? "street group gone: it had been there a while" : "street group gone: V moved away");
   }
 
   // A named member of the street group went down: they are no longer "out" with it.
@@ -3555,6 +3666,7 @@ public class NemesisDirector extends ScriptableSystem {
     }
     spec.position = spot;
     spec.position.Y += 3.0;
+    spec.position = this.Snap(spec.position, spot);
     spec.orientation = player.GetWorldOrientation();
     spec.persistState = false;
     spec.persistSpawn = false;

@@ -15,20 +15,26 @@ public abstract class RNWorldSim {
   public static func DefectionPercent() -> Int32 { return 3; }
   public static func TiesPerTurn() -> Int32 { return 3; }
 
-  public static func Turn(director: ref<NemesisDirector>, core: ref<RealNRAGESystem>, game: GameInstance) -> Void {
+  // slow: the once-per-SlowHours part (relations drift, resettling, ties). slices: how many ticks one "old" tick is spread over,
+  // dividing every chance of something happening (James 20:40).
+  public static func Turn(director: ref<NemesisDirector>, core: ref<RealNRAGESystem>, game: GameInstance, slow: Bool, slices: Int32) -> Void {
     let turf = RNTurfSystem.Get(game);
     if !IsDefined(turf) {
       return;
     }
-    RNWorldSim.Relations(core, turf, game);
-    RNWorldSim.Raids(core, turf);
-    RNWorldSim.Resettle(core, turf);
-    for f in RNRules.NemesisFactions() {
-      RNWorldSim.FormTies(core, f);
-      RNWorldSim.Betrayal(director, core, f);
-      RNWorldSim.Infighting(director, core, f);
+    if slow {
+      RNWorldSim.Relations(core, turf, game);
+      RNWorldSim.Resettle(core, turf);
     }
-    RNWorldSim.Defections(director, core, turf);
+    RNWorldSim.Raids(core, turf, slices);
+    for f in RNRules.NemesisFactions() {
+      if slow {
+        RNWorldSim.FormTies(core, f);
+      }
+      RNWorldSim.Betrayal(director, core, f, slices);
+      RNWorldSim.Infighting(director, core, f, slices);
+    }
+    RNWorldSim.Defections(director, core, turf, slices);
   }
 
   // ---- relations and wars ----
@@ -116,9 +122,9 @@ public abstract class RNWorldSim {
     return s;
   }
 
-  private static func Raids(core: ref<RealNRAGESystem>, turf: ref<RNTurfSystem>) -> Void {
+  private static func Raids(core: ref<RealNRAGESystem>, turf: ref<RNTurfSystem>, slices: Int32) -> Void {
     for war in turf.Wars() {
-      if RandRange(0, 100) < RNTurfRules.RaidChance() {
+      if RandRange(0, 100 * slices) < RNTurfRules.RaidChance() {
         RNWorldSim.Raid(core, turf, war);
       }
     }
@@ -294,8 +300,8 @@ public abstract class RNWorldSim {
 
   // Now and then an ambitious, disloyal member turns on someone in the rank above and takes their seat. A rival tie
   // makes it far more likely; a head has his usual chance to survive it, and then the traitor dies instead.
-  private static func Betrayal(director: ref<NemesisDirector>, core: ref<RealNRAGESystem>, f: CName) -> Void {
-    if RandRange(0, 100) >= RNWorldSim.BetrayalPercent() * 3 {
+  private static func Betrayal(director: ref<NemesisDirector>, core: ref<RealNRAGESystem>, f: CName, slices: Int32) -> Void {
+    if RandRange(0, 100 * slices) >= RNWorldSim.BetrayalPercent() * 3 {
       return;
     }
     let traitor: ref<NemesisRecord>;
@@ -355,10 +361,10 @@ public abstract class RNWorldSim {
   // Two members of one rank fall out. Nobody dies of it: the loser (the one with less temper and ambition to bring,
   // plus the dice) drops a rank and someone from the rank below steps into the empty seat; at the bottom the loser
   // just stays put, with a grudge against the winner. Heads never fight this way.
-  private static func Infighting(director: ref<NemesisDirector>, core: ref<RealNRAGESystem>, f: CName) -> Void {
+  private static func Infighting(director: ref<NemesisDirector>, core: ref<RealNRAGESystem>, f: CName, slices: Int32) -> Void {
     let rank = 1;
     while rank <= RNRules.MaxRank() - 1 {
-      if RandRange(0, 100) < RNWorldSim.InfightPercent(rank) {
+      if RandRange(0, 100 * slices) < RNWorldSim.InfightPercent(rank) {
         let pool: array<ref<NemesisRecord>>;
         for r in core.Records() {
           if r.Active() && !r.IsSpike() && !r.crew && Equals(r.gang, f) && r.rank == rank && r.state == RNState.Waiting() && !r.Pending() {
@@ -404,9 +410,9 @@ public abstract class RNWorldSim {
   }
 
   // A disloyal member of a faction at war goes over to the enemy, starting at the bottom there.
-  private static func Defections(director: ref<NemesisDirector>, core: ref<RealNRAGESystem>, turf: ref<RNTurfSystem>) -> Void {
+  private static func Defections(director: ref<NemesisDirector>, core: ref<RealNRAGESystem>, turf: ref<RNTurfSystem>, slices: Int32) -> Void {
     for war in turf.Wars() {
-      if RandRange(0, 100) < RNWorldSim.DefectionPercent() {
+      if RandRange(0, 100 * slices) < RNWorldSim.DefectionPercent() {
         RNWorldSim.Defect(director, core, war);
       }
     }

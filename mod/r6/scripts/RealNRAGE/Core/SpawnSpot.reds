@@ -12,6 +12,12 @@ public abstract class RNSpawnSpot {
   // How high a roof check looks (metres).
   public static func RoofCheckHeight() -> Float { return 14.0; }
 
+  // V is in a zone the game calls safe (apartments, Lizzie's Bar, the Afterlife, clinics...): PSM zone 2.
+  public static func SafeHere(game: GameInstance, player: ref<PlayerPuppet>) -> Bool {
+    let bb = GameInstance.GetBlackboardSystem(game).GetLocalInstanced(player.GetEntityID(), GetAllBlackboardDefs().PlayerStateMachine);
+    return IsDefined(bb) && bb.GetInt(GetAllBlackboardDefs().PlayerStateMachine.Zones) == EnumInt(gamePSMZones.Safe);
+  }
+
   private static func Blocked(game: GameInstance, from: Vector4, to: Vector4) -> Bool {
     let hit: TraceResult;
     return GameInstance.GetSpatialQueriesSystem(game).SyncRaycastByCollisionGroup(from, to, n"Static", hit, true, false);
@@ -78,6 +84,9 @@ public abstract class RNSpawnSpot {
   // A navmesh point between minDist and maxDist from V that is Ok, hidden behind walls if there is such a place,
   // otherwise behind V. False if there is none: the caller tries again later.
   public static func Find(game: GameInstance, player: ref<PlayerPuppet>, minDist: Float, maxDist: Float, out spot: Vector4) -> Bool {
+    if RNSpawnSpot.SafeHere(game, player) {
+      return false;
+    }
     let nav = GameInstance.GetNavigationSystem(game);
     let pos = player.GetWorldPosition();
     let pass = 0;

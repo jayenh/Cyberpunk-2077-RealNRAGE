@@ -254,7 +254,7 @@ public class RNTalk extends IScriptable {
     return best;
   }
 
-  public func Talk(vendorID: TweakDBID, mode: Int32) -> ref<RNTalkReply> {
+  public func Talk(vendorID: TweakDBID, mode: Int32, opt charID: TweakDBID, opt own: String) -> ref<RNTalkReply> {
     let director = this.m_director;
     let core = RealNRAGESystem.Get(this.m_game);
     let street = RNStreetSystem.Get(this.m_game);
@@ -262,7 +262,7 @@ public class RNTalk extends IScriptable {
       return null;
     }
     // Talking to them is how V gets to know them, same as shopping there.
-    let p = street.Visit(vendorID);
+    let p = street.Visit(vendorID, charID, own);
     if !IsDefined(p) {
       return null;
     }
@@ -277,9 +277,11 @@ public class RNTalk extends IScriptable {
     let isInfo = mode == RNTalkMode.Info();
     out.ask = RNTalkText.Fill(this.m_text.Pick(isInfo ? RNLines.AskInfo() : RNLines.AskNews()), "", "", "", infoGang, n"", "", 0);
 
+    // What they remember about V comes first (Phase 4); they say it whether or not they then talk.
+    let opening = this.Opening(core, street, p, hot);
     // Won't talk: still sore from the last time, or too scared of who's listening.
     if p.lastRefused > 0.0 && now - p.lastRefused < RNTalkRules.RefuseHours() * RNRules.Hour() {
-      out.reply = this.Line(RNLines.RefuseAgain(), hot, 0);
+      out.reply = opening + this.Line(RNLines.RefuseAgain(), hot, 0);
       return out;
     }
     let stage = Equals(hot, n"") ? 0 : street.FactionStage(hot);
@@ -290,7 +292,7 @@ public class RNTalk extends IScriptable {
       + ", refuse " + ToString(refuse) + "%, roll " + ToString(roll));
     if roll < refuse {
       p.lastRefused = now;
-      out.reply = this.Line(RNLines.RefuseHeat(), NotEquals(hot, n"") ? hot : infoGang, 0);
+      out.reply = opening + this.Line(RNLines.RefuseHeat(), NotEquals(hot, n"") ? hot : infoGang, 0);
       return out;
     }
     if isInfo {
@@ -298,7 +300,42 @@ public class RNTalk extends IScriptable {
     } else {
       out.reply = this.TellNews(core, street, p, hot, now);
     }
+    out.reply = opening + out.reply;
     return out;
+  }
+
+  // What they remember of V, as a line to put before their answer ("" most of the time for a neutral acquaintance).
+  private func Opening(core: ref<RealNRAGESystem>, street: ref<RNStreetSystem>, p: ref<RNPerson>, hot: CName) -> String {
+    let cat = 0;
+    let roll = RandRange(0, 100);
+    let gang = hot;
+    if p.met <= 1 {
+      cat = roll < 70 ? RNLines.MemFirst() : 0;
+    } else if RNMemory.Has(p.memory, RNMemory.Threatened()) && p.like < 20 {
+      cat = roll < 65 ? RNLines.MemThreatened() : 0;
+    } else if p.fear >= 30 {
+      cat = roll < 50 ? RNLines.MemWary() : 0;
+    } else if RNMemory.Has(p.memory, RNMemory.Helped()) && roll < 40 {
+      cat = RNLines.MemHelped();
+    } else if p.like >= 30 && roll < 55 {
+      cat = RNLines.MemFriend();
+    } else if roll < 25 {
+      // A rumour about V from the last while: the latest gang V beat.
+      let maxAge = RNTalkRules.NewsMaxAgeHours() * RNRules.Hour();
+      for e in core.Events() {
+        if e.kind == RNEventKind.KilledByV() && core.Now() - e.time <= maxAge {
+          gang = e.gang;
+          cat = RNLines.RumourV();
+        }
+      }
+    }
+    if cat == 0 {
+      return "";
+    }
+    if Equals(gang, n"") {
+      gang = this.m_director.AngriestFaction(core);
+    }
+    return RNTalkText.Fill(this.m_text.Pick(cat), "", "", "", gang, n"", RNStreetSystem.DistrictName(p.district), 0) + " ";
   }
 
   private func Line(cat: Int32, gang: CName, cost: Int32) -> String {
@@ -846,7 +883,7 @@ public class RNTalkPrompt extends IScriptable {
     if !IsDefined(npc) || !IsDefined(this.m_talk) || !TDBID.IsValid(vendor) {
       return;
     }
-    let r = this.m_talk.Talk(vendor, mode);
+    let r = this.m_talk.Talk(vendor, mode, npc.GetRecordID(), npc.GetDisplayName());
     if !IsDefined(r) {
       return;
     }

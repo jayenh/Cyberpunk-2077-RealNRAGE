@@ -26,6 +26,13 @@ private final func ProcessPipeline(hitEvent: ref<gameHitEvent>, cache: ref<Cache
       let certain = Equals(hitEvent.attackData.GetAttackType(), gamedataAttackType.ForceKill);
       core.NoteHitByV(target.GetEntityID(), RNHitCause(hitEvent), certain);
       let npc = target as ScriptedPuppet;
+      // Phase 4: a vendor V hurts remembers it.
+      if IsDefined(npc) && TDBID.IsValid(RNTalk.VendorOf(npc)) {
+        let st = RNStreetSystem.Get(target.GetGame());
+        if IsDefined(st) {
+          st.OnVendorHurt(RNTalk.VendorOf(npc), npc.GetRecordID(), npc.GetDisplayName());
+        }
+      }
       if IsDefined(npc) && !npc.IsDead() {
         NemesisDirector.Get(target.GetGame()).OnHurtByV(npc);
       }
