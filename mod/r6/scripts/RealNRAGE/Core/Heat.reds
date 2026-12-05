@@ -23,7 +23,11 @@ public abstract class RNHeatRules {
 
   // Lay low: per world turn with no harm done to them, heat drains this much (double away from their turf).
   public static func CoolPerTurn(onTheirTurf: Bool) -> Int32 {
-    return onTheirTurf ? 2 : 4;
+    return onTheirTurf ? 1 : 2;
+  }
+  // Heat gained is slowed by this: halved, rounded up, so a small gain still counts (a negative or zero stays as is).
+  public static func Slow(n: Int32) -> Int32 {
+    return n > 0 ? (n + 1) / 2 : n;
   }
   // Harm in the last this many game hours stops the draining.
   public static func QuietHours() -> Float { return 12.0; }

@@ -500,17 +500,20 @@ public class RNStreetSystem extends ScriptableSystem {
     if !RNRules.IsNemesisFaction(gang) {
       return;
     }
+    // Heat builds at half speed (James 16:26): fear gained and respect lost are halved (rounded up, never to zero).
+    let df = RNHeatRules.Slow(dFear);
+    let dr = dRespect < 0 ? -RNHeatRules.Slow(-dRespect) : dRespect;
     let here = this.StandingAt(gang, this.CurrentDistrict());
-    here.fear = RNRules.Clamp(here.fear + dFear, 0, 100);
-    here.respect = RNRules.Clamp(here.respect + dRespect, -100, 100);
+    here.fear = RNRules.Clamp(here.fear + df, 0, 100);
+    here.respect = RNRules.Clamp(here.respect + dr, -100, 100);
     let city = this.StandingAt(gang, TDBID.None());
-    city.fear = RNRules.Clamp(city.fear + dFear, 0, 100);
-    city.respect = RNRules.Clamp(city.respect + dRespect, -100, 100);
-    if dFear > 0 || dRespect < 0 {
+    city.fear = RNRules.Clamp(city.fear + df, 0, 100);
+    city.respect = RNRules.Clamp(city.respect + dr, -100, 100);
+    if df > 0 || dr < 0 {
       city.lastHurt = RealNRAGESystem.Get(this.GetGameInstance()).Now();
     }
     // Phase 3 rumours: word of what V did gets around the other factions on these streets (a quarter of the fear).
-    let heard = RNTurfRules.RumourShare(dFear);
+    let heard = RNTurfRules.RumourShare(df);
     if heard > 0 {
       for f in this.FactionsHere() {
         if NotEquals(f, gang) {
