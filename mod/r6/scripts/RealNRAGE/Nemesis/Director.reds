@@ -41,6 +41,9 @@ public class NemesisDirector extends ScriptableSystem {
   private let m_warnedRecId: Int32;
   // Gangers already questioned (entity hashes), so each talks once.
   private let m_talked: array<Uint32>;
+  // Gangers who refused to talk (entity hashes): they won't be asked again, but V can still jack in (James 14:36).
+  private let m_refused: array<Uint32>;
+  private let m_refusedFear: array<Float>;
   // Phase 3 hideouts. Gangers whose spot was already looked at (entity hashes).
   private let m_learned: array<Uint32>;
   // The map pin on the tracked lead's hideout, and whose it is (not saved: made again after a load).
@@ -58,6 +61,15 @@ public class NemesisDirector extends ScriptableSystem {
   private let m_streetRecIds: array<Int32>;
   private let m_streetAt: Vector4;
   private let m_nextStreetAt: Float;
+  // The street group watching V (James 15:14): turned toward V, how long V has crowded them, gone hostile.
+  private let m_streetNoticed: Bool;
+  private let m_streetCrowded: Float;
+  private let m_streetHostile: Bool;
+  private let m_streetWatching: Bool;
+  private let m_streetTurnAt: Float;
+  // Where each street entity stands (same order as m_streetIds), to turn back to the group when V leaves.
+  private let m_streetSpots: array<Vector4>;
+  private let m_looks: ref<RNLooks>;
   // The hideout the tracked lead in the world now was placed at (0 if none).
   private let m_campHideout: Int32;
   // Full heat: other ranked members out with the current hunt (a contract hit squad, a hostage's guards).
@@ -109,6 +121,16 @@ public class NemesisDirector extends ScriptableSystem {
     }
   }
 
+  // The lead pin's map tooltip text (James 16:42): "LEAD", then who it is for.
+  public func LeadPinTitle() -> String {
+    let rec = RealNRAGESystem.Get(this.GetGameInstance()).FindRecord(this.m_leadPinRec);
+    return IsDefined(rec) ? "Lead: " + rec.Name() : "Lead";
+  }
+  public func LeadPinDetail() -> String {
+    let rec = RealNRAGESystem.Get(this.GetGameInstance()).FindRecord(this.m_leadPinRec);
+    return IsDefined(rec) ? RNRules.Title(rec.gang, rec.rank) + RNRules.FactionOf(rec.gang) + ". Hideout." : "";
+  }
+
   public func IsLeadPin(id: NewMappinID) -> Bool {
     if id.value == 0ul {
       return false;
@@ -157,7 +179,9 @@ public class NemesisDirector extends ScriptableSystem {
       }
       let turf = RNTurfSystem.Get(npc.GetGame());
       let core = RealNRAGESystem.Get(npc.GetGame());
-      if IsDefined(turf) && IsDefined(street) && IsDefined(core) {
+      // Not while a save is still loading: the district isn't known yet and the gangers around V's load spot would
+      // all become "hideouts in Night City" right where V stands (play test 14:38).
+      if IsDefined(turf) && IsDefined(street) && IsDefined(core) && TDBID.IsValid(street.CurrentDistrict()) {
         turf.Learn(gang, npc.GetWorldPosition(), street.CurrentDistrict(), core.Now());
       }
     }
@@ -237,7 +261,7 @@ public class NemesisDirector extends ScriptableSystem {
     if core.LivingNemeses() >= RNRules.MaxLivingNemeses() {
       return;
     }
-    if killed && core.HitCertain(npc.GetEntityID()) {
+    if killed && core.HitCertain(npc.GetEntityID()) && !this.WasBurned(npc.GetEntityID()) {
       return; // no doubt about it: a plain ganger stays dead
     }
     if killed {
@@ -285,14 +309,15 @@ public class NemesisDirector extends ScriptableSystem {
       street.Shift(gang, RNStreetRules.FearForBeating(), RNStreetRules.RespectForBeating());
       rec.fear = RNStreetRules.FearFromBeating();
     }
-    let cause = core.HitCause(npc.GetEntityID());
+    let burn = this.TakeBurn(npc.GetEntityID());
+    let cause = burn >= 0 ? RNCause.Burnout() : core.HitCause(npc.GetEntityID());
     rec.origin = RNOrigin.Fought();
     if cheatedDeath {
       rec.scars = 1;
       rec.hate = RNRules.HateAfterCheatDeath(0);
       // V thinks he's dead: off the GANGS screen until he turns up (James, 05:01: no spoilers).
       rec.presumedDead = true;
-      this.SurvivalAftermath(core, rec, cause, rec.district);
+      this.SurvivalAftermath(core, rec, cause, rec.district, burn);
     } else {
       rec.timesBeatenByV = 1;
       rec.hate = RNRules.HateAfterDefeat(0);
@@ -407,7 +432,10 @@ public class NemesisDirector extends ScriptableSystem {
   private func KilledByV(core: ref<RealNRAGESystem>, npc: ref<ScriptedPuppet>, rec: ref<NemesisRecord>) -> Void {
     let game = npc.GetGame();
     let id = npc.GetEntityID();
-    let cause = core.HitCause(id);
+    // A burned-out jack-in is never a sure kill (James 16:10): it takes the survival roll straight away, since V
+    // is standing right there, and a survivor comes back adapted to how they were down AND to the burnout.
+    let burn = this.TakeBurn(id);
+    let cause = burn >= 0 ? RNCause.Burnout() : core.HitCause(id);
     rec.state = RNState.Waiting();
     rec.origin = RNOrigin.Fought();
     // He went down a moment ago ("defeated" comes just before death): that was this, not a beating he walked from.
@@ -415,7 +443,7 @@ public class NemesisDirector extends ScriptableSystem {
     if n > 0 && rec.story[n - 1].kind == RNStoryKind.Beaten() && core.Now() - rec.story[n - 1].time < 120.0 {
       ArrayErase(rec.story, n - 1);
     }
-    if core.HitCertain(id) && !RNRules.IsBossRank(rec.rank) {
+    if burn < 0 && core.HitCertain(id) && !RNRules.IsBossRank(rec.rank) {
       RNLog("nemesis killed for sure (" + RNCause.Verb(cause) + "): " + rec.Describe());
       this.ConfirmDead(core, rec, cause, false);
       return;
@@ -427,6 +455,10 @@ public class NemesisDirector extends ScriptableSystem {
     RNLog("nemesis down, unconfirmed (" + RNCause.Verb(cause) + "): " + rec.Describe());
     // His seat waits for him: nobody steps up, no heir, no revenge until it's settled (James, 05:39).
     rec.seatHeldUntil = core.Now() + RNStoryRules.PresumedHoldHours() * RNRules.Hour();
+    if burn >= 0 {
+      this.RollSurvival(core, rec, cause, burn);
+      return;
+    }
     // No message (James, 12:17: don't guide the player). V only sees them drop.
     ArrayPush(this.m_checking, rec.id);
     let c = new NemesisBodyCheck();
@@ -565,7 +597,7 @@ public class NemesisDirector extends ScriptableSystem {
   }
 
   // V didn't make sure. Whatever the dice say, V sees nothing now.
-  private func RollSurvival(core: ref<RealNRAGESystem>, rec: ref<NemesisRecord>, cause: Int32) -> Void {
+  private func RollSurvival(core: ref<RealNRAGESystem>, rec: ref<NemesisRecord>, cause: Int32, opt prev: Int32) -> Void {
     let roll = RandRange(0, 100);
     let need = this.m_devLucky ? 100 : RNRules.CheatDeathPercent(rec.rank, rec.scars);
     RNLog("unconfirmed kill: survival roll " + ToString(roll) + " < " + ToString(need) + "? " + rec.Describe());
@@ -576,7 +608,7 @@ public class NemesisDirector extends ScriptableSystem {
       rec.state = RNState.Waiting();
       rec.returnAt = core.Now() + Cast<Float>(RNRules.ReturnDelayHours(rec.hate)) * RNRules.Hour();
       core.AddEvent(RNEventKind.CheatedDeath(), rec.gang, n"", rec.id, 0, rec.rank);
-      this.SurvivalAftermath(core, rec, cause, rec.district);
+      this.SurvivalAftermath(core, rec, cause, rec.district, prev);
       RNLog("nemesis lived (hidden): " + rec.Describe() + (rec.epithet > 0 ? ", now " + RNEpithets.Text(rec.epithet) : ""));
     } else {
       // To V he was dead already: nothing to show. He stays "presumed dead" in his story for good.
@@ -589,11 +621,16 @@ public class NemesisDirector extends ScriptableSystem {
   }
 
   // He lived through it: the story (hidden until he turns up), chrome against what nearly killed him, maybe a title.
-  private func SurvivalAftermath(core: ref<RealNRAGESystem>, rec: ref<NemesisRecord>, cause: Int32, district: TweakDBID) -> Void {
-    rec.AddStory(RNStoryKind.Survived(), cause, district, core.Now(), false, 0);
+  // prev: for a burned-out jack-in, how they were down before it (an RNCause); they come back adapted to both
+  // (James 16:10: two modifiers instead of one, the price of choosing to jack in).
+  private func SurvivalAftermath(core: ref<RealNRAGESystem>, rec: ref<NemesisRecord>, cause: Int32, district: TweakDBID, opt prev: Int32) -> Void {
+    rec.AddStory(RNStoryKind.Survived(), cause, district, core.Now(), false, cause == RNCause.Burnout() ? prev : 0);
     rec.Adapt(cause);
+    if cause == RNCause.Burnout() && prev > 0 {
+      rec.Adapt(prev);
+    }
     if rec.epithet == 0 && RandRange(0, 100) < RNStoryRules.TitlePercent(rec.Survivals()) {
-      rec.epithet = core.PickEpithet(rec, cause);
+      rec.epithet = core.PickEpithet(rec, RNCause.TitleCause(cause));
       if rec.epithet > 0 {
         rec.AddStory(RNStoryKind.Titled(), cause, district, core.Now(), false, rec.epithet);
       }
@@ -657,6 +694,10 @@ public class NemesisDirector extends ScriptableSystem {
   // Every hit V lands: a named nemesis below a quarter health may try to run, once a fight. Cold, calculating ones
   // run more often; hot-heads fight to the end.
   public func OnHurtByV(npc: ref<ScriptedPuppet>) -> Void {
+    ArrayPush(this.m_hurtHashes, EntityID.GetHash(npc.GetEntityID()));
+    if ArraySize(this.m_hurtHashes) > 32 {
+      ArrayErase(this.m_hurtHashes, 0);
+    }
     let core = RealNRAGESystem.Get(npc.GetGame());
     let rec = core.RecordForEntity(npc.GetEntityID());
     // The first hit on someone V has a lead on (once per meeting): their faction hears about it.
@@ -795,6 +836,11 @@ public class NemesisDirector extends ScriptableSystem {
     }
     if rec.Adapted(RNCause.Explosion()) {
       stats.AddModifier(id, RPGManager.CreateStatModifier(gamedataStatType.ExplosionResistance, gameStatModifierType.Additive, r));
+    }
+    // Came back from a burned-out jack-in with the ICE rebuilt around their head: hard to hack and to shock.
+    if rec.Adapted(RNCause.Burnout()) {
+      stats.AddModifier(id, RPGManager.CreateStatModifier(gamedataStatType.QuickhackResistance, gameStatModifierType.Additive, r));
+      stats.AddModifier(id, RPGManager.CreateStatModifier(gamedataStatType.ElectricResistance, gameStatModifierType.Additive, r));
     }
     RNLog("adaptations for " + rec.Name() + ": " + ToString(rec.adapted));
   }
@@ -1284,6 +1330,18 @@ public class NemesisDirector extends ScriptableSystem {
     let des = GameInstance.GetDynamicEntitySystem();
     let vPos = player.GetWorldPosition();
     this.TickStreet(core, vPos);
+    // Have the local gangs' looks loaded before a street group needs them.
+    if !IsDefined(this.m_looks) {
+      this.m_looks = new RNLooks();
+    }
+    for g in RNStreetSystem.Get(this.GetGameInstance()).FactionsHere() {
+      for id in RNChrome.Backup(g, false) {
+        this.m_looks.Preload(id);
+      }
+      for id in RNChrome.Backup(g, true) {
+        this.m_looks.Preload(id);
+      }
+    }
 
     if this.m_huntRecId != 0 {
       let rec = core.FindRecord(this.m_huntRecId);
@@ -1455,6 +1513,13 @@ public class NemesisDirector extends ScriptableSystem {
     if rec.tracked {
       RealNRAGESystem.Get(this.GetGameInstance()).AddEvent(RNEventKind.Tracked(), rec.gang, n"", rec.id, 0, rec.rank);
     }
+    // A hideout right where V stands leads nowhere (play test 14:38: pinned 2 m from V): they hole up elsewhere.
+    if rec.tracked && rec.hideout != 0 && IsDefined(GetPlayer(this.GetGameInstance())) {
+      let held = RNTurfSystem.Get(this.GetGameInstance()).FindHideout(rec.hideout);
+      if IsDefined(held) && Vector4.Distance(GetPlayer(this.GetGameInstance()).GetWorldPosition(), held.Position()) < RNTurfRules.LeadMinDistance() {
+        rec.hideout = 0;
+      }
+    }
     if rec.tracked && !this.AssignHideout(core, rec, new Vector4(0.0, 0.0, 0.0, 1.0), false)
         && !(IsDefined(GetPlayer(this.GetGameInstance())) && this.HideoutNear(core, rec, GetPlayer(this.GetGameInstance()).GetWorldPosition())) {
       RNNotify(this.GetGameInstance(), "Tracking " + rec.Nick() + ". Nobody knows where the " + RNRules.FactionName(rec.gang)
@@ -1527,13 +1592,14 @@ public class NemesisDirector extends ScriptableSystem {
   // The district a lead holes up in, for talk ("" if nobody knows; then their own district, if any).
   public func HideoutDistrict(rec: ref<NemesisRecord>) -> String {
     let h = rec.hideout != 0 ? RNTurfSystem.Get(this.GetGameInstance()).FindHideout(rec.hideout) : null;
-    if IsDefined(h) {
+    if IsDefined(h) && TDBID.IsValid(h.district) {
       return RNStreetSystem.DistrictName(h.district);
     }
     return TDBID.IsValid(rec.district) ? RNStreetSystem.DistrictName(rec.district) : "the city";
   }
 
-  // Where a lead is, for messages and CONTACTS: "a hideout in Kabuki", or "" if nobody knows.
+  // Where a lead is, for messages and CONTACTS: "a Tyger Claws hideout in Kabuki, about 600 m north-east of V", or ""
+  // if nobody knows. The district is left out when the game didn't say (it used to read "in Night City").
   public func HideoutText(rec: ref<NemesisRecord>) -> String {
     if rec.hideout == 0 {
       return "";
@@ -1542,7 +1608,15 @@ public class NemesisDirector extends ScriptableSystem {
     if !IsDefined(h) {
       return "";
     }
-    return "a hideout in " + RNStreetSystem.DistrictName(h.district);
+    let text = "a " + RNRules.FactionName(h.gang) + " hideout";
+    if TDBID.IsValid(h.district) {
+      text += " in " + RNStreetSystem.DistrictName(h.district);
+    }
+    let player = GetPlayer(this.GetGameInstance());
+    if IsDefined(player) {
+      text += ", " + RNWhere.FromV(player.GetWorldPosition(), h.Position());
+    }
+    return text;
   }
 
   // One map pin, on the tracked lead's hideout, while the faction's heat lets them out. Made again after a load.
@@ -1654,7 +1728,7 @@ public class NemesisDirector extends ScriptableSystem {
     if !StatusEffectSystem.ObjectHasStatusEffect(npc, t"BaseStatusEffect.Grappled") {
       return;
     }
-    this.GetIntel(npc, RNIntelMode.Grab());
+    this.GetIntel(npc, RNIntelMode.Grab(), -1, 0.0);
   }
 
   // A ganger V may still question (or jack into): a nemesis faction, not V's crew, not asked before.
@@ -1675,11 +1749,113 @@ public class NemesisDirector extends ScriptableSystem {
     return RNRules.IsNemesisFaction(gang);
   }
 
+  // The game's loot prompt on a downed ganger waits until V has finished with the interrogation (James 16:24):
+  // true while they may still be questioned and have not refused. Talking, jacking in or a refusal frees the loot.
+  public func WithholdLoot(npc: ref<ScriptedPuppet>) -> Bool {
+    if !IsDefined(npc) || npc.IsDead() || !ScriptedPuppet.IsDefeated(npc) {
+      return false;
+    }
+    if ArrayContains(this.m_refused, EntityID.GetHash(npc.GetEntityID())) {
+      return false;
+    }
+    return this.CanQuestion(npc);
+  }
+
+  // Ganglers V burned out with a jack-in: entity hash and how they were down before it.
+  private let m_burnHash: array<Uint32>;
+  private let m_burnPrev: array<Int32>;
+
+  private func NoteBurn(id: EntityID, prev: Int32) -> Void {
+    ArrayPush(this.m_burnHash, EntityID.GetHash(id));
+    ArrayPush(this.m_burnPrev, prev);
+    if ArraySize(this.m_burnHash) > 16 {
+      ArrayErase(this.m_burnHash, 0);
+      ArrayErase(this.m_burnPrev, 0);
+    }
+  }
+
+  private func WasBurned(id: EntityID) -> Bool {
+    return ArrayContains(this.m_burnHash, EntityID.GetHash(id));
+  }
+
+  // How they were down before the burnout (an RNCause), or -1 if this wasn't a burnout. Forgotten once asked.
+  private func TakeBurn(id: EntityID) -> Int32 {
+    let i = ArrayFindFirst(this.m_burnHash, EntityID.GetHash(id));
+    if i < 0 {
+      return -1;
+    }
+    let prev = this.m_burnPrev[i];
+    ArrayErase(this.m_burnHash, i);
+    ArrayErase(this.m_burnPrev, i);
+    return prev;
+  }
+
+  // What the fear rules need about a downed ganger: who, how high they stand, how much they hate V, how afraid their
+  // faction already is of V here.
+  public func FearInfo(npc: ref<ScriptedPuppet>) -> ref<RNFearInfo> {
+    let info = new RNFearInfo();
+    let core = RealNRAGESystem.Get(npc.GetGame());
+    let rec = core.RecordForEntity(npc.GetEntityID());
+    let gang = IsDefined(rec) ? rec.gang : TweakDBInterface.GetCharacterRecord(npc.GetRecordID()).Affiliation().EnumName();
+    info.name = IsDefined(rec) ? rec.Nick() : "The " + RNRules.FactionName(gang) + " ganger";
+    info.rank = IsDefined(rec) ? rec.rank : 0;
+    info.hate = IsDefined(rec) ? rec.hate : 0;
+    info.spared = IsDefined(rec) ? rec.spared : 0;
+    info.beaten = IsDefined(rec) && rec.timesBeatenByV > 0;
+    let street = RNStreetSystem.Get(npc.GetGame());
+    info.factionFear = street.StandingAt(gang, street.CurrentDistrict()).fear;
+    // Their character: a named member's by id, a plain ganger's by who they are in the world.
+    let seed = IsDefined(rec) ? rec.id : Cast<Int32>(EntityID.GetHash(npc.GetEntityID()) % 100000u) + 1000;
+    info.profile = RNFearProfile.Make(seed, info.rank);
+    info.profile.loyalty = IsDefined(rec) ? rec.Loyalty() : info.profile.loyalty;
+    return info;
+  }
+
+  // The downed ganger the fear panel is on (entity hash, 0 for none): blows V lands on them do no damage, they are
+  // only meant to frighten (James 16:20: a melee hit killed them).
+  private let m_captiveHash: Uint32;
+
+  public func SetCaptive(hash: Uint32) -> Void {
+    this.m_captiveHash = hash;
+  }
+
+  public func IsCaptive(hash: Uint32) -> Bool {
+    return this.m_captiveHash != 0u && this.m_captiveHash == hash;
+  }
+
+  // Hits V landed on someone since the fear panel last asked about them (entity hashes), one entry per hit.
+  private let m_hurtHashes: array<Uint32>;
+
+  public func TakeHurt(hash: Uint32) -> Int32 {
+    let n = 0;
+    let i = ArraySize(this.m_hurtHashes) - 1;
+    while i >= 0 {
+      if this.m_hurtHashes[i] == hash {
+        ArrayErase(this.m_hurtHashes, i);
+        n += 1;
+      }
+      i -= 1;
+    }
+    return n;
+  }
+
+  // False once they have refused: asking again is off, jacking in stays as the backup (James 14:36).
+  // Fear is where it stands now: after a refusal V can ask again once it has risen enough (James 15:43).
+  public func CanAsk(npc: ref<ScriptedPuppet>, fear: Float) -> Bool {
+    if !IsDefined(npc) {
+      return false;
+    }
+    let i = ArrayFindFirst(this.m_refused, EntityID.GetHash(npc.GetEntityID()));
+    return i < 0 || fear >= this.m_refusedFear[i] + RNFearRules.AskAgainRise();
+  }
+
   // Intel from a ganger (James, 12:23): grabbed and held, questioned while down (they may refuse), or jacked into
   // by force (they always give it up, but their synapses may burn out and kill them).
-  public func GetIntel(npc: ref<ScriptedPuppet>, mode: Int32) -> Void {
-    if !this.CanQuestion(npc) {
-      return;
+  // fearChance: the chance the fear panel showed (0..100) for a question, or -1 to use the plain rule (a grab).
+  // Returns the fear lost to a refusal (0 otherwise) so the panel can take it off.
+  public func GetIntel(npc: ref<ScriptedPuppet>, mode: Int32, opt fearChance: Int32, opt fear: Float) -> Float {
+    if !this.CanQuestion(npc) || (mode != RNIntelMode.JackIn() && !this.CanAsk(npc, fear)) {
+      return 0.0;
     }
     let game = npc.GetGame();
     let hash = EntityID.GetHash(npc.GetEntityID());
@@ -1687,10 +1863,6 @@ public class NemesisDirector extends ScriptableSystem {
     let street = RNStreetSystem.Get(game);
     let rec = core.RecordForEntity(npc.GetEntityID());
     let gang = IsDefined(rec) ? rec.gang : TweakDBInterface.GetCharacterRecord(npc.GetRecordID()).Affiliation().EnumName();
-    ArrayPush(this.m_talked, hash);
-    if ArraySize(this.m_talked) > 64 {
-      ArrayErase(this.m_talked, 0);
-    }
     this.EnsureRoster(core);
     let rank = IsDefined(rec) ? rec.rank : 0;
     let who = IsDefined(rec) ? rec.Nick() : "The " + RNRules.FactionName(gang) + " ganger";
@@ -1702,33 +1874,110 @@ public class NemesisDirector extends ScriptableSystem {
     let whoId = IsDefined(rec) ? rec.id : 0;
     if mode != RNIntelMode.JackIn() {
       let roll = RandRange(0, 100);
-      let need = RNIntelMode.TalkPercent(mode, rank, here.fear);
+      let need = fearChance >= 0 && mode == RNIntelMode.Question() ? fearChance : RNIntelMode.TalkPercent(mode, rank, here.fear);
       RNLog("interrogation (mode " + ToString(mode) + "): " + who + " (rank " + ToString(rank) + "), roll " + ToString(roll) + " < " + ToString(need) + "?");
       if roll >= need {
+        // Refused: no second ask until fear has risen, but jacking in is still there (James 14:36, 15:43).
+        let at = ArrayFindFirst(this.m_refused, hash);
+        if at >= 0 {
+          this.m_refusedFear[at] = fear;
+        } else {
+          ArrayPush(this.m_refused, hash);
+          ArrayPush(this.m_refusedFear, fear);
+          if ArraySize(this.m_refused) > 64 {
+            ArrayErase(this.m_refused, 0);
+            ArrayErase(this.m_refusedFear, 0);
+          }
+        }
         core.AddEvent(RNEventKind.NoTalk(), gang, n"", 0, whoId, Max(rank, 1) + 1, 1);
         RNNotify(game, who + " won't talk.");
-        return;
+        return RNFearRules.RefusalCost();
       }
     } else {
       RNLog("jack-in: " + who + " (rank " + ToString(rank) + ")");
     }
-    this.TellLead(npc, rec, gang, rank, who, whoId);
+    ArrayPush(this.m_talked, hash);
+    if ArraySize(this.m_talked) > 64 {
+      ArrayErase(this.m_talked, 0);
+    }
+    let burned = false;
+    let jackIntel = true;
     if mode == RNIntelMode.JackIn() {
+      // James 16:41: a jack-in guarantees nothing. A burnout gives no intel at all; with no burnout, the higher they
+      // stand the likelier the ICE keeps what they know from V.
       let burn = RandRange(0, 100);
       let risk = RNIntelMode.BurnoutPercent(rank);
+      burned = burn < risk;
       RNLog("jack-in burnout roll " + ToString(burn) + " < " + ToString(risk) + "?");
-      if burn < risk {
+      if !burned {
+        let got = RandRange(0, 100);
+        let chance = RNIntelMode.JackInIntelPercent(rank);
+        jackIntel = got < chance;
+        RNLog("jack-in intel roll " + ToString(got) + " < " + ToString(chance) + "?");
+        if !jackIntel {
+          core.AddEvent(RNEventKind.NoTalk(), gang, n"", 0, whoId, Max(rank, 1) + 1, 4);
+          RNNotify(game, "V finds nothing useful in " + who + "'s head.");
+        }
+      }
+    }
+    let told: ref<NemesisRecord>;
+    if mode != RNIntelMode.JackIn() || (!burned && jackIntel) {
+      told = this.TellLead(npc, rec, gang, rank, who, whoId);
+    }
+    // A captive who is breaking gives up more than the next rung (James 15:43).
+    if mode == RNIntelMode.Question() && fearChance >= 0 && RNFearRules.Band(fearChance) == 2 {
+      this.GiveExtra(npc, told, gang, rank, who);
+    }
+    if mode == RNIntelMode.JackIn() {
+      if burned {
         // No doubt about this one: V was plugged into them when they died.
-        core.NoteHitByV(npc.GetEntityID(), RNCause.Hack(), true);
+        // Not a sure kill any more (James 16:10): V made the choice, and they may live, adapted to how they were down
+        // and to the burnout.
+        let prev = core.HitCause(npc.GetEntityID());
+        this.NoteBurn(npc.GetEntityID(), prev > 0 ? prev : RNCause.Blunt());
+        core.NoteHitByV(npc.GetEntityID(), RNCause.Burnout(), false);
         let player = GetPlayer(game);
-        npc.Kill(player, false, false);
+        // The quickhack's own effect (Brain Melt, shown as Synapse Burnout in the game): the head burns and they drop
+        // with the game's burnout death animation (James 16:08). Stronger the higher they stand. If it somehow
+        // hasn't finished them a few seconds on, they die anyway.
+        let effect = rank >= 4 ? t"BaseStatusEffect.BrainMeltLevel4" : (rank >= 2 ? t"BaseStatusEffect.BrainMeltLevel3" : t"BaseStatusEffect.BrainMeltLevel2");
+        let applied = StatusEffectHelper.ApplyStatusEffect(npc, effect, player.GetEntityID());
+        RNLog("jack-in burnout: effect " + (applied ? "applied" : "refused"));
+        let finish = new RNBurnoutFinish();
+        finish.npc = npc;
+        GameInstance.GetDelaySystem(game).DelayCallback(finish, applied ? 4.0 : 0.2, false);
         RNNotify(game, who + "'s synapses burned out.");
       }
     }
+    return 0.0;
+  }
+
+  // What a broken captive hands over besides a lead: their eddies, the place the faction keeps its cash, or how many
+  // guards sit with the lead they named (the camp really has that many).
+  private func GiveExtra(npc: ref<ScriptedPuppet>, lead: ref<NemesisRecord>, gang: CName, rank: Int32, who: String) -> Void {
+    let game = npc.GetGame();
+    let player = GetPlayer(game);
+    let what = RNFearRules.Extra(RandRange(0, 100));
+    if what == 2 && !IsDefined(lead) {
+      what = 0;
+    }
+    if what == 0 {
+      let n = RNFearRules.EddiesGiven(rank, RandRange(0, 100));
+      GameInstance.GetTransactionSystem(game).GiveMoney(player, n, n"money");
+      RNNotify(game, who + " gives up their eddies: " + ToString(n) + ".");
+    } else if what == 1 {
+      let n = RNFearRules.StashGiven(rank, RandRange(0, 100));
+      GameInstance.GetTransactionSystem(game).GiveMoney(player, n, n"money");
+      RNNotify(game, who + " tells V where the " + RNRules.FactionName(gang) + " keep their cash in " + RNStreetSystem.DistrictName(RNStreetSystem.Get(game).CurrentDistrict()) + ". V takes " + ToString(n) + " eddies from it.");
+    } else {
+      let guards = RNRules.BackupCount(lead.rank);
+      RNNotify(game, who + (guards == 0 ? " says " + lead.Nick() + " holes up with nobody but themselves." : " says " + lead.Nick() + " holes up with " + ToString(guards) + " guards."));
+    }
+    RNLog("fear extra " + ToString(what) + " from " + who);
   }
 
   // The next rung up, as a lead: the message and the feed entry.
-  private func TellLead(npc: ref<ScriptedPuppet>, rec: ref<NemesisRecord>, gang: CName, rank: Int32, who: String, whoId: Int32) -> Void {
+  private func TellLead(npc: ref<ScriptedPuppet>, rec: ref<NemesisRecord>, gang: CName, rank: Int32, who: String, whoId: Int32) -> ref<NemesisRecord> {
     let game = npc.GetGame();
     let core = RealNRAGESystem.Get(game);
     let street = RNStreetSystem.Get(game);
@@ -1739,30 +1988,33 @@ public class NemesisDirector extends ScriptableSystem {
       RNLog("interrogation: " + who + " (rank " + ToString(rank) + ") can't reveal above them at heat stage " + ToString(heat));
       core.AddEvent(RNEventKind.NoTalk(), gang, n"", 0, whoId, Max(rank, 1) + 1, 2);
       RNNotify(game, who + " talks, but has nothing on anyone above them.");
-      return;
+      return null;
     }
     // A plain ganger knows rank 2, a rank-4 lieutenant knows the head, and very rarely tells.
     let lead = this.LeadAbove(core, gang, rank, IsDefined(rec) ? rec.id : 0);
     if !IsDefined(lead) {
       core.AddEvent(RNEventKind.NoTalk(), gang, n"", 0, whoId, Max(rank, 1) + 1, 2);
       RNNotify(game, who + " talks, but you already know everyone they know.");
-      return;
+      return null;
     }
     if RNRules.IsBossRank(lead.rank) && RandRange(0, 100) >= RNStreetRules.HeadRevealPercent() {
       RNLog("interrogation: " + who + " would not give up the head");
       core.AddEvent(RNEventKind.NoTalk(), gang, n"", 0, whoId, lead.rank, 3);
       RNNotify(game, who + " won't give up the " + RNRules.Title(gang, lead.rank) + ". Not yet.");
-      return;
+      return null;
     }
     lead.exposed = true;
     if !TDBID.IsValid(lead.district) {
       lead.district = street.CurrentDistrict();
     }
-    this.AssignHideout(core, lead, npc.GetWorldPosition(), true);
+    // Never the spot V is standing on (play test 14:38): one of their known hideouts away from V, or a place a few
+    // hundred metres off.
+    this.HideoutNear(core, lead, npc.GetWorldPosition());
     core.AddEvent(RNEventKind.Interrogated(), gang, n"", lead.id, whoId, lead.rank);
     let where = this.HideoutText(lead);
     RNNotify(game, who + " talks: " + RNRules.Title(gang, lead.rank) + " " + lead.Name() + RNRules.FactionOf(gang)
       + (NotEquals(where, "") ? " holes up at " + where : "") + ". Track them from CONTACTS.");
+    return lead;
   }
 
   // The next rung up and only that (James, 22:40): a living member of the gang one rank above (a plain ganger
@@ -2440,11 +2692,28 @@ public class NemesisDirector extends ScriptableSystem {
       return;
     }
     let des = GameInstance.GetDynamicEntitySystem();
-    let facing = Quaternion.BuildFromDirectionVector(Vector4.Normalize(player.GetWorldPosition() - spot), new Vector4(0.0, 0.0, 1.0, 0.0));
+    if !IsDefined(this.m_looks) {
+      this.m_looks = new RNLooks();
+    }
+    let gangers = RNStreetRules.StreetGroupGangers(RandRange(0, 100));
+    // Stood around talking (James 15:17): a loose circle, or two small knots, each facing the others, in a random
+    // order so the named member isn't always in the same place.
+    let total = ArraySize(named) + gangers;
+    let spots: array<Vector4>;
+    let looks: array<Vector4>;
+    this.StreetLayout(spot, total, spots, looks);
+    let order: array<Int32>;
+    let n = 0;
+    while n < total {
+      ArrayInsert(order, RandRange(0, n + 1), n);
+      n += 1;
+    }
     ArrayClear(this.m_streetIds);
     ArrayClear(this.m_streetRecIds);
+    ArrayClear(this.m_streetSpots);
     let k = 0;
     for m in named {
+      let facing = Quaternion.BuildFromDirectionVector(Vector4.Normalize(looks[order[k]] - spots[order[k]]), new Vector4(0.0, 0.0, 1.0, 0.0));
       let female = RNRules.IsFemaleRecordName(TDBID.ToStringDEBUG(m.recordID));
       let tier = RNChrome.ForRank(m.gang, m.rank, female);
       if m.rank >= 2 && !ArrayContains(tier, m.recordID) {
@@ -2455,7 +2724,7 @@ public class NemesisDirector extends ScriptableSystem {
       if NotEquals(m.appearance, n"") {
         spec.appearanceName = m.appearance;
       }
-      spec.position = this.Around(spot, k);
+      spec.position = spots[order[k]];
       spec.orientation = facing;
       spec.persistState = false;
       spec.persistSpawn = false;
@@ -2465,24 +2734,41 @@ public class NemesisDirector extends ScriptableSystem {
       m.state = RNState.Hunting();
       ArrayPush(this.m_streetIds, id);
       ArrayPush(this.m_streetRecIds, m.id);
+      ArrayPush(this.m_streetSpots, looks[order[k]]);
       k += 1;
     }
-    let gangers = RNStreetRules.StreetGroupGangers(RandRange(0, 100));
+    // No two alike (James 15:18: three identical gangers): different records where the gang has enough, and a
+    // different look from the record's own set of appearances.
+    let records = this.StreetGangerRecords(gang, named, gangers);
+    let usedLooks: array<CName>;
+    for m in named {
+      ArrayPush(usedLooks, m.appearance);
+    }
     let j = 0;
     while j < gangers {
       let b = new DynamicEntitySpec();
-      b.recordID = this.BackupRecord(named[0], j);
-      b.position = this.Around(spot, k);
-      b.orientation = facing;
+      b.recordID = records[j];
+      let look = this.m_looks.Pick(b.recordID, usedLooks);
+      if NotEquals(look, n"") {
+        b.appearanceName = look;
+        ArrayPush(usedLooks, look);
+      }
+      b.position = spots[order[k]];
+      b.orientation = Quaternion.BuildFromDirectionVector(Vector4.Normalize(looks[order[k]] - spots[order[k]]), new Vector4(0.0, 0.0, 1.0, 0.0));
       b.persistState = false;
       b.persistSpawn = false;
       b.tags = [n"RealNRAGE", n"RealNRAGE.Street", n"RealNRAGE.StreetGanger"];
       ArrayPush(this.m_streetIds, des.CreateEntity(b));
+      ArrayPush(this.m_streetSpots, looks[order[k]]);
       k += 1;
       j += 1;
     }
     this.m_hasStreet = true;
     this.m_streetAt = spot;
+    this.m_streetNoticed = false;
+    this.m_streetCrowded = 0.0;
+    this.m_streetHostile = false;
+    this.StartStreetWatch();
     let names = "";
     for m in named {
       names += m.Name() + " (rank " + ToString(m.rank) + ") ";
@@ -2530,16 +2816,152 @@ public class NemesisDirector extends ScriptableSystem {
     return false;
   }
 
-  // Members of a group stand in a loose circle, about 1.5 m apart.
-  private func Around(spot: Vector4, k: Int32) -> Vector4 {
-    let p = spot;
-    if k == 0 {
-      return p;
+  // Where each of n people stands and the point they face. Four or more split into two knots about 5 m apart half
+  // the time (two pairs chatting); otherwise one loose circle. Everyone faces the middle of their own knot, give or
+  // take a little, and the whole thing is turned at random.
+  private func StreetLayout(centre: Vector4, n: Int32, out spots: array<Vector4>, out looks: array<Vector4>) -> Void {
+    let turn = RandRangeF(0.0, 6.2831);
+    let knots: array<Vector4>;
+    let sizes: array<Int32>;
+    if n >= 4 && RandRange(0, 100) < 50 {
+      let gap = RandRangeF(2.2, 3.0);
+      ArrayPush(knots, new Vector4(centre.X + CosF(turn) * gap, centre.Y + SinF(turn) * gap, centre.Z, 1.0));
+      ArrayPush(knots, new Vector4(centre.X - CosF(turn) * gap, centre.Y - SinF(turn) * gap, centre.Z, 1.0));
+      ArrayPush(sizes, (n + 1) / 2);
+      ArrayPush(sizes, n / 2);
+    } else {
+      ArrayPush(knots, centre);
+      ArrayPush(sizes, n);
     }
-    let angle = 1.2566 * Cast<Float>(k);
-    p.X += CosF(angle) * 1.6;
-    p.Y += SinF(angle) * 1.6;
-    return p;
+    let nav = GameInstance.GetNavigationSystem(this.GetGameInstance());
+    let i = 0;
+    while i < ArraySize(knots) {
+      let c = knots[i];
+      let size = sizes[i];
+      let radius = RNStreetRules.StreetKnotRadius(size);
+      let start = RandRangeF(0.0, 6.2831);
+      let k = 0;
+      while k < size {
+        let a = start + 6.2831 * Cast<Float>(k) / Cast<Float>(size) + RandRangeF(-0.25, 0.25);
+        let r = radius + RandRangeF(-0.1, 0.15);
+        let p = new Vector4(c.X + CosF(a) * r, c.Y + SinF(a) * r, c.Z, 1.0);
+        let snap = nav.FindPointInSphereOnlyHumanNavmesh(p, 1.0, NavGenAgentSize.Human, false);
+        if Equals(snap.status, worldNavigationRequestStatus.OK) {
+          p = snap.point;
+        }
+        // Look at the middle of the knot, a little to one side or the other.
+        let side = RandRangeF(-0.35, 0.35);
+        let look = new Vector4(c.X + CosF(a + 1.5708) * side, c.Y + SinF(a + 1.5708) * side, p.Z, 1.0);
+        ArrayPush(spots, p);
+        ArrayPush(looks, look);
+        k += 1;
+      }
+      i += 1;
+    }
+  }
+
+  // Plain gangers for a street group: different records where the gang has enough of both bodies, never the named
+  // members' own record first.
+  private func StreetGangerRecords(gang: CName, named: array<ref<NemesisRecord>>, count: Int32) -> array<TweakDBID> {
+    let pool: array<TweakDBID>;
+    for id in RNChrome.Backup(gang, false) {
+      if IsDefined(TweakDBInterface.GetCharacterRecord(id)) && !ArrayContains(pool, id) {
+        ArrayInsert(pool, RandRange(0, ArraySize(pool) + 1), id);
+      }
+    }
+    for id in RNChrome.Backup(gang, true) {
+      if IsDefined(TweakDBInterface.GetCharacterRecord(id)) && !ArrayContains(pool, id) {
+        ArrayInsert(pool, RandRange(0, ArraySize(pool) + 1), id);
+      }
+    }
+    // Named members' records go to the back of the queue.
+    for m in named {
+      if ArrayContains(pool, m.recordID) {
+        ArrayRemove(pool, m.recordID);
+        ArrayPush(pool, m.recordID);
+      }
+    }
+    if ArraySize(pool) == 0 {
+      ArrayPush(pool, named[0].recordID);
+    }
+    let out: array<TweakDBID>;
+    let i = 0;
+    while i < count {
+      ArrayPush(out, pool[i % ArraySize(pool)]);
+      i += 1;
+    }
+    return out;
+  }
+
+  // ---- the street group notices V (James 15:14) ----
+
+  private func StartStreetWatch() -> Void {
+    if this.m_streetWatching {
+      return;
+    }
+    this.m_streetWatching = true;
+    let cb = new RNStreetWatch();
+    cb.director = this;
+    GameInstance.GetDelaySystem(this.GetGameInstance()).DelayCallback(cb, RNStreetRules.StreetWatchSeconds(), false);
+  }
+
+  // Twice a second while a group is out: they turn to watch V when V comes close, and turn on V if V crowds them or
+  // comes up with a weapon out. If V walks off first they go back to their talk.
+  public func WatchStreet() -> Void {
+    this.m_streetWatching = false;
+    let player = GetPlayer(this.GetGameInstance());
+    if !this.m_hasStreet || this.m_streetHostile || !IsDefined(player) {
+      return;
+    }
+    if !RNInMenu(this.GetGameInstance()) {
+      let d = Vector4.Distance2D(player.GetWorldPosition(), this.m_streetAt);
+      let now = EngineTime.ToFloat(GameInstance.GetEngineTime(this.GetGameInstance()));
+      if d <= RNStreetRules.StreetNoticeDistance() {
+        if !this.m_streetNoticed || now >= this.m_streetTurnAt {
+          this.TurnStreet(true, player);
+          this.m_streetTurnAt = now + 4.0;
+        }
+        this.m_streetNoticed = true;
+      } else if this.m_streetNoticed && d > RNStreetRules.StreetForgetDistance() {
+        this.m_streetNoticed = false;
+        this.TurnStreet(false, player);
+      }
+    }
+    this.StartStreetWatch();
+  }
+
+  // Everyone still standing turns toward V (watch) or back to their own knot.
+  private func TurnStreet(toV: Bool, player: ref<PlayerPuppet>) -> Void {
+    let i = 0;
+    while i < ArraySize(this.m_streetIds) {
+      let npc = GameInstance.FindEntityByID(this.GetGameInstance(), this.m_streetIds[i]) as ScriptedPuppet;
+      if IsDefined(npc) && !npc.IsDead() && !ScriptedPuppet.IsDefeated(npc) {
+        let cmd = new AIRotateToCommand();
+        if toV {
+          AIPositionSpec.SetEntity(cmd.target, player);
+        } else {
+          let wp: WorldPosition;
+          WorldPosition.SetVector4(wp, this.m_streetSpots[i]);
+          AIPositionSpec.SetWorldPosition(cmd.target, wp);
+        }
+        cmd.angleTolerance = 10.0;
+        cmd.speed = 1.0;
+        npc.GetAIControllerComponent().SendCommand(cmd);
+      }
+      i += 1;
+    }
+  }
+
+  private func StreetTurnsHostile(player: ref<PlayerPuppet>, d: Float, armed: Bool) -> Void {
+    this.m_streetHostile = true;
+    for id in this.m_streetIds {
+      let npc = GameInstance.FindEntityByID(this.GetGameInstance(), id) as ScriptedPuppet;
+      if IsDefined(npc) && !npc.IsDead() {
+        npc.GetAttitudeAgent().SetAttitudeTowards(player.GetAttitudeAgent(), EAIAttitude.AIA_Hostile);
+        TargetTrackingExtension.InjectThreat(npc, player);
+      }
+    }
+    RNLog("street group: turned on V (" + FloatToStringPrec(d, 1) + " m, " + (armed ? "armed" : "unarmed") + ")");
   }
 
   // Every tick: the group goes once V is well away (bodies too). Named members still alive go back to waiting.
@@ -2560,6 +2982,9 @@ public class NemesisDirector extends ScriptableSystem {
     }
     ArrayClear(this.m_streetIds);
     ArrayClear(this.m_streetRecIds);
+    ArrayClear(this.m_streetSpots);
+    this.m_streetHostile = false;
+    this.m_streetNoticed = false;
     this.m_hasStreet = false;
     this.m_nextStreetAt = core.Now() + RNStreetRules.StreetGroupCooldownHours() * RNRules.Hour();
     RNLog("street group gone: V moved away");
@@ -2675,6 +3100,11 @@ public class NemesisDirector extends ScriptableSystem {
       stats.AddModifier(id, RPGManager.CreateStatModifier(gamedataStatType.PowerLevel, gameStatModifierType.Additive, RNRules.LevelBonus(rec.rank)));
       this.ApplyAdaptations(npc, rec);
       RNLog((tags.IsTagged(npc.GetEntityID(), n"RealNRAGE.Street") ? "street member attached: " : "hunter attached: ") + rec.Describe());
+    }
+    // A street group is hostile to V in the game's own sense but unaware of V: the game's detection decides when
+    // they notice, with its own awareness indicator filling and dropping (James 16:23), instead of any timer of ours.
+    if IsDefined(player) && tags.IsTagged(npc.GetEntityID(), n"RealNRAGE.Street") {
+      npc.GetAttitudeAgent().SetAttitudeTowards(player.GetAttitudeAgent(), EAIAttitude.AIA_Hostile);
     }
     // A tracked lead doesn't know V is coming: he fights when V starts it.
     if IsDefined(player) && !tags.IsTagged(npc.GetEntityID(), n"RealNRAGE.Target") && !tags.IsTagged(npc.GetEntityID(), n"RealNRAGE.Street") {
@@ -3144,6 +3574,27 @@ public class NemesisEscape extends DelayCallback {
   public func Call() -> Void {
     if IsDefined(this.director) {
       this.director.FinishEscape(this);
+    }
+  }
+}
+
+public class RNStreetWatch extends DelayCallback {
+  public let director: wref<NemesisDirector>;
+
+  public func Call() -> Void {
+    if IsDefined(this.director) {
+      this.director.WatchStreet();
+    }
+  }
+}
+
+// A few seconds after the burnout effect was put on them: if they are somehow still standing, finish it.
+public class RNBurnoutFinish extends DelayCallback {
+  public let npc: wref<ScriptedPuppet>;
+
+  public func Call() -> Void {
+    if IsDefined(this.npc) && !this.npc.IsDead() {
+      this.npc.Kill(GetPlayer(this.npc.GetGame()), false, false);
     }
   }
 }

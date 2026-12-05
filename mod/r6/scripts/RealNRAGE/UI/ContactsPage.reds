@@ -415,11 +415,18 @@ public class RNContactsPage extends IScriptable {
       if r.Active() && r.exposed && !r.crew && n < RNContactsPage.MaxLeads() {
         let director = NemesisDirector.Get(this.m_game);
         let place = director.HideoutText(r);
-        let where = NotEquals(place, "") ? "Holed up at " + place + ". "
-          : (TDBID.IsValid(r.district) ? "Last seen around " + RNStreetSystem.DistrictName(r.district) + ", hideout unknown. " : "Hideout unknown. ");
-        let need = "";
-        let marked = "TRACKING: cyan marker on the map. Select to stop.";
-        let sub = r.tracked ? where + need + marked : where + need + "Select to track.";
+        // Say plainly where they are and what selecting does (James 14:38: "a hideout in Night City" confused).
+        let sub: String;
+        if r.tracked && NotEquals(place, "") {
+          sub = "At " + place + ". Cyan marker on your map (select it there and Track Waypoint for a route). Select here to stop tracking.";
+        } else if r.tracked {
+          sub = "Where they hole up isn't known yet, so there's no marker. Select to stop tracking.";
+        } else if NotEquals(place, "") {
+          sub = "Holes up at " + place + ". Select to mark it on your map.";
+        } else {
+          sub = (TDBID.IsValid(r.district) ? "Last seen around " + RNStreetSystem.DistrictName(r.district) + ". " : "")
+            + "Select to track them and mark where they hole up.";
+        }
         this.Action(this.m_middle, (r.tracked ? "TRACKING  " : "") + RNRules.Title(r.gang, r.rank) + " " + r.Name() + RNWorldPage.Of(r.gang), sub, 1, r.id, r.gang, r.tracked);
         n += 1;
       }

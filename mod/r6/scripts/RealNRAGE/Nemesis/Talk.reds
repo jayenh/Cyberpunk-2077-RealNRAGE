@@ -53,7 +53,8 @@ public abstract class RNTalkRules {
 
   // Seconds a line stays up: long enough to read.
   public static func LineSeconds(length: Int32) -> Float {
-    return ClampF(2.0 + Cast<Float>(length) / 15.0, 2.5, 8.0);
+    // Slowed down after play test 14:43 (was 2 s + 15 chars/s, 2.5..8 s).
+    return ClampF(3.0 + Cast<Float>(length) / 11.0, 4.0, 14.0);
   }
 
   // How many of a pool's lines must pass before one comes back.

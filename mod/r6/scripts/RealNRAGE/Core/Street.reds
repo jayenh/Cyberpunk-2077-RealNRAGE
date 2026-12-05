@@ -210,6 +210,34 @@ public abstract class RNStreetRules {
   public static func StreetGroupGangers(roll: Int32) -> Int32 { return 2 + roll % 2; }
   // Named members in a group: one, sometimes two.
   public static func StreetGroupNamed(roll: Int32) -> Int32 { return roll < 35 ? 2 : 1; }
+  // How far each one in a knot of size n stands from its middle: two face each other about 1.4 m apart.
+  public static func StreetKnotRadius(n: Int32) -> Float { return n <= 2 ? 0.7 : 0.55 + 0.2 * Cast<Float>(n); }
+  // The group notices V (turns to watch) inside this, and goes back to talking once V is past the forget distance.
+  public static func StreetNoticeDistance() -> Float { return 15.0; }
+  public static func StreetForgetDistance() -> Float { return 20.0; }
+  public static func StreetWatchSeconds() -> Float { return 0.5; }
+  // Anger builds while V crowds them: inside 6 m it grows by the seconds there, twice as fast inside 3 m, and V with
+  // a weapon out inside 12 m adds as much again. It cools at the same rate otherwise. They turn on V at the limit
+  // (about 3 s standing close, 1.5 s in their faces, 1 s armed up close).
+  public static func StreetCloseDistance() -> Float { return 6.0; }
+  public static func StreetFaceDistance() -> Float { return 3.0; }
+  public static func StreetArmedDistance() -> Float { return 12.0; }
+  public static func StreetAngerLimit() -> Float { return 3.0; }
+  public static func StreetAnger(anger: Float, d: Float, armed: Bool, dt: Float) -> Float {
+    let add = 0.0;
+    if d <= RNStreetRules.StreetFaceDistance() {
+      add += 2.0 * dt;
+    } else if d <= RNStreetRules.StreetCloseDistance() {
+      add += dt;
+    }
+    if armed && d <= RNStreetRules.StreetArmedDistance() {
+      add += d <= RNStreetRules.StreetCloseDistance() ? 4.0 * dt : 1.5 * dt;
+    }
+    if add > 0.0 {
+      return anger + add;
+    }
+    return MaxF(0.0, anger - dt);
+  }
 
   // The rank of a named member on the street: the heat colour most of the time, now and then a lower one. Never
   // the head (heads are only met at their hideout, once revealed). roll is 0..99.
@@ -322,6 +350,13 @@ public abstract class RNStreetRules {
   public static func SelfTest() -> Int32 {
     let failed = 0;
     failed += RNRules.Expect("heads never defect", RNStreetRules.JoinPercent(5, 0, 100, 3), 0);
+    failed += RNRules.Expect("street: far away cools", Cast<Int32>(RNStreetRules.StreetAnger(1.0, 20.0, false, 0.5) * 10.0), 5);
+    failed += RNRules.Expect("street: close builds", Cast<Int32>(RNStreetRules.StreetAnger(0.0, 5.0, false, 0.5) * 10.0), 5);
+    failed += RNRules.Expect("street: in their faces", Cast<Int32>(RNStreetRules.StreetAnger(0.0, 2.0, false, 0.5) * 10.0), 10);
+    failed += RNRules.Expect("street: armed close", Cast<Int32>(RNStreetRules.StreetAnger(0.0, 5.0, true, 0.5) * 10.0), 25);
+    failed += RNRules.Expect("street: armed at 10 m", Cast<Int32>(RNStreetRules.StreetAnger(0.0, 10.0, true, 0.5) * 10.0), 7);
+    failed += RNRules.Expect("looks: family", StrLen(RNLooks.Family("gang__animals_mb_grunt__lvl1_01")), 24);
+    failed += RNRules.Expect("looks: no family", StrLen(RNLooks.Family("default")), 0);
     failed += RNRules.Expect("no defecting while hate wins", RNStreetRules.JoinPercent(2, 60, 50, 2), 0);
     failed += RNRules.Expect("defecting needs sparing", RNStreetRules.JoinPercent(2, 0, 60, 0), 0);
     failed += RNRules.Expect("spared and afraid", RNStreetRules.JoinPercent(2, 20, 60, 1), 35);
@@ -465,17 +500,20 @@ public class RNStreetSystem extends ScriptableSystem {
     if !RNRules.IsNemesisFaction(gang) {
       return;
     }
+    // Heat builds at half speed (James 16:26): fear gained and respect lost are halved (rounded up, never to zero).
+    let df = RNHeatRules.Slow(dFear);
+    let dr = dRespect < 0 ? -RNHeatRules.Slow(-dRespect) : dRespect;
     let here = this.StandingAt(gang, this.CurrentDistrict());
-    here.fear = RNRules.Clamp(here.fear + dFear, 0, 100);
-    here.respect = RNRules.Clamp(here.respect + dRespect, -100, 100);
+    here.fear = RNRules.Clamp(here.fear + df, 0, 100);
+    here.respect = RNRules.Clamp(here.respect + dr, -100, 100);
     let city = this.StandingAt(gang, TDBID.None());
-    city.fear = RNRules.Clamp(city.fear + dFear, 0, 100);
-    city.respect = RNRules.Clamp(city.respect + dRespect, -100, 100);
-    if dFear > 0 || dRespect < 0 {
+    city.fear = RNRules.Clamp(city.fear + df, 0, 100);
+    city.respect = RNRules.Clamp(city.respect + dr, -100, 100);
+    if df > 0 || dr < 0 {
       city.lastHurt = RealNRAGESystem.Get(this.GetGameInstance()).Now();
     }
     // Phase 3 rumours: word of what V did gets around the other factions on these streets (a quarter of the fear).
-    let heard = RNTurfRules.RumourShare(dFear);
+    let heard = RNTurfRules.RumourShare(df);
     if heard > 0 {
       for f in this.FactionsHere() {
         if NotEquals(f, gang) {

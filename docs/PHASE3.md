@@ -10,7 +10,7 @@ ties, romance, rumours, news feed. Gate: performance and save size within budget
 
 | System | How it works | Where |
 | --- | --- | --- |
-| Hideouts | Learned, not hand-placed: when the game spawns a faction's ganger, that spot becomes one of the faction's hideouts, unless one is within 150 m. Up to 10 per founding faction, 130 in all. Each remembers its district and who holds it now. | `Core/Turf.reds` (`RNTurfSystem.Learn`), `Director.OnNpcAttached` |
+| Hideouts | Learned, not hand-placed: when the game spawns a faction's ganger, that spot becomes one of the faction's hideouts, unless one is within 150 m. Not while a save is still loading (no district yet). A lead's hideout is never within 200 m of V when it is picked; CONTACTS gives its distance and compass direction from V (`Core/Where.reds`). Up to 10 per founding faction, 130 in all. Each remembers its district and who holds it now. | `Core/Turf.reds` (`RNTurfSystem.Learn`), `Director.OnNpcAttached` |
 | Leads at hideouts (James, 00:16) | A lead holes up at a hideout of their faction: the interrogation's district first, at least 200 m from V. If the faction has no known hideout, the spot where V questioned their ganger becomes one. Tracking pins the hideout on the map (only once the heat stage lets them out). Within 220 m of it, the lead and their people are placed there, not expecting V; beyond 380 m they are taken out again and stay there. Sightings no longer spawn anyone: they give V a lead and its hideout, tracked at once if nothing else is. | `Director.AssignHideout`, `UpdateLeadPin`, `StartCamp`, `Sighting` |
 | V clears a hideout | Beat or kill the lead at their hideout: the hideout lies empty for 48 game hours (fear and respect as for a kill), then its founder moves back in, or 40% of the time an enemy at war gets there first. | `Director.ClearHideout`, `RNWorldSim.Resettle` |
 | Relations and wars | One value per pair of the 13 factions (78 pairs), -100..100. Start: usual rivals -45, corps/NCPD against the street -20, others -10. Every street fight sours the pair (-8, a kill -15); old rivals flare up (6% a turn, -15); otherwise relations drift back 1 a turn. War at -70 or below, peace once back above -40; a war cools by only 1 a turn. War and peace are on-screen messages and in the feed. | `RNTurfRules`, `RNWorldSim.Relations` |
@@ -161,7 +161,7 @@ After Shadow of Mordor: fewer, more memorable enemies whose history with V carri
 ## Intel from downed gangers (James, 12:23)
 
 Look at a ganger who is down but alive (knocked out, not dead), within 2.5 m, out of combat and on foot: the game's own
-game's control hints on the right show **[F] Interrogate** and **[Hold F] Jack in** (`Nemesis/Downed.reds`; James
+game's control hints on the right show **[F] Interrogate** and **[Hold F] Jack in** (after a refusal only Jack in is offered, James 14:36) (`Nemesis/Downed.reds`; James
 12:59). A first try in the choice widget on R fought the game's [R] Pick Up Body prompt and flickered. F does nothing
 else on a body, and it is the grab key elsewhere.
 
@@ -234,7 +234,7 @@ The heat stages are the rank colours: grey 1, green 2, blue 3, purple 4, gold 5.
 
 | Rule | How |
 | --- | --- |
-| Street groups | Each director tick (10 s) on foot, out of combat, with nothing else going on: 12% that 2-3 of a local faction's gangers turn up 45-80 m away with one (sometimes two) named members, at the heat colour 65% of the time, else a lower one. Never the head, nobody with a grudge (they hunt instead), nobody tracked. They are not set hostile: they act as the game's street gangers do. They go when V is 250 m away; the next group comes after half a game hour (`Nemesis/Director.reds`, `SpawnStreetGroup`). |
+| Street groups | Each director tick (10 s) on foot, out of combat, with nothing else going on: 12% that 2-3 of a local faction's gangers turn up 45-80 m away with one (sometimes two) named members, at the heat colour 65% of the time, else a lower one. Never the head, nobody with a grudge (they hunt instead), nobody tracked. They stand talking in a loose circle or two knots facing each other, in a random order, with different records and looks (`Core/Looks.reds` picks an appearance from the record's own family). Inside 15 m they turn to watch V and turn back once V is past 20 m; They are hostile to V in the game's sense but unaware, so the game's own detection and its awareness indicator decide when they notice (James 16:23: they turned on V at once with our own timer). Our timer is gone (`RNStreetRules.StreetAnger` stays in the rules unused). They go when V is 250 m away; the next group comes after half a game hour (`Nemesis/Director.reds`, `SpawnStreetGroup`). |
 | Questioning | Rank r (a plain ganger is 1) can only name rank r+1, and only if the faction's heat stage is at least r (`RNStreetRules.MayRevealAbove`). Otherwise "talks, but has nothing on anyone above them". The talk chance and the head's 4% stay. Jack-in still always talks, under the same cap. |
 | Tracking | Anyone revealed can be tracked: pinned at once and at their hideout whatever the heat. |
 | Heat for revealed members | First hit 2 + rank, beating them 6 + 3 x rank, killing them 10 + 5 x rank, on top of the usual. |
@@ -246,3 +246,61 @@ Decisions:
 3. **Jack-in keeps its certainty** but obeys the heat cap, so it is no shortcut either.
 4. **Grudges still hunt whatever the heat** (James, 22:44).
 5. **Dev key Del** (`rn_dev_street`) brings a group now, for testing.
+
+## Fear and intimidation (James 14:01, 15:43, 16:04)
+
+Looking at a downed ganger in reach shows a panel at the bottom left (`Nemesis/Fear.reds`, rules in `Core/Fear.reds`):
+the ganger's name, a fear meter (0 to 100) and one word for how likely they are to talk. The chance is shown as words,
+not a number: **HOLDING OUT** (chance under 35%), **WAVERING** (35 to 64%), **BREAKING** (65% or more), and
+**WON'T TALK** (shown only after one of the few who never talk has refused).
+
+Everyone takes it differently (James 16:04). Each person has a profile made from their own seed (a named member's id,
+a plain ganger's entity hash), the same every time V meets them (`RNFearProfile`, nothing saved):
+
+| Part | Rule |
+| --- | --- |
+| Starting fear | A third of the faction's fear of V in that district, +10 if V has beaten them before, never above 40. Remembered for the ones V has just left (not saved). |
+| How they take each threat | A factor from 0.3 to 1.7 each for aiming, hits and chrome. Every time it also gets a fresh random amount. |
+| What each can ever add | Aiming at most 8 to 33, hits 6 to 31, chrome 4 to 19, per person. Pointing a gun and waiting only gets so far. |
+| Resistance | 10 per rank, up to 25 for their own loyalty, up to 20 for how much they hate V, +20 for a deep grudge (hate 60 or more), -10 if V once spared them. |
+| Chance | fear - resistance + 30, between 5% and 95%. |
+| Never talk | 8% of plain gangers and 4% more per rank can't be broken: the chance is always 0. Only Hold F (jack in) works on them. |
+| Threats | Aiming a weapon at them (about 2.5 a second on average), a cyberarm out (Mantis Blades, Gorilla Arms, Nanowires, Projectile Launcher: about 1.8 a second), each hit (4 to 14). Fear cools 0.6 a second toward where it started. |
+| [F] Ask | One roll at the chance shown. A refusal costs 10 fear and shuts the ask until fear has risen 12 above where it was; [Hold F] Jack in is always there. |
+| [Hold F] Jack in | Unchanged: always talks, the burnout risk applies. |
+| Breaking | A captive in the BREAKING band who talks also gives one extra: their eddies (100 a rank + 0-99), the place the faction keeps its cash (350 a rank + up to 297, paid at once), or the number of guards at the lead's hideout (the camp really has that many). |
+
+Not built yet: a spoken threat key, shots fired near them, a non-lethal quickhack, surrender, and the reaction of nearby
+gangers. The threat key clashes with the game's own [R] Pick Up Body on a body.
+
+### Jack-in burnout (James 16:08)
+
+A failed jack-in applies the quickhack's own effect (`BaseStatusEffect.BrainMeltLevel2/3/4` by rank, the game's Brain Melt, shown as Synapse Burnout), so the head burns and they drop with the game's burnout animation. If they are still alive 4 seconds later they are killed anyway (`RNBurnoutFinish`). The log says "jack-in burnout: effect applied" or "refused".
+
+A burnout is no longer a sure kill (James 16:10). It counts as an unconfirmed kill that takes the survival roll straight
+away (V is standing there, so there is no body check to walk away from), with the usual odds for their rank and scars.
+A survivor comes back adapted twice: to how they were down before the jack-in (the last way V hurt them, a knockout
+counts as blunt) and to the burnout itself (`RNCause.Burnout`, "shielded synapses": quickhack and shock resistance).
+Their dossier line reads, for example, "Came back with shielded synapses and a reinforced skeleton."
+
+### Fear fixes (James 16:20)
+
+| Problem | Fix |
+| --- | --- |
+| Gun shots did nothing | Every shot V fires while looking at the captive counts like a hit (4 to 14 times how they take hits, same cap). Counted from the player's right-hand weapon state going to Shoot. |
+| A melee hit killed them | A melee blow (Melee, QuickMelee, StrongMelee, Direct) on the captive the panel is on is flagged `DealNoDamage` (`Hooks/HitHook.reds`): it frightens, it doesn't hurt. Shots still can kill. |
+| F is also the loot key | Chosen by James: the panel and F / Hold F only appear for a body with nothing left to loot (`ScriptedPuppet.IsContainer()` false). V loots first, then asks. |
+
+
+### Heat pace and loot hold (James 16:24-16:26)
+- Heat builds at half speed: `RNStreetSystem.Shift` halves fear gained and respect lost (rounded up, so a small gain still counts). Lay-low cooling is halved too (`RNHeatRules.CoolPerTurn` 1 on their turf, 2 elsewhere). Positive respect is untouched.
+- Loot hold: `Hooks/LootHoldHook.reds` clears the game's loot choices ("Loot" and the "QualityRange_*" layers) on a downed nemesis-faction ganger until V has talked, jacked in or been refused (`NemesisDirector.WithholdLoot`). The fear panel and F / Hold F now show regardless of loot. Unverified in game: whether the loot prompt reappears at once after the interaction. Delete the hook file to undo.
+
+### Lead pin GPS (James 16:30)
+The lead pin uses `BountyHuntVariant`, so its map tooltip reads "GUN FOR HIRE: Neutralize the target" (that IS our pin). `Hooks/LeadPinTrackHook.reds` tracks it as the player's waypoint (GPS + minimap) as soon as it is selected on the map.
+
+### Jack-in is a gamble (James 16:41)
+Burnout rolls first (25%+5%/rank, max 50): a burnout gives NO intel. Otherwise intel comes with 80%-10%/rank (min 30%: rank 0 80, 1 70, 2 60, 3 50, 4 40, 5 30), else "finds nothing useful" (feed event NoTalk detail 4). `RNIntelMode.JackInIntelPercent`.
+
+### Lead pin tooltip (James 16:42)
+`Hooks/LeadPinTooltipHook.reds` wraps `WorldMapTooltipController.SetData`: the lead pin's tooltip reads "Lead: <name>" with "<rank> of the <faction>. Hideout." (replaces "Gun for hire").

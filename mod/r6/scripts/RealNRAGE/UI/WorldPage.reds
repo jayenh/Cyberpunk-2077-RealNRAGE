@@ -487,6 +487,9 @@ public class RNWorldPage extends IScriptable {
         if e.detail == 3 {
           return who + RNWorldPage.Of(e.gang) + " would not give up the " + title + ". Not yet.";
         }
+        if e.detail == 4 {
+          return "V jacked into " + who + RNWorldPage.Of(e.gang) + " and found nothing useful.";
+        }
         return who + RNWorldPage.Of(e.gang) + " would not talk.";
       case RNEventKind.Message():
         let street = RNStreetSystem.Get(GetGameInstance());
