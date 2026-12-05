@@ -65,6 +65,13 @@ public class NemesisDirector extends ScriptableSystem {
   private let m_clashFoe: CName;
   private let m_clashWar: Bool;
   private let m_warDone: array<EntityID>;
+  // Phase 5 driving test (dev key): one vehicle, its gangers, and the step it is on. Not saved.
+  private let m_driveCar: EntityID;
+  private let m_driveMen: array<EntityID>;
+  private let m_driveStage: Int32;
+  private let m_driveAt: Float;
+  private let m_driveBike: Bool;
+  private let m_driveDest: Vector4;
   private let m_streetRecIds: array<Int32>;
   private let m_streetAt: Vector4;
   private let m_nextStreetAt: Float;
@@ -1333,6 +1340,154 @@ public class NemesisDirector extends ScriptableSystem {
   }
 
   // Dev key: a street group of a local faction turns up near V now (replacing one already out).
+  // Dev key (rn_dev_drive / rn_dev_drive_bike): a gang car or bike with a driver spawns on the nearest road and is told to
+  // drive to V. Everything is logged ("drive test: ...") so the next steps (gangs arriving by vehicle, bikes in traffic)
+  // can rest on what the game really does. Not part of play.
+  public func DevDrive(bike: Bool) -> Void {
+    this.DriveClean();
+    let player = GetPlayer(this.GetGameInstance());
+    let sys = GameInstance.GetPreventionSpawnSystem(this.GetGameInstance());
+    if !IsDefined(player) || !IsDefined(sys) {
+      return;
+    }
+    let road: NearestRoadFromPlayerInfo;
+    sys.GetNearestRoadFromPlayerInfo(road);
+    if Vector4.IsXYZZero(road.point) {
+      RNNotify(this.GetGameInstance(), "RealNRAGE dev: no road near enough.");
+      RNLog("drive test: no road point near V");
+      return;
+    }
+    let des = GameInstance.GetDynamicEntitySystem();
+    let v = player.GetWorldPosition();
+    let b = new DynamicEntitySpec();
+    let cars = RNData.Cars(n"TygerClaws");
+    b.recordID = bike ? t"Vehicle.v_sportbike2_arch_tyger" : cars[0];
+    b.position = new Vector4(road.point.X, road.point.Y, road.point.Z + 0.4, 1.0);
+    b.orientation = Quaternion.BuildFromDirectionVector(Vector4.Normalize(v - road.point), new Vector4(0.0, 0.0, 1.0, 0.0));
+    b.persistState = false;
+    b.persistSpawn = false;
+    b.tags = [n"RealNRAGE", n"RealNRAGE.Drive"];
+    this.m_driveCar = des.CreateEntity(b);
+    let none: array<ref<NemesisRecord>>;
+    let recs = this.StreetGangerRecords(n"TygerClaws", none, bike ? 1 : 2);
+    let i = 0;
+    while i < ArraySize(recs) {
+      let m = new DynamicEntitySpec();
+      m.recordID = recs[i];
+      m.position = new Vector4(road.point.X + 2.0 + Cast<Float>(i), road.point.Y, road.point.Z + 0.2, 1.0);
+      m.orientation = b.orientation;
+      m.persistState = false;
+      m.persistSpawn = false;
+      m.tags = [n"RealNRAGE", n"RealNRAGE.Drive"];
+      ArrayPush(this.m_driveMen, des.CreateEntity(m));
+      i += 1;
+    }
+    this.m_driveStage = 1;
+    this.m_driveAt = this.RealNow();
+    this.m_driveBike = bike;
+    this.m_driveDest = v;
+    RNLog("drive test: " + (bike ? "bike" : "car") + " spawned " + FloatToStringPrec(Vector4.Distance(road.point, v), 0) + " m from V, "
+      + ToString(ArraySize(this.m_driveMen)) + " rider(s)");
+    RNNotify(this.GetGameInstance(), "RealNRAGE dev: a gang " + (bike ? "bike" : "car") + " is coming. Watch it, then read the log.");
+  }
+
+  private func DriveClean() -> Void {
+    let des = GameInstance.GetDynamicEntitySystem();
+    if EntityID.IsDefined(this.m_driveCar) {
+      des.DeleteEntity(this.m_driveCar);
+    }
+    for id in this.m_driveMen {
+      des.DeleteEntity(id);
+    }
+    ArrayClear(this.m_driveMen);
+    this.m_driveCar = new EntityID();
+    this.m_driveStage = 0;
+  }
+
+  // Steps: 1 wait for the entities, put the first man in the driver's seat (and the second in the passenger seat);
+  // 2 after 4 s send the drive command; 3 log progress every 5 s for 40 s; then remove it all.
+  private func TickDrive() -> Void {
+    if this.m_driveStage == 0 {
+      return;
+    }
+    let game = this.GetGameInstance();
+    let t = this.RealNow() - this.m_driveAt;
+    let car = GameInstance.FindEntityByID(game, this.m_driveCar) as VehicleObject;
+    if this.m_driveStage == 1 {
+      if !IsDefined(car) {
+        if t > 15.0 {
+          RNLog("drive test: the vehicle never appeared");
+          this.DriveClean();
+        }
+        return;
+      }
+      let driver = GameInstance.FindEntityByID(game, this.m_driveMen[0]) as ScriptedPuppet;
+      if !IsDefined(driver) {
+        return;
+      }
+      this.DriveMount(driver, car, VehicleComponent.GetDriverSlotName());
+      if ArraySize(this.m_driveMen) > 1 {
+        let pass = GameInstance.FindEntityByID(game, this.m_driveMen[1]) as ScriptedPuppet;
+        if IsDefined(pass) {
+          this.DriveMount(pass, car, n"seat_front_right");
+        }
+      }
+      this.m_driveStage = 2;
+      this.m_driveAt = this.RealNow();
+      RNLog("drive test: riders told to mount, slot " + NameToString(VehicleComponent.GetDriverSlotName()));
+      return;
+    }
+    if this.m_driveStage == 2 {
+      if t < 4.0 {
+        return;
+      }
+      if !IsDefined(car) {
+        RNLog("drive test: the vehicle is gone");
+        this.DriveClean();
+        return;
+      }
+      let cmd = new AIVehicleDriveToPointAutonomousCommand();
+      cmd.targetPosition = Vector4.Vector4To3(this.m_driveDest);
+      cmd.minimumDistanceToTarget = 15.0;
+      cmd.maxSpeed = 25.0;
+      cmd.minSpeed = 8.0;
+      cmd.clearTrafficOnPath = false;
+      cmd.forcedStartSpeed = 5.0;
+      let evt = new AICommandEvent();
+      evt.command = cmd;
+      car.QueueEvent(evt);
+      car.GetAIComponent().SetInitCmd(cmd);
+      this.m_driveStage = 3;
+      this.m_driveAt = this.RealNow();
+      RNLog("drive test: drive command sent");
+      return;
+    }
+    // Stage 3: report.
+    let player = GetPlayer(game);
+    if !IsDefined(car) || !IsDefined(player) || t > 40.0 {
+      RNLog("drive test: finished (" + (IsDefined(car) ? "vehicle still there" : "vehicle gone") + ")");
+      this.DriveClean();
+      return;
+    }
+    if FloorF(t / 5.0) != FloorF((t - 1.0) / 5.0) {
+      RNLog("drive test: t=" + FloatToStringPrec(t, 0) + " s, vehicle " + FloatToStringPrec(Vector4.Distance(car.GetWorldPosition(), player.GetWorldPosition()), 0)
+        + " m from V, speed " + FloatToStringPrec(car.GetCurrentSpeed(), 1) + (car.IsPlayerMounted() ? ", V mounted" : ""));
+    }
+  }
+
+  private func DriveMount(npc: ref<ScriptedPuppet>, car: ref<VehicleObject>, slot: CName) -> Void {
+    let data = new MountEventData();
+    data.slotName = slot;
+    data.mountParentEntityId = car.GetEntityID();
+    data.isInstant = true;
+    data.ignoreHLS = true;
+    let cmd = new AIMountCommand();
+    cmd.mountData = data;
+    let evt = new AICommandEvent();
+    evt.command = cmd;
+    npc.QueueEvent(evt);
+  }
+
   public func DevStreet() -> Void {
     let core = RealNRAGESystem.Get(this.GetGameInstance());
     let player = GetPlayer(this.GetGameInstance());
@@ -3425,6 +3580,7 @@ public class NemesisDirector extends ScriptableSystem {
   // Every tick: the group goes once V is well away (bodies too). Named members still alive go back to waiting.
   private func TickStreet(core: ref<RealNRAGESystem>, vPos: Vector4) -> Void {
     this.TickWar();
+    this.TickDrive();
     // Log 20:45: a group that stayed 17 minutes held every hunt back. After 8 minutes a calm group (nobody turned on V) leaves too.
     let stale = this.m_hasStreet && !this.m_streetHostile && this.RealNow() - this.m_streetSince > 480.0;
     if !this.m_hasStreet || (Vector4.Distance(vPos, this.m_streetAt) < RNStreetRules.StreetGroupLeaveDistance() && !stale) {

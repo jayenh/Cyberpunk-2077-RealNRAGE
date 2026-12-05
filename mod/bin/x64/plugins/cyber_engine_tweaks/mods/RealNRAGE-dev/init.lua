@@ -159,6 +159,14 @@ registerHotkey("rn_dev_street", "Dev: a street group of a local faction turns up
     local d = director(); if d then d:DevStreet() end
 end)
 
+registerHotkey("rn_dev_drive", "Dev: a gang car with riders drives to V (driving test, see the log)", function()
+    local d = director(); if d then d:DevDrive(false) end
+end)
+
+registerHotkey("rn_dev_drive_bike", "Dev: a gang bike with a rider drives to V (driving test, see the log)", function()
+    local d = director(); if d then d:DevDrive(true) end
+end)
+
 registerHotkey("rn_dev_informants", "Dev: every vendor you know becomes an informant on your next visit", function()
     local d = director(); if d then d:DevInformants() end
 end)

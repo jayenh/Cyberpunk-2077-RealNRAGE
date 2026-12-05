@@ -281,6 +281,8 @@ F9 quick load), Steam's F11 and F12, and the navigation keys missing from compac
 | `\` | The streets move on: one round of off-screen life now (feuds, arrests, deaths, wars, raids, betrayals) |
 | `-` | The faction that hates V most goes to war with its main rival, then the streets move on once |
 | PgUp | A text from a vendor V knows, longest wording (`rn_dev_text`; visit a vendor first) |
+| End | A gang car with riders drives to V; read the log for `drive test:` (`rn_dev_drive`)  |
+| Insert | The same with a gang bike (`rn_dev_drive_bike`) |
 | Del | A street group of a local faction turns up near V now (`rn_dev_street`) |
 | Pause | The next nemesis left for dead survives, and the next one who can run gets away (`rn_dev_lucky`) |
 | F8 | Write every record to the log |
