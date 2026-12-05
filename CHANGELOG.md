@@ -1,0 +1,75 @@
+# Changelog
+
+Every update that reached GitHub, newest at the top, oldest at the bottom. Each build is one merged pull request
+(or the first commit), with the date it went out. The README shows only the latest builds; this file has them all.
+Details of how each system works are in `docs/` (PLAN, PHASE1, PHASE2, PHASE3).
+
+## Build 12 (2026-12-05): spawn spots, CONTACTS button, jack-in odds
+
+- **Spawn rework.** Hunters, street groups and rival clashes now appear on V's own level, under the same kind of cover as V,
+  out of sight, with a walkable route to V, and never inside a building above or below. The direction is random all
+  round V; behind V is only a fallback.
+- **CONTACTS button** on the main menu hub: GANGS, WORLD, CONTACTS, in that order.
+- **Jack-in is harder**: intel chance 55% minus 8% per rank (minimum 15%). Burnout still gives no intel.
+- **No spoilers**: the "is down, not out" message after a beating is gone.
+- **Loot stays hidden** while the fear panel still offers a question after a refusal, and returns once the interrogation is done.
+- README and docs: this changelog, builds split in the README.
+
+## Build 11 (2026-12-05, PR #10): a living world
+
+- Fights V witnesses between factions count: they sour relations, show in WORLD as BRAWL and can name a lead.
+- Street groups come more often, sometimes with a rival gang arriving to fight them.
+- Nobody is sure to be dead: even certain kills roll survival silently.
+- The loot prompt returns straight after an interrogation. The lead route starts when the map opens (no hover needed).
+
+## Build 10 (2026-12-05, PR #9): fear, jack-in gamble, heat pace
+
+- **Fear and intimidation**: a panel on a downed ganger with a fear meter and a word (HOLDING OUT / WAVERING / BREAKING /
+  WON'T TALK). Aiming, shots, hits and chrome raise fear; each person has their own random, capped profile and some never talk.
+  A captive who breaks can also give eddies, a stash or the guard count at a hideout.
+- **Jack-in is a gamble**: a burnout (Synapse Burnout animation) gives no intel and need not kill; survivors adapt to it.
+- Street groups are hostile but unaware, so the game's own awareness indicator decides when they notice V.
+- Heat builds at half speed and cools at half speed.
+- Loot prompt waits for the fear interaction. Lead pin reads "Lead: name" and tracks for GPS when selected on the map.
+
+## Build 9 (2026-12-05, PR #8): heat decides who is about
+
+- Street groups with named members up to the heat colour; questioning reveals only the next rank up; anyone revealed can
+  always be tracked. Street groups stand in circles or knots facing each other, with varied gangers.
+- Vendor talk subtitle moved under the choices with the speaker's own name. Tracked leads always get a pin.
+- Leads never hide out on top of V; CONTACTS gives distance and direction. Jack-in stays available after a refusal.
+
+## Build 8 (2026-12-05, PR #7): Phase 2 and 3 in one go
+
+- **Stories**: unconfirmed kills with body checks, hidden survivals (PRESUMED DEAD), comebacks with adaptations and 355
+  earned titles, escapes, vacant seats, heirs who start at the bottom.
+- **Phase 3 world**: relations and wars, hideout raids and resettling, ties and revenge, betrayal, defection, rumours.
+- **Full heat**: contracts, hit squads, bounty hunters, hostages, dearer vendors, and ways to bring heat down.
+- **Talking to vendors**: news (100 eddies) and bought leads (750), over 400 non-repeating lines, refusals by local heat.
+- Interrogating downed gangers with [F] / [Hold F]; cyan lead pins on the map and minimap; hand over a crew member.
+- Leads hole up at hideouts learned from the game's own gangers; notices wait for the menus to close and go in WORLD.
+
+## Build 7 (2026-12-04, PR #6): GANGS and WORLD redesign
+
+- Game-style menu section with GANGS and WORLD pages, faction tabs, fixed card layout on every tab, controller support.
+- WORLD feed with filters and clickable standings.
+
+## Build 6 (2026-12-04, PR #5): all gangs and the hierarchy
+
+- 13 factions (Arasaka, Militech and NCPD included), pyramid hierarchy with seat-gated climbing, rank-coloured nameplate frame.
+- Off-screen life every six game hours: feuds, arrests, deaths, renown and merit.
+- GANGS screen first version, ~125 names per faction, chrome per rank. Corporate hierarchies fixed.
+
+## Build 5 (2026-12-04, PR #4): the Tyger Claws loop
+
+- First nemesis loop: a ganger V beats can survive, rank up, return with new chrome and hunt V.
+- Nameplates with name, rank and scars; centred health bar; hunters set up once.
+
+## Builds 2 to 4 (2026-12-04, PRs #2, #3): first play tests
+
+- Compile fixes found by linting against the game's scripts; redscript pinned to 0.5.32.
+- No duplicate on respawn; mod log goes to CET's gamelog.log; dev hotkeys moved off F5 and F9.
+
+## Build 1 (2026-12-04, PR #1): skeleton
+
+- Phase 0: repository skeleton, dev setup and three spikes (spawn, persistence, nameplate).
