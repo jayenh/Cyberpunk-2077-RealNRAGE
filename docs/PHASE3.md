@@ -73,3 +73,45 @@ spawns, one pass over the hideouts, once per ganger. On load, the log reports re
 - Leads placed at a hideout far from where V questioned them: navmesh snapping within 10 m of the learned spot.
 - How many hideouts a normal session learns, and whether 150 m spacing feels right.
 - Whether wars start at a good pace (dev key `\` runs a turn; `-` forces one).
+
+## Full heat: consequences and ways down (James, 04:23 to 04:29)
+
+James asked what a full heat meter should cost V and how V can bring it down. He took every idea except changing V's
+face ("the player should not feel forced to change their appearance"). Rules in `Core/Heat.reds` (`RNHeatRules`,
+self-tested); the rest is in `Nemesis/Director.reds`, `Core/Street.reds` and `Hooks/VendorPriceHook.reds`.
+
+**The contract.** At heat 90 a faction puts a contract on V (a message from the faction, CONTRACT in the feed,
+"CONTRACT ON V" in GANGS and WORLD). It holds until the heat falls below 70.
+
+| While a contract holds | How |
+| --- | --- |
+| Hit squads | Every hunt by that faction brings a second ranked member and its specialists: a netrunner hanging back (Maelstrom, Voodoo Boys, Scavengers, Barghest), Arasaka's ninjas and netrunner, NCPD's MaxTac, Militech's heavy response unit. Factions with no specialist in the game send an extra elite member. |
+| Their turf attacks on sight | Their gangers spawned in a district where they hold a hideout turn hostile to V. Quest characters are never touched. |
+| The street sells V out | People V knows are too scared to warn V. Each world turn (30%) the least friendly person V knows on their turf talks: the angriest hunter comes now, and an informant stops being one. |
+| Vendors charge more | On their turf, every vendor's prices are 25% higher (the vendor's own price multiplier, so the shop screen and the eddies taken agree). |
+| Bounty hunters | Each world turn (25%) a ranked member of another faction not at war with them goes after the money: a new grudge (20) and a message. |
+| Crew jumped | Each world turn (20%) they jump one of V's crew and hold them at a hideout for 12 game hours. The place is pinned; going there starts a fight with the captor and their people, with the hostage beside them; down the captor and the hostage is free. Or pay a ransom (1,500 + 500 x rank) in CONTACTS. Out of time: the crew member dies. |
+
+| Ways down | How |
+| --- | --- |
+| Lay low | Each world turn with no harm done to them for 12 game hours, heat drains 2, or 4 if V is away from their turf. |
+| Sit-down through a fixer | Tribute, renamed. Costs the old tribute plus 60 x heat. A day's truce, grudges cool, and the heat drops to the start of the stage below. |
+| Work for them | Every member of an enemy at war that V downs cools them (fear -3, -4 for a kill; respect +2, +3). Every third job they text V a lead on that enemy. |
+| Give someone up | A lead (never a head) handed to his faction's enemy at war, or its worst rival: they cool 15 and respect V 10 more; his own faction's fear rises 10; half the time he is killed for it, otherwise he blames them. V loses the lead. |
+| Send a defector home | A crew member goes back to the faction they left, at the bottom: that faction cools 25 and respects V 15 more. |
+
+The limits James agreed: anyone with a grudge still hunts V whatever the heat, and a head still needs a lead.
+
+### Decisions
+
+1. **Contract at 90, lifted below 70**, so it doesn't flicker on and off at the edge.
+2. **Specialists are only the game's own records** for that faction (a Maelstrom netrunner for the Maelstrom). Mixing
+   another faction's netrunner in could make the squad fight itself. Militech gets its heavy response unit rather than
+   drones: no drone record is confirmed for this build.
+3. **Hostile on sight only on their own turf** (districts where they hold a hideout), never quest characters, so
+   missions in those districts are not broken.
+4. **One hostage at a time**, and only while a contract holds; 12 game hours to act.
+5. **Sell-outs come from the least friendly person V knows there**, and an informant who sells V out is no longer one.
+6. **Bounty hunters never come from a faction at war with the one paying.**
+7. **Giving up a head is not allowed**: a head still needs V's own lead (James, 22:40).
+8. **All the new CONTACTS actions ask to confirm**, like payments; the box says PAY for payments and DO IT otherwise.

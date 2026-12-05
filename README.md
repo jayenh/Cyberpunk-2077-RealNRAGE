@@ -40,7 +40,13 @@ See [docs/PLAN.md](docs/PLAN.md).
   that fears V sometimes loses its nerve; one that respects V calls off its small fry.
 - **People V knows.** Vendors remember V. Keep trading with one and they become an informant: a warning before a
   hunter comes, and now and then a lead. Select an informant in CONTACTS to buy a lead (750 eddies, once a day).
-- **Diplomacy.** Pay a faction tribute for a day's truce and cooler grudges, or pay one nemesis to drop theirs.
+- **Diplomacy.** A sit-down with a faction through a fixer (a day's truce, cooler grudges, and the heat down a stage), or
+  pay one nemesis to drop their grudge.
+- **Full heat.** At 90 a faction puts a contract on V: hit squads with netrunners (ninjas for Arasaka, MaxTac for NCPD),
+  their turf attacks on sight, the people V knows there sell V out, vendors there charge more, other factions send
+  bounty hunters, and they may jump one of V's crew and hold them until morning (rescue them or pay). It lifts below
+  70. Ways down: lay low, a sit-down, work for their enemies at war, give them a lead on a rival, or send a defector
+  home.
 - **Messages.** Nemeses taunt, defectors check in, informants warn: on screen as they arrive (held back while a menu
   is open, then shown once V is back in the world), kept in CONTACTS, and in the WORLD feed.
 - **Nameplates.** Looking at a nemesis shows their name, title and scars, in a frame coloured by rank (grey, green,
