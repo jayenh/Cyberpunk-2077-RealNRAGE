@@ -463,7 +463,7 @@ public class RNGangPage extends IScriptable {
     if r.heirOf != 0 {
       let dead = core.FindRecord(r.heirOf);
       if IsDefined(dead) {
-        this.Line("HEIR TO " + StrUpper(dead.Name()) + (Equals(dead.recordID, r.recordID) ? ", in their chrome" : ""), 26, n"Medium", RNUi.Rgb(255, 160, 70));
+        this.Line("HEIR TO " + StrUpper(dead.Name()), 26, n"Medium", RNUi.Rgb(255, 160, 70));
       }
     }
     // Their story with V (James, 05:01): how and where, newest first. A hidden survival only shows once they're back.

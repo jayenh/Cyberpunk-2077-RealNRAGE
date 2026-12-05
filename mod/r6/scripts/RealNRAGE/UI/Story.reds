@@ -31,7 +31,8 @@ public abstract class RNStoryText {
         return "Left for dead by V in " + where + " (" + verb + "). Nobody checked the body.";
       case RNStoryKind.Inherited():
         let dead = core.FindRecord(s.other);
-        return "Took the place of " + (IsDefined(dead) ? dead.Name() : "a fallen comrade") + ", killed by V, and the grudge with it.";
+        return "Joined to avenge " + (IsDefined(dead) ? dead.Name() : "their kin") + ", killed by V in " + where + "."
+          + (s.cause > 0 ? " Came prepared: " + RNCause.Adaptation(s.cause) + "." : "");
       case RNStoryKind.Swore():
         return "Walked away from V in " + where + " (" + verb + "), swearing revenge.";
     }

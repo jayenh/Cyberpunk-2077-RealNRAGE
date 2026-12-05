@@ -524,7 +524,8 @@ public class RNWorldPage extends IScriptable {
       case RNEventKind.LeftForDead():
         return "V " + RNCause.Verb(e.detail) + " " + a.Name() + ", " + title + RNWorldPage.Of(e.gang) + ", and left them for dead. Nobody checked the body.";
       case RNEventKind.Inherited():
-        return IsDefined(b) ? a.Name() + " took the place of " + b.Name() + RNWorldPage.Of(e.gang) + (e.detail == 1 ? ", and their chrome," : "") + " and swore to finish what they started with V." : "";
+        return IsDefined(b) ? a.Name() + ", kin of " + b.Name() + ", joined the " + RNRules.FactionName(e.gang) + " to finish what they started with V"
+          + (e.detail > 0 ? ", with " + RNCause.Adaptation(e.detail) + "." : ".") : "";
       case RNEventKind.Buried():
         return a.Name() + ", " + title + RNWorldPage.Of(e.gang) + ", never came back. The gang buried them and moved on.";
       case RNEventKind.Resurfaced():

@@ -273,7 +273,7 @@ public abstract class RNStoryKind {
   public static func Killed() -> Int32 { return 7; }
   // V "killed" him and didn't make sure (shown for every unconfirmed kill, survived or not).
   public static func Unconfirmed() -> Int32 { return 8; }
-  // He took the seat of a dead nemesis (other: their id).
+  // He joined at the bottom as heir to a nemesis V killed (other: their id; cause: what killed them).
   public static func Inherited() -> Int32 { return 9; }
   // He swore his grudge (cause: how V beat him the first time).
   public static func Swore() -> Int32 { return 10; }
@@ -563,7 +563,7 @@ public abstract class RNEventKind {
   public static func SitDown() -> Int32 { return 38; }
   // V downed recId and didn't make sure (detail: RNCause). Shown whether or not he lived: V can't tell.
   public static func LeftForDead() -> Int32 { return 39; }
-  // recId took the seat of otherRecId, whom V killed, and V's grudge with it.
+  // recId joined at the bottom as heir to otherRecId, whom V killed (detail: RNCause adapted to).
   public static func Inherited() -> Int32 { return 40; }
   // recId ran from a fight with V and got away (detail: RNCause of V's last hit).
   public static func Escaped() -> Int32 { return 41; }

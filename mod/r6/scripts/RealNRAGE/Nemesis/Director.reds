@@ -496,9 +496,9 @@ public class NemesisDirector extends ScriptableSystem {
       RNWorldSim.OnDeath(core, r, n"", this.GetGameInstance());
       RNLog("buried (never came back): " + r.Describe());
     }
-    let heir = this.FillSeat(core, r.gang, r.rank);
+    this.FillSeat(core, r.gang, r.rank);
     if r.fate == RNFate.KilledByV() {
-      this.Legacy(core, r, heir);
+      this.Legacy(core, r);
     }
   }
 
@@ -555,42 +555,39 @@ public class NemesisDirector extends ScriptableSystem {
     RNNotify(game, rec.Known() + " is dead." + (wasPresumed ? " You made sure." : ""));
   }
 
-  // A nemesis V killed leaves an heir: whoever took his seat, else someone close to him. The heir takes up the
-  // grudge and, with the same body, the dead one's chrome.
-  private func Legacy(core: ref<RealNRAGESystem>, dead: ref<NemesisRecord>, seat: ref<NemesisRecord>) -> Void {
+  // A nemesis V killed leaves an heir (James, 05:41): kin who joins the gang at the bottom, after the ladder has moved
+  // up, with chrome against what killed them from the start, and the grudge.
+  private func Legacy(core: ref<RealNRAGESystem>, dead: ref<NemesisRecord>) -> Void {
     if dead.hate <= 0 {
       return;
     }
-    let heir = seat;
-    if !IsDefined(heir) || heir.crew || heir.state == RNState.Hunting() {
-      heir = null;
-      let tie = core.FindRecord(dead.tieId);
-      if dead.tieKind > 0 && dead.tieKind != RNTie.Rival() && IsDefined(tie) && tie.Active() && !tie.crew
-        && Equals(tie.gang, dead.gang) && tie.state != RNState.Hunting() {
-        heir = tie;
-      }
-    }
-    if !IsDefined(heir) || heir.heirOf != 0 {
+    let heir = core.NewMember(dead.gang, 1);
+    if !IsDefined(heir) {
       return;
     }
+    let cause = 0;
+    let i = ArraySize(dead.story) - 1;
+    while i >= 0 && cause == 0 {
+      let k = dead.story[i].kind;
+      if k == RNStoryKind.Killed() || k == RNStoryKind.Unconfirmed() {
+        cause = dead.story[i].cause;
+      }
+      i -= 1;
+    }
     heir.heirOf = dead.id;
-    heir.hate = Max(heir.hate, 20 + dead.hate / 4);
-    if heir.origin == RNOrigin.None() {
-      heir.origin = RNOrigin.Revenge();
-    }
-    if heir.state == RNState.Waiting() && heir.returnAt < core.Now() + 6.0 * RNRules.Hour() {
-      heir.returnAt = core.Now() + 12.0 * RNRules.Hour();
-    }
-    let chrome = heir.rank == dead.rank && Equals(heir.female, dead.female) && !RNRules.IsBossRank(dead.rank)
-      && TDBID.IsValid(dead.recordID) && IsDefined(TweakDBInterface.GetCharacterRecord(dead.recordID));
-    if chrome {
-      heir.recordID = dead.recordID;
-      heir.appearance = n"";
-    }
-    heir.AddStory(RNStoryKind.Inherited(), 0, dead.district, core.Now(), true, dead.id);
-    core.AddEvent(RNEventKind.Inherited(), heir.gang, n"", heir.id, dead.id, heir.rank, chrome ? 1 : 0);
-    RNLog("legacy: " + heir.Name() + " is heir to " + dead.Name() + (chrome ? ", wearing their chrome" : ""));
-    RNNotify(this.GetGameInstance(), heir.Name() + " takes " + dead.Nick() + "'s place, and the grudge against you.");
+    heir.tieKind = RNTie.Kin();
+    heir.tieId = dead.id;
+    heir.district = dead.district;
+    heir.Adapt(cause);
+    heir.hate = 20 + dead.hate / 4;
+    heir.origin = RNOrigin.Revenge();
+    heir.state = RNState.Waiting();
+    heir.returnAt = core.Now() + 12.0 * RNRules.Hour();
+    heir.AddStory(RNStoryKind.Inherited(), cause, dead.district, core.Now(), true, dead.id);
+    core.AddEvent(RNEventKind.Inherited(), heir.gang, n"", heir.id, dead.id, heir.rank, cause);
+    RNLog("legacy: " + heir.Name() + " joins as heir to " + dead.Name() + (cause > 0 ? ", with " + RNCause.Adaptation(cause) : ""));
+    RNNotify(this.GetGameInstance(), heir.Name() + ", " + dead.Nick() + "'s kin, joined the " + RNRules.FactionName(heir.gang)
+      + " to finish what they started" + (cause > 0 ? ", with " + RNCause.Adaptation(cause) + "." : "."));
   }
 
   // ---- escapes ----
