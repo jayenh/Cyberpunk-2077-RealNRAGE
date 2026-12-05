@@ -65,6 +65,7 @@ public class NemesisDirector extends ScriptableSystem {
   private let m_nextStreetAt: Float;
   // Controlled events (James 20:15): after V leaves a safe place nothing starts for a short random while, and once any
   // event has started the next one waits a few minutes, so waiting events never all fire together.
+  private let m_streetSince: Float;
   private let m_wasSafe: Bool;
   private let m_calmUntil: Float;
   private let m_nextEventAt: Float;
@@ -3023,6 +3024,7 @@ public class NemesisDirector extends ScriptableSystem {
     }
     this.SpawnClash(gang, spot, player);
     this.m_hasStreet = true;
+    this.m_streetSince = core.Now();
     this.m_streetAt = spot;
     this.m_streetNoticed = false;
     this.m_streetCrowded = 0.0;
@@ -3257,7 +3259,9 @@ public class NemesisDirector extends ScriptableSystem {
 
   // Every tick: the group goes once V is well away (bodies too). Named members still alive go back to waiting.
   private func TickStreet(core: ref<RealNRAGESystem>, vPos: Vector4) -> Void {
-    if !this.m_hasStreet || Vector4.Distance(vPos, this.m_streetAt) < RNStreetRules.StreetGroupLeaveDistance() {
+    // Log 20:45: a group that stayed 17 minutes held every hunt back. After 8 minutes a calm group (nobody turned on V) leaves too.
+    let stale = this.m_hasStreet && !this.m_streetHostile && core.Now() - this.m_streetSince > 480.0;
+    if !this.m_hasStreet || (Vector4.Distance(vPos, this.m_streetAt) < RNStreetRules.StreetGroupLeaveDistance() && !stale) {
       return;
     }
     let des = GameInstance.GetDynamicEntitySystem();
@@ -3282,7 +3286,7 @@ public class NemesisDirector extends ScriptableSystem {
     this.m_streetNoticed = false;
     this.m_hasStreet = false;
     this.m_nextStreetAt = core.Now() + RNStreetRules.StreetGroupCooldownHours() * RNRules.Hour();
-    RNLog("street group gone: V moved away");
+    RNLog(stale ? "street group gone: it had been there a while" : "street group gone: V moved away");
   }
 
   // A named member of the street group went down: they are no longer "out" with it.

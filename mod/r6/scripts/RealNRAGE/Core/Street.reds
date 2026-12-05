@@ -71,7 +71,13 @@ public class RNPerson {
 
   // Is this display name a person's own (not the shop's name or a generic title)?
   public static func OwnName(own: String, role: String) -> Bool {
-    if Equals(own, "") || Equals(StrUpper(own), StrUpper(role)) || Equals(StrUpper(own), "VENDOR") {
+    let u = StrUpper(own);
+    if Equals(u, "") || Equals(u, StrUpper(role)) {
+      return false;
+    }
+    // A shop's generic title ("Food Vendor", "Clerk") is not a person's name.
+    if StrContains(u, "VENDOR") || StrContains(u, "CLERK") || StrContains(u, "MERCHANT") || StrContains(u, "DEALER")
+      || StrContains(u, "SELLER") || StrContains(u, "BARTENDER") || StrContains(u, "SHOPKEEPER") || Equals(u, "RIPPERDOC") {
       return false;
     }
     return true;
@@ -688,10 +694,16 @@ public class RNStreetSystem extends ScriptableSystem {
       p.district = this.CurrentDistrict();
       ArrayPush(this.m_people, p);
     }
-    if TDBID.IsValid(charID) && !TDBID.IsValid(p.charID) {
+    if TDBID.IsValid(charID) {
+      // The display name as text (the NPC's own string is an unresolved key); worked out on every visit so a wrong guess heals.
+      let rec = TweakDBInterface.GetCharacterRecord(charID);
+      let shown = IsDefined(rec) ? GetLocalizedTextByKey(rec.DisplayName()) : own;
+      let wasNamed = p.named;
       p.charID = charID;
-      p.named = RNPerson.OwnName(own, p.Role());
-      RNLog("street: " + (p.named ? "named character " : "generic vendor ") + "'" + own + "' (shop " + p.Role() + ")");
+      p.named = RNPerson.OwnName(shown, p.Role());
+      if NotEquals(p.named, wasNamed) || p.met == 0 {
+        RNLog("street: " + (p.named ? "named character " : "generic vendor ") + "'" + shown + "' (shop " + p.Role() + ")");
+      }
     }
     p.met += 1;
     if p.met == 1 || now - p.lastVisit >= 24.0 * RNRules.Hour() {

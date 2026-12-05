@@ -51,3 +51,10 @@ a whole old turn at full chances.
 Pace control: each hourly tick counts the world events of the last 6 hours (not messages or tips). Fewer than 3: chances x1.5. 10 or more: x0.5.
 Otherwise unchanged. This keeps the 6-hour average without long droughts or bursts. Several factions roll each hour, so more than one event
 in an hour can still happen.
+
+## Log check 20:45 fixes
+
+- Named detection resolves the character record's display name to text each visit (the NPC's own string was an unresolved
+  "LocKey#..." key, so every vendor would have counted as named). Generic titles (vendor, clerk, merchant, dealer, seller, bartender,
+  shopkeeper, ripperdoc) never count as names.
+- A calm street group leaves after 8 minutes (log: one stayed 17 minutes and held every hunt back).
