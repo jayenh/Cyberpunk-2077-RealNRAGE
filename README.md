@@ -171,7 +171,7 @@ F9 quick load), Steam's F11 and F12, and the navigation keys missing from compac
 | `=` | The faction that hates V most fears V 10 more (heat meter) |
 | `\` | The streets move on: one round of off-screen life now (feuds, arrests, deaths, wars, raids, betrayals) |
 | `-` | The faction that hates V most goes to war with its main rival, then the streets move on once |
-| (none) `rn_dev_lucky` | The next nemesis left for dead survives, and the next one who can run gets away (bind any free key, e.g. Shift + `]`) |
+| Pause | The next nemesis left for dead survives, and the next one who can run gets away (`rn_dev_lucky`) |
 | F8 | Write every record to the log |
 | F10 | Delete every record in this save (hierarchies are regenerated) |
 | `[` / `'` | Old developer hierarchy window / next faction in it |

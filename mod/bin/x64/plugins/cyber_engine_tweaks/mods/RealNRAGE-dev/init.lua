@@ -3,7 +3,8 @@
 -- Free in the game's r6\config\inputUserMappings.xml (2.5): F2, F6, F7, F8, F10, F11 and [ ] ; ' , . / \. Steam uses F11 (clip) and F12 (screenshot). Used: F1, F3, F4, F5, F9, Home.
 -- James's PC: F2 spawn, F6 promote the next nemesis, F7 despawn, F8 log records, F10 clear, ] send the next nemesis now (not F11: Steam's clip key),
 --   [ hierarchy window, ' next gang in the window, ; kill the head of a gang (opens seats down the ladder),
---   \ the streets move on (an off-screen world tick now).
+--   \ the streets move on (an off-screen world tick now), - start a war, = more fear, . boss test, , informants, / crew,
+--   Pause: the next survival and escape succeed. Free for later: Del, PgUp, PgDn, End, Insert (Home is the CET overlay).
 -- (rn_respawn_last is a Phase 0 spike key, now unbound.)
 -- Output goes to bin\x64\plugins\cyber_engine_tweaks\gamelog.log (lines start with [RealNRAGE]).
 
