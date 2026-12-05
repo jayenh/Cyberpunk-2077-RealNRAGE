@@ -291,3 +291,7 @@ Their dossier line reads, for example, "Came back with shielded synapses and a r
 | A melee hit killed them | A melee blow (Melee, QuickMelee, StrongMelee, Direct) on the captive the panel is on is flagged `DealNoDamage` (`Hooks/HitHook.reds`): it frightens, it doesn't hurt. Shots still can kill. |
 | F is also the loot key | Chosen by James: the panel and F / Hold F only appear for a body with nothing left to loot (`ScriptedPuppet.IsContainer()` false). V loots first, then asks. |
 
+
+### Heat pace and loot hold (James 16:24-16:26)
+- Heat builds at half speed: `RNStreetSystem.Shift` halves fear gained and respect lost (rounded up, so a small gain still counts). Lay-low cooling is halved too (`RNHeatRules.CoolPerTurn` 1 on their turf, 2 elsewhere). Positive respect is untouched.
+- Loot hold: `Hooks/LootHoldHook.reds` clears the game's "Loot" choices on a downed nemesis-faction ganger until V has talked, jacked in or been refused (`NemesisDirector.WithholdLoot`). The fear panel and F / Hold F now show regardless of loot. Unverified in game: whether the loot prompt reappears at once after the interaction. Delete the hook file to undo.

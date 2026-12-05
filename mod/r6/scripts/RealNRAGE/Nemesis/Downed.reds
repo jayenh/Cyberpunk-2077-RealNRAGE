@@ -224,10 +224,7 @@ public class RNDownedPrompt extends IScriptable {
     if !this.m_director.CanQuestion(npc) {
       return null;
     }
-    // F is the game's own loot key (James 16:20): only a body with nothing left to take is asked, and V loots first.
-    if npc.IsContainer() {
-      return null;
-    }
+    // F is the game's own loot key too: Hooks/LootHoldHook.reds withholds the loot prompt until this is done with.
     return npc;
   }
 

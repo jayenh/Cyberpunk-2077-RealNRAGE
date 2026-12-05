@@ -1739,6 +1739,18 @@ public class NemesisDirector extends ScriptableSystem {
     return RNRules.IsNemesisFaction(gang);
   }
 
+  // The game's loot prompt on a downed ganger waits until V has finished with the interrogation (James 16:24):
+  // true while they may still be questioned and have not refused. Talking, jacking in or a refusal frees the loot.
+  public func WithholdLoot(npc: ref<ScriptedPuppet>) -> Bool {
+    if !IsDefined(npc) || npc.IsDead() || !ScriptedPuppet.IsDefeated(npc) {
+      return false;
+    }
+    if ArrayContains(this.m_refused, EntityID.GetHash(npc.GetEntityID())) {
+      return false;
+    }
+    return this.CanQuestion(npc);
+  }
+
   // Ganglers V burned out with a jack-in: entity hash and how they were down before it.
   private let m_burnHash: array<Uint32>;
   private let m_burnPrev: array<Int32>;
