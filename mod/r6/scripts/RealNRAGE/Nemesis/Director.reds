@@ -270,7 +270,7 @@ public class NemesisDirector extends ScriptableSystem {
       return;
     }
     if IsDefined(rec) {
-      return; // Phase 0 spike records are handled by Spikes/DownedSpike.reds.
+      return; // Developer-spawned test records are not part of the game.
     }
     if !byV {
       return;

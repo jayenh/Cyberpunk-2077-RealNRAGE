@@ -104,8 +104,6 @@ public class RealNRAGESystem extends ScriptableSystem {
     RNLog("system attached, " + ToString(ArraySize(this.m_records)) + " records");
     let failed = RNRules.SelfTest();
     RNLog("rules self-test: " + (failed == 0 ? "all passed" : ToString(failed) + " FAILED"));
-    // Phase 5 spike: the data layer's flat (r6/tweaks/RealNRAGE/spike.yaml, loaded by TweakXL); -1 means it did not load.
-    RNLog("tweak spike: RealNRAGE.SpikeValue = " + ToString(TweakDBInterface.GetInt(t"RealNRAGE.SpikeValue", -1)));
   }
 
   public func OnRestored(saveVersion: Int32, gameVersion: Int32) -> Void {
