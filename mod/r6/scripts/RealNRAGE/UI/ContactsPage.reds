@@ -16,6 +16,10 @@ public class RNContactsPage extends IScriptable {
   private let m_left: ref<inkVerticalPanel>;
   private let m_middle: ref<inkVerticalPanel>;
   private let m_right: ref<inkVerticalPanel>;
+  // The Settings tab has its own single panel; the three contact panels are hidden then.
+  private let m_panels: array<ref<inkCanvas>>;
+  private let m_settingsPanel: ref<inkCanvas>;
+  private let m_settings: ref<inkVerticalPanel>;
   // Actionable rows: 1 track lead, 2 sit-down (tribute), 3 pay off, 4 buy a lead from an informant,
   // 5 give a lead up to their enemy, 6 hand a crew member back to their old gang, 7 pay a hostage's ransom. 2..7 ask to confirm.
   private let m_rows: array<wref<inkCanvas>>;
@@ -52,9 +56,18 @@ public class RNContactsPage extends IScriptable {
     root.SetVisible(false);
     root.Reparent(parent);
     this.m_root = root;
-    this.m_left = this.Column(RNUi.Panel(root, "YOUR PEOPLE", 140.0, 40.0, 1150.0, 1600.0));
-    this.m_middle = this.Column(RNUi.Panel(root, "LEADS AND DEALS", 1345.0, 40.0, 1150.0, 1600.0));
-    this.m_right = this.Column(RNUi.Panel(root, "MESSAGES", 2550.0, 40.0, 1150.0, 1600.0));
+    let p1 = RNUi.Panel(root, "YOUR PEOPLE", 140.0, 40.0, 1150.0, 1600.0);
+    let p2 = RNUi.Panel(root, "LEADS AND DEALS", 1345.0, 40.0, 1150.0, 1600.0);
+    let p3 = RNUi.Panel(root, "MESSAGES", 2550.0, 40.0, 1150.0, 1600.0);
+    ArrayPush(this.m_panels, p1);
+    ArrayPush(this.m_panels, p2);
+    ArrayPush(this.m_panels, p3);
+    this.m_left = this.Column(p1);
+    this.m_middle = this.Column(p2);
+    this.m_right = this.Column(p3);
+    this.m_settingsPanel = RNUi.Panel(root, "SETTINGS", 1295.0, 40.0, 1250.0, 1600.0);
+    this.m_settingsPanel.SetVisible(false);
+    this.m_settings = this.Column(this.m_settingsPanel);
     this.m_selected = -1;
     this.BuildConfirm(root);
   }
@@ -112,6 +125,10 @@ public class RNContactsPage extends IScriptable {
 
   public func SetSettingsMode(on: Bool) -> Void {
     this.m_settingsMode = on;
+    for p in this.m_panels {
+      p.SetVisible(!on);
+    }
+    this.m_settingsPanel.SetVisible(on);
   }
 
   public func IsConfirming() -> Bool {
@@ -278,6 +295,7 @@ public class RNContactsPage extends IScriptable {
     this.m_left.RemoveAllChildren();
     this.m_middle.RemoveAllChildren();
     this.m_right.RemoveAllChildren();
+    this.m_settings.RemoveAllChildren();
     ArrayClear(this.m_rows);
     ArrayClear(this.m_kinds);
     ArrayClear(this.m_ids);
@@ -520,11 +538,10 @@ public class RNContactsPage extends IScriptable {
 
   // Settings (Phase 4b): two rows under the messages. A click changes them at once.
   private func FillSettings(core: ref<RealNRAGESystem>) -> Void {
-    this.Header(this.m_middle, "SETTINGS");
-    this.Action(this.m_middle, "Event density: " + core.DensityName(), "How often hunts, street groups and world events turn up. Click to change: normal, low, high.", 8, 0, n"");
-    this.Action(this.m_middle, "Fondness: " + (core.RomanceOff() ? "OFF" : "ON"), "Whether people V gets close to can grow fond of V: warm texts and greetings, nothing more. Click to switch.", 10, 0, n"");
-    this.Action(this.m_middle, "Gang vehicles: " + (core.VehiclesOn() ? "ON" : "OFF"), "Experimental. Street groups sometimes have a car parked at the kerb. Click to switch.", 11, 0, n"");
-    this.Action(this.m_middle, "Text pop-ups: " + (core.PopupsOff() ? "OFF" : "ON"), "Texts always stay in this list. Click to show or hide the pop-up.", 9, 0, n"");
+    this.Action(this.m_settings, "Event density: " + core.DensityName(), "How often hunts, street groups and world events turn up. Click to change: normal, low, high.", 8, 0, n"");
+    this.Action(this.m_settings, "Fondness: " + (core.RomanceOff() ? "OFF" : "ON"), "Whether people V gets close to can grow fond of V: warm texts and greetings, nothing more. Click to switch.", 10, 0, n"");
+    this.Action(this.m_settings, "Gang vehicles: " + (core.VehiclesOn() ? "ON" : "OFF"), "Experimental. Street groups sometimes have a car parked at the kerb. Click to switch.", 11, 0, n"");
+    this.Action(this.m_settings, "Text pop-ups: " + (core.PopupsOff() ? "OFF" : "ON"), "Texts always stay in CONTACTS. Click to show or hide the pop-up.", 9, 0, n"");
   }
 
   private func FillTexts(street: ref<RNStreetSystem>, core: ref<RealNRAGESystem>) -> Void {
