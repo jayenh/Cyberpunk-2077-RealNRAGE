@@ -67,6 +67,7 @@ public class NemesisDirector extends ScriptableSystem {
   // event has started the next one waits a few minutes, so waiting events never all fire together.
   private let m_streetSince: Float;
   private let m_nextHuntAt: Float;
+  private let m_loadWaited: Bool;
   private let m_wasSafe: Bool;
   private let m_calmUntil: Float;
   private let m_nextEventAt: Float;
@@ -1286,6 +1287,11 @@ public class NemesisDirector extends ScriptableSystem {
     this.WorldTickNow();
   }
 
+  // Real seconds (the engine clock): the pacing gaps are in real time, not game time, which runs several times faster.
+  private func RealNow() -> Float {
+    return EngineTime.ToFloat(GameInstance.GetEngineTime(this.GetGameInstance()));
+  }
+
   // Dev key (James 20:48): a text from a vendor V knows, using the longest wording, to check size, wrapping and sound.
   public func DevText() -> Void {
     let core = RealNRAGESystem.Get(this.GetGameInstance());
@@ -1565,16 +1571,22 @@ public class NemesisDirector extends ScriptableSystem {
 
     // James 20:11: nothing turns up while V is somewhere the game makes safe (apartments, Lizzie's Bar, the Afterlife):
     // no hunts, camps, rescues or street groups until V is out again.
+    // James 20:56: after a load nothing spawns for 2 real seconds, so the zone the game reports is real before it is checked.
+    if !this.m_loadWaited {
+      this.m_loadWaited = true;
+      this.m_calmUntil = this.RealNow() + 2.0;
+      return;
+    }
     if RNSpawnSpot.SafeHere(this.GetGameInstance(), player) {
       this.m_wasSafe = true;
       return;
     }
     if this.m_wasSafe {
       this.m_wasSafe = false;
-      this.m_calmUntil = core.Now() + RandRangeF(15.0, 75.0);
+      this.m_calmUntil = this.RealNow() + RandRangeF(15.0, 75.0);
       RNLog("left a safe place: events held for a few seconds, then one at a time");
     }
-    if core.Now() < this.m_calmUntil || core.Now() < this.m_nextEventAt {
+    if this.RealNow() < this.m_calmUntil || this.RealNow() < this.m_nextEventAt {
       return;
     }
     // A crew member held hostage: pinned where they are held; V going there starts the rescue.
@@ -1605,7 +1617,7 @@ public class NemesisDirector extends ScriptableSystem {
       return;
     }
     // James 20:54: no more than one hunt every 5 minutes, however many are waiting (log 20:52: three starts 30 s apart).
-    let due = core.Now() < this.m_nextHuntAt ? null : this.NextDue(core);
+    let due = this.RealNow() < this.m_nextHuntAt ? null : this.NextDue(core);
     if IsDefined(due) {
       if this.Hesitates(core, due) {
         return;
@@ -2770,8 +2782,8 @@ public class NemesisDirector extends ScriptableSystem {
       RNLog("hunt: no spot on the navmesh behind V, will try again");
       return;
     }
-    this.m_nextHuntAt = core.Now() + 300.0;
-    this.m_nextEventAt = core.Now() + 180.0;
+    this.m_nextHuntAt = this.RealNow() + 300.0;
+    this.m_nextEventAt = this.RealNow() + 180.0;
     // Back from the dead: the story comes out, and he takes his place in the hierarchy again (whoever has the least
     // quarrel with V at his rank moves down, see EnsureRoster).
     let back = rec.presumedDead;
@@ -2800,7 +2812,7 @@ public class NemesisDirector extends ScriptableSystem {
   // Spawns him and his backup at spot. hunting: he comes for V; else he waits there as a tracked lead.
   private func SpawnHunt(core: ref<RealNRAGESystem>, player: ref<PlayerPuppet>, rec: ref<NemesisRecord>, spot: Vector4, hunting: Bool) -> Void {
     // Nemeses promoted before chrome existed (or whose record vanished) catch up here.
-    this.m_nextEventAt = core.Now() + 180.0;
+    this.m_nextEventAt = this.RealNow() + 180.0;
     let female = RNRules.IsFemaleRecordName(TDBID.ToStringDEBUG(rec.recordID));
     let tier = RNChrome.ForRank(rec.gang, rec.rank, female);
     if rec.rank >= 2 && !ArrayContains(tier, rec.recordID) {
@@ -2951,7 +2963,7 @@ public class NemesisDirector extends ScriptableSystem {
   // faction's heat colour. They are the game's own street gangers: they only fight if V starts it, and they go when
   // V moves away. No head is ever among them.
   private func SpawnStreetGroup(core: ref<RealNRAGESystem>, player: ref<PlayerPuppet>) -> Void {
-    this.m_nextEventAt = core.Now() + 180.0;
+    this.m_nextEventAt = this.RealNow() + 180.0;
     let street = RNStreetSystem.Get(this.GetGameInstance());
     let here = street.FactionsHere();
     if ArraySize(here) == 0 {
@@ -3050,7 +3062,7 @@ public class NemesisDirector extends ScriptableSystem {
     }
     this.SpawnClash(gang, spot, player);
     this.m_hasStreet = true;
-    this.m_streetSince = core.Now();
+    this.m_streetSince = this.RealNow();
     this.m_streetAt = spot;
     this.m_streetNoticed = false;
     this.m_streetCrowded = 0.0;
@@ -3286,7 +3298,7 @@ public class NemesisDirector extends ScriptableSystem {
   // Every tick: the group goes once V is well away (bodies too). Named members still alive go back to waiting.
   private func TickStreet(core: ref<RealNRAGESystem>, vPos: Vector4) -> Void {
     // Log 20:45: a group that stayed 17 minutes held every hunt back. After 8 minutes a calm group (nobody turned on V) leaves too.
-    let stale = this.m_hasStreet && !this.m_streetHostile && core.Now() - this.m_streetSince > 480.0;
+    let stale = this.m_hasStreet && !this.m_streetHostile && this.RealNow() - this.m_streetSince > 480.0;
     if !this.m_hasStreet || (Vector4.Distance(vPos, this.m_streetAt) < RNStreetRules.StreetGroupLeaveDistance() && !stale) {
       return;
     }

@@ -64,3 +64,10 @@ in an hour can still happen.
 A hunt that starts holds the next hunt back for 5 minutes (`m_nextHuntAt`), however many are waiting; camps and rescues are
 location-based and are not held by it. The dev key `]` clears the wait. The earlier 3-minute event gap was only set by street
 groups (the line that should have covered hunts sat in the wrong function): fixed, hunts set it too.
+
+## Load wait, and real-time gaps (James 20:56)
+
+After a load the director waits (its first tick, plus a 2 s calm) before it may spawn anything; the safe-zone check comes first after that.
+All the pacing gaps added today (15-75 s calm, 180 s event gap, 300 s hunt gap, 8 min street group life) now use the engine's real clock
+(`RealNow`), not `core.Now()`: game time runs about 2.7x faster than real time (log: 80 game seconds between hunts 30 s apart), so those gaps were
+much shorter than meant.
