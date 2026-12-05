@@ -33,3 +33,9 @@ Nothing spawns while V is in a zone the game marks safe (PSM zone Safe: apartmen
 `RNSpawnSpot.SafeHere`. `Director.TickHunt` returns early (no hunts, camps, rescues, street groups) and `RNSpawnSpot.Find` refuses.
 Before this there was no such check. Unverified in game: the log does not say when it skips; a place the game does not
 flag as safe will still spawn people.
+
+## Controlled events after a safe place (James 20:15)
+
+Leaving a safe zone starts a random 15-75 s calm. Any hunt, camp, rescue or street group that starts holds every other new
+event for 180 s (`m_nextEventAt`), so a long stay in an apartment never ends in several events at once. One ambush on leaving is
+still possible once the calm is over. Active hunts are not affected.

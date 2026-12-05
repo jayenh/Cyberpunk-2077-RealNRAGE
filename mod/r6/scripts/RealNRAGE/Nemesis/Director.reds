@@ -63,6 +63,11 @@ public class NemesisDirector extends ScriptableSystem {
   private let m_streetRecIds: array<Int32>;
   private let m_streetAt: Vector4;
   private let m_nextStreetAt: Float;
+  // Controlled events (James 20:15): after V leaves a safe place nothing starts for a short random while, and once any
+  // event has started the next one waits a few minutes, so waiting events never all fire together.
+  private let m_wasSafe: Bool;
+  private let m_calmUntil: Float;
+  private let m_nextEventAt: Float;
   // The street group watching V (James 15:14): turned toward V, how long V has crowded them, gone hostile.
   private let m_streetNoticed: Bool;
   private let m_streetCrowded: Float;
@@ -1511,6 +1516,15 @@ public class NemesisDirector extends ScriptableSystem {
     // James 20:11: nothing turns up while V is somewhere the game makes safe (apartments, Lizzie's Bar, the Afterlife):
     // no hunts, camps, rescues or street groups until V is out again.
     if RNSpawnSpot.SafeHere(this.GetGameInstance(), player) {
+      this.m_wasSafe = true;
+      return;
+    }
+    if this.m_wasSafe {
+      this.m_wasSafe = false;
+      this.m_calmUntil = core.Now() + RandRangeF(15.0, 75.0);
+      RNLog("left a safe place: events held for a few seconds, then one at a time");
+    }
+    if core.Now() < this.m_calmUntil || core.Now() < this.m_nextEventAt {
       return;
     }
     // A crew member held hostage: pinned where they are held; V going there starts the rescue.
@@ -2732,6 +2746,7 @@ public class NemesisDirector extends ScriptableSystem {
   // Spawns him and his backup at spot. hunting: he comes for V; else he waits there as a tracked lead.
   private func SpawnHunt(core: ref<RealNRAGESystem>, player: ref<PlayerPuppet>, rec: ref<NemesisRecord>, spot: Vector4, hunting: Bool) -> Void {
     // Nemeses promoted before chrome existed (or whose record vanished) catch up here.
+    this.m_nextEventAt = core.Now() + 180.0;
     let female = RNRules.IsFemaleRecordName(TDBID.ToStringDEBUG(rec.recordID));
     let tier = RNChrome.ForRank(rec.gang, rec.rank, female);
     if rec.rank >= 2 && !ArrayContains(tier, rec.recordID) {
@@ -2882,6 +2897,7 @@ public class NemesisDirector extends ScriptableSystem {
   // faction's heat colour. They are the game's own street gangers: they only fight if V starts it, and they go when
   // V moves away. No head is ever among them.
   private func SpawnStreetGroup(core: ref<RealNRAGESystem>, player: ref<PlayerPuppet>) -> Void {
+    this.m_nextEventAt = core.Now() + 180.0;
     let street = RNStreetSystem.Get(this.GetGameInstance());
     let here = street.FactionsHere();
     if ArraySize(here) == 0 {
