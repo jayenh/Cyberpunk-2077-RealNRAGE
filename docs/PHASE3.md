@@ -315,3 +315,6 @@ Log confirmed hover-select tracks the pin (route on the minimap). The game only 
 
 ### Nobody is sure to be dead (James 17:12)
 A kill with no doubt about it (explosion, headshot, lethal takedown) used to be final for non-heads and showed "<name> is dead". Now it takes the survival roll at once, silently, like a burnout (`CheatDeathPercent`: 10% for a plain ganger, 40%+5%/rank-10%/scar for named, min 10%, heads min 25%). Plain gangers killed for certain also get their 10% roll. A survivor comes back later as usual; V sees no message either way. Checking the body of an uncertain kill still makes sure.
+
+### Loot comes back after the interrogation (James 17:18)
+Log check: the hold fires on the "Loot" layer (the `QualityRange_*` layers are only HUD range markers, not choices). The game only pushes a body's choices when its layer switches on, so after talk/jack-in/refusal `Director.RefreshLoot` switches the "Loot" layer off and on again (0.4 s) and the prompt returns at once.

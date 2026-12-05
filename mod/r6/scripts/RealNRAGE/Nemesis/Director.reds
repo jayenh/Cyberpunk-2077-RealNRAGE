@@ -1973,6 +1973,7 @@ public class NemesisDirector extends ScriptableSystem {
         }
         core.AddEvent(RNEventKind.NoTalk(), gang, n"", 0, whoId, Max(rank, 1) + 1, 1);
         RNNotify(game, who + " won't talk.");
+        this.RefreshLoot(npc);
         return RNFearRules.RefusalCost();
       }
     } else {
@@ -2031,7 +2032,25 @@ public class NemesisDirector extends ScriptableSystem {
         RNNotify(game, who + "'s synapses burned out.");
       }
     }
+    if !burned {
+      this.RefreshLoot(npc);
+    }
     return 0.0;
+  }
+
+  // The game only pushes a body's loot choices when its interaction layer switches on, so once the hold is over (they
+  // talked or refused) the layer is switched off and on again and the prompt comes back at once.
+  private func RefreshLoot(npc: ref<ScriptedPuppet>) -> Void {
+    if !IsDefined(npc) || npc.IsDead() {
+      return;
+    }
+    let off = new InteractionSetEnableEvent();
+    off.enable = false;
+    off.layer = n"Loot";
+    npc.QueueEvent(off);
+    let cb = new RNLootRefresh();
+    cb.npc = npc;
+    GameInstance.GetDelaySystem(npc.GetGame()).DelayCallback(cb, 0.4, false);
   }
 
   // What a broken captive hands over besides a lead: their eddies, the place the faction keeps its cash, or how many
@@ -3728,6 +3747,19 @@ public class RNBurnoutFinish extends DelayCallback {
   public func Call() -> Void {
     if IsDefined(this.npc) && !this.npc.IsDead() {
       this.npc.Kill(GetPlayer(this.npc.GetGame()), false, false);
+    }
+  }
+}
+
+public class RNLootRefresh extends DelayCallback {
+  public let npc: wref<ScriptedPuppet>;
+
+  public func Call() -> Void {
+    if IsDefined(this.npc) && !this.npc.IsDead() {
+      let on = new InteractionSetEnableEvent();
+      on.enable = true;
+      on.layer = n"Loot";
+      this.npc.QueueEvent(on);
     }
   }
 }
