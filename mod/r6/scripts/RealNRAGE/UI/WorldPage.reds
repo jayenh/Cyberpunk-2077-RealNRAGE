@@ -382,6 +382,7 @@ public class RNWorldPage extends IScriptable {
       case RNEventKind.Escaped(): return "GOT AWAY";
       case RNEventKind.Resurfaced(): return "ALIVE";
       case RNEventKind.Buried(): return "BURIED";
+      case RNEventKind.Brawl(): return "BRAWL";
     }
     return "";
   }
@@ -428,6 +429,7 @@ public class RNWorldPage extends IScriptable {
       case RNEventKind.Escaped(): return RNUi.Rgb(255, 160, 70);
       case RNEventKind.Resurfaced(): return RNUi.Rgb(190, 90, 255);
       case RNEventKind.Buried(): return RNUi.Grey();
+      case RNEventKind.Brawl(): return RNUi.Rgb(255, 160, 70);
     }
     return RNUi.Grey();
   }
@@ -458,6 +460,9 @@ public class RNWorldPage extends IScriptable {
     switch e.kind {
       case RNEventKind.WarDeclared():
         return "War broke out between the " + RNRules.FactionName(e.gang) + " and the " + RNRules.FactionName(e.other) + ".";
+      case RNEventKind.Brawl():
+        return "V watched the " + RNRules.FactionName(e.gang) + " beat the " + RNRules.FactionName(e.other) + " in the street"
+          + (IsDefined(a) ? ". " + a.Name() + " led their side" + (e.detail == 1 ? ": a lead for V." : ".") : ".");
       case RNEventKind.Peace():
         return "The " + RNRules.FactionName(e.gang) + " and the " + RNRules.FactionName(e.other) + " stopped fighting, for now.";
       case RNEventKind.HideoutTaken():

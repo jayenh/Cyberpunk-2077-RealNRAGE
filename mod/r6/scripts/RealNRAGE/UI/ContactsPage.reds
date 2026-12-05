@@ -418,7 +418,7 @@ public class RNContactsPage extends IScriptable {
         // Say plainly where they are and what selecting does (James 14:38: "a hideout in Night City" confused).
         let sub: String;
         if r.tracked && NotEquals(place, "") {
-          sub = "At " + place + ". Cyan marker on your map (select it there and Track Waypoint for a route). Select here to stop tracking.";
+          sub = "At " + place + ". Cyan marker on your map; open the map and the route starts. Select here to stop tracking.";
         } else if r.tracked {
           sub = "Where they hole up isn't known yet, so there's no marker. Select to stop tracking.";
         } else if NotEquals(place, "") {

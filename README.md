@@ -28,7 +28,10 @@ New since the last update here, and what is being tested in game now
 | Payment confirm boxes are solid and readable; one click on a lead tracks it once; GANGS / WORLD / CONTACTS buttons only on the main menu screen, not over MAP or other menus | Testing |
 | Notices that came while a menu was open are shown once V is back in the world, and every notice goes into the WORLD feed | Working in game |
 | **Fear and intimidation (built)**: the panel's per-person traits (some never talk), shots and melee on a captive count, loot waits until the interrogation is done (`LootHoldHook`) | Testing |
-| **Jack-in is a gamble**: a burnout (25% + 5% per rank, max 50%) gives no intel and may not kill; without one, intel comes with 55% falling 8% per rank (min 15%) | Testing |
+| **Jack-in is a gamble** (the Synapse Burnout animation works in game): a burnout (25% + 5% per rank, max 50%) gives no intel and may not kill; without one, intel comes with 55% falling 8% per rank (min 15%) | Testing |
+| Payment confirm boxes are solid and readable; one click on a lead tracks it once; GANGS / WORLD buttons only on the main menu screen, not over MAP or other menus | Working in game |
+| **Jack-in is a gamble**: a burnout (25% + 5% per rank, max 50%) gives no intel and may not kill; without one, intel comes with 80% falling 10% per rank (min 30%) | Testing |
+| **A living world**: fights you witness between factions sour their relations, show in WORLD as BRAWL and may name a lead; street groups come more often and sometimes with rivals arriving to fight them; nobody is sure to be dead (even a headshot kill rolls survival, silently) | Testing |
 | **Heat pace**: heat builds at half speed and lay-low cooling is halved | Testing |
 | **Lead pin**: tooltip reads "Lead: <name>", and selecting it on the map tracks it (GPS route, minimap marker) | Testing |
 
@@ -201,7 +204,6 @@ Bound in the CET overlay under Bindings > RealNRAGE-dev. Chosen to avoid the gam
 F9 quick load), Steam's F11 and F12, and the navigation keys missing from compact keyboards.
 
 | Key | Does |
-| --- | --- |
 | `]` | Send the angriest waiting nemesis after V now |
 | F6 | The angriest waiting nemesis climbs a rank, if a seat above is empty |
 | `;` | The head of the angriest nemesis's faction dies (opens seats down the ladder) |
@@ -221,7 +223,6 @@ F9 quick load), Steam's F11 and F12, and the navigation keys missing from compac
 ## Status
 
 | Phase | What | State |
-| --- | --- | --- |
 | 0 | Repo, dev setup, spikes (spawn, save, downed NPCs) | Done |
 | 1 | The nemesis loop, nameplates, chrome per rank, names | Done (Tyger Claws first, now all factions) |
 | 2 | Every faction and its hierarchy, boss heads, interrogation and leads, informants, mercy and V's crew, people V knows, district standing, diplomacy, messages; GANGS, WORLD and CONTACTS screens | Tested in game |
