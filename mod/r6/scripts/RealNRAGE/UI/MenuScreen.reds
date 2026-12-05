@@ -148,6 +148,10 @@ public class RNMenuScreen extends IScriptable {
       return true;
     }
     if evt.IsAction(n"back") {
+      let core = RealNRAGESystem.Get(this.m_game);
+      if IsDefined(core) {
+        core.MarkMenuBack(evt);
+      }
       this.Close();
       return true;
     }
@@ -210,6 +214,10 @@ public class RNMenuScreen extends IScriptable {
     return t;
   }
 
+  public func Game() -> GameInstance {
+    return this.m_game;
+  }
+
   public func IsOpen() -> Bool {
     return IsDefined(this.m_root) && this.m_root.IsVisible();
   }
@@ -228,6 +236,9 @@ public class RNMenuScreen extends IScriptable {
     if !this.IsOpen() {
       this.HideMenuBehind();
     }
+    if IsDefined(core) {
+      core.SetMenuScreenOpen(true);
+    }
     this.ShowPage(page);
     if !this.m_root.IsVisible() {
       this.m_root.SetVisible(true);
@@ -244,6 +255,10 @@ public class RNMenuScreen extends IScriptable {
   }
 
   public func Close() -> Void {
+    let core = RealNRAGESystem.Get(this.m_game);
+    if IsDefined(core) {
+      core.SetMenuScreenOpen(false);
+    }
     if this.IsOpen() {
       this.m_root.SetVisible(false);
       for w in this.m_hidden {

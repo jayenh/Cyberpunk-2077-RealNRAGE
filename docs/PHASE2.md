@@ -98,3 +98,7 @@ Built 2026-12-04 (22:29 onwards, James: "complete phase 2 in full"). Lint-clean 
 - **Boss toughness (decision).** Left as is until James says which way: heads x4.0 health, rank 4 x2.5, and a head
   on a borrowed boss body a further x1.5. All in `Core/Rules.reds` (`HealthMultiplier`,
   `BossRecordHealthMultiplier`).
+- **Esc on GANGS / WORLD / CONTACTS went back to the game (00:02).** The game's menu controller turns every back
+  press into "go back", which on the main menu closes the whole menu. `Hooks/InGameMenuBackHook.reds` skips that
+  while the mod's screen is open, or for the very press that just closed it, so Esc / B returns to the main menu like
+  Inventory or Character. Esc on the main menu itself still closes it.

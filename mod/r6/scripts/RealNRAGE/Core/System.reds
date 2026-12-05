@@ -25,6 +25,32 @@ public class RealNRAGESystem extends ScriptableSystem {
   // Entities V hit recently, newest last, so a death or defeat can be put down to V.
   private let m_hitByV: array<Uint32>;
 
+  // GANGS / WORLD / CONTACTS screen state for the back key (Hooks/InGameMenuBackHook.reds). Not saved.
+  private let m_menuScreenOpen: Bool;
+  private let m_lastMenuBack: wref<inkPointerEvent>;
+  private let m_lastMenuBackTime: Float;
+
+  public func SetMenuScreenOpen(open: Bool) -> Void {
+    this.m_menuScreenOpen = open;
+  }
+
+  // The screen used this back press to close itself.
+  public func MarkMenuBack(evt: ref<inkPointerEvent>) -> Void {
+    this.m_lastMenuBack = evt;
+    this.m_lastMenuBackTime = EngineTime.ToFloat(GameInstance.GetEngineTime(this.GetGameInstance()));
+  }
+
+  // True if a back press belongs to the screen: it is open, or this very press just closed it. The game's own
+  // handlers then leave it alone, so Esc / B steps back to the main menu instead of closing the whole menu.
+  public func MenuScreenOwnsBack(evt: ref<inkPointerEvent>) -> Bool {
+    if this.m_menuScreenOpen {
+      return true;
+    }
+    // Same press only: the game may re-use one event object for every press, so the match also has to be fresh.
+    let now = EngineTime.ToFloat(GameInstance.GetEngineTime(this.GetGameInstance()));
+    return IsDefined(this.m_lastMenuBack) && this.m_lastMenuBack == evt && now - this.m_lastMenuBackTime < 0.2;
+  }
+
   public static func Get(game: GameInstance) -> ref<RealNRAGESystem> {
     return GameInstance.GetScriptableSystemsContainer(game).Get(n"RealNRAGE.Core.RealNRAGESystem") as RealNRAGESystem;
   }

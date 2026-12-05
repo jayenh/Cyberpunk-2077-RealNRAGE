@@ -119,6 +119,13 @@ public func RNHandleInput(evt: ref<inkPointerEvent>) -> Bool {
   if this.m_rnScreen.IsOpen() {
     return this.m_rnScreen.HandleInput(evt);
   }
+  // The back press that just closed the screen must not also close the menu.
+  if evt.IsAction(n"back") {
+    let core = RealNRAGESystem.Get(this.m_rnScreen.Game());
+    if IsDefined(core) && core.MenuScreenOwnsBack(evt) {
+      return true;
+    }
+  }
   // On the hub: LT opens GANGS, RT opens WORLD.
   if evt.IsAction(n"prior_sub_menu") {
     this.m_rnScreen.Open(0);
