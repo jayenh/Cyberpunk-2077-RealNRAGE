@@ -1890,16 +1890,36 @@ public class NemesisDirector extends ScriptableSystem {
     if ArraySize(this.m_talked) > 64 {
       ArrayErase(this.m_talked, 0);
     }
-    let told = this.TellLead(npc, rec, gang, rank, who, whoId);
+    let burned = false;
+    let jackIntel = true;
+    if mode == RNIntelMode.JackIn() {
+      // James 16:41: a jack-in guarantees nothing. A burnout gives no intel at all; with no burnout, the higher they
+      // stand the likelier the ICE keeps what they know from V.
+      let burn = RandRange(0, 100);
+      let risk = RNIntelMode.BurnoutPercent(rank);
+      burned = burn < risk;
+      RNLog("jack-in burnout roll " + ToString(burn) + " < " + ToString(risk) + "?");
+      if !burned {
+        let got = RandRange(0, 100);
+        let chance = RNIntelMode.JackInIntelPercent(rank);
+        jackIntel = got < chance;
+        RNLog("jack-in intel roll " + ToString(got) + " < " + ToString(chance) + "?");
+        if !jackIntel {
+          core.AddEvent(RNEventKind.NoTalk(), gang, n"", 0, whoId, Max(rank, 1) + 1, 4);
+          RNNotify(game, "V finds nothing useful in " + who + "'s head.");
+        }
+      }
+    }
+    let told: ref<NemesisRecord>;
+    if mode != RNIntelMode.JackIn() || (!burned && jackIntel) {
+      told = this.TellLead(npc, rec, gang, rank, who, whoId);
+    }
     // A captive who is breaking gives up more than the next rung (James 15:43).
     if mode == RNIntelMode.Question() && fearChance >= 0 && RNFearRules.Band(fearChance) == 2 {
       this.GiveExtra(npc, told, gang, rank, who);
     }
     if mode == RNIntelMode.JackIn() {
-      let burn = RandRange(0, 100);
-      let risk = RNIntelMode.BurnoutPercent(rank);
-      RNLog("jack-in burnout roll " + ToString(burn) + " < " + ToString(risk) + "?");
-      if burn < risk {
+      if burned {
         // No doubt about this one: V was plugged into them when they died.
         // Not a sure kill any more (James 16:10): V made the choice, and they may live, adapted to how they were down
         // and to the burnout.

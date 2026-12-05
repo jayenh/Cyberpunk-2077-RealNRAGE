@@ -20,6 +20,11 @@ public abstract class RNIntelMode {
     return RNRules.Clamp(25 + 5 * rank, 25, 50);
   }
 
+  // Chance a jack-in that does not burn them out still yields intel: the higher they stand, the less (James 16:41).
+  public static func JackInIntelPercent(rank: Int32) -> Int32 {
+    return RNRules.Clamp(80 - 10 * rank, 30, 80);
+  }
+
   // Holding the key at least this long (seconds) jacks in; a tap questions.
   public static func HoldSeconds() -> Float { return 0.8; }
   // V must be this close to the body (metres).

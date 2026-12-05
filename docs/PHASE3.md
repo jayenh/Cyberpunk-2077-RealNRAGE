@@ -298,3 +298,6 @@ Their dossier line reads, for example, "Came back with shielded synapses and a r
 
 ### Lead pin GPS (James 16:30)
 The lead pin uses `BountyHuntVariant`, so its map tooltip reads "GUN FOR HIRE: Neutralize the target" (that IS our pin). `Hooks/LeadPinTrackHook.reds` tracks it as the player's waypoint (GPS + minimap) as soon as it is selected on the map.
+
+### Jack-in is a gamble (James 16:41)
+Burnout rolls first (25%+5%/rank, max 50): a burnout gives NO intel. Otherwise intel comes with 80%-10%/rank (min 30%: rank 0 80, 1 70, 2 60, 3 50, 4 40, 5 30), else "finds nothing useful" (feed event NoTalk detail 4). `RNIntelMode.JackInIntelPercent`.
