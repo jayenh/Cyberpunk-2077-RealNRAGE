@@ -6,6 +6,9 @@ import RealNRAGE.Nemesis.*
 @wrapMethod(ScriptedPuppet)
 protected cb func OnInteractionActivated(evt: ref<InteractionActivationEvent>) -> Bool {
   let r = wrappedMethod(evt);
+  if IsDefined(evt.activator as PlayerPuppet) && ScriptedPuppet.IsDefeated(this) && !this.IsDead() {
+    RNLog("intel: downed layer " + NameToString(evt.layerData.tag) + (Equals(evt.eventType, gameinteractionsEInteractionEventType.EIET_activate) ? " on" : " off"));
+  }
   if IsDefined(evt.activator as PlayerPuppet) && TDBID.IsValid(RNTalk.VendorOf(this)) {
     let on = Equals(evt.eventType, gameinteractionsEInteractionEventType.EIET_activate);
     RNLog("talk: vendor " + RNTalk.VendorName(RNTalk.VendorOf(this)) + " layer " + NameToString(evt.layerData.tag) + (on ? " on" : " off"));

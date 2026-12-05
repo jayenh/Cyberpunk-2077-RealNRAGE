@@ -14,6 +14,15 @@ protected cb func OnInteraction(choiceEvent: ref<InteractionChoiceEvent>) -> Boo
     }
     return true;
   }
+  if Equals(name, RNIntelMode.QuestionChoice()) || Equals(name, RNIntelMode.JackInChoice()) {
+    let d = NemesisDirector.Get(this.GetGame());
+    if IsDefined(d) {
+      d.GetIntel(this, Equals(name, RNIntelMode.JackInChoice()) ? RNIntelMode.JackIn() : RNIntelMode.Question());
+    }
+    // Asked once: refill the layer so ours go (the game keeps a Loot layer's choices up after a pick).
+    this.RNRefreshTalkChoices(choiceEvent.layerData.tag);
+    return true;
+  }
   return wrappedMethod(choiceEvent);
 }
 

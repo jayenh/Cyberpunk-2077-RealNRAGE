@@ -25,6 +25,27 @@ public abstract class RNIntelMode {
   // V must be this close to the body (metres).
   public static func Reach() -> Float { return 2.5; }
   public static func HubId() -> Int32 { return 770011; }
+
+  // In the body's own choice list (Hooks/TalkChoicesHook.reds), on the layers the game fills from script for a
+  // defeated NPC.
+  public static func IsBodyLayer(tag: CName) -> Bool {
+    return Equals(tag, n"Loot") || Equals(tag, n"GenericTalk") || Equals(tag, n"ReturnTalk");
+  }
+  public static func QuestionChoice() -> String { return "RNIntelQuestion"; }
+  public static func JackInChoice() -> String { return "RNIntelJackIn"; }
+
+  public static func Choices() -> array<InteractionChoice> {
+    let out: array<InteractionChoice>;
+    let ask: InteractionChoice;
+    ask.caption = "Question";
+    ask.choiceMetaData.tweakDBName = RNIntelMode.QuestionChoice();
+    ArrayPush(out, ask);
+    let jack: InteractionChoice;
+    jack.caption = "Jack in";
+    jack.choiceMetaData.tweakDBName = RNIntelMode.JackInChoice();
+    ArrayPush(out, jack);
+    return out;
+  }
 }
 
 // The choices shown when V looks at a ganger who is down but alive: [R] Question, [Hold R] Jack in. They use the

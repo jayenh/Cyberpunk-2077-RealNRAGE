@@ -680,8 +680,9 @@ public class RNTalkPrompt extends IScriptable {
   }
 
   private func Show(npc: ref<ScriptedPuppet>) -> Void {
-    // Shown already, and still there (the game may have rewritten the widget with its own choices).
-    if this.m_showing && this.m_target == npc && RNChoiceHubs.Has(this.m_game, RNTalkRules.HubId()) {
+    // Shown already. If the game rewrote the widget with its own choices since, it wins: putting ours back every
+    // poll made both flicker (James 12:57, on downed bodies).
+    if this.m_showing && this.m_target == npc {
       return;
     }
     this.m_target = npc;

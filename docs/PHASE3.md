@@ -161,15 +161,16 @@ After Shadow of Mordor: fewer, more memorable enemies whose history with V carri
 ## Intel from downed gangers (James, 12:23)
 
 Look at a ganger who is down but alive (knocked out, not dead), within 2.5 m, out of combat and on foot: the game's own
-choice widget shows **[R] Question** and **[Hold R] Jack in** (`Nemesis/Downed.reds`).
+choices also offer **Question** and **Jack in** (`Nemesis/Downed.reds`). Since 12:57 they join the body's own choice
+list (the game's Loot layer, via `Hooks/TalkChoicesHook.reds`): the first version, a separate [R] / [Hold R] box,
+fought the game's Pick Up Body prompt (also on R) and flickered.
 
 | Choice | What happens |
 | --- | --- |
 | Question | The usual chance to talk (rank and the faction's fear), 10 points lower: they're dazed and defiant. They give the next rung up, as when grabbed. |
 | Jack in | Always gives the next rung up (the head is still only revealed 4% of the time, James 22:40). Twice the faction fear. Then a synapse burnout roll: 25% + 5% per rank (max 50%) kills them, a certain kill. |
 
-Each ganger can be asked once, whichever way. Decisions: R rather than F (F would also pick the body up); hold timed
-by the mod (0.8 s), so no game input config is changed; the head rule still applies to jack-ins.
+Each ganger can be asked once, whichever way. The head rule still applies to jack-ins.
 
 ## Talking to vendors (James, 12:35)
 

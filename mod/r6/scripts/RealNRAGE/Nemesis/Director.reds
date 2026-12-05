@@ -1157,10 +1157,8 @@ public class NemesisDirector extends ScriptableSystem {
 
   public func Tick() -> Void {
     let game = this.GetGameInstance();
-    if !IsDefined(this.m_downed) {
-      this.m_downed = new RNDownedPrompt();
-    }
-    this.m_downed.Start(this, game);
+    // Downed gangers: Question / Jack in are in the body's own choices now (Hooks/TalkChoicesHook.reds); the old
+    // [R] prompt (RNDownedPrompt) fought the game's Pick Up Body prompt (James 12:57) and is no longer started.
     if !IsDefined(this.m_talkPrompt) {
       this.m_talkPrompt = new RNTalkPrompt();
     }
