@@ -313,3 +313,6 @@ The hub's own row now holds GANGS, WORLD, CONTACTS in that order at the same pla
 
 ### No spoiler after a beating (James 17:39)
 Knocking a nemesis out no longer shows "<name> is down, not out. Now/Still <rank>..." (it gave away that they live and where they stand). The WORLD feed keeps the BeatenByV entry, and a climbed nemesis may still send a taunt text.
+
+### Loot stays hidden while you can still ask (James 17:40)
+A refusal no longer frees the loot by itself: after one, the loot stays hidden while the fear panel offers another ask (fear risen enough) and comes back while they won't talk (`Director.NoteAsk` from the panel, `WithholdLoot`, `RefreshLoot` when it flips). Talking or jacking in frees it as before. Jacking in is always there to finish the interrogation.

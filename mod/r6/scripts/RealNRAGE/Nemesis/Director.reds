@@ -1750,10 +1750,35 @@ public class NemesisDirector extends ScriptableSystem {
     if !IsDefined(npc) || npc.IsDead() || !ScriptedPuppet.IsDefeated(npc) {
       return false;
     }
-    if ArrayContains(this.m_refused, EntityID.GetHash(npc.GetEntityID())) {
+    let hash = EntityID.GetHash(npc.GetEntityID());
+    // After a refusal the loot stays away for as long as the panel offers another ask (James 17:40: it showed while
+    // the fear panel said BREAKING); it is free while they won't talk.
+    if ArrayContains(this.m_refused, hash) && !ArrayContains(this.m_askable, hash) {
       return false;
     }
     return this.CanQuestion(npc);
+  }
+
+  // The fear panel tells the director whether the one V is looking at can be asked right now; when that flips on a
+  // body that refused earlier, its loot prompt is made again so it hides or shows.
+  private let m_askable: array<Uint32>;
+  public func NoteAsk(npc: ref<ScriptedPuppet>, can: Bool) -> Void {
+    let hash = EntityID.GetHash(npc.GetEntityID());
+    let was = ArrayContains(this.m_askable, hash);
+    if Equals(can, was) {
+      return;
+    }
+    if can {
+      ArrayPush(this.m_askable, hash);
+      if ArraySize(this.m_askable) > 32 {
+        ArrayErase(this.m_askable, 0);
+      }
+    } else {
+      ArrayRemove(this.m_askable, hash);
+    }
+    if ArrayContains(this.m_refused, hash) {
+      this.RefreshLoot(npc);
+    }
   }
 
   // Ganglers V burned out with a jack-in: entity hash and how they were down before it.

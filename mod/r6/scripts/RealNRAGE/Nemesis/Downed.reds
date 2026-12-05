@@ -189,6 +189,7 @@ public class RNDownedPrompt extends IScriptable {
   private func ShowPanel(npc: ref<ScriptedPuppet>) -> Void {
     let wontTalk = this.m_info.profile.iron && this.m_state.refusals >= 1;
     this.m_canAsk = this.m_director.CanAsk(npc, this.m_state.fear) && !wontTalk;
+    this.m_director.NoteAsk(npc, this.m_canAsk);
     let panel = RNFearPanel.Find(true);
     if !IsDefined(panel) {
       if !this.m_hintsOn {
