@@ -720,7 +720,7 @@ public class RNStreetSystem extends ScriptableSystem {
       case RNTextKind.Bounty():
         return "The " + RNRules.FactionName(t.gang) + " are paying good money for you. Nothing personal.";
       case RNTextKind.SentBack():
-        return "We'll take " + who + " back. Didn't expect that from you. We'll remember it.";
+        return "We'll take " + who + " off your hands. Cold, V. We'll remember it.";
       case RNTextKind.GaveUp():
         return "Good doing business. " + who + " won't be a problem much longer.";
     }

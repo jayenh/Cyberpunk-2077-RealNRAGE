@@ -277,6 +277,8 @@ public abstract class RNStoryKind {
   public static func Inherited() -> Int32 { return 9; }
   // He swore his grudge (cause: how V beat him the first time).
   public static func Swore() -> Int32 { return 10; }
+  // V handed them, V's own crew, back to the gang they had left.
+  public static func HandedOver() -> Int32 { return 11; }
 }
 
 // How V brought someone down, from V's last hit (Hooks/HitHook.reds).
@@ -559,7 +561,7 @@ public abstract class RNEventKind {
   public static func Job() -> Int32 { return 35; }
   // V gave up recId (other) to gang; detail 1 if they killed him.
   public static func GaveUp() -> Int32 { return 36; }
-  // V sent recId home to gang.
+  // V handed recId (V's crew) back to gang, the gang they had left.
   public static func SentBack() -> Int32 { return 37; }
   // V sat down with gang through a fixer (rank: the heat stage after).
   public static func SitDown() -> Int32 { return 38; }

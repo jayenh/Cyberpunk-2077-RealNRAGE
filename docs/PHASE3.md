@@ -100,7 +100,7 @@ self-tested); the rest is in `Nemesis/Director.reds`, `Core/Street.reds` and `Ho
 | Sit-down through a fixer | Tribute, renamed. Costs the old tribute plus 60 x heat. A day's truce, grudges cool, and the heat drops to the start of the stage below. |
 | Work for them | Every member of an enemy at war that V downs cools them (fear -3, -4 for a kill; respect +2, +3). Every third job they text V a lead on that enemy. |
 | Give someone up | A lead (never a head) handed to his faction's enemy at war, or its worst rival: they cool 15 and respect V 10 more; his own faction's fear rises 10; half the time he is killed for it, otherwise he blames them. V loses the lead. |
-| Send a defector home | A crew member goes back to the faction they left, at the bottom: that faction cools 25 and respects V 15 more. |
+| Hand a defector over (James, 12:23) | V betrays a crew member to the faction they left: that faction cools 25 and respects V 15 more. They live, back at the bottom, and hate V completely (100); they come for V a day later. |
 
 The limits James agreed: anyone with a grudge still hunts V whatever the heat, and a head still needs a lead.
 
@@ -157,3 +157,16 @@ After Shadow of Mordor: fewer, more memorable enemies whose history with V carri
 8. **Escapes cloak and despawn** rather than pathing away: the game has no reliable flee-to-point for spawned NPCs.
 9. **The fallen with a story are never pruned** from the save (they're small and the FALLEN tab needs them).
 10. **Dev key `rn_dev_lucky` is on Pause** (James 11:41 freed Del, PgUp, PgDn, End, Insert and Pause for dev keys; Home stays the CET overlay).
+
+## Intel from downed gangers (James, 12:23)
+
+Look at a ganger who is down but alive (knocked out, not dead), within 2.5 m, out of combat and on foot: the game's own
+choice widget shows **[R] Question** and **[Hold R] Jack in** (`Nemesis/Downed.reds`).
+
+| Choice | What happens |
+| --- | --- |
+| Question | The usual chance to talk (rank and the faction's fear), 10 points lower: they're dazed and defiant. They give the next rung up, as when grabbed. |
+| Jack in | Always gives the next rung up (the head is still only revealed 4% of the time, James 22:40). Twice the faction fear. Then a synapse burnout roll: 25% + 5% per rank (max 50%) kills them, a certain kill. |
+
+Each ganger can be asked once, whichever way. Decisions: R rather than F (F would also pick the body up); hold timed
+by the mod (0.8 s), so no game input config is changed; the head rule still applies to jack-ins.

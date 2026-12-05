@@ -17,7 +17,7 @@ public class RNContactsPage extends IScriptable {
   private let m_middle: ref<inkVerticalPanel>;
   private let m_right: ref<inkVerticalPanel>;
   // Actionable rows: 1 track lead, 2 sit-down (tribute), 3 pay off, 4 buy a lead from an informant,
-  // 5 give a lead up to their enemy, 6 send a crew member home, 7 pay a hostage's ransom. 2..7 ask to confirm.
+  // 5 give a lead up to their enemy, 6 hand a crew member back to their old gang, 7 pay a hostage's ransom. 2..7 ask to confirm.
   private let m_rows: array<wref<inkCanvas>>;
   private let m_kinds: array<Int32>;
   private let m_ids: array<Int32>;
@@ -124,8 +124,9 @@ public class RNContactsPage extends IScriptable {
       if !IsDefined(rec) {
         return;
       }
-      what = "Send " + rec.Name() + " home to the " + RNRules.FactionName(rec.formerGang) + "?";
-      effect = "A big drop in the " + RNRules.FactionName(rec.formerGang) + "'s heat. They leave your crew for good.";
+      what = "Hand " + rec.Name() + " over to the " + RNRules.FactionName(rec.formerGang) + "?";
+      effect = "Betray them to the gang they left: a big drop in the " + RNRules.FactionName(rec.formerGang)
+        + "'s heat. They leave your crew and will hate you for the rest of their life.";
     } else if kind == 7 {
       let rec = core.FindRecord(this.m_ids[row]);
       if !IsDefined(rec) {
@@ -342,7 +343,7 @@ public class RNContactsPage extends IScriptable {
             "Marked on your map. About " + FloatToStringPrec(MaxF(0.0, left), 0) + " h left. Get them out, or pay (see DEALS).", RNUi.Red());
         } else if NotEquals(r.formerGang, n"") {
           this.Action(this.m_left, r.Name(), "Once " + RNRules.Title(r.formerGang, r.rank) + RNWorldPage.Of(r.formerGang)
-            + ". Backs V up when a hunter comes. Select to send them home (cools the " + RNRules.FactionName(r.formerGang) + ").", 6, r.id, r.formerGang);
+            + ". Backs V up when a hunter comes. Select to hand them over to the " + RNRules.FactionName(r.formerGang) + " (cools them; betrays " + r.Nick() + ").", 6, r.id, r.formerGang);
         } else {
           this.Plain(this.m_left, r.Name(), "Backs V up when a hunter comes.", RNUi.Rgb(120, 230, 140));
         }

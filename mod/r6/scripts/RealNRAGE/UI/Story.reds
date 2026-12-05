@@ -33,6 +33,8 @@ public abstract class RNStoryText {
         let dead = core.FindRecord(s.other);
         return "Joined to avenge " + (IsDefined(dead) ? dead.Name() : "their kin") + ", killed by V in " + where + "."
           + (s.cause > 0 ? " Came prepared: " + RNCause.Adaptation(s.cause) + "." : "");
+      case RNStoryKind.HandedOver():
+        return "Ran with V, until V handed them back to the " + RNRules.FactionName(r.gang) + ". They will never forgive it.";
       case RNStoryKind.Swore():
         return "Walked away from V in " + where + " (" + verb + "), swearing revenge.";
     }

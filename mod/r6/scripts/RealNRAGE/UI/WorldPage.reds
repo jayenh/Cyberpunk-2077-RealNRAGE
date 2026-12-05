@@ -375,7 +375,7 @@ public class RNWorldPage extends IScriptable {
       case RNEventKind.Hostage(): return "HOSTAGE";
       case RNEventKind.Job(): return "JOB";
       case RNEventKind.GaveUp(): return "GAVE UP";
-      case RNEventKind.SentBack(): return "SENT HOME";
+      case RNEventKind.SentBack(): return "HANDED OVER";
       case RNEventKind.SitDown(): return "SIT-DOWN";
       case RNEventKind.LeftForDead(): return "LEFT FOR DEAD";
       case RNEventKind.Inherited(): return "HEIR";
@@ -586,7 +586,7 @@ public class RNWorldPage extends IScriptable {
       case RNEventKind.GaveUp():
         return "V gave " + a.Name() + RNWorldPage.Of(e.other) + " up to the " + RNRules.FactionName(e.gang) + (e.detail == 1 ? ". They killed him." : ".");
       case RNEventKind.SentBack():
-        return "V sent " + a.Name() + " home to the " + RNRules.FactionName(e.gang) + ".";
+        return "V handed " + a.Name() + ", V's own crew, back to the " + RNRules.FactionName(e.gang) + ". They will never forgive it.";
       case RNEventKind.Hunting():
         return e.detail == 1
           ? a.Known() + RNWorldPage.Of(e.gang) + " survived V, and came hunting."

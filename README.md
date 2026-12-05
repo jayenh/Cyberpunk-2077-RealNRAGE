@@ -142,7 +142,9 @@ Cyberpunk 2077 **2.5** on PC (Steam, GOG or Epic), with these frameworks:
   Moving 250 m away calls the hunt off for 2 game hours.
 - Beat them again and they may climb a rank, if a seat above is empty. Kill them and walk up to the body to make sure;
   leave it and they may be back.
-- Grab a ganger (the game's grab) and hold them about 3 seconds to question them.
+- Grab a ganger (the game's grab) and hold them about 3 seconds to question them. Or knock them out and look at them up
+  close: **R** questions them (they may refuse), **hold R** jacks in and takes the intel by force (it always works,
+  but their synapses may burn out and kill them).
 - Leave a beaten nemesis alive for about 25 seconds and it counts as sparing them.
 - Open **GANGS** or **WORLD** in the menu to follow every faction (on a pad: **LT** / **RT** from the main menu screen).
   Inside, the game's own keys work, with hints at the bottom right for keyboard or pad:
