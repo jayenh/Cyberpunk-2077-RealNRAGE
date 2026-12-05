@@ -89,13 +89,14 @@ private func RNAddButton(row: ref<inkCompoundWidget>, root: ref<inkCompoundWidge
   RNLog("hub menu: " + text + " copies Journal: focus " + ToString(like.CanSupportFocus()) + ", controllers " + names);
 }
 
-// Where the mod's three hub buttons go, in the hub's 3840x2160 space: the empty stretch at the bottom between SKIP TIME
+// 19:51 James screenshot (2560x1440): the art draws ~495 wide whatever size is set, ~200 left and ~75 above its margin, so pitch 600 and
+// the row sits in the empty band between the game's button row and SKIP TIME, centred. Older note: where the mod's three hub buttons go, in the hub's 3840x2160 space: the empty stretch at the bottom between SKIP TIME
 // (ends near x 1360) and DATABASE (starts near x 2870): three buttons of 410 and two gaps of 45 (the button art overhangs its width by about 30) sit centred in that gap with room either side (James 18:53: they touched each other and DATABASE at 440/30); y level with them.
 public abstract class RNHub {
-  public static func Left() -> Float { return 1445.0; }
-  public static func Top() -> Float { return 1658.0; }
+  public static func Left() -> Float { return 1272.0; }
+  public static func Top() -> Float { return 1370.0; }
   public static func ButtonWidth() -> Float { return 410.0; }
-  public static func Gap() -> Float { return 70.0; }
+  public static func Gap() -> Float { return 190.0; }
 }
 
 @addMethod(MenuHubLogicController)
