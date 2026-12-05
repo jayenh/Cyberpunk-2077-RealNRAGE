@@ -95,7 +95,7 @@ public class RNGangPage extends IScriptable {
     while rank >= 1 {
       let members: array<ref<NemesisRecord>>;
       for r in core.Records() {
-        if r.alive && !r.IsSpike() && Equals(r.gang, gang) && r.rank == rank {
+        if r.Active() && !r.IsSpike() && Equals(r.gang, gang) && r.rank == rank {
           ArrayPush(members, r);
         }
       }
@@ -126,7 +126,7 @@ public class RNGangPage extends IScriptable {
     let total = 0;
     while i >= 0 {
       let r = records[i];
-      if !r.alive && !r.IsSpike() && Equals(r.gang, gang) {
+      if !r.Active() && !r.IsSpike() && Equals(r.gang, gang) && r.Visible() {
         total += 1;
         if ArraySize(fallen) < RNGangPage.MaxFallen() {
           ArrayPush(fallen, r);
@@ -177,12 +177,17 @@ public class RNGangPage extends IScriptable {
     }
   }
 
+  public static func MaxHistory() -> Int32 { return 6; }
+
   // A member's card, always the same size; a second line for a grudge or how they died.
   private func Card(row: ref<inkHorizontalPanel>, r: ref<NemesisRecord>) -> Void {
-    let colour = r.alive ? RNRules.RankColor(r.rank) : RNUi.Grey();
+    let colour = r.Active() ? RNRules.RankColor(r.rank) : RNUi.Grey();
     let second = "";
     let secondColour = RNUi.Grey();
-    if !r.alive {
+    if r.presumedDead {
+      // Whether or not he lived, V can't tell yet.
+      second = "PRESUMED DEAD";
+    } else if !r.alive {
       second = r.fate != RNFate.Alive() ? StrUpper(RNFate.Label(r.fate)) : "DEAD";
     } else if r.hate > 0 {
       second = "HATES V " + ToString(r.hate) + "   BEATEN " + ToString(r.timesBeatenByV);
@@ -204,7 +209,7 @@ public class RNGangPage extends IScriptable {
     lines.SetAnchor(inkEAnchor.Centered);
     lines.SetAnchorPoint(new Vector2(0.5, 0.5));
     lines.Reparent(card);
-    let name = RNUi.Text(r.Name(), 25, n"Medium", r.alive ? RNUi.White() : RNUi.Grey());
+    let name = RNUi.Text(r.Name(), 25, n"Medium", r.Active() ? RNUi.White() : RNUi.Grey());
     name.SetHAlign(inkEHorizontalAlign.Center);
     name.Reparent(lines);
     if tall {
@@ -308,7 +313,7 @@ public class RNGangPage extends IScriptable {
     let hunting = 0;
     let head = "";
     for r in core.Records() {
-      if r.alive && !r.IsSpike() && Equals(r.gang, this.m_gang) {
+      if r.Active() && !r.IsSpike() && Equals(r.gang, this.m_gang) {
         if r.hate > 0 { enemies += 1; }
         if r.state == RNState.Hunting() { hunting += 1; }
         if r.rank == RNRules.MaxRank() { head = r.Name(); }
@@ -422,6 +427,21 @@ public class RNGangPage extends IScriptable {
     if NotEquals(r.formerGang, n"") && !r.crew && NotEquals(r.formerGang, r.gang) {
       this.Line("Once" + RNWorldPage.Of(r.formerGang) + ".", 26, n"Regular", RNUi.Grey());
     }
+    if r.heirOf != 0 {
+      let dead = core.FindRecord(r.heirOf);
+      if IsDefined(dead) {
+        this.Line("HEIR TO " + StrUpper(dead.Name()) + (Equals(dead.recordID, r.recordID) ? ", in their chrome" : ""), 26, n"Medium", RNUi.Rgb(255, 160, 70));
+      }
+    }
+    // Their story with V (James, 05:01): how and where, newest first. A hidden survival only shows once they're back.
+    let history = RNStoryText.Newest(core, r, RNGangPage.MaxHistory());
+    if ArraySize(history) > 0 {
+      this.Line("HISTORY WITH V", 26, n"Medium", RNUi.Red());
+      for h in history {
+        this.Line(h, 24, n"Regular", RNUi.Grey());
+      }
+      return;
+    }
     let events = core.Events();
     let i = ArraySize(events) - 1;
     let shown = 0;
@@ -447,10 +467,12 @@ public class RNGangPage extends IScriptable {
     if !IsDefined(r) {
       return;
     }
-    let colour = r.alive ? RNRules.RankColor(r.rank) : RNUi.Grey();
-    this.Line(r.Name(), 46, n"Semi-Bold", RNUi.White());
+    let colour = r.Active() ? RNRules.RankColor(r.rank) : RNUi.Grey();
+    this.Line(r.Known(), 46, n"Semi-Bold", RNUi.White());
     this.Line(StrUpper(RNRules.Title(r.gang, r.rank)) + "  ·  " + StrUpper(RNRules.FactionName(r.gang)), 30, n"Medium", colour);
-    if !r.alive {
+    if r.presumedDead {
+      this.Line("Presumed dead. V never made sure.", 30, n"Regular", RNUi.White());
+    } else if !r.alive {
       this.Line(r.fate == RNFate.Alive() ? "Dead." : "Gone: " + RNFate.Label(r.fate) + ".", 30, n"Regular", RNUi.White());
     } else if r.hate == 0 {
       this.Line("Has never crossed V.", 30, n"Regular", RNUi.White());
@@ -476,17 +498,17 @@ public class RNGangPage extends IScriptable {
       }
       this.Line(status, 30, n"Regular", RNUi.White());
     }
-    if r.alive && r.fear > 0 {
+    if r.Active() && r.fear > 0 {
       this.Line("Fear of V: " + ToString(r.fear) + " / 100" + (r.spared > 0 ? "  ·  spared " + ToString(r.spared) + "x" : ""), 30, n"Regular", RNUi.White());
     }
-    if r.alive && r.exposed {
+    if r.Active() && r.exposed {
       let place = NemesisDirector.Get(this.m_game).HideoutText(r);
       this.Line((r.tracked ? "Tracked: " : "Lead: ") + (NotEquals(place, "") ? "holed up at " + place : "V knows of them, hideout unknown") + ". See CONTACTS.", 28, n"Regular", RNUi.Rgb(255, 220, 90));
     }
-    if r.alive && r.renown > 0 {
+    if r.Active() && r.renown > 0 {
       this.Line("Street renown: " + ToString(r.renown), 30, n"Regular", RNUi.White());
     }
-    if r.alive && r.rank < RNRules.MaxRank() {
+    if r.Active() && r.rank < RNRules.MaxRank() {
       let core = RealNRAGESystem.Get(this.m_game);
       let open = RNRules.Seats(r.rank + 1) - core.CountAt(r.gang, r.rank + 1);
       this.Line(open > 0 ? "A seat above is open." : "No seat above: waiting for one to open.", 26, n"Regular", RNUi.Grey());

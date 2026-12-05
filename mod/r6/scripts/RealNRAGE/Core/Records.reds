@@ -72,6 +72,110 @@ public class NemesisRecord {
   public persistent let hostageOf: CName;
   public persistent let hostageUntil: Float;
   public persistent let captorId: Int32;
+  // Stories (James, 05:01). What happened between him and V, newest last (RNStoryRules.MaxStory).
+  public persistent let story: array<ref<RNStory>>;
+  // An earned title (index + 1 into RNEpithets.All; 0 none).
+  public persistent let epithet: Int32;
+  // Comebacks adapt to how he nearly died: one bit per RNCause.
+  public persistent let adapted: Int32;
+  // V "killed" him without making sure: off the ladder, his seat filled, until he turns up again (or forever).
+  public persistent let presumedDead: Bool;
+  // He took a dead nemesis's seat and wears their chrome (their record id; 0 if none).
+  public persistent let heirOf: Int32;
+  // Why he hunts V if V never fought him (RNOrigin), so nobody hunts V without a reason.
+  public persistent let origin: Int32;
+
+  // On the ladder: alive, and not one V thinks is dead (a presumed-dead survivor is out of sight until he returns).
+  public func Active() -> Bool {
+    return this.alive && !this.presumedDead;
+  }
+
+  // Name plus earned title: Kenji "Razorwire" Mori, the Scorched.
+  // The title stays secret while V thinks he is dead (it was earned surviving V).
+  public func Known() -> String {
+    if this.epithet <= 0 || this.presumedDead {
+      return this.Name();
+    }
+    return this.Name() + ", " + RNEpithets.Text(this.epithet);
+  }
+
+  public func AddStory(kind: Int32, cause: Int32, district: TweakDBID, time: Float, revealed: Bool, other: Int32) -> ref<RNStory> {
+    let s = new RNStory();
+    s.kind = kind;
+    s.cause = cause;
+    s.district = district;
+    s.time = time;
+    s.revealed = revealed;
+    s.other = other;
+    ArrayPush(this.story, s);
+    while ArraySize(this.story) > RNStoryRules.MaxStory() {
+      ArrayErase(this.story, 0);
+    }
+    return s;
+  }
+
+  // Something about him V may see: a presumed-dead stranger V never knew (a plain ganger who lived) stays unseen
+  // until he turns up.
+  public func Visible() -> Bool {
+    if !this.presumedDead {
+      return true;
+    }
+    for s in this.story {
+      if s.revealed {
+        return true;
+      }
+    }
+    return false;
+  }
+
+  // Left for dead by V and the body check not settled yet (the survival roll is still to come).
+  public func Pending() -> Bool {
+    return this.alive && this.presumedDead && this.returnAt < 0.0;
+  }
+
+  public func Adapted(cause: Int32) -> Bool {
+    return cause > 0 && (this.adapted / RNStoryRules.Bit(cause)) % 2 == 1;
+  }
+
+  public func Adapt(cause: Int32) -> Void {
+    if cause > 0 && !this.Adapted(cause) {
+      this.adapted += RNStoryRules.Bit(cause);
+    }
+  }
+
+  // The cause of his last survival V doesn't know about yet (or the last one at all), 0 if none.
+  public func LastSurvivedCause() -> Int32 {
+    let i = ArraySize(this.story) - 1;
+    while i >= 0 {
+      if this.story[i].kind == RNStoryKind.Survived() {
+        return this.story[i].cause;
+      }
+      i -= 1;
+    }
+    return 0;
+  }
+
+  public func Survivals() -> Int32 {
+    let n = 0;
+    for s in this.story {
+      if s.kind == RNStoryKind.Survived() {
+        n += 1;
+      }
+    }
+    return n;
+  }
+
+  // The story so far comes out when he turns up again.
+  public func RevealStory() -> Void {
+    for s in this.story {
+      s.revealed = true;
+    }
+  }
+
+  // Named: V has a history with him (the survival odds for story characters apply).
+  public func HasHistory() -> Bool {
+    return this.timesBeatenByV > 0 || this.scars > 0 || ArraySize(this.story) > 0;
+  }
 
   public func IsHostage() -> Bool {
     return NotEquals(this.hostageOf, n"");
@@ -129,6 +233,136 @@ public class NemesisRecord {
       + " fear=" + ToString(this.fear)
       + (this.exposed ? " exposed" : "") + (this.tracked ? " tracked" : "") + (this.crew ? " crew" : "");
   }
+}
+
+// One line of a nemesis's story with V.
+public class RNStory {
+  public persistent let kind: Int32;
+  public persistent let cause: Int32;
+  public persistent let district: TweakDBID;
+  public persistent let time: Float;
+  // Hidden until it would not spoil anything (a survival stays hidden until he turns up again).
+  public persistent let revealed: Bool;
+  // Extra: a rank, an epithet, a record id, by kind.
+  public persistent let other: Int32;
+}
+
+public abstract class RNStoryKind {
+  // V beat him and left him alive (cause: how).
+  public static func Beaten() -> Int32 { return 1; }
+  // V "killed" him and didn't make sure; he lived (hidden until he turns up).
+  public static func Survived() -> Int32 { return 2; }
+  // He came back for V.
+  public static func Returned() -> Int32 { return 3; }
+  // He ran from a fight with V and got away.
+  public static func Escaped() -> Int32 { return 4; }
+  // He climbed to rank other.
+  public static func Promoted() -> Int32 { return 5; }
+  // He earned a title (other: epithet).
+  public static func Titled() -> Int32 { return 6; }
+  // V killed him and made sure.
+  public static func Killed() -> Int32 { return 7; }
+  // V "killed" him and didn't make sure (shown for every unconfirmed kill, survived or not).
+  public static func Unconfirmed() -> Int32 { return 8; }
+  // He took the seat of a dead nemesis (other: their id).
+  public static func Inherited() -> Int32 { return 9; }
+  // He swore his grudge (cause: how V beat him the first time).
+  public static func Swore() -> Int32 { return 10; }
+}
+
+// How V brought someone down, from V's last hit (Hooks/HitHook.reds).
+public abstract class RNCause {
+  public static func Unknown() -> Int32 { return 0; }
+  public static func Gun() -> Int32 { return 1; }
+  public static func Blade() -> Int32 { return 2; }
+  public static func Blunt() -> Int32 { return 3; }
+  public static func Fire() -> Int32 { return 4; }
+  public static func Shock() -> Int32 { return 5; }
+  public static func Toxin() -> Int32 { return 6; }
+  public static func Hack() -> Int32 { return 7; }
+  public static func Explosion() -> Int32 { return 8; }
+  public static func Headshot() -> Int32 { return 9; }
+  public static func Count() -> Int32 { return 10; }
+
+  // A kill V can be sure of without checking the body.
+  public static func IsCertain(cause: Int32) -> Bool {
+    return cause == RNCause.Explosion() || cause == RNCause.Headshot();
+  }
+
+  // "shot", "cut down", ...: what V did, for stories.
+  public static func Verb(cause: Int32) -> String {
+    switch cause {
+      case 1: return "shot";
+      case 2: return "cut down";
+      case 3: return "beaten down";
+      case 4: return "burned";
+      case 5: return "shocked";
+      case 6: return "poisoned";
+      case 7: return "fried with a quickhack";
+      case 8: return "blown up";
+      case 9: return "shot in the head";
+    }
+    return "put down";
+  }
+
+  // What a comeback after this adds: shown in the dossier.
+  public static func Adaptation(cause: Int32) -> String {
+    switch cause {
+      case 1: return "subdermal armour";
+      case 2: return "blade-proof plating";
+      case 3: return "a reinforced skeleton";
+      case 4: return "heat-resistant chrome";
+      case 5: return "insulated chrome";
+      case 6: return "toxin filters";
+      case 7: return "new ICE";
+      case 8: return "blast plating";
+      case 9: return "a rebuilt skull";
+    }
+    return "new chrome";
+  }
+}
+
+public abstract class RNOrigin {
+  public static func None() -> Int32 { return 0; }
+  public static func Fought() -> Int32 { return 1; }
+  public static func Revenge() -> Int32 { return 2; }
+  public static func Bounty() -> Int32 { return 3; }
+  public static func Contract() -> Int32 { return 4; }
+}
+
+public abstract class RNStoryRules {
+  public static func MaxStory() -> Int32 { return 12; }
+  // 2 to the power n (adaptation bits; no shift operators here).
+  public static func Bit(n: Int32) -> Int32 {
+    let b = 1;
+    let i = 0;
+    while i < n {
+      b *= 2;
+      i += 1;
+    }
+    return b;
+  }
+  // V has this long (seconds) to walk up to an unconfirmed body before the survival roll is made.
+  public static func CheckSeconds() -> Float { return 45.0; }
+  // Within this of the body counts as checking it (looting it does).
+  public static func CheckDistance() -> Float { return 3.5; }
+  // Further than this and V has left it.
+  public static func LeaveDistance() -> Float { return 60.0; }
+  // Percent a survivor earns a title: first survival, and each one after while he has none.
+  public static func TitlePercent(survivals: Int32) -> Int32 {
+    return survivals <= 1 ? 60 : 100;
+  }
+  // Escapes: below this health percent a named nemesis may run.
+  public static func EscapeHealth() -> Float { return 25.0; }
+  // Percent he tries, by temper (cold, calculating ones run; hot-heads fight to the end).
+  public static func EscapePercent(temper: Int32, rank: Int32) -> Int32 {
+    if RNRules.IsBossRank(rank) {
+      return 20;
+    }
+    return temper <= 35 ? 45 : (temper >= 70 ? 10 : 25);
+  }
+  // How strongly an adaptation resists the cause it came from (stat bonus).
+  public static func AdaptResist() -> Float { return 35.0; }
 }
 
 // Phase 3 minds: a member's character, from his id (no save cost).
@@ -241,7 +475,7 @@ public abstract class RNEventKind {
   public static func Died() -> Int32 { return 5; }
   // recId joined at rank 1 as a new recruit.
   public static func Recruit() -> Int32 { return 6; }
-  // V killed recId (gang).
+  // V killed recId (gang); detail 1: V made sure after leaving them for dead.
   public static func KilledByV() -> Int32 { return 7; }
   // recId (gang) survived a fight with V and swore revenge (cheated death).
   public static func CheatedDeath() -> Int32 { return 8; }
@@ -311,6 +545,12 @@ public abstract class RNEventKind {
   public static func SentBack() -> Int32 { return 37; }
   // V sat down with gang through a fixer (rank: the heat stage after).
   public static func SitDown() -> Int32 { return 38; }
+  // V downed recId and didn't make sure (detail: RNCause). Shown whether or not he lived: V can't tell.
+  public static func LeftForDead() -> Int32 { return 39; }
+  // recId took the seat of otherRecId, whom V killed, and V's grudge with it.
+  public static func Inherited() -> Int32 { return 40; }
+  // recId ran from a fight with V and got away (detail: RNCause of V's last hit).
+  public static func Escaped() -> Int32 { return 41; }
 }
 
 // Where a nemesis is in the loop. Int32 constants rather than an enum, so saves stay readable if values are added.

@@ -86,7 +86,7 @@ public abstract class RNWorldSim {
     }
     let grudges: array<CName>;
     for r in core.Records() {
-      if r.alive && Equals(r.gang, f) && NotEquals(r.vendetta, n"") && RNRules.IsNemesisFaction(r.vendetta) {
+      if r.Active() && Equals(r.gang, f) && NotEquals(r.vendetta, n"") && RNRules.IsNemesisFaction(r.vendetta) {
         ArrayPush(grudges, r.vendetta);
       }
     }
@@ -106,7 +106,7 @@ public abstract class RNWorldSim {
   public static func Strength(core: ref<RealNRAGESystem>, f: CName) -> Int32 {
     let s = 0;
     for r in core.Records() {
-      if r.alive && !r.IsSpike() && Equals(r.gang, f) {
+      if r.Active() && !r.IsSpike() && Equals(r.gang, f) {
         s += r.rank;
       }
     }
@@ -195,7 +195,7 @@ public abstract class RNWorldSim {
   private static func Leader(core: ref<RealNRAGESystem>, f: CName) -> ref<NemesisRecord> {
     let best: ref<NemesisRecord>;
     for r in core.Records() {
-      if r.alive && !r.IsSpike() && Equals(r.gang, f) && r.rank >= 2 && r.rank <= 4 && r.state != RNState.Hunting() {
+      if r.Active() && !r.IsSpike() && Equals(r.gang, f) && r.rank >= 2 && r.rank <= 4 && r.state != RNState.Hunting() {
         if !IsDefined(best) || r.rank > best.rank || (r.rank == best.rank && r.Temper() > best.Temper()) {
           best = r;
         }
@@ -213,7 +213,7 @@ public abstract class RNWorldSim {
       if done >= RNWorldSim.TiesPerTurn() {
         return;
       }
-      if r.alive && !r.IsSpike() && !r.crew && Equals(r.gang, f) && r.tieKind == 0 {
+      if r.Active() && !r.IsSpike() && !r.crew && Equals(r.gang, f) && r.tieKind == 0 {
         done += 1;
         let roll = RandRange(0, 100);
         let kind = roll < 15 ? RNTie.Kin() : (roll < 35 ? RNTie.Friend() : (roll < 50 ? RNTie.Rival() : -1));
@@ -237,7 +237,7 @@ public abstract class RNWorldSim {
   private static func Untied(core: ref<RealNRAGESystem>, f: CName, notId: Int32) -> ref<NemesisRecord> {
     let pool: array<ref<NemesisRecord>>;
     for r in core.Records() {
-      if r.alive && !r.IsSpike() && !r.crew && Equals(r.gang, f) && r.id != notId && r.tieKind <= 0 {
+      if r.Active() && !r.IsSpike() && !r.crew && Equals(r.gang, f) && r.id != notId && r.tieKind <= 0 {
         ArrayPush(pool, r);
       }
     }
@@ -253,7 +253,7 @@ public abstract class RNWorldSim {
       return;
     }
     let other = core.FindRecord(dead.tieId);
-    if !IsDefined(other) || !other.alive || other.crew {
+    if !IsDefined(other) || !other.Active() || other.crew {
       return;
     }
     if dead.tieKind == RNTie.Rival() {
@@ -264,6 +264,9 @@ public abstract class RNWorldSim {
       // V did it: a new nemesis, and soon.
       let was = other.hate;
       other.hate = Max(other.hate, dead.tieKind == RNTie.Kin() ? 45 : 30);
+      if other.origin == RNOrigin.None() {
+        other.origin = RNOrigin.Revenge();
+      }
       if was == 0 {
         other.returnAt = core.Now() + 6.0 * RNRules.Hour();
         other.state = RNState.Waiting();
@@ -291,7 +294,7 @@ public abstract class RNWorldSim {
     }
     let traitor: ref<NemesisRecord>;
     for r in core.Records() {
-      if r.alive && !r.IsSpike() && !r.crew && Equals(r.gang, f) && r.rank >= 1 && r.rank < RNRules.MaxRank()
+      if r.Active() && !r.IsSpike() && !r.crew && Equals(r.gang, f) && r.rank >= 1 && r.rank < RNRules.MaxRank()
         && r.state != RNState.Hunting() && r.Ambition() >= 70 && r.Loyalty() <= 30 {
         if !IsDefined(traitor) || r.Ambition() - r.Loyalty() > traitor.Ambition() - traitor.Loyalty() {
           traitor = r;
@@ -304,7 +307,7 @@ public abstract class RNWorldSim {
     let target: ref<NemesisRecord>;
     let above: array<ref<NemesisRecord>>;
     for r in core.Records() {
-      if r.alive && !r.IsSpike() && Equals(r.gang, f) && r.rank == Max(traitor.rank, 1) + 1 && r.state != RNState.Hunting() {
+      if r.Active() && !r.IsSpike() && Equals(r.gang, f) && r.rank == Max(traitor.rank, 1) + 1 && r.state != RNState.Hunting() {
         ArrayPush(above, r);
         if traitor.tieKind == RNTie.Rival() && r.id == traitor.tieId {
           target = r;
@@ -354,7 +357,7 @@ public abstract class RNWorldSim {
     let to = Equals(from, war.a) ? war.b : war.a;
     let who: ref<NemesisRecord>;
     for r in core.Records() {
-      if r.alive && !r.IsSpike() && !r.crew && Equals(r.gang, from) && r.rank <= 3 && !r.exposed && r.hate == 0
+      if r.Active() && !r.IsSpike() && !r.crew && Equals(r.gang, from) && r.rank <= 3 && !r.exposed && r.hate == 0
         && r.state != RNState.Hunting() && r.Loyalty() <= 25 {
         if !IsDefined(who) || r.Loyalty() < who.Loyalty() {
           who = r;

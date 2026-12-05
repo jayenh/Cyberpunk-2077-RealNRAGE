@@ -19,6 +19,8 @@ public class RNWorldPage extends IScriptable {
   private let m_pageCount: Int32;
   private let m_rows: array<wref<inkWidget>>;
   private let m_gangs: array<CName>;
+  // The FALLEN tab: V's dead (or presumed dead) enemies and their stories, instead of the feed.
+  private let m_fallen: Bool;
 
   public static func PerPage() -> Int32 { return 15; }
 
@@ -74,12 +76,67 @@ public class RNWorldPage extends IScriptable {
 
   // gang n"" = every faction.
   public func Fill(gang: CName) -> Void {
-    if NotEquals(gang, this.m_gang) {
+    if NotEquals(gang, this.m_gang) || this.m_fallen {
       this.m_pageIndex = 0;
     }
+    this.m_fallen = false;
     this.m_gang = gang;
     this.FillFeed();
     this.FillStandings();
+  }
+
+  // The FALLEN tab (James, 05:01): everyone V has put down for good, or thinks so, with how it went.
+  public func FillFallen() -> Void {
+    if !this.m_fallen {
+      this.m_pageIndex = 0;
+    }
+    this.m_fallen = true;
+    this.m_gang = n"";
+    this.FillFeed();
+    this.FillStandings();
+  }
+
+  public static func FallenPerPage() -> Int32 { return 8; }
+
+  private func FillFallenList(core: ref<RealNRAGESystem>) -> Void {
+    let fallen: array<ref<NemesisRecord>>;
+    let records = core.Records();
+    let i = ArraySize(records) - 1;
+    while i >= 0 {
+      if RNStoryText.IsFallenEnemy(records[i]) {
+        ArrayPush(fallen, records[i]);
+      }
+      i -= 1;
+    }
+    let total = ArraySize(fallen);
+    let per = RNWorldPage.FallenPerPage();
+    this.m_pageCount = Max(1, (total + per - 1) / per);
+    this.m_pageIndex = Clamp(this.m_pageIndex, 0, this.m_pageCount - 1);
+    this.m_pageText.SetText("PAGE " + ToString(this.m_pageIndex + 1) + " / " + ToString(this.m_pageCount));
+    this.m_newer.root.SetVisible(this.m_pageIndex > 0);
+    this.m_older.root.SetVisible(this.m_pageIndex < this.m_pageCount - 1);
+    if total == 0 {
+      RNUi.Text("No fallen enemies yet. Everyone V has a story with is still out there.", 34, n"Regular", RNUi.Grey()).Reparent(this.m_feed);
+      return;
+    }
+    let n = this.m_pageIndex * per;
+    let last = Min(total, n + per);
+    while n < last {
+      let r = fallen[n];
+      let row = new inkHorizontalPanel();
+      row.SetSize(new Vector2(2500.0, 160.0));
+      row.Reparent(this.m_feed);
+      let label = r.presumedDead ? "PRESUMED DEAD" : (r.fate == RNFate.KilledByV() ? "KILLED BY V" : StrUpper(RNFate.Label(r.fate)));
+      RNWorldPage.Cell(row, RNUi.Text(label, 28, n"Semi-Bold", r.presumedDead ? RNUi.Rgb(190, 90, 255) : RNUi.Cyan()), 470.0);
+      let lines = new inkVerticalPanel();
+      lines.SetVAlign(inkEVerticalAlign.Center);
+      lines.Reparent(row);
+      RNUi.Text(r.Known() + "  ·  " + RNRules.Title(r.gang, r.rank) + RNWorldPage.Of(r.gang), 32, n"Medium", RNUi.White()).Reparent(lines);
+      let t = RNUi.Text(RNStoryText.Summary(core, r, 4), 26, n"Regular", RNUi.Grey());
+      t.SetWrapping(true, 1980.0);
+      t.Reparent(lines);
+      n += 1;
+    }
   }
 
   private func Matches(e: ref<RNEvent>) -> Bool {
@@ -90,6 +147,10 @@ public class RNWorldPage extends IScriptable {
     this.m_feed.RemoveAllChildren();
     let core = RealNRAGESystem.Get(this.m_game);
     if !IsDefined(core) {
+      return;
+    }
+    if this.m_fallen {
+      this.FillFallenList(core);
       return;
     }
     let lines: array<ref<RNEvent>>;
@@ -158,7 +219,7 @@ public class RNWorldPage extends IScriptable {
       let living = 0;
       let enemies = 0;
       for r in core.Records() {
-        if r.alive && !r.IsSpike() && Equals(r.gang, gang) {
+        if r.Active() && !r.IsSpike() && Equals(r.gang, gang) {
           living += 1;
           if r.hate > 0 { enemies += 1; }
         }
@@ -316,6 +377,9 @@ public class RNWorldPage extends IScriptable {
       case RNEventKind.GaveUp(): return "GAVE UP";
       case RNEventKind.SentBack(): return "SENT HOME";
       case RNEventKind.SitDown(): return "SIT-DOWN";
+      case RNEventKind.LeftForDead(): return "LEFT FOR DEAD";
+      case RNEventKind.Inherited(): return "HEIR";
+      case RNEventKind.Escaped(): return "GOT AWAY";
     }
     return "";
   }
@@ -357,6 +421,9 @@ public class RNWorldPage extends IScriptable {
       case RNEventKind.GaveUp(): return RNRules.RankColor(4);
       case RNEventKind.SentBack(): return RNUi.Rgb(120, 230, 140);
       case RNEventKind.SitDown(): return RNUi.Rgb(120, 230, 140);
+      case RNEventKind.LeftForDead(): return RNUi.Cyan();
+      case RNEventKind.Inherited(): return RNUi.Rgb(255, 160, 70);
+      case RNEventKind.Escaped(): return RNUi.Rgb(255, 160, 70);
     }
     return RNUi.Grey();
   }
@@ -448,7 +515,14 @@ public class RNWorldPage extends IScriptable {
       case RNEventKind.Recruit():
         return a.Name() + " joined the " + RNRules.FactionName(e.gang) + ".";
       case RNEventKind.KilledByV():
-        return "V killed " + a.Name() + ", " + title + RNWorldPage.Of(e.gang) + ".";
+        return e.detail == 1 ? "V made sure " + a.Name() + ", " + title + RNWorldPage.Of(e.gang) + ", was dead."
+          : "V killed " + a.Name() + ", " + title + RNWorldPage.Of(e.gang) + ".";
+      case RNEventKind.LeftForDead():
+        return "V " + RNCause.Verb(e.detail) + " " + a.Name() + ", " + title + RNWorldPage.Of(e.gang) + ", and left them for dead. Nobody checked the body.";
+      case RNEventKind.Inherited():
+        return IsDefined(b) ? a.Name() + " took the place of " + b.Name() + RNWorldPage.Of(e.gang) + (e.detail == 1 ? ", and their chrome," : "") + " and swore to finish what they started with V." : "";
+      case RNEventKind.Escaped():
+        return a.Name() + ", " + title + RNWorldPage.Of(e.gang) + ", ran from V badly hurt, and got away.";
       case RNEventKind.CheatedDeath():
         return a.Name() + " (" + RNRules.FactionName(e.gang) + ") lived through V's attack, and wants revenge.";
       case RNEventKind.Interrogated():
@@ -505,7 +579,7 @@ public class RNWorldPage extends IScriptable {
         return "V sent " + a.Name() + " home to the " + RNRules.FactionName(e.gang) + ".";
       case RNEventKind.Hunting():
         return e.detail == 1
-          ? a.Name() + RNWorldPage.Of(e.gang) + " survived V, and came hunting."
+          ? a.Known() + RNWorldPage.Of(e.gang) + " survived V, and came hunting."
           : a.Name() + ", " + title + RNWorldPage.Of(e.gang) + ", came hunting V.";
     }
     return "";

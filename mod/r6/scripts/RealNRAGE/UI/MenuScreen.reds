@@ -198,9 +198,9 @@ public class RNMenuScreen extends IScriptable {
       this.m_gang = (this.m_gang + step + n) % n;
       this.Refresh();
     } else {
-      // -1 (ALL) .. n-1
+      // -1 (ALL) .. n-1, then n (FALLEN)
       let i = this.m_worldGang + 1;
-      i = (i + step + n + 1) % (n + 1);
+      i = (i + step + n + 2) % (n + 2);
       this.m_worldGang = i - 1;
       this.Refresh();
     }
@@ -299,6 +299,10 @@ public class RNMenuScreen extends IScriptable {
       ArrayPush(this.m_filters, this.Listen(t));
       i += 1;
     }
+    // WORLD's last tab: V's fallen enemies and their stories (index = number of factions).
+    if this.m_page == 1 {
+      ArrayPush(this.m_filters, this.Listen(RNTab.Create(this.m_filterRow, n"rn_filter_fallen", "Fallen", 32, 200.0)));
+    }
   }
 
   // Redraws the open page for the selected faction and marks its filter tab.
@@ -318,7 +322,11 @@ public class RNMenuScreen extends IScriptable {
     } else if this.m_page == 0 {
       this.m_gangPage.Fill(this.m_gangs[this.m_gang]);
     } else {
-      this.m_worldPage.Fill(selected >= 0 ? this.m_gangs[selected] : n"");
+      if selected >= ArraySize(this.m_gangs) {
+        this.m_worldPage.FillFallen();
+      } else {
+        this.m_worldPage.Fill(selected >= 0 ? this.m_gangs[selected] : n"");
+      }
     }
   }
 
@@ -369,6 +377,8 @@ public class RNMenuScreen extends IScriptable {
       }
     } else if Equals(name, "rn_filter_all") {
       this.PickWorldGang(-1);
+    } else if Equals(name, "rn_filter_fallen") {
+      this.PickWorldGang(ArraySize(this.m_gangs));
     } else if StrBeginsWith(name, "rn_filter_") {
       let i = StringToInt(StrAfterFirst(name, "rn_filter_"));
       if this.m_page == 1 {

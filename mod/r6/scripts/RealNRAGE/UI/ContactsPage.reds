@@ -334,7 +334,7 @@ public class RNContactsPage extends IScriptable {
     this.Header(this.m_left, "CREW");
     let n = 0;
     for r in core.Records() {
-      if r.alive && r.crew && n < RNContactsPage.MaxCrew() {
+      if r.Active() && r.crew && n < RNContactsPage.MaxCrew() {
         if r.IsHostage() {
           let core2 = RealNRAGESystem.Get(this.m_game);
           let left = (r.hostageUntil - core2.Now()) / RNRules.Hour();
@@ -403,7 +403,7 @@ public class RNContactsPage extends IScriptable {
     this.Header(this.m_middle, "LEADS");
     let n = 0;
     for r in core.Records() {
-      if r.alive && r.exposed && !r.crew && n < RNContactsPage.MaxLeads() {
+      if r.Active() && r.exposed && !r.crew && n < RNContactsPage.MaxLeads() {
         let director = NemesisDirector.Get(this.m_game);
         let place = director.HideoutText(r);
         let where = NotEquals(place, "") ? "Holed up at " + place + ". "
@@ -455,7 +455,7 @@ public class RNContactsPage extends IScriptable {
     while p < RNContactsPage.MaxPayOffs() {
       let best: ref<NemesisRecord>;
       for r in core.Records() {
-        if r.alive && !r.crew && !r.IsSpike() && r.hate > 0 && r.state != RNState.Hunting() && !ArrayContains(picked, r.id)
+        if r.Active() && !r.crew && !r.IsSpike() && r.hate > 0 && r.state != RNState.Hunting() && !ArrayContains(picked, r.id)
           && (!IsDefined(best) || r.hate > best.hate) {
           best = r;
         }
@@ -479,7 +479,7 @@ public class RNContactsPage extends IScriptable {
     // Leads V could give up to their faction's enemy (never a head).
     let g = 0;
     for r in core.Records() {
-      if g < RNContactsPage.MaxGiveUps() && r.alive && r.exposed && !r.crew && !RNRules.IsBossRank(r.rank) && r.state != RNState.Hunting() {
+      if g < RNContactsPage.MaxGiveUps() && r.Active() && r.exposed && !r.crew && !RNRules.IsBossRank(r.rank) && r.state != RNState.Hunting() {
         let to = director.GiveUpTo(r);
         if NotEquals(to, n"") {
           this.Action(this.m_middle, "Give " + r.Name() + " up to the " + RNRules.FactionName(to),

@@ -55,6 +55,11 @@ public class NemesisDirector extends ScriptableSystem {
   private let m_rescuePin: NewMappinID;
   private let m_rescuePinRec: Int32;
   private let m_rescueCrewId: Int32;
+  // Bodies V left without making sure (record ids) whose check is running now; a save/load drops them and the
+  // roll is made on the next tick instead (NemesisRecord.Pending).
+  private let m_checking: array<Int32>;
+  // Named nemeses who already tried to run in this fight (record ids; cleared when the hunt ends).
+  private let m_escapeTried: array<Int32>;
 
   private func FirstAttach(id: EntityID) -> Bool {
     for done in this.m_setUp {
@@ -188,6 +193,9 @@ public class NemesisDirector extends ScriptableSystem {
     if core.LivingNemeses() >= RNRules.MaxLivingNemeses() {
       return;
     }
+    if killed && core.HitCertain(npc.GetEntityID()) {
+      return; // no doubt about it: a plain ganger stays dead
+    }
     if killed {
       let roll = RandRange(0, 100);
       let need = RNRules.CheatDeathPercent(0, 0);
@@ -233,12 +241,18 @@ public class NemesisDirector extends ScriptableSystem {
       street.Shift(gang, RNStreetRules.FearForBeating(), RNStreetRules.RespectForBeating());
       rec.fear = RNStreetRules.FearFromBeating();
     }
+    let cause = core.HitCause(npc.GetEntityID());
+    rec.origin = RNOrigin.Fought();
     if cheatedDeath {
       rec.scars = 1;
       rec.hate = RNRules.HateAfterCheatDeath(0);
+      // V thinks he's dead: off the GANGS screen until he turns up (James, 05:01: no spoilers).
+      rec.presumedDead = true;
+      this.SurvivalAftermath(core, rec, cause, rec.district);
     } else {
       rec.timesBeatenByV = 1;
       rec.hate = RNRules.HateAfterDefeat(0);
+      rec.AddStory(RNStoryKind.Swore(), cause, rec.district, core.Now(), true, 0);
     }
     rec.returnAt = core.Now() + Cast<Float>(RNRules.ReturnDelayHours(rec.hate)) * RNRules.Hour();
     core.LinkEntity(npc.GetEntityID(), rec.id);
@@ -280,6 +294,8 @@ public class NemesisDirector extends ScriptableSystem {
       this.WatchForMercy(npc, rec);
       rec.timesBeatenByV += 1;
       rec.hate = RNRules.HateAfterDefeat(rec.hate);
+      rec.origin = RNOrigin.Fought();
+      rec.AddStory(RNStoryKind.Beaten(), core.HitCause(npc.GetEntityID()), rec.district, now, true, 0);
       rec.state = RNState.Waiting();
       rec.returnAt = now + Cast<Float>(RNRules.ReturnDelayHours(rec.hate)) * RNRules.Hour();
       let climbed = this.ClimbIfSeat(core, rec);
@@ -294,29 +310,29 @@ public class NemesisDirector extends ScriptableSystem {
         RNNotify(npc.GetGame(), rec.Nick() + " is down, not out. Still " + RNRules.Title(rec.gang, rec.rank)
           + (rec.rank < RNRules.MaxRank() ? ": no seat above him yet." : "."));
       }
+    } else if byV {
+      street.Shift(rec.gang, RNStreetRules.FearForKilling(), RNStreetRules.RespectForKilling());
+      this.KilledByV(core, npc, rec);
     } else {
-      if byV {
-        street.Shift(rec.gang, RNStreetRules.FearForKilling(), RNStreetRules.RespectForKilling());
-      }
+      // Killed by someone else: only a head gets a survival roll (he'd have a ripperdoc on call).
       let roll = RandRange(0, 100);
-      let need = byV || RNRules.IsBossRank(rec.rank) ? RNRules.CheatDeathPercent(rec.rank, rec.scars) : 0;
-      RNLog("nemesis killed (byV=" + ToString(byV) + "): cheat-death roll " + ToString(roll) + " < " + ToString(need) + "?");
+      let need = RNRules.IsBossRank(rec.rank) ? RNRules.CheatDeathPercent(rec.rank, rec.scars) : 0;
+      RNLog("nemesis killed (not by V): survival roll " + ToString(roll) + " < " + ToString(need) + "?");
       if roll < need {
         rec.scars += 1;
-        rec.hate = RNRules.HateAfterCheatDeath(rec.hate);
         rec.state = RNState.Waiting();
         rec.returnAt = now + Cast<Float>(RNRules.ReturnDelayHours(rec.hate)) * RNRules.Hour();
-        this.ClimbIfSeat(core, rec);
         core.AddEvent(RNEventKind.CheatedDeath(), rec.gang, n"", rec.id, 0, rec.rank);
-        RNLog("nemesis cheated death " + rec.Describe());
       } else {
         rec.alive = false;
         rec.state = RNState.Dead();
-        rec.fate = RNFate.KilledByV();
-        core.AddEvent(RNEventKind.KilledByV(), rec.gang, n"", rec.id, 0, rec.rank);
-        RNLog("nemesis dead " + rec.Describe());
+        rec.fate = RNFate.DiedOffscreen();
+        core.AddEvent(RNEventKind.Died(), rec.gang, n"", rec.id, 0, rec.rank);
+        RNLog("nemesis dead (not by V) " + rec.Describe());
         RNWorldSim.OnDeath(core, rec, n"", npc.GetGame());
-        RNNotify(npc.GetGame(), rec.Name() + " is dead.");
+        if rec.hate > 0 {
+          RNNotify(npc.GetGame(), rec.Name() + " is dead. Not by your hand.");
+        }
         this.FillSeat(core, rec.gang, rec.rank);
       }
     }
@@ -328,6 +344,323 @@ public class NemesisDirector extends ScriptableSystem {
       this.FreeHostagesOf(core, rec, 1);
       this.EndHunt(false);
     }
+  }
+
+  // ---- stories: unconfirmed kills, survivals, comebacks, escapes and heirs (James, 05:01) ----
+
+  // V killed a named nemesis. A kill that leaves no doubt (an explosion, a headshot, a lethal takedown) is final,
+  // except for a head. Otherwise V only sees him drop: he is presumed dead, his seat fills, and V has a short while
+  // to walk up to the body and make sure. If V doesn't, he may have lived, and V finds out when he comes back.
+  private func KilledByV(core: ref<RealNRAGESystem>, npc: ref<ScriptedPuppet>, rec: ref<NemesisRecord>) -> Void {
+    let game = npc.GetGame();
+    let id = npc.GetEntityID();
+    let cause = core.HitCause(id);
+    rec.state = RNState.Waiting();
+    rec.origin = RNOrigin.Fought();
+    // He went down a moment ago ("defeated" comes just before death): that was this, not a beating he walked from.
+    let n = ArraySize(rec.story);
+    if n > 0 && rec.story[n - 1].kind == RNStoryKind.Beaten() && core.Now() - rec.story[n - 1].time < 120.0 {
+      ArrayErase(rec.story, n - 1);
+    }
+    if core.HitCertain(id) && !RNRules.IsBossRank(rec.rank) {
+      RNLog("nemesis killed for sure (" + RNCause.Verb(cause) + "): " + rec.Describe());
+      this.ConfirmDead(core, rec, cause, false);
+      return;
+    }
+    rec.presumedDead = true;
+    rec.returnAt = -1.0;
+    rec.AddStory(RNStoryKind.Unconfirmed(), cause, rec.district, core.Now(), true, 0);
+    core.AddEvent(RNEventKind.LeftForDead(), rec.gang, n"", rec.id, 0, rec.rank, cause);
+    RNLog("nemesis down, unconfirmed (" + RNCause.Verb(cause) + "): " + rec.Describe());
+    // His gang believes it too: friends swear revenge, the seat fills, an heir takes it.
+    RNWorldSim.OnDeath(core, rec, n"", game);
+    let heir = this.FillSeat(core, rec.gang, rec.rank);
+    this.Legacy(core, rec, heir);
+    RNNotify(game, rec.Name() + " is down. Dead? Only if you make sure.");
+    ArrayPush(this.m_checking, rec.id);
+    let c = new NemesisBodyCheck();
+    c.director = this;
+    c.recId = rec.id;
+    c.cause = cause;
+    c.body = id;
+    c.at = npc.GetWorldPosition();
+    c.left = RNStoryRules.CheckSeconds();
+    GameInstance.GetDelaySystem(game).DelayCallback(c, 1.0, false);
+  }
+
+  // Once a second: V walking up to the body (or looting it) makes sure; leaving or waiting too long rolls the dice.
+  public func CheckBody(c: ref<NemesisBodyCheck>) -> Void {
+    let game = this.GetGameInstance();
+    let core = RealNRAGESystem.Get(game);
+    let rec = core.FindRecord(c.recId);
+    if !IsDefined(rec) || !rec.Pending() {
+      ArrayRemove(this.m_checking, c.recId);
+      return;
+    }
+    let at = c.at;
+    let body = GameInstance.FindEntityByID(game, c.body) as GameObject;
+    if IsDefined(body) {
+      at = body.GetWorldPosition();
+    }
+    let player = GetPlayer(game);
+    let d = IsDefined(player) ? Vector4.Distance(player.GetWorldPosition(), at) : 9999.0;
+    if d <= RNStoryRules.CheckDistance() {
+      ArrayRemove(this.m_checking, c.recId);
+      this.ConfirmDead(core, rec, c.cause, true);
+      return;
+    }
+    c.left -= 1.0;
+    if c.left <= 0.0 || d > RNStoryRules.LeaveDistance() {
+      ArrayRemove(this.m_checking, c.recId);
+      this.RollSurvival(core, rec, c.cause);
+      return;
+    }
+    GameInstance.GetDelaySystem(game).DelayCallback(c, 1.0, false);
+  }
+
+  // A body check cut short by a save and load: V never made sure, so the dice decide.
+  private func SettlePending(core: ref<RealNRAGESystem>) -> Void {
+    for r in core.Records() {
+      if r.Pending() && !ArrayContains(this.m_checking, r.id) {
+        let cause = 0;
+        let n = ArraySize(r.story);
+        if n > 0 {
+          cause = r.story[n - 1].cause;
+        }
+        this.RollSurvival(core, r, cause);
+      }
+    }
+  }
+
+  // V didn't make sure. Whatever the dice say, V sees nothing now.
+  private func RollSurvival(core: ref<RealNRAGESystem>, rec: ref<NemesisRecord>, cause: Int32) -> Void {
+    let roll = RandRange(0, 100);
+    let need = RNRules.CheatDeathPercent(rec.rank, rec.scars);
+    RNLog("unconfirmed kill: survival roll " + ToString(roll) + " < " + ToString(need) + "? " + rec.Describe());
+    if roll < need {
+      rec.scars += 1;
+      rec.hate = RNRules.HateAfterCheatDeath(rec.hate);
+      rec.state = RNState.Waiting();
+      rec.returnAt = core.Now() + Cast<Float>(RNRules.ReturnDelayHours(rec.hate)) * RNRules.Hour();
+      core.AddEvent(RNEventKind.CheatedDeath(), rec.gang, n"", rec.id, 0, rec.rank);
+      this.SurvivalAftermath(core, rec, cause, rec.district);
+      RNLog("nemesis lived (hidden): " + rec.Describe() + (rec.epithet > 0 ? ", now " + RNEpithets.Text(rec.epithet) : ""));
+    } else {
+      // To V he was dead already: nothing to show. He stays "presumed dead" in his story for good.
+      rec.alive = false;
+      rec.state = RNState.Dead();
+      rec.fate = RNFate.KilledByV();
+      rec.returnAt = 0.0;
+      RNLog("nemesis really dead (unconfirmed): " + rec.Describe());
+    }
+  }
+
+  // He lived through it: the story (hidden until he turns up), chrome against what nearly killed him, maybe a title.
+  private func SurvivalAftermath(core: ref<RealNRAGESystem>, rec: ref<NemesisRecord>, cause: Int32, district: TweakDBID) -> Void {
+    rec.AddStory(RNStoryKind.Survived(), cause, district, core.Now(), false, 0);
+    rec.Adapt(cause);
+    if rec.epithet == 0 && RandRange(0, 100) < RNStoryRules.TitlePercent(rec.Survivals()) {
+      rec.epithet = core.PickEpithet(rec, cause);
+      if rec.epithet > 0 {
+        rec.AddStory(RNStoryKind.Titled(), cause, district, core.Now(), false, rec.epithet);
+      }
+    }
+  }
+
+  // Dead, and V knows it (made sure, or no doubt about it).
+  private func ConfirmDead(core: ref<RealNRAGESystem>, rec: ref<NemesisRecord>, cause: Int32, wasPresumed: Bool) -> Void {
+    let game = this.GetGameInstance();
+    rec.alive = false;
+    rec.presumedDead = false;
+    rec.state = RNState.Dead();
+    rec.fate = RNFate.KilledByV();
+    rec.returnAt = 0.0;
+    rec.AddStory(RNStoryKind.Killed(), cause, rec.district, core.Now(), true, wasPresumed ? 1 : 0);
+    core.AddEvent(RNEventKind.KilledByV(), rec.gang, n"", rec.id, 0, rec.rank, wasPresumed ? 1 : 0);
+    RNLog("nemesis dead " + rec.Describe());
+    if !wasPresumed {
+      RNWorldSim.OnDeath(core, rec, n"", game);
+      let heir = this.FillSeat(core, rec.gang, rec.rank);
+      this.Legacy(core, rec, heir);
+    }
+    RNNotify(game, rec.Known() + " is dead." + (wasPresumed ? " You made sure." : ""));
+  }
+
+  // A nemesis V killed leaves an heir: whoever took his seat, else someone close to him. The heir takes up the
+  // grudge and, with the same body, the dead one's chrome.
+  private func Legacy(core: ref<RealNRAGESystem>, dead: ref<NemesisRecord>, seat: ref<NemesisRecord>) -> Void {
+    if dead.hate <= 0 {
+      return;
+    }
+    let heir = seat;
+    if !IsDefined(heir) || heir.crew || heir.state == RNState.Hunting() {
+      heir = null;
+      let tie = core.FindRecord(dead.tieId);
+      if dead.tieKind > 0 && dead.tieKind != RNTie.Rival() && IsDefined(tie) && tie.Active() && !tie.crew
+        && Equals(tie.gang, dead.gang) && tie.state != RNState.Hunting() {
+        heir = tie;
+      }
+    }
+    if !IsDefined(heir) || heir.heirOf != 0 {
+      return;
+    }
+    heir.heirOf = dead.id;
+    heir.hate = Max(heir.hate, 20 + dead.hate / 4);
+    if heir.origin == RNOrigin.None() {
+      heir.origin = RNOrigin.Revenge();
+    }
+    if heir.state == RNState.Waiting() && heir.returnAt < core.Now() + 6.0 * RNRules.Hour() {
+      heir.returnAt = core.Now() + 12.0 * RNRules.Hour();
+    }
+    let chrome = heir.rank == dead.rank && Equals(heir.female, dead.female) && !RNRules.IsBossRank(dead.rank)
+      && TDBID.IsValid(dead.recordID) && IsDefined(TweakDBInterface.GetCharacterRecord(dead.recordID));
+    if chrome {
+      heir.recordID = dead.recordID;
+      heir.appearance = n"";
+    }
+    heir.AddStory(RNStoryKind.Inherited(), 0, dead.district, core.Now(), true, dead.id);
+    core.AddEvent(RNEventKind.Inherited(), heir.gang, n"", heir.id, dead.id, heir.rank, chrome ? 1 : 0);
+    RNLog("legacy: " + heir.Name() + " is heir to " + dead.Name() + (chrome ? ", wearing their chrome" : ""));
+    RNNotify(this.GetGameInstance(), heir.Name() + " takes " + dead.Nick() + "'s place, and the grudge against you.");
+  }
+
+  // ---- escapes ----
+
+  // Every hit V lands: a named nemesis below a quarter health may try to run, once a fight. Cold, calculating ones
+  // run more often; hot-heads fight to the end.
+  public func OnHurtByV(npc: ref<ScriptedPuppet>) -> Void {
+    let core = RealNRAGESystem.Get(npc.GetGame());
+    let rec = core.RecordForEntity(npc.GetEntityID());
+    if !IsDefined(rec) || !rec.Active() || rec.crew || rec.IsSpike() || rec.state != RNState.Hunting() {
+      return;
+    }
+    if ArrayContains(this.m_escapeTried, rec.id) {
+      return;
+    }
+    let pct = GameInstance.GetStatPoolsSystem(npc.GetGame()).GetStatPoolValue(Cast<StatsObjectID>(npc.GetEntityID()), gamedataStatPoolType.Health, true);
+    if pct <= 0.0 || pct > RNStoryRules.EscapeHealth() {
+      return;
+    }
+    ArrayPush(this.m_escapeTried, rec.id);
+    let roll = RandRange(0, 100);
+    let need = RNStoryRules.EscapePercent(rec.Temper(), rec.rank);
+    RNLog("escape roll " + ToString(roll) + " < " + ToString(need) + "? " + rec.Describe());
+    if roll >= need {
+      return;
+    }
+    // Smoke and optics: he cloaks and runs, and is gone a few seconds later unless V finishes him first.
+    StatusEffectHelper.ApplyStatusEffect(npc, t"BaseStatusEffect.Cloaked");
+    NPCPuppet.ChangeHighLevelState(npc, gamedataNPCHighLevelState.Fear);
+    RNNotify(npc.GetGame(), rec.Nick() + " is running!");
+    let e = new NemesisEscape();
+    e.director = this;
+    e.npc = npc;
+    e.recId = rec.id;
+    e.cause = core.HitCause(npc.GetEntityID());
+    GameInstance.GetDelaySystem(npc.GetGame()).DelayCallback(e, 4.0, false);
+  }
+
+  public func FinishEscape(e: ref<NemesisEscape>) -> Void {
+    let game = this.GetGameInstance();
+    let core = RealNRAGESystem.Get(game);
+    let rec = core.FindRecord(e.recId);
+    let npc = e.npc;
+    if !IsDefined(rec) || !rec.Active() || !IsDefined(npc) || npc.IsDead() || ScriptedPuppet.IsDefeated(npc) {
+      return;
+    }
+    let id = npc.GetEntityID();
+    let wasHunting = rec.id == this.m_huntRecId;
+    core.UnlinkEntity(id);
+    GameInstance.GetDynamicEntitySystem().DeleteEntity(id);
+    let district = RNStreetSystem.Get(game).CurrentDistrict();
+    rec.district = district;
+    rec.state = RNState.Waiting();
+    rec.hate = RNRules.Clamp(rec.hate + 10, 0, 100);
+    rec.origin = RNOrigin.Fought();
+    rec.returnAt = core.Now() + Cast<Float>(RNRules.ReturnDelayHours(rec.hate)) * RNRules.Hour();
+    rec.AddStory(RNStoryKind.Escaped(), e.cause, district, core.Now(), true, 0);
+    core.AddEvent(RNEventKind.Escaped(), rec.gang, n"", rec.id, 0, rec.rank, e.cause);
+    RNLog("escaped: " + rec.Describe());
+    RNNotify(game, rec.Known() + " got away.");
+    if RandRange(0, 100) < 60 {
+      RNStreetSystem.Get(game).Send(RNTextKind.Taunt(), rec.id, 0, rec.gang);
+    }
+    if wasHunting {
+      this.EndHunt(false);
+    } else {
+      ArrayRemove(this.m_squadRecIds, rec.id);
+    }
+  }
+
+  // ---- comebacks ----
+
+  // What a survivor says when he turns up, by how V left him and where.
+  public static func ReturnLine(rec: ref<NemesisRecord>) -> String {
+    let where = "";
+    let i = ArraySize(rec.story) - 1;
+    let cause = 0;
+    while i >= 0 && Equals(where, "") {
+      let s = rec.story[i];
+      if s.kind == RNStoryKind.Survived() {
+        cause = s.cause;
+        where = TDBID.IsValid(s.district) ? RNStreetSystem.DistrictName(s.district) : "that street";
+      }
+      i -= 1;
+    }
+    if Equals(where, "") {
+      where = "that street";
+    }
+    switch cause {
+      case 1: return "You put lead in me in " + where + " and walked off. Should've checked.";
+      case 2: return "You cut me open in " + where + ". I sewed myself shut.";
+      case 3: return "You left me broken in " + where + ". I got up.";
+      case 4: return "You burned me in " + where + ". Your turn.";
+      case 5: return "You fried me in " + where + ". Still twitching. Still coming.";
+      case 6: return "Your poison in " + where + " wasn't enough.";
+      case 7: return "You burned my brain in " + where + ". I rebooted.";
+      case 8: return "You blew me apart in " + where + ". They put me back together.";
+      case 9: return "A bullet in the head, " + where + ". Didn't take.";
+    }
+    return "You left me for dead in " + where + ". Should've checked.";
+  }
+
+  // He comes back with chrome against what nearly killed him (one bit per RNCause).
+  private func ApplyAdaptations(npc: ref<ScriptedPuppet>, rec: ref<NemesisRecord>) -> Void {
+    if rec.adapted == 0 {
+      return;
+    }
+    let stats = GameInstance.GetStatsSystem(npc.GetGame());
+    let id = Cast<StatsObjectID>(npc.GetEntityID());
+    let r = RNStoryRules.AdaptResist();
+    let tough = 1.0;
+    if rec.Adapted(RNCause.Gun()) {
+      tough += 0.15;
+    }
+    if rec.Adapted(RNCause.Headshot()) {
+      tough += 0.15;
+    }
+    if tough > 1.0 {
+      stats.AddModifier(id, RPGManager.CreateStatModifier(gamedataStatType.Health, gameStatModifierType.Multiplier, tough));
+    }
+    if rec.Adapted(RNCause.Blade()) || rec.Adapted(RNCause.Blunt()) {
+      stats.AddModifier(id, RPGManager.CreateStatModifier(gamedataStatType.MeleeResistance, gameStatModifierType.Additive, r));
+    }
+    if rec.Adapted(RNCause.Fire()) {
+      stats.AddModifier(id, RPGManager.CreateStatModifier(gamedataStatType.ThermalResistance, gameStatModifierType.Additive, r));
+    }
+    if rec.Adapted(RNCause.Shock()) {
+      stats.AddModifier(id, RPGManager.CreateStatModifier(gamedataStatType.ElectricResistance, gameStatModifierType.Additive, r));
+    }
+    if rec.Adapted(RNCause.Toxin()) {
+      stats.AddModifier(id, RPGManager.CreateStatModifier(gamedataStatType.ChemicalResistance, gameStatModifierType.Additive, r));
+    }
+    if rec.Adapted(RNCause.Hack()) {
+      stats.AddModifier(id, RPGManager.CreateStatModifier(gamedataStatType.QuickhackResistance, gameStatModifierType.Additive, r));
+    }
+    if rec.Adapted(RNCause.Explosion()) {
+      stats.AddModifier(id, RPGManager.CreateStatModifier(gamedataStatType.ExplosionResistance, gameStatModifierType.Additive, r));
+    }
+    RNLog("adaptations for " + rec.Name() + ": " + ToString(rec.adapted));
   }
 
   // ---- the hierarchy (a pyramid: no climbing without an empty seat) ----
@@ -351,7 +684,7 @@ public class NemesisDirector extends ScriptableSystem {
   private func BestBelow(core: ref<RealNRAGESystem>, gang: CName, rank: Int32) -> ref<NemesisRecord> {
     let best: ref<NemesisRecord>;
     for r in core.Records() {
-      if r.alive && !r.IsSpike() && Equals(r.gang, gang) && r.rank == rank - 1 && r.state != RNState.Hunting() {
+      if r.Active() && !r.IsSpike() && Equals(r.gang, gang) && r.rank == rank - 1 && r.state != RNState.Hunting() {
         let m = RNRules.Merit(r.hate, r.renown);
         let bm = IsDefined(best) ? RNRules.Merit(best.hate, best.renown) : -1;
         if !IsDefined(best) || m > bm || (m == bm && r.id < best.id) {
@@ -364,12 +697,17 @@ public class NemesisDirector extends ScriptableSystem {
 
   // A seat at this rank is empty: the best of the rank below steps up, which empties his seat, and so on down.
   // Rank 1 is topped up with a new recruit by EnsureRoster.
-  public func FillSeat(core: ref<RealNRAGESystem>, gang: CName, rank: Int32) -> Void {
+  // Returns who took the seat at `rank` (null if nobody did).
+  public func FillSeat(core: ref<RealNRAGESystem>, gang: CName, rank: Int32) -> ref<NemesisRecord> {
+    let first: ref<NemesisRecord>;
     let r = rank;
     while r >= 2 && core.CountAt(gang, r) < RNRules.Seats(r) {
       let up = this.BestBelow(core, gang, r);
       if !IsDefined(up) {
-        return;
+        return first;
+      }
+      if !IsDefined(first) {
+        first = up;
       }
       up.rank = r;
       this.Rechrome(up);
@@ -378,8 +716,12 @@ public class NemesisDirector extends ScriptableSystem {
       if up.hate > 0 {
         RNNotify(this.GetGameInstance(), up.Nick() + " takes the empty seat: now " + RNRules.Title(gang, r) + ".");
       }
+      if up.HasHistory() {
+        up.AddStory(RNStoryKind.Promoted(), 0, up.district, core.Now(), true, r);
+      }
       r -= 1;
     }
+    return first;
   }
 
   // Every gang has a full hierarchy: generated the first time, kept full afterwards. Saves from before the pyramid
@@ -393,7 +735,7 @@ public class NemesisDirector extends ScriptableSystem {
         while core.CountAt(gang, rank) > RNRules.Seats(rank) {
           let low: ref<NemesisRecord>;
           for r in core.Records() {
-            if r.alive && !r.IsSpike() && Equals(r.gang, gang) && r.rank == rank && r.state != RNState.Hunting() {
+            if r.Active() && !r.IsSpike() && Equals(r.gang, gang) && r.rank == rank && r.state != RNState.Hunting() {
               if !IsDefined(low) || r.hate < low.hate {
                 low = r;
               }
@@ -466,7 +808,7 @@ public class NemesisDirector extends ScriptableSystem {
     }
     roll -= RNRules.FeudPercent();
     if roll < RNRules.ArrestPercent() && !Equals(f, n"NCPD") && !Equals(f, n"Arasaka") && !Equals(f, n"Militech") {
-      let who = this.RandomMember(core, f, 1, false);
+      let who = this.RandomMember(core, f, 1, true);
       if IsDefined(who) {
         this.Remove(core, who, RNFate.Arrested());
         core.AddEvent(RNEventKind.Arrest(), f, n"NCPD", who.id, 0, who.rank);
@@ -496,7 +838,8 @@ public class NemesisDirector extends ScriptableSystem {
     let loser = xWins ? y : x;
     winner.renown += loser.rank;
     // A head who would die here still gets his survival roll, as he would against V.
-    let killed = RandRange(0, 100) < RNRules.FeudKillPercent();
+    // V's story keeps its characters: someone with history with V rarely dies in someone else's fight.
+    let killed = RandRange(0, 100) < (loser.HasHistory() ? RNRules.FeudKillPercentStory() : RNRules.FeudKillPercent());
     if killed && RNRules.IsBossRank(loser.rank) && RandRange(0, 100) < RNRules.BossSurvivePercent() {
       killed = false;
       loser.scars += 1;
@@ -523,8 +866,8 @@ public class NemesisDirector extends ScriptableSystem {
   private func RandomMember(core: ref<RealNRAGESystem>, f: CName, minRank: Int32, noGrudge: Bool) -> ref<NemesisRecord> {
     let pool: array<ref<NemesisRecord>>;
     for r in core.Records() {
-      if r.alive && !r.IsSpike() && Equals(r.gang, f) && r.rank >= minRank && r.state != RNState.Hunting()
-        && (!noGrudge || r.hate == 0) {
+      if r.Active() && !r.IsSpike() && Equals(r.gang, f) && r.rank >= minRank && r.state != RNState.Hunting()
+        && (!noGrudge || (r.hate == 0 && !r.HasHistory())) {
         ArrayPush(pool, r);
       }
     }
@@ -560,7 +903,7 @@ public class NemesisDirector extends ScriptableSystem {
   private func LoseOffscreen(core: ref<RealNRAGESystem>, gang: CName, headOnly: Bool) -> Bool {
     let pool: array<ref<NemesisRecord>>;
     for r in core.Records() {
-      if r.alive && !r.IsSpike() && Equals(r.gang, gang) && r.rank >= 2 && r.state != RNState.Hunting()
+      if r.Active() && !r.IsSpike() && Equals(r.gang, gang) && r.rank >= 2 && r.state != RNState.Hunting()
         && (headOnly ? r.rank == RNRules.MaxRank() : r.hate == 0) {
         ArrayPush(pool, r);
       }
@@ -718,6 +1061,7 @@ public class NemesisDirector extends ScriptableSystem {
     let player = GetPlayer(game);
     let core = RealNRAGESystem.Get(game);
     if IsDefined(player) && IsDefined(core) {
+      this.SettlePending(core);
       this.EnsureRoster(core);
       this.WorldTick(core);
       this.CheckContracts(core);
@@ -855,7 +1199,7 @@ public class NemesisDirector extends ScriptableSystem {
     let gang = here[RandRange(0, ArraySize(here))];
     let pool: array<ref<NemesisRecord>>;
     for r in core.Records() {
-      if r.alive && !r.IsSpike() && !r.crew && Equals(r.gang, gang) && r.rank >= 2 && r.hate == 0
+      if r.Active() && !r.IsSpike() && !r.crew && Equals(r.gang, gang) && r.rank >= 2 && r.hate == 0
         && r.state == RNState.Waiting() && this.MayComeOut(r) {
         ArrayPush(pool, r);
       }
@@ -1179,7 +1523,7 @@ public class NemesisDirector extends ScriptableSystem {
     }
     let pool: array<ref<NemesisRecord>>;
     for m in core.Records() {
-      if m.alive && !m.IsSpike() && !m.crew && Equals(m.gang, gang) && m.rank == r && !m.exposed && m.id != notId {
+      if m.Active() && !m.IsSpike() && !m.crew && Equals(m.gang, gang) && m.rank == r && !m.exposed && m.id != notId {
         ArrayPush(pool, m);
       }
     }
@@ -1450,7 +1794,7 @@ public class NemesisDirector extends ScriptableSystem {
   public func FactionHate(core: ref<RealNRAGESystem>, gang: CName) -> Int32 {
     let total = 0;
     for r in core.Records() {
-      if r.alive && !r.IsSpike() && Equals(r.gang, gang) {
+      if r.Active() && !r.IsSpike() && Equals(r.gang, gang) {
         total += r.hate;
       }
     }
@@ -1485,7 +1829,7 @@ public class NemesisDirector extends ScriptableSystem {
     }
     let head: ref<NemesisRecord>;
     for r in core.Records() {
-      if r.alive && !r.IsSpike() && Equals(r.gang, gang) {
+      if r.Active() && !r.IsSpike() && Equals(r.gang, gang) {
         r.hate = Max(0, r.hate - RNStreetRules.TributeCooling());
         if RNRules.IsBossRank(r.rank) {
           head = r;
@@ -1552,7 +1896,7 @@ public class NemesisDirector extends ScriptableSystem {
     let core = RealNRAGESystem.Get(this.GetGameInstance());
     let best: ref<NemesisRecord>;
     for r in core.Records() {
-      if r.alive && !r.IsSpike() && !r.crew && r.hate > 0 && r.rank < 4 && r.state == RNState.Waiting()
+      if r.Active() && !r.IsSpike() && !r.crew && r.hate > 0 && r.rank < 4 && r.state == RNState.Waiting()
         && (!IsDefined(best) || r.hate > best.hate) {
         best = r;
       }
@@ -1565,12 +1909,17 @@ public class NemesisDirector extends ScriptableSystem {
   }
 
   // The waiting nemesis whose time has come and who hates V most.
+  // Nobody hunts V without a reason: V fought them, or they came by revenge, a bounty or a contract (James, 05:01).
+  public func HasReason(rec: ref<NemesisRecord>) -> Bool {
+    return rec.HasHistory() || rec.origin != RNOrigin.None();
+  }
+
   private func NextDue(core: ref<RealNRAGESystem>) -> ref<NemesisRecord> {
     let now = core.Now();
     let best: ref<NemesisRecord>;
     for rec in core.Records() {
       if rec.alive && !rec.IsSpike() && rec.hate > 0 && rec.state == RNState.Waiting() && rec.returnAt <= now
-        && this.MayHunt(rec) {
+        && !rec.Pending() && this.HasReason(rec) && this.MayHunt(rec) {
         if !IsDefined(best) || rec.hate > best.hate {
           best = rec;
         }
@@ -1584,7 +1933,7 @@ public class NemesisDirector extends ScriptableSystem {
     let core = RealNRAGESystem.Get(this.GetGameInstance());
     let best: ref<NemesisRecord>;
     for rec in core.Records() {
-      if rec.alive && !rec.IsSpike() && rec.hate > 0 && rec.state == RNState.Waiting() && this.MayHunt(rec) {
+      if rec.alive && !rec.IsSpike() && rec.hate > 0 && rec.state == RNState.Waiting() && !rec.Pending() && this.MayHunt(rec) {
         if !IsDefined(best) || rec.hate > best.hate {
           best = rec;
         }
@@ -1632,13 +1981,25 @@ public class NemesisDirector extends ScriptableSystem {
       RNLog("hunt: no spot on the navmesh behind V, will try again");
       return;
     }
+    // Back from the dead: the story comes out, and he takes his place in the hierarchy again (whoever has the least
+    // quarrel with V at his rank moves down, see EnsureRoster).
+    let back = rec.presumedDead;
+    if back {
+      rec.presumedDead = false;
+      rec.RevealStory();
+      rec.AddStory(RNStoryKind.Returned(), rec.LastSurvivedCause(), RNStreetSystem.Get(this.GetGameInstance()).CurrentDistrict(), core.Now(), true, 0);
+      this.ClimbIfSeat(core, rec);
+    }
     this.m_huntIsTarget = false;
     this.SpawnHunt(core, player, rec, spot, true);
     this.SpawnCrew(core, player);
-    core.AddEvent(RNEventKind.Hunting(), rec.gang, n"", rec.id, 0, rec.rank, rec.scars > 0 && rec.timesBeatenByV == 0 ? 1 : 0);
-    let line = rec.scars > 0 && rec.timesBeatenByV == 0
-      ? rec.Nick() + " survived. And the " + RNRules.FactionName(rec.gang) + " want you dead."
-      : RNRules.Title(rec.gang, rec.rank) + " " + rec.Name() + " is hunting you.";
+    if back {
+      this.EnsureRoster(core);
+    }
+    core.AddEvent(RNEventKind.Hunting(), rec.gang, n"", rec.id, 0, rec.rank, back ? 1 : 0);
+    let line = back
+      ? rec.Known() + " is alive: \"" + NemesisDirector.ReturnLine(rec) + "\""
+      : RNRules.Title(rec.gang, rec.rank) + " " + rec.Known() + " is hunting you.";
     RNNotify(this.GetGameInstance(), line);
   }
 
@@ -1715,7 +2076,7 @@ public class NemesisDirector extends ScriptableSystem {
     let des = GameInstance.GetDynamicEntitySystem();
     let mate: ref<NemesisRecord>;
     for r in core.Records() {
-      if r.alive && !r.IsSpike() && !r.crew && Equals(r.gang, rec.gang) && r.id != rec.id && r.rank >= 2 && r.rank <= 4
+      if r.Active() && !r.IsSpike() && !r.crew && Equals(r.gang, rec.gang) && r.id != rec.id && r.rank >= 2 && r.rank <= 4
         && r.state != RNState.Hunting() && !r.IsHostage() && (!IsDefined(mate) || r.rank > mate.rank) {
         mate = r;
       }
@@ -1737,6 +2098,9 @@ public class NemesisDirector extends ScriptableSystem {
       core.LinkEntity(id, mate.id);
       mate.state = RNState.Hunting();
       mate.hate = Max(mate.hate, 10);
+      if mate.origin == RNOrigin.None() {
+        mate.origin = RNOrigin.Contract();
+      }
       ArrayPush(this.m_squadRecIds, mate.id);
     }
     let specials: array<TweakDBID>;
@@ -1838,6 +2202,7 @@ public class NemesisDirector extends ScriptableSystem {
     }
     this.m_huntRecId = 0;
     ArrayClear(this.m_huntIds);
+    ArrayClear(this.m_escapeTried);
   }
 
   private cb func OnHuntAttached(event: ref<EntityLifecycleEvent>) {
@@ -1887,6 +2252,7 @@ public class NemesisDirector extends ScriptableSystem {
       let id = Cast<StatsObjectID>(npc.GetEntityID());
       stats.AddModifier(id, RPGManager.CreateStatModifier(gamedataStatType.Health, gameStatModifierType.Multiplier, health));
       stats.AddModifier(id, RPGManager.CreateStatModifier(gamedataStatType.PowerLevel, gameStatModifierType.Additive, RNRules.LevelBonus(rec.rank)));
+      this.ApplyAdaptations(npc, rec);
       RNLog("hunter attached: " + rec.Describe());
     }
     // A tracked lead doesn't know V is coming: he fights when V starts it.
@@ -1961,7 +2327,7 @@ public class NemesisDirector extends ScriptableSystem {
     }
     let hunter: ref<NemesisRecord>;
     for r in core.Records() {
-      if r.alive && Equals(r.gang, f) && r.hate > 0 && !r.crew && r.state == RNState.Waiting() && this.MayHunt(r)
+      if r.Active() && Equals(r.gang, f) && r.hate > 0 && !r.crew && r.state == RNState.Waiting() && this.MayHunt(r)
         && (!IsDefined(hunter) || r.hate > hunter.hate) {
         hunter = r;
       }
@@ -1986,7 +2352,7 @@ public class NemesisDirector extends ScriptableSystem {
     let turf = RNTurfSystem.Get(this.GetGameInstance());
     let pool: array<ref<NemesisRecord>>;
     for r in core.Records() {
-      if r.alive && !r.IsSpike() && !r.crew && NotEquals(r.gang, f) && r.hate == 0 && r.rank >= 2 && r.rank <= 3
+      if r.Active() && !r.IsSpike() && !r.crew && NotEquals(r.gang, f) && r.hate == 0 && r.rank >= 2 && r.rank <= 3
         && r.state == RNState.Waiting() && !r.exposed && !turf.AtWar(r.gang, f) {
         ArrayPush(pool, r);
       }
@@ -1996,6 +2362,7 @@ public class NemesisDirector extends ScriptableSystem {
     }
     let b = pool[RandRange(0, ArraySize(pool))];
     b.hate = RNHeatRules.BountyHate();
+    b.origin = RNOrigin.Bounty();
     b.returnAt = core.Now() + 2.0 * RNRules.Hour();
     core.AddEvent(RNEventKind.Bounty(), b.gang, f, b.id, 0, b.rank);
     RNStreetSystem.Get(this.GetGameInstance()).Send(RNTextKind.Bounty(), b.id, 0, f);
@@ -2021,7 +2388,7 @@ public class NemesisDirector extends ScriptableSystem {
     }
     let captor: ref<NemesisRecord>;
     for r in core.Records() {
-      if r.alive && !r.IsSpike() && !r.crew && Equals(r.gang, f) && r.rank >= 2 && r.rank <= 3 && r.state == RNState.Waiting()
+      if r.Active() && !r.IsSpike() && !r.crew && Equals(r.gang, f) && r.rank >= 2 && r.rank <= 3 && r.state == RNState.Waiting()
         && (!IsDefined(captor) || r.Temper() > captor.Temper()) {
         captor = r;
       }
@@ -2034,6 +2401,9 @@ public class NemesisDirector extends ScriptableSystem {
     c.captorId = captor.id;
     c.hostageUntil = core.Now() + RNHeatRules.HostageHours() * RNRules.Hour();
     captor.hate = Max(captor.hate, 10);
+    if captor.origin == RNOrigin.None() {
+      captor.origin = RNOrigin.Contract();
+    }
     core.AddEvent(RNEventKind.Hostage(), f, n"", c.id, captor.id, captor.rank, 0);
     RNStreetSystem.Get(this.GetGameInstance()).SendVariant(RNTextKind.Hostage(), captor.id, 0, f, c.id);
     RNLog("contract: the " + RNRules.FactionName(f) + " jumped " + c.Name() + ", held by " + captor.Name());
@@ -2317,6 +2687,34 @@ public class NemesisArmCrew extends DelayCallback {
   public func Call() -> Void {
     if IsDefined(this.director) {
       this.director.ArmCrew();
+    }
+  }
+}
+
+public class NemesisBodyCheck extends DelayCallback {
+  public let director: wref<NemesisDirector>;
+  public let recId: Int32;
+  public let cause: Int32;
+  public let body: EntityID;
+  public let at: Vector4;
+  public let left: Float;
+
+  public func Call() -> Void {
+    if IsDefined(this.director) {
+      this.director.CheckBody(this);
+    }
+  }
+}
+
+public class NemesisEscape extends DelayCallback {
+  public let director: wref<NemesisDirector>;
+  public let npc: wref<ScriptedPuppet>;
+  public let recId: Int32;
+  public let cause: Int32;
+
+  public func Call() -> Void {
+    if IsDefined(this.director) {
+      this.director.FinishEscape(this);
     }
   }
 }
