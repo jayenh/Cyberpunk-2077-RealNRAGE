@@ -551,6 +551,8 @@ public abstract class RNEventKind {
   public static func Inherited() -> Int32 { return 40; }
   // recId ran from a fight with V and got away (detail: RNCause of V's last hit).
   public static func Escaped() -> Int32 { return 41; }
+  // recId, presumed dead, turned up alive off-screen and took their seat back (otherRecId moved down).
+  public static func Resurfaced() -> Int32 { return 42; }
 }
 
 // Where a nemesis is in the loop. Int32 constants rather than an enum, so saves stay readable if values are added.

@@ -380,6 +380,7 @@ public class RNWorldPage extends IScriptable {
       case RNEventKind.LeftForDead(): return "LEFT FOR DEAD";
       case RNEventKind.Inherited(): return "HEIR";
       case RNEventKind.Escaped(): return "GOT AWAY";
+      case RNEventKind.Resurfaced(): return "ALIVE";
     }
     return "";
   }
@@ -424,6 +425,7 @@ public class RNWorldPage extends IScriptable {
       case RNEventKind.LeftForDead(): return RNUi.Cyan();
       case RNEventKind.Inherited(): return RNUi.Rgb(255, 160, 70);
       case RNEventKind.Escaped(): return RNUi.Rgb(255, 160, 70);
+      case RNEventKind.Resurfaced(): return RNUi.Rgb(190, 90, 255);
     }
     return RNUi.Grey();
   }
@@ -521,6 +523,9 @@ public class RNWorldPage extends IScriptable {
         return "V " + RNCause.Verb(e.detail) + " " + a.Name() + ", " + title + RNWorldPage.Of(e.gang) + ", and left them for dead. Nobody checked the body.";
       case RNEventKind.Inherited():
         return IsDefined(b) ? a.Name() + " took the place of " + b.Name() + RNWorldPage.Of(e.gang) + (e.detail == 1 ? ", and their chrome," : "") + " and swore to finish what they started with V." : "";
+      case RNEventKind.Resurfaced():
+        return a.Known() + RNWorldPage.Of(e.gang) + " is alive after all, and took their place as " + title + " back"
+          + (IsDefined(b) ? " from " + b.Name() + "." : ".");
       case RNEventKind.Escaped():
         return a.Name() + ", " + title + RNWorldPage.Of(e.gang) + ", ran from V badly hurt, and got away.";
       case RNEventKind.CheatedDeath():

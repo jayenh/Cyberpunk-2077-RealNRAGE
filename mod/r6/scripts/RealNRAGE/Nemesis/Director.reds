@@ -435,6 +435,45 @@ public class NemesisDirector extends ScriptableSystem {
     }
   }
 
+  // A survivor who can't come hunting (a head: they need a lead and heat stage 5, and V's lead died with the "kill")
+  // would stay presumed dead for ever. Once their return time is up they turn up alive off-screen and take their seat
+  // back (James, 05:33); whoever holds it moves down a rank. From then on the usual rules for them apply.
+  private func ResurfaceOffscreen(core: ref<RealNRAGESystem>) -> Void {
+    let now = core.Now();
+    for r in core.Records() {
+      if r.alive && r.presumedDead && !r.Pending() && r.returnAt <= now && !this.MayHunt(r) {
+        r.presumedDead = false;
+        r.RevealStory();
+        r.AddStory(RNStoryKind.Returned(), r.LastSurvivedCause(), r.district, now, true, 1);
+        let bumped = this.TakeSeatBack(core, r);
+        this.EnsureRoster(core);
+        core.AddEvent(RNEventKind.Resurfaced(), r.gang, n"", r.id, IsDefined(bumped) ? bumped.id : 0, r.rank);
+        RNLog("resurfaced off-screen: " + r.Describe() + (IsDefined(bumped) ? ", " + bumped.Name() + " moved down" : ""));
+        RNNotify(this.GetGameInstance(), r.Known() + " is alive, and back at the head of the " + RNRules.FactionName(r.gang) + ".");
+      }
+    }
+  }
+
+  // A survivor back on the ladder: if their rank is full, whoever there has the least quarrel with V (never the
+  // survivor) moves down one; EnsureRoster then sorts out the ranks below.
+  private func TakeSeatBack(core: ref<RealNRAGESystem>, back: ref<NemesisRecord>) -> ref<NemesisRecord> {
+    if back.rank < 2 || core.CountAt(back.gang, back.rank) <= RNRules.Seats(back.rank) {
+      return null;
+    }
+    let low: ref<NemesisRecord>;
+    for r in core.Records() {
+      if r.Active() && !r.IsSpike() && r.id != back.id && Equals(r.gang, back.gang) && r.rank == back.rank
+        && r.state != RNState.Hunting() && (!IsDefined(low) || r.hate < low.hate) {
+        low = r;
+      }
+    }
+    if IsDefined(low) {
+      low.rank -= 1;
+      this.Rechrome(low);
+    }
+    return low;
+  }
+
   // V didn't make sure. Whatever the dice say, V sees nothing now.
   private func RollSurvival(core: ref<RealNRAGESystem>, rec: ref<NemesisRecord>, cause: Int32) -> Void {
     let roll = RandRange(0, 100);
@@ -1074,6 +1113,7 @@ public class NemesisDirector extends ScriptableSystem {
     let core = RealNRAGESystem.Get(game);
     if IsDefined(player) && IsDefined(core) {
       this.SettlePending(core);
+      this.ResurfaceOffscreen(core);
       this.EnsureRoster(core);
       this.WorldTick(core);
       this.CheckContracts(core);
@@ -2000,7 +2040,9 @@ public class NemesisDirector extends ScriptableSystem {
       rec.presumedDead = false;
       rec.RevealStory();
       rec.AddStory(RNStoryKind.Returned(), rec.LastSurvivedCause(), RNStreetSystem.Get(this.GetGameInstance()).CurrentDistrict(), core.Now(), true, 0);
-      this.ClimbIfSeat(core, rec);
+      if !this.ClimbIfSeat(core, rec) {
+        this.TakeSeatBack(core, rec);
+      }
     }
     this.m_huntIsTarget = false;
     this.SpawnHunt(core, player, rec, spot, true);
