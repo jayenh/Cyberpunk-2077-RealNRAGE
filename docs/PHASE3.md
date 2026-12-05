@@ -272,3 +272,8 @@ a plain ganger's entity hash), the same every time V meets them (`RNFearProfile`
 
 Not built yet: a spoken threat key, shots fired near them, a non-lethal quickhack, surrender, and the reaction of nearby
 gangers. The threat key clashes with the game's own [R] Pick Up Body on a body.
+
+### Jack-in burnout (James 16:08)
+
+A failed jack-in applies the quickhack's own effect (`BaseStatusEffect.BrainMeltLevel2/3/4` by rank, the game's Brain Melt, shown as Synapse Burnout), so the head burns and they drop with the game's burnout animation. If they are still alive 4 seconds later they are killed anyway (`RNBurnoutFinish`). The log says "jack-in burnout: effect applied" or "refused".
+

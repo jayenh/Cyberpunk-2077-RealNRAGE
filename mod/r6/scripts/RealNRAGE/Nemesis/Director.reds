@@ -1832,7 +1832,15 @@ public class NemesisDirector extends ScriptableSystem {
         // No doubt about this one: V was plugged into them when they died.
         core.NoteHitByV(npc.GetEntityID(), RNCause.Hack(), true);
         let player = GetPlayer(game);
-        npc.Kill(player, false, false);
+        // The quickhack's own effect (Brain Melt, shown as Synapse Burnout in the game): the head burns and they drop
+        // with the game's burnout death animation (James 16:08). Stronger the higher they stand. If it somehow
+        // hasn't finished them a few seconds on, they die anyway.
+        let effect = rank >= 4 ? t"BaseStatusEffect.BrainMeltLevel4" : (rank >= 2 ? t"BaseStatusEffect.BrainMeltLevel3" : t"BaseStatusEffect.BrainMeltLevel2");
+        let applied = StatusEffectHelper.ApplyStatusEffect(npc, effect, player.GetEntityID());
+        RNLog("jack-in burnout: effect " + (applied ? "applied" : "refused"));
+        let finish = new RNBurnoutFinish();
+        finish.npc = npc;
+        GameInstance.GetDelaySystem(game).DelayCallback(finish, applied ? 4.0 : 0.2, false);
         RNNotify(game, who + "'s synapses burned out.");
       }
     }
@@ -3472,6 +3480,17 @@ public class RNStreetWatch extends DelayCallback {
   public func Call() -> Void {
     if IsDefined(this.director) {
       this.director.WatchStreet();
+    }
+  }
+}
+
+// A few seconds after the burnout effect was put on them: if they are somehow still standing, finish it.
+public class RNBurnoutFinish extends DelayCallback {
+  public let npc: wref<ScriptedPuppet>;
+
+  public func Call() -> Void {
+    if IsDefined(this.npc) && !this.npc.IsDead() {
+      this.npc.Kill(GetPlayer(this.npc.GetGame()), false, false);
     }
   }
 }
