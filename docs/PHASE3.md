@@ -173,8 +173,11 @@ by the mod (0.8 s), so no game input config is changed; the head rule still appl
 
 ## Talking to vendors (James, 12:35)
 
-Look at a vendor within 3 m, out of combat and on foot: the game's choice widget shows **[R] Ask about the news** and
-**[Hold R] Buy information** (`Nemesis/Talk.reds`). V's question and the vendor's answer play as subtitles in the
+**Ask about the news** and **Buy information** join the vendor's own choices (picked with F, like Trade; James 12:47):
+`Hooks/TalkChoicesHook.reds` adds them when the game fills the vendor's talk layer (`GenericTalk` / `ReturnTalk`),
+`Hooks/TalkChoiceHook.reds` hears the pick, and `Hooks/TalkLayerHook.reds` logs every layer a vendor raises. A vendor
+whose talk layer never comes up gets a fallback in the same widget: **[R]** news, **[Hold R]** information
+(`Nemesis/Talk.reds`). V's question and the vendor's answer play as subtitles in the
 game's own subtitle widget. The lines (426 of them, 22 situations) are generated from `tools/gen/dialogue.py`; a line
 doesn't come back until two thirds of its pool has been used.
 
@@ -185,11 +188,11 @@ doesn't come back until two thirds of its pool has been used.
 | Refusal | 5% + 12% per heat stage of the hottest gang here, +25% if that gang has a contract on V, minus like/4, fear/5, and 15% for an informant (0 to 90%). A vendor who refused stays shut for 2 game hours. Nothing is paid. |
 
 Decisions:
-1. **The same controls as questioning a downed ganger** (tap R / hold R), so there's one thing to learn.
+1. **The vendor's own choice list first** (James 12:47); the tap/hold R fallback matches questioning a downed ganger.
 2. **Leads moved out of CONTACTS**: informants are bought from face to face now; CONTACTS still lists them.
 3. **Never a word about someone V thinks is dead** (hidden survivals stay hidden), and no news from before 72 h.
 4. **Our choices are added beside the game's own** in the widget (also for the downed prompt now), never replacing them.
 5. **Talking counts as a visit**, so vendors V talks to get to know V and can become informants.
 
-Not checked in the game yet: `Character_Record.VendorID()` for vendors in the world, subtitles pushed through
+Not checked in the game yet: which layers vendors raise (`talk: vendor ... layer` in the log), `Character_Record.VendorID()` for vendors in the world, subtitles pushed through
 `UIGameData.ShowDialogLine`, and our choices sitting beside a vendor's own.

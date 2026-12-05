@@ -52,8 +52,9 @@ See [docs/PLAN.md](docs/PLAN.md).
   that fears V sometimes loses its nerve; one that respects V calls off its small fry.
 - **People V knows.** Vendors remember V. Keep trading with one and they become an informant: a warning before a
   hunter comes, and now and then a lead.
-- **Talking to vendors.** Walk up to a vendor and look at them: **[R] Ask about the news** (100 eddies) or
-  **[Hold R] Buy information** (a lead on a ranked gang member, 750 eddies, 600 from an informant, once a day each).
+- **Talking to vendors.** A vendor's own choice list gets two more: **Ask about the news** (100 eddies) and **Buy
+  information** (a lead on a ranked gang member, 750 eddies, 600 from an informant, once a day each), picked like
+  Trade. (A vendor without a talk layer gets **[R]** news / **[Hold R]** information instead.)
   V's question and their answer play as subtitles, from over 400 lines that don't repeat. The more heat the gangs
   around them have, the likelier they won't talk; a vendor who likes V, or is V's informant, talks more easily.
   Nothing new to tell, or nothing V can afford, costs nothing.

@@ -86,6 +86,11 @@ public class NemesisDirector extends ScriptableSystem {
 
   public static func TickSeconds() -> Float { return 10.0; }
 
+  // Vendor talk (Nemesis/Talk.reds), for the hooks that put it in a vendor's own choices.
+  public func TalkPrompt() -> ref<RNTalkPrompt> {
+    return this.m_talkPrompt;
+  }
+
   public func OnAttach() -> Void {
     GameInstance.GetCallbackSystem()
       .RegisterCallback(n"Entity/Attached", this, n"OnHuntAttached")
