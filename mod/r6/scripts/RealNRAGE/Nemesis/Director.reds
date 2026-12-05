@@ -1508,6 +1508,11 @@ public class NemesisDirector extends ScriptableSystem {
       RNLog("cleaned up hunt leftovers");
     }
 
+    // James 20:11: nothing turns up while V is somewhere the game makes safe (apartments, Lizzie's Bar, the Afterlife):
+    // no hunts, camps, rescues or street groups until V is out again.
+    if RNSpawnSpot.SafeHere(this.GetGameInstance(), player) {
+      return;
+    }
     // A crew member held hostage: pinned where they are held; V going there starts the rescue.
     if this.TickHostage(core, player, vPos) {
       return;

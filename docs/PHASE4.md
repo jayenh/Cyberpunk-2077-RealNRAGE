@@ -26,3 +26,10 @@ characters (Claire at the Afterlife...) are never renamed by the mod.
   chosen by variant index and never the same twice running.
 - Named characters are never renamed (step 1).
 - Not done: romance (last, optional), settings screen, release polish.
+
+## Safe areas (James 20:11)
+
+Nothing spawns while V is in a zone the game marks safe (PSM zone Safe: apartments, Lizzie's Bar, the Afterlife and similar):
+`RNSpawnSpot.SafeHere`. `Director.TickHunt` returns early (no hunts, camps, rescues, street groups) and `RNSpawnSpot.Find` refuses.
+Before this there was no such check. Unverified in game: the log does not say when it skips; a place the game does not
+flag as safe will still spawn people.
