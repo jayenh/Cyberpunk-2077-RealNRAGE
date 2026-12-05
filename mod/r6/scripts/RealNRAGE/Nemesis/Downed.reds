@@ -65,10 +65,6 @@ public class RNDownedPrompt extends IScriptable {
     let target = this.FindTarget();
     if IsDefined(target) {
       this.Show(target);
-      if this.m_pressed && this.Now() - this.m_pressedAt >= RNIntelMode.HoldSeconds() {
-        this.m_pressed = false;
-        this.Act(RNIntelMode.JackIn());
-      }
     } else {
       this.Hide();
     }
@@ -105,7 +101,9 @@ public class RNDownedPrompt extends IScriptable {
     this.Hint(true);
     this.m_showing = true;
     if !this.m_listening {
+      this.m_pressed = false;
       GetPlayer(this.m_game).RegisterInputListener(this, n"Choice1");
+      GetPlayer(this.m_game).RegisterInputListener(this, n"Choice1_Hold");
       this.m_listening = true;
     }
   }
@@ -129,11 +127,11 @@ public class RNDownedPrompt extends IScriptable {
 
   private func Hide() -> Void {
     this.m_target = null;
-    this.m_pressed = false;
     if this.m_listening {
       let player = GetPlayer(this.m_game);
       if IsDefined(player) {
         player.UnregisterInputListener(this, n"Choice1");
+        player.UnregisterInputListener(this, n"Choice1_Hold");
       }
       this.m_listening = false;
     }
@@ -144,17 +142,24 @@ public class RNDownedPrompt extends IScriptable {
     this.Hint(false);
   }
 
+  // The game sends Choice1 only on release and Choice1_Hold only when the hold completes (r6\config\inputContexts.xml,
+  // acceptedEvents): there is no press event, so timing the press ourselves never fired (James 13:12).
   protected cb func OnAction(action: ListenerAction, consumer: ListenerActionConsumer) -> Bool {
-    if !this.m_showing || NotEquals(ListenerAction.GetName(action), n"Choice1") {
+    if !this.m_showing {
       return false;
     }
+    let name = ListenerAction.GetName(action);
     let kind = ListenerAction.GetType(action);
-    if Equals(kind, gameinputActionType.BUTTON_PRESSED) {
+    if Equals(name, n"Choice1_Hold") && Equals(kind, gameinputActionType.BUTTON_HOLD_COMPLETE) {
+      this.Act(RNIntelMode.JackIn());
+      // The release that ends this hold is not a tap (set after Act, whose Hide clears it).
       this.m_pressed = true;
-      this.m_pressedAt = this.Now();
-    } else if Equals(kind, gameinputActionType.BUTTON_RELEASED) && this.m_pressed {
-      this.m_pressed = false;
-      this.Act(this.Now() - this.m_pressedAt >= RNIntelMode.HoldSeconds() ? RNIntelMode.JackIn() : RNIntelMode.Question());
+    } else if Equals(name, n"Choice1") && Equals(kind, gameinputActionType.BUTTON_RELEASED) {
+      if this.m_pressed {
+        this.m_pressed = false;
+      } else {
+        this.Act(RNIntelMode.Question());
+      }
     }
     return false;
   }
