@@ -84,6 +84,9 @@ public class NemesisRecord {
   public persistent let heirOf: Int32;
   // Why he hunts V if V never fought him (RNOrigin), so nobody hunts V without a reason.
   public persistent let origin: Int32;
+  // His seat stays empty until then (game time) after he died or was presumed dead: no heir, no reshuffle, nothing
+  // given away (James, 05:39). 0: holds no seat.
+  public persistent let seatHeldUntil: Float;
 
   // On the ladder: alive, and not one V thinks is dead (a presumed-dead survivor is out of sight until he returns).
   public func Active() -> Bool {
@@ -112,6 +115,12 @@ public class NemesisRecord {
       ArrayErase(this.story, 0);
     }
     return s;
+  }
+
+  // Counts against his rank's seats: on the ladder, a presumed-dead survivor (always: the seat waits for him), or
+  // a dead member whose seat is still being held.
+  public func HoldsSeat(now: Float) -> Bool {
+    return this.Active() || (this.alive && this.presumedDead) || this.seatHeldUntil > now;
   }
 
   // Something about him V may see: a presumed-dead stranger V never knew (a plain ganger who lived) stays unseen
@@ -332,6 +341,13 @@ public abstract class RNOrigin {
 
 public abstract class RNStoryRules {
   public static func MaxStory() -> Int32 { return 12; }
+  // Game hours a seat stays empty after a confirmed death (or any off-screen loss) before the ladder moves up.
+  public static func VacancyHours() -> Float { return 12.0; }
+  // Game hours a presumed-dead member's seat waits for them. Longer than any return (ReturnDelayHours at most 12,
+  // plus LateHours), so a seat is never filled while its holder is alive.
+  public static func PresumedHoldHours() -> Float { return 24.0; }
+  // A survivor who can't come hunting this long after their return time turns up off-screen instead.
+  public static func LateHours() -> Float { return 6.0; }
   // 2 to the power n (adaptation bits; no shift operators here).
   public static func Bit(n: Int32) -> Int32 {
     let b = 1;
@@ -553,6 +569,8 @@ public abstract class RNEventKind {
   public static func Escaped() -> Int32 { return 41; }
   // recId, presumed dead, turned up alive off-screen and took their seat back (otherRecId moved down).
   public static func Resurfaced() -> Int32 { return 42; }
+  // recId, presumed dead, never came back: the gang buried them and the seat is filled (V never made sure).
+  public static func Buried() -> Int32 { return 43; }
 }
 
 // Where a nemesis is in the loop. Int32 constants rather than an enum, so saves stay readable if values are added.

@@ -127,11 +127,12 @@ After Shadow of Mordor: fewer, more memorable enemies whose history with V carri
 | System | How it works |
 | --- | --- |
 | How V hurt them | Every hit V lands records a cause: gun, blade, blunt, fire, shock, toxin, quickhack, explosion, headshot. Damage over time doesn't overwrite it. A lethal takedown, a headshot or an explosion leaves no doubt. |
-| Unconfirmed kills | Any other kill: "X is down". They are presumed dead: off the ladder, seat filled, friends swear revenge, an heir named. V has 45 s to come within 3.5 m of the body (looting counts) to make sure ("You made sure."). Leaving (60 m) or waiting it out rolls the survival chance. A save/load mid-check rolls on the next tick. |
+| Unconfirmed kills | Any other kill: "X is down". They are presumed dead: off the ladder, but their seat is held (VACANT) and nobody steps up, swears revenge or inherits yet. V has 45 s to come within 3.5 m of the body (looting counts) to make sure ("You made sure."). Leaving (60 m) or waiting it out rolls the survival chance. A save/load mid-check rolls on the next tick. |
 | Survival odds | Plain ganger 10%. Named: 40% + 5% per rank - 10% per earlier survival, 10..65%. Heads never below 25%, and even a "certain" kill on a head is unconfirmed. |
 | Hidden survival | Nothing on screen. The card says PRESUMED DEAD either way. He gets chrome against the cause (resistances +35, or +15% health for guns and headshots), and maybe a title: 60% on the first survival, certain after. |
 | Titles | 355 original titles, 35 per cause plus 40 general ones, append-only. Never one anyone alive holds, preferably one nobody in the save has had, else one nobody in his faction had. Shown as "Name, the Scorched" once he's back. |
 | Comebacks | When he hunts again: "X is alive: \"You burned me in Kabuki. Your turn.\"" The whole story is revealed, he retakes his rank (the least-hating holder moves down) and climbs if a seat above is open. |
+| Vacancies (James, 05:39) | No instant reshuffles. A confirmed death (or any off-screen loss) leaves the seat VACANT for 12 game hours; then the ladder moves up and, for someone V killed, an heir is named. A presumed death holds the seat 24 h; a survivor's seat is never filled (every survivor is back within 18 h: hunting, or off-screen at return time + 6 h). If they really died, the gang buries them at 24 h (WORLD: BURIED), friends swear revenge, the ladder moves up and an heir is named. |
 | Taking the seat back | A survivor who comes hunting climbs if a seat above is open; otherwise the holder at their rank with the least hate for V moves down a rank (the ranks below sort themselves out). A head can't hunt without a lead, so a surviving head turns up off-screen once their return time is up and takes the gang back (message, WORLD: ALIVE). |
 | Escapes | Below 25% health, once a fight: cloaks, panics, gone after 4 s unless V finishes him. 45% for cold tempers, 10% for hot-heads, 25% otherwise, 20% for heads. +10 hate. |
 | Heirs | A nemesis V kills leaves an heir: whoever took the seat, else kin or a friend in the same faction. Heir hates V (20 + a quarter of the dead one's hate) and, with the same body and rank, wears his chrome. |
@@ -144,8 +145,9 @@ After Shadow of Mordor: fewer, more memorable enemies whose history with V carri
 1. **Order built:** odds and data first, then cause tracking and unconfirmed kills (everything else hangs off them),
    then survivals, comebacks, escapes, heirs, protection, and the screens last.
 2. **The roll happens after the body check, not at the kill**, so walking up to the body really decides it.
-3. **The gang thinks he's dead too:** the seat fills and revenge is sworn at once. If he lives, both are still true
-   when he returns, which makes for a fight over the seat.
+3. **Superseded at 05:39 (James):** seats now stay vacant (12 h after a confirmed death, 24 h after a presumed one),
+   and heirs and revenge only come once the death is settled, so nothing is filled or inherited while the holder is
+   alive. Survivors who can't hunt in time turn up off-screen 6 h after their return time, before the 24 h are up.
 4. **Survivors V never knew (plain gangers) stay invisible** until they turn up, so nothing hints at the survival.
 5. **Titles are kept secret while presumed dead**, and only the first title sticks (later survivals add a line, not
    a new name).

@@ -332,11 +332,12 @@ public class NemesisDirector extends ScriptableSystem {
         rec.fate = RNFate.DiedOffscreen();
         core.AddEvent(RNEventKind.Died(), rec.gang, n"", rec.id, 0, rec.rank);
         RNLog("nemesis dead (not by V) " + rec.Describe());
-        RNWorldSim.OnDeath(core, rec, n"", npc.GetGame());
+        // Not V's doing: nobody swears revenge on V for it (own gang as the killer is a no-op for ties).
+        RNWorldSim.OnDeath(core, rec, rec.gang, npc.GetGame());
         if rec.hate > 0 {
           RNNotify(npc.GetGame(), rec.Name() + " is dead. Not by your hand.");
         }
-        this.FillSeat(core, rec.gang, rec.rank);
+        rec.seatHeldUntil = now + RNStoryRules.VacancyHours() * RNRules.Hour();
       }
     }
     if killed {
@@ -375,10 +376,8 @@ public class NemesisDirector extends ScriptableSystem {
     rec.AddStory(RNStoryKind.Unconfirmed(), cause, rec.district, core.Now(), true, 0);
     core.AddEvent(RNEventKind.LeftForDead(), rec.gang, n"", rec.id, 0, rec.rank, cause);
     RNLog("nemesis down, unconfirmed (" + RNCause.Verb(cause) + "): " + rec.Describe());
-    // His gang believes it too: friends swear revenge, the seat fills, an heir takes it.
-    RNWorldSim.OnDeath(core, rec, n"", game);
-    let heir = this.FillSeat(core, rec.gang, rec.rank);
-    this.Legacy(core, rec, heir);
+    // His seat waits for him: nobody steps up, no heir, no revenge until it's settled (James, 05:39).
+    rec.seatHeldUntil = core.Now() + RNStoryRules.PresumedHoldHours() * RNRules.Hour();
     RNNotify(game, rec.Name() + " is down. Dead? Only if you make sure.");
     ArrayPush(this.m_checking, rec.id);
     let c = new NemesisBodyCheck();
@@ -441,15 +440,19 @@ public class NemesisDirector extends ScriptableSystem {
   private func ResurfaceOffscreen(core: ref<RealNRAGESystem>) -> Void {
     let now = core.Now();
     for r in core.Records() {
-      if r.alive && r.presumedDead && !r.Pending() && r.returnAt <= now && !this.MayHunt(r) {
+      if r.alive && r.presumedDead && !r.Pending() && r.returnAt <= now
+        && (!this.MayHunt(r) || now > r.returnAt + RNStoryRules.LateHours() * RNRules.Hour()) {
         r.presumedDead = false;
+        r.seatHeldUntil = 0.0;
         r.RevealStory();
         r.AddStory(RNStoryKind.Returned(), r.LastSurvivedCause(), r.district, now, true, 1);
         let bumped = this.TakeSeatBack(core, r);
         this.EnsureRoster(core);
         core.AddEvent(RNEventKind.Resurfaced(), r.gang, n"", r.id, IsDefined(bumped) ? bumped.id : 0, r.rank);
         RNLog("resurfaced off-screen: " + r.Describe() + (IsDefined(bumped) ? ", " + bumped.Name() + " moved down" : ""));
-        RNNotify(this.GetGameInstance(), r.Known() + " is alive, and back at the head of the " + RNRules.FactionName(r.gang) + ".");
+        RNNotify(this.GetGameInstance(), RNRules.IsBossRank(r.rank)
+          ? r.Known() + " is alive, and back at the head of the " + RNRules.FactionName(r.gang) + "."
+          : r.Known() + " is alive, and back with the " + RNRules.FactionName(r.gang) + ".");
       }
     }
   }
@@ -472,6 +475,31 @@ public class NemesisDirector extends ScriptableSystem {
       this.Rechrome(low);
     }
     return low;
+  }
+
+  // Seats held for the dead (and the presumed dead who really died) open once their time is up: the ladder moves up
+  // and, for someone V killed, an heir is named. A presumed-dead survivor's seat never opens: it waits for them.
+  private func ExpireSeats(core: ref<RealNRAGESystem>) -> Void {
+    let now = core.Now();
+    for r in core.Records() {
+      if !r.alive && r.seatHeldUntil > 0.0 && r.seatHeldUntil <= now {
+        this.ExpireSeat(core, r);
+      }
+    }
+  }
+
+  private func ExpireSeat(core: ref<RealNRAGESystem>, r: ref<NemesisRecord>) -> Void {
+    r.seatHeldUntil = 0.0;
+    if r.presumedDead {
+      // Never came back: the gang buries them. V still never made sure (the card keeps saying so).
+      core.AddEvent(RNEventKind.Buried(), r.gang, n"", r.id, 0, r.rank);
+      RNWorldSim.OnDeath(core, r, n"", this.GetGameInstance());
+      RNLog("buried (never came back): " + r.Describe());
+    }
+    let heir = this.FillSeat(core, r.gang, r.rank);
+    if r.fate == RNFate.KilledByV() {
+      this.Legacy(core, r, heir);
+    }
   }
 
   // V didn't make sure. Whatever the dice say, V sees nothing now.
@@ -521,11 +549,9 @@ public class NemesisDirector extends ScriptableSystem {
     rec.AddStory(RNStoryKind.Killed(), cause, rec.district, core.Now(), true, wasPresumed ? 1 : 0);
     core.AddEvent(RNEventKind.KilledByV(), rec.gang, n"", rec.id, 0, rec.rank, wasPresumed ? 1 : 0);
     RNLog("nemesis dead " + rec.Describe());
-    if !wasPresumed {
-      RNWorldSim.OnDeath(core, rec, n"", game);
-      let heir = this.FillSeat(core, rec.gang, rec.rank);
-      this.Legacy(core, rec, heir);
-    }
+    // Friends swear revenge now; the seat stays empty a while, then the ladder moves up and an heir is named.
+    RNWorldSim.OnDeath(core, rec, n"", game);
+    rec.seatHeldUntil = core.Now() + RNStoryRules.VacancyHours() * RNRules.Hour();
     RNNotify(game, rec.Known() + " is dead." + (wasPresumed ? " You made sure." : ""));
   }
 
@@ -940,7 +966,8 @@ public class NemesisDirector extends ScriptableSystem {
     r.state = RNState.Dead();
     r.fate = fate;
     RNLog("hierarchy: " + r.Name() + " (" + RNRules.Title(r.gang, r.rank) + ") " + RNFate.Label(fate));
-    this.FillSeat(core, r.gang, r.rank);
+    // The seat stays empty for a while before anyone moves up (ExpireSeats).
+    r.seatHeldUntil = core.Now() + RNStoryRules.VacancyHours() * RNRules.Hour();
   }
 
   // A ranked member with no quarrel with V dies off-screen (headOnly: the head of the gang, for the dev key).
@@ -958,6 +985,9 @@ public class NemesisDirector extends ScriptableSystem {
     let gone = pool[RandRange(0, ArraySize(pool))];
     core.AddEvent(RNEventKind.Died(), gang, n"", gone.id, 0, gone.rank);
     this.Remove(core, gone, RNFate.DiedOffscreen());
+    if headOnly {
+      this.ExpireSeat(core, gone); // dev key: open the seats now
+    }
     return true;
   }
 
@@ -1114,6 +1144,7 @@ public class NemesisDirector extends ScriptableSystem {
     if IsDefined(player) && IsDefined(core) {
       this.SettlePending(core);
       this.ResurfaceOffscreen(core);
+      this.ExpireSeats(core);
       this.EnsureRoster(core);
       this.WorldTick(core);
       this.CheckContracts(core);
@@ -2038,6 +2069,7 @@ public class NemesisDirector extends ScriptableSystem {
     let back = rec.presumedDead;
     if back {
       rec.presumedDead = false;
+      rec.seatHeldUntil = 0.0;
       rec.RevealStory();
       rec.AddStory(RNStoryKind.Returned(), rec.LastSurvivedCause(), RNStreetSystem.Get(this.GetGameInstance()).CurrentDistrict(), core.Now(), true, 0);
       if !this.ClimbIfSeat(core, rec) {

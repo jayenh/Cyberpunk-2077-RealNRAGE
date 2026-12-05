@@ -282,8 +282,9 @@ public class RealNRAGESystem extends ScriptableSystem {
   // Living members of a gang at a rank.
   public func CountAt(gang: CName, rank: Int32) -> Int32 {
     let n = 0;
+    let now = this.Now();
     for rec in this.m_records {
-      if rec.Active() && !rec.IsSpike() && Equals(rec.gang, gang) && rec.rank == rank {
+      if rec.HoldsSeat(now) && !rec.IsSpike() && Equals(rec.gang, gang) && rec.rank == rank {
         n += 1;
       }
     }

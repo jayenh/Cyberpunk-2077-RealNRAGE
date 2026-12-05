@@ -102,11 +102,13 @@ public class RNGangPage extends IScriptable {
       let seats = RNRules.Seats(rank);
       let count = ArraySize(members);
       living += count;
+      // Seats kept empty for a while after a death or a presumed death (James, 05:39): shown as VACANT.
+      let vacant = rank > 1 ? Max(0, core.CountAt(gang, rank) - count) : 0;
       let label = StrUpper(RNRules.Title(gang, rank));
       if rank > 1 {
         label += "   " + ToString(count) + " / " + ToString(seats);
-        if count < seats {
-          open += seats - count;
+        if count + vacant < seats {
+          open += seats - count - vacant;
         }
       } else {
         label += "   " + ToString(count);
@@ -117,7 +119,7 @@ public class RNGangPage extends IScriptable {
         more = count - cap;
         ArrayResize(members, cap);
       }
-      this.Section(label, RNRules.RankColor(rank), members, more, "more");
+      this.Section(label, RNRules.RankColor(rank), members, more, "more", vacant);
       rank -= 1;
     }
     let fallen: array<ref<NemesisRecord>>;
@@ -143,7 +145,7 @@ public class RNGangPage extends IScriptable {
   }
 
   // A rank label, then its cards in rows of PerRow(); `more` members beyond those shown are counted under them.
-  private func Section(label: String, colour: Color, members: array<ref<NemesisRecord>>, more: Int32, moreText: String) -> Void {
+  private func Section(label: String, colour: Color, members: array<ref<NemesisRecord>>, more: Int32, moreText: String, opt vacant: Int32) -> Void {
     let l = RNUi.Text(label, 32, n"Medium", colour);
     l.SetHAlign(inkEHorizontalAlign.Center);
     l.SetMargin(new inkMargin(0.0, 14.0, 0.0, 6.0));
@@ -165,7 +167,19 @@ public class RNGangPage extends IScriptable {
       this.Card(row, members[i]);
       i += 1;
     }
-    if ArraySize(members) == 0 {
+    // Vacant seats go at the end of the rank's row; they can't be selected (not in the d-pad grid).
+    let v = 0;
+    while v < vacant {
+      if !IsDefined(row) || (ArraySize(members) + v) % RNGangPage.PerRow() == 0 && ArraySize(members) + v > 0 {
+        row = new inkHorizontalPanel();
+        row.SetHAlign(inkEHorizontalAlign.Center);
+        row.SetChildMargin(new inkMargin(7.0, 6.0, 7.0, 6.0));
+        row.Reparent(this.m_body);
+      }
+      this.VacantCard(row);
+      v += 1;
+    }
+    if ArraySize(members) + vacant == 0 {
       let none = RNUi.Text("—  empty  —", 26, n"Regular", RNUi.Grey());
       none.SetHAlign(inkEHorizontalAlign.Center);
       none.Reparent(this.m_body);
@@ -178,6 +192,25 @@ public class RNGangPage extends IScriptable {
   }
 
   public static func MaxHistory() -> Int32 { return 6; }
+
+  // An empty seat being held: nobody has stepped up yet.
+  private func VacantCard(row: ref<inkHorizontalPanel>) -> Void {
+    let card = new inkCanvas();
+    card.SetSize(new Vector2(RNGangPage.CardWidth(), RNGangPage.CardHeight()));
+    card.Reparent(row);
+    RNUi.Shape(card, n"button_big2_bg", RNUi.Grey(), 0.06);
+    RNUi.Shape(card, n"button_big2_fg", RNUi.Grey(), 0.4);
+    let lines = new inkVerticalPanel();
+    lines.SetAnchor(inkEAnchor.Centered);
+    lines.SetAnchorPoint(new Vector2(0.5, 0.5));
+    lines.Reparent(card);
+    let t = RNUi.Text("VACANT", 25, n"Medium", RNUi.Grey());
+    t.SetHAlign(inkEHorizontalAlign.Center);
+    t.Reparent(lines);
+    let s = RNUi.Text("NOBODY HAS STEPPED UP", 20, n"Regular", RNUi.Grey());
+    s.SetHAlign(inkEHorizontalAlign.Center);
+    s.Reparent(lines);
+  }
 
   // A member's card, always the same size; a second line for a grudge or how they died.
   private func Card(row: ref<inkHorizontalPanel>, r: ref<NemesisRecord>) -> Void {
