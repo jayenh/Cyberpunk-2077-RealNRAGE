@@ -16,18 +16,24 @@ The newest builds, newest first. Every build since the start is in [CHANGELOG.md
 
 ### Build 17 (2026-12-05): safe-space fixes
 
-- **Hunts hold until the game reports V's zone.** Right after a load the zone reads "unset"; nothing spawns until it reports a real one (a hunt used to start while V was already in an apartment).
-- **Hunters give up in a safe place.** If V stays in a safe zone (apartment, Lizzie's, the Afterlife) for 6 seconds, an active hunt is called off, so a hunt that started in the corridor no longer follows V indoors.
-- The hunt log line now shows V's zone at start (2 = safe).
-- **Phase 5 spike:** a TweakXL data file (`r6/tweaks/RealNRAGE/spike.yaml`) is read back at start to prove the data layer works. Harmless without TweakXL.
+| Feature | State |
+| --- | --- |
+| **Hunts hold until the game reports V's zone** (it reads "unset" right after a load, which let a hunt start in an apartment) | Testing |
+| **Hunters give up in a safe place**: 6 seconds in a safe zone (apartment, Lizzie's, the Afterlife) calls an active hunt off | Testing |
+| **Hunt log shows V's zone** at start (2 = safe) | Working |
+| **Phase 5 spike**: a TweakXL data file is read back at start to prove the data layer (harmless without TweakXL) | Working in game |
 
 ### Build 16 (2026-12-05): Phase 4 start, spawn safety, pacing
 
-- **Phase 4 begins: people remember V.** Named characters (Claire at the Afterlife and others) keep the game's own name; only unnamed vendors get generated names. Vendors remember being hurt or helped (word spreads through the district), set prices by opinion (friends up to 10% off, wronged up to 15% more), and open with a line that fits what they remember. 170 new non-repeating lines.
-- **Texts and favours.** Informants text thanks; friends ask a favour (hurt a named faction within 18 hours, 400 eddies) and pay. Texts show "Text from NAME" over the message, wrap to a narrow block, stay up 5 to 14 seconds and play the phone sound. 47 new lines.
-- **Spawns.** Street groups spawn 32-55 m away and camps at 110 m (the ground was not loaded further out); backup, squads and street members are snapped onto the navmesh (some hung in the air). Nothing spawns in game-safe zones (apartments, Lizzie's, the Afterlife), for 2 seconds after a load, or for 15-75 seconds after leaving a safe place.
-- **Pacing.** One hunt at most every 5 minutes, any event start holds the next for 3 minutes (all in real time), calm street groups leave after 8 minutes. The off-screen world ticks hourly with each chance divided by 6 and a self-correcting pace, so the average is unchanged but events come one at a time.
-- **Dev key** PgUp (`rn_dev_text`): a test text from a vendor.
+| Feature | State |
+| --- | --- |
+| **People remember V**: named characters (Claire and others) keep the game's name; unnamed vendors get generated names; vendors remember being hurt or helped, and word spreads through the district | Testing |
+| **Opinion sets prices**: friends up to 10% off, wronged up to 15% more; vendors open with a line that fits what they remember (170 non-repeating lines) | Testing |
+| **Texts and favours**: informants text thanks, friends ask a favour (hurt a faction within 18 hours, 400 eddies); "Text from NAME" notice, wrapped, 5 to 14 s, phone sound | Testing |
+| **Spawn distances**: street groups 32-55 m, camps 110 m; members snapped onto the navmesh (no floating) | Testing |
+| **No spawns in safe zones**, for 2 s after a load, or 15-75 s after leaving a safe place | Testing |
+| **Pacing**: one hunt per 5 minutes, 3 minute gap after any event, calm street groups leave after 8 minutes; the world ticks hourly with the same 6-hour average | Testing |
+| **Dev key** PgUp (`rn_dev_text`): a test text from a vendor | Working |
 
 ### Build 14 (2026-12-05): characters, infighting, queues, vendor names
 
