@@ -307,3 +307,6 @@ Burnout rolls first (25%+5%/rank, max 50): a burnout gives NO intel. Otherwise i
 
 ### Backlog: jack-in and the Netrunner skill (James 17:23)
 Revisit later: the jack-in's burnout risk and intel chance should depend on V's Netrunner ability (and maybe Breach Protocol / cyberdeck), not only on the target's rank. Odds were lowered now (intel 55%-8%/rank).
+
+### CONTACTS button on the hub (James 17:28)
+The hub's own row now holds GANGS, WORLD, CONTACTS in that order at the same place (buttons 440 wide, gap 30, from x 1450 so the row ends before DATABASE). CONTACTS opens the screen on its page directly. Pad: LT / RT still open GANGS / WORLD on the hub; CONTACTS is one tab right of WORLD (RB).
