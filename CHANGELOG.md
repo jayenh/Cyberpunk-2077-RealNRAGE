@@ -4,11 +4,12 @@ Every update that reached GitHub, newest at the top, oldest at the bottom. Each 
 (or the first commit), with the date it went out. The README shows only the latest builds; this file has them all.
 Details of how each system works are in `docs/` (PLAN, PHASE1, PHASE2, PHASE3).
 
-## Build 20 (2026-12-05): Phase 5, script-only
+## Build 20 (2026-12-05): Phase 5, data layer plus script
 
-- Street-group clashes follow the war state (65% when at war, 30% otherwise).
+- TweakXL data layer (r6/tweaks/RealNRAGE): war bands per gang, hostile rival pairs, police neutral to them, per-faction car lists and the density and clash numbers. TweakXL is optional: the script has the same numbers built in.
+- Street-group clashes follow the war state (65% when at war, 30% otherwise); at war both sides are put in their war bands so the game's AI fights.
 - Gang cars at the kerb, experimental, off by default (Settings > Gang vehicles).
-- Decision: no TweakXL dependency. Police tolerance, branded traffic and driven arrivals are future work (docs/PHASE5.md).
+- Details and what is not built: docs/PHASE5.md.
 
 ## Build 19 (2026-12-05): Phase 4 complete
 

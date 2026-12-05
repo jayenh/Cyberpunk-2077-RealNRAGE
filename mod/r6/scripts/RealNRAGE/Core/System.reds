@@ -369,8 +369,8 @@ public class RealNRAGESystem extends ScriptableSystem {
   public func CycleDensity() -> Void { this.m_density = (this.m_density + 1) % 3; }
   // How long the gaps between hunts, events and street groups are, compared with normal.
   public func GapFactor() -> Float {
-    if this.m_density == 1 { return 2.0; }
-    if this.m_density == 2 { return 0.6; }
+    if this.m_density == 1 { return RNData.Float("Density.LowGap", 2.0); }
+    if this.m_density == 2 { return RNData.Float("Density.HighGap", 0.6); }
     return 1.0;
   }
   public func DensityName() -> String {

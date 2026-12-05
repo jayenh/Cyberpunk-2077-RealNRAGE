@@ -60,6 +60,11 @@ public class NemesisDirector extends ScriptableSystem {
   private let m_streetIds: array<EntityID>;
   // Rivals who turned up to fight the street group (James 17:08): plain gangers, cleaned up with the group.
   private let m_clashIds: array<EntityID>;
+  // Phase 5: the street group's faction and its clash foe; when both go to war bands (data: relations.yaml) the game's own AI fights.
+  private let m_streetFaction: CName;
+  private let m_clashFoe: CName;
+  private let m_clashWar: Bool;
+  private let m_warDone: array<EntityID>;
   private let m_streetRecIds: array<Int32>;
   private let m_streetAt: Vector4;
   private let m_nextStreetAt: Float;
@@ -3103,6 +3108,9 @@ public class NemesisDirector extends ScriptableSystem {
       k += 1;
       j += 1;
     }
+    this.m_streetFaction = gang;
+    this.m_clashWar = false;
+    ArrayClear(this.m_warDone);
     this.SpawnClash(gang, spot, player);
     this.SpawnParkedCar(core, spot, player);
     this.m_hasStreet = true;
@@ -3163,6 +3171,14 @@ public class NemesisDirector extends ScriptableSystem {
     if !RNRules.IsNemesisFaction(foe) {
       return;
     }
+    // At war (from the world sim) and both factions have war bands: the pair fights by the data's attitudes.
+    this.m_clashFoe = foe;
+    let warFoes: array<CName>;
+    if IsDefined(turf) {
+      warFoes = turf.Enemies(gang);
+    }
+    this.m_clashWar = ArraySize(warFoes) > 0 && NotEquals(RNData.WarBand(gang), n"") && NotEquals(RNData.WarBand(foe), n"")
+      && RandRange(0, 100) < RNStreetRules.WarBandPercent();
     let none: array<ref<NemesisRecord>>;
     let records = this.StreetGangerRecords(foe, none, 2);
     let nav = GameInstance.GetNavigationSystem(this.GetGameInstance());
@@ -3209,7 +3225,7 @@ public class NemesisDirector extends ScriptableSystem {
       RNLog("street car: no good kerb (road " + FloatToStringPrec(Vector4.Distance(road.point, spot), 0) + " m from the group)");
       return;
     }
-    let cars = RNStreetRules.GangCars();
+    let cars = RNData.Cars(this.m_streetFaction);
     let b = new DynamicEntitySpec();
     b.recordID = cars[RandRange(0, ArraySize(cars))];
     b.position = new Vector4(road.point.X, road.point.Y, road.point.Z + 0.4, 1.0);
@@ -3219,6 +3235,36 @@ public class NemesisDirector extends ScriptableSystem {
     b.tags = [n"RealNRAGE", n"RealNRAGE.Car"];
     ArrayPush(this.m_clashIds, GameInstance.GetDynamicEntitySystem().CreateEntity(b));
     RNLog("street car: parked " + FloatToStringPrec(Vector4.Distance(road.point, spot), 0) + " m from the group");
+  }
+
+  // Phase 5: members of a group at war are moved into their faction's war band (an attitude group from the data layer,
+  // relations.yaml), once, as soon as their entities exist. The rival pair is hostile in the data, so the game's own AI
+  // starts the fight; V is simply nearby. Not for hunters or anyone with a grudge.
+  private func TickWar() -> Void {
+    if !this.m_clashWar || !this.m_hasStreet {
+      return;
+    }
+    let band = RNData.WarBand(this.m_streetFaction);
+    let foeBand = RNData.WarBand(this.m_clashFoe);
+    for id in this.m_streetIds {
+      this.JoinBand(id, band);
+    }
+    for id in this.m_clashIds {
+      this.JoinBand(id, foeBand);
+    }
+  }
+
+  private func JoinBand(id: EntityID, band: CName) -> Void {
+    if ArrayContains(this.m_warDone, id) {
+      return;
+    }
+    let npc = GameInstance.FindEntityByID(this.GetGameInstance(), id) as ScriptedPuppet;
+    if !IsDefined(npc) || !IsDefined(npc.GetAttitudeAgent()) {
+      return;
+    }
+    npc.GetAttitudeAgent().SetAttitudeGroup(band);
+    ArrayPush(this.m_warDone, id);
+    RNLog("war band: " + NameToString(npc.GetAttitudeAgent().GetAttitudeGroup()));
   }
 
   private func FindStreetSpot(player: ref<PlayerPuppet>, out spot: Vector4) -> Bool {
@@ -3378,6 +3424,7 @@ public class NemesisDirector extends ScriptableSystem {
 
   // Every tick: the group goes once V is well away (bodies too). Named members still alive go back to waiting.
   private func TickStreet(core: ref<RealNRAGESystem>, vPos: Vector4) -> Void {
+    this.TickWar();
     // Log 20:45: a group that stayed 17 minutes held every hunt back. After 8 minutes a calm group (nobody turned on V) leaves too.
     let stale = this.m_hasStreet && !this.m_streetHostile && this.RealNow() - this.m_streetSince > 480.0;
     if !this.m_hasStreet || (Vector4.Distance(vPos, this.m_streetAt) < RNStreetRules.StreetGroupLeaveDistance() && !stale) {

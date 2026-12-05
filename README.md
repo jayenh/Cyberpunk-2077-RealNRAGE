@@ -14,14 +14,15 @@ See [docs/PLAN.md](docs/PLAN.md).
 
 The newest builds, newest first. Every build since the start is in [CHANGELOG.md](CHANGELOG.md).
 
-### Build 20 (2026-12-05): Phase 5, a seamless world (script-only)
+### Build 20 (2026-12-05): Phase 5, data layer plus script
 
 | Feature | State |
 | --- | --- |
-| **War shows on the street**: a street group's rival clash happens 65% of the time when its faction is at war (30% otherwise) | Built, not yet in game |
-| **Gang cars at the kerb** (Settings > Gang vehicles, off by default, experimental) | Built, not yet in game |
-| **No TweakXL needed**: the mod stays on redscript, RED4ext and Codeware | Decided |
-| **Not built**: police tolerance per gang, branded traffic, driven arrivals (need game data tools / untestable driving) | Future |
+| **Data layer (TweakXL)**: war bands per gang, hostile rival pairs, police neutral to them, car lists, density and clash numbers, all editable in `r6/tweaks/RealNRAGE/*.yaml` | Built, not yet in game |
+| **War shows on the street**: clashes follow the war state (65% at war, 30% otherwise) and both sides join their war bands so the game's own AI fights | Built, not yet in game |
+| **Gang cars at the kerb** (Settings > Gang vehicles, off by default, experimental, per-faction lists from data) | Built, not yet in game |
+| **TweakXL is optional**: without it the mod uses the same numbers built in | Built |
+| **Not built**: cars driving in to arrive, cars in traffic (need driving AI that cannot be tested without the game) | Future |
 
 ### Build 19 (2026-12-05): Phase 4 complete: people, settings, fondness
 

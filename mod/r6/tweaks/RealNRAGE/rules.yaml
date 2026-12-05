@@ -1,0 +1,25 @@
+# RealNRAGE data layer: numbers the script reads (Phase 5). Needs TweakXL; without it the script uses the same defaults.
+# Edit freely: nothing here is saved in the game save.
+
+# How long the gaps between hunts, events and street groups are, compared with normal (Settings > Event density).
+RealNRAGE.Density.LowGap: 2.0
+RealNRAGE.Density.HighGap: 0.6
+
+# Street group extras, in percent.
+RealNRAGE.Street.ClashPercent: 30
+RealNRAGE.Street.WarClashPercent: 65
+RealNRAGE.Street.CarPercent: 40
+# Chance (percent) that the members of a street group at war are put in their faction's war band.
+RealNRAGE.Street.WarBandPercent: 70
+
+# Cars a faction parks at the kerb (Settings > Gang vehicles). Add or swap any Vehicle record. A faction without a list
+# of its own uses RealNRAGE.Cars.Default.
+RealNRAGE.Cars.Default: [ Vehicle.v_standard2_archer_quartz, Vehicle.v_standard2_makigai_maimai, Vehicle.v_standard2_thorton_colby, Vehicle.v_standard2_villefort_cortes, Vehicle.v_standard2_archer_hella, Vehicle.v_standard25_mahir_supron ]
+RealNRAGE.Cars.TygerClaws: [ Vehicle.v_standard2_makigai_maimai, Vehicle.v_sport2_quadra_type66 ]
+RealNRAGE.Cars.Maelstrom: [ Vehicle.v_standard2_thorton_colby, Vehicle.v_standard2_archer_hella ]
+RealNRAGE.Cars.Valentinos: [ Vehicle.v_standard2_villefort_cortes, Vehicle.v_standard2_archer_quartz ]
+RealNRAGE.Cars.SixthStreet: [ Vehicle.v_standard2_archer_quartz, Vehicle.v_standard2_thorton_colby ]
+RealNRAGE.Cars.Animals: [ Vehicle.v_standard2_thorton_colby, Vehicle.v_standard25_mahir_supron ]
+RealNRAGE.Cars.VoodooBoys: [ Vehicle.v_standard25_mahir_supron, Vehicle.v_standard2_archer_hella ]
+RealNRAGE.Cars.Scavengers: [ Vehicle.v_standard2_thorton_colby, Vehicle.v_standard2_villefort_cortes ]
+RealNRAGE.Cars.Wraiths: [ Vehicle.v_standard2_archer_quartz, Vehicle.v_sport2_quadra_type66 ]
