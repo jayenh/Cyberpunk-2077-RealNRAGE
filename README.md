@@ -99,7 +99,7 @@ New since the last update here, and what is being tested in game now
   blue, purple, gold).
 
   ![Nameplate with the gold frame of a gang head](docs/images/nameplate-rank-frame.jpg)
-- **GANGS, WORLD and CONTACTS in the game's menu.** Two buttons at the bottom of the main menu screen, between SKIP
+- **GANGS, WORLD and CONTACTS in the game's menu.** Three buttons (GANGS, WORLD, CONTACTS) at the bottom of the main menu screen, between SKIP
   TIME and DATABASE, open the mod's own menu section, with GANGS / WORLD / CONTACTS tabs along the top like the game's other menus.
   - **GANGS** shows each faction's pyramid, every member as a card framed in their rank colour, a dossier on the member
     under the mouse, and the latest fallen and how they went. It always fits on screen at the same size on every tab:
