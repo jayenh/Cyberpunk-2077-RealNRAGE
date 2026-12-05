@@ -18,6 +18,12 @@ public abstract class RNSpawnSpot {
     return IsDefined(bb) && bb.GetInt(GetAllBlackboardDefs().PlayerStateMachine.Zones) == EnumInt(gamePSMZones.Safe);
   }
 
+  // The zone the game reports for V (PSM Zones): 0 default/not yet set (right after a load), 1 public, 2 safe, 3 restricted, 4 dangerous.
+  public static func Zone(game: GameInstance, player: ref<PlayerPuppet>) -> Int32 {
+    let bb = GameInstance.GetBlackboardSystem(game).GetLocalInstanced(player.GetEntityID(), GetAllBlackboardDefs().PlayerStateMachine);
+    return IsDefined(bb) ? bb.GetInt(GetAllBlackboardDefs().PlayerStateMachine.Zones) : 0;
+  }
+
   private static func Blocked(game: GameInstance, from: Vector4, to: Vector4) -> Bool {
     let hit: TraceResult;
     return GameInstance.GetSpatialQueriesSystem(game).SyncRaycastByCollisionGroup(from, to, n"Static", hit, true, false);
