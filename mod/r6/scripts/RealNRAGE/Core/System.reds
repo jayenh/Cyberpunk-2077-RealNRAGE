@@ -88,10 +88,11 @@ public class RealNRAGESystem extends ScriptableSystem {
       this.ScheduleNotices(RNNoticeQueue.PollSeconds());
       return;
     }
+    let shown = RNNoticeQueue.SecondsFor(this.m_notices[0]);
     RNShowNotice(this.GetGameInstance(), this.m_notices[0]);
     ArrayErase(this.m_notices, 0);
     if ArraySize(this.m_notices) > 0 {
-      this.ScheduleNotices(RNNoticeQueue.ShowSeconds() + 0.5);
+      this.ScheduleNotices(shown + 0.5);
     }
   }
 
@@ -499,8 +500,12 @@ public func RNShowNotice(game: GameInstance, msg: String) -> Void {
   let m: SimpleScreenMessage;
   m.isShown = true;
   m.isInstant = true;
-  m.duration = RNNoticeQueue.ShowSeconds();
+  m.duration = RNNoticeQueue.SecondsFor(msg);
   m.message = msg;
+  // A text message from someone (James 20:20): the phone's message sound.
+  if StrBeginsWith(msg, "Message from ") {
+    GameInstance.GetAudioSystem(game).Play(n"ui_phone_sms");
+  }
   m.type = SimpleMessageType.Undefined;
   GameInstance.GetBlackboardSystem(game)
     .Get(GetAllBlackboardDefs().UI_Notifications)
@@ -512,6 +517,14 @@ public class RNNoticeQueue extends DelayCallback {
   public let core: wref<RealNRAGESystem>;
 
   public static func ShowSeconds() -> Float { return 5.0; }
+  // Long enough to read: 5 s for a short notice, more for a long one (text messages up to 14 s). James 20:20.
+  public static func SecondsFor(msg: String) -> Float {
+    let s = 4.0 + Cast<Float>(StrLen(msg)) / 11.0;
+    if StrBeginsWith(msg, "Message from ") {
+      s += 3.0;
+    }
+    return ClampF(s, 5.0, 14.0);
+  }
   public static func PollSeconds() -> Float { return 0.5; }
   public static func MaxQueued() -> Int32 { return 8; }
 
