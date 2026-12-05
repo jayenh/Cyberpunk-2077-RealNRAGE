@@ -51,6 +51,9 @@ public class RNDownedPrompt extends IScriptable {
   private let m_lastTickAt: Float;
   private let m_panelOn: Bool;
   private let m_hintsOn: Bool;
+  // Shots V fires while looking at them (the player's weapon state goes to Shoot): a shot beside someone scares them.
+  private let m_shots: Int32;
+  private let m_shotListening: Bool;
 
   public func Start(director: ref<NemesisDirector>, game: GameInstance) -> Void {
     if this.m_running {
@@ -72,12 +75,37 @@ public class RNDownedPrompt extends IScriptable {
     return EngineTime.ToFloat(GameInstance.GetEngineTime(this.m_game));
   }
 
+  // The right-hand weapon's state: 8 is shooting. Counted whenever it happens; spent on whoever V is looking at.
+  protected cb func OnShotState(value: Int32) -> Bool {
+    if value == EnumInt(gamePSMRangedWeaponStates.Shoot) {
+      this.m_shots += 1;
+    }
+    return false;
+  }
+
+  private func ListenForShots() -> Void {
+    if this.m_shotListening {
+      return;
+    }
+    let player = GetPlayer(this.m_game);
+    if !IsDefined(player) {
+      return;
+    }
+    let bb = GameInstance.GetBlackboardSystem(this.m_game).GetLocalInstanced(player.GetEntityID(), GetAllBlackboardDefs().PlayerStateMachine);
+    if IsDefined(bb) {
+      bb.RegisterListenerInt(GetAllBlackboardDefs().PlayerStateMachine.RightWeapon, this, n"OnShotState");
+      this.m_shotListening = true;
+    }
+  }
+
   public func Poll() -> Void {
+    this.ListenForShots();
     let target = this.FindTarget();
     if IsDefined(target) {
       this.Show(target);
       this.TickFear(target);
     } else {
+      this.m_shots = 0;
       this.Hide();
     }
     this.Schedule();
@@ -111,7 +139,8 @@ public class RNDownedPrompt extends IScriptable {
         f += g;
       }
     }
-    let hits = this.m_director.TakeHurt(EntityID.GetHash(npc.GetEntityID()));
+    let hits = this.m_director.TakeHurt(EntityID.GetHash(npc.GetEntityID())) + this.m_shots;
+    this.m_shots = 0;
     while hits > 0 {
       let g = MinF(RandRangeF(RNFearRules.HitMin(), RNFearRules.HitMax()) * p.hitK, p.capHit - st.hitGained);
       if g > 0.0 {
@@ -195,6 +224,10 @@ public class RNDownedPrompt extends IScriptable {
     if !this.m_director.CanQuestion(npc) {
       return null;
     }
+    // F is the game's own loot key (James 16:20): only a body with nothing left to take is asked, and V loots first.
+    if npc.IsContainer() {
+      return null;
+    }
     return npc;
   }
 
@@ -211,6 +244,7 @@ public class RNDownedPrompt extends IScriptable {
       RNFearRules.Start(this.m_info.factionFear, this.m_info.beaten));
     this.m_lastTickAt = 0.0;
     this.m_canAsk = this.m_director.CanAsk(npc, this.m_state.fear);
+    this.m_director.SetCaptive(EntityID.GetHash(npc.GetEntityID()));
     // F asks, holding F jacks in (James 12:59): the fear panel says so, or the game's own hints if it can't be drawn.
     this.m_showing = true;
     if !this.m_listening {
@@ -239,6 +273,7 @@ public class RNDownedPrompt extends IScriptable {
   }
 
   private func Hide() -> Void {
+    this.m_director.SetCaptive(0u);
     this.HidePanel();
     this.m_target = null;
     if this.m_listening {

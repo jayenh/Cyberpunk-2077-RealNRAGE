@@ -6,6 +6,16 @@ import RealNRAGE.Nemesis.*
 // Hook: DamageSystem.ProcessPipeline(hitEvent, cache), which every hit goes through.
 @wrapMethod(DamageSystem)
 private final func ProcessPipeline(hitEvent: ref<gameHitEvent>, cache: ref<CacheData>) -> Void {
+  // A blow (not a shot) on the captive V is intimidating does no damage: it frightens, it doesn't finish them.
+  let hitBy = hitEvent.attackData.GetInstigator();
+  if IsDefined(hitBy) && hitBy.IsPlayer() && IsDefined(hitEvent.target) && !hitEvent.target.IsPlayer() {
+    let kind = hitEvent.attackData.GetAttackType();
+    let melee = Equals(kind, gamedataAttackType.Melee) || Equals(kind, gamedataAttackType.QuickMelee) || Equals(kind, gamedataAttackType.StrongMelee)
+      || Equals(kind, gamedataAttackType.Direct) || Equals(kind, gamedataAttackType.GuardBreak);
+    if melee && NemesisDirector.Get(hitEvent.target.GetGame()).IsCaptive(EntityID.GetHash(hitEvent.target.GetEntityID())) {
+      hitEvent.attackData.AddFlag(hitFlag.DealNoDamage, n"RealNRAGE captive");
+    }
+  }
   wrappedMethod(hitEvent, cache);
 
   let instigator = hitEvent.attackData.GetInstigator();

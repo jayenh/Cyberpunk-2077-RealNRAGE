@@ -283,3 +283,11 @@ A survivor comes back adapted twice: to how they were down before the jack-in (t
 counts as blunt) and to the burnout itself (`RNCause.Burnout`, "shielded synapses": quickhack and shock resistance).
 Their dossier line reads, for example, "Came back with shielded synapses and a reinforced skeleton."
 
+### Fear fixes (James 16:20)
+
+| Problem | Fix |
+| --- | --- |
+| Gun shots did nothing | Every shot V fires while looking at the captive counts like a hit (4 to 14 times how they take hits, same cap). Counted from the player's right-hand weapon state going to Shoot. |
+| A melee hit killed them | A melee blow (Melee, QuickMelee, StrongMelee, Direct) on the captive the panel is on is flagged `DealNoDamage` (`Hooks/HitHook.reds`): it frightens, it doesn't hurt. Shots still can kill. |
+| F is also the loot key | Chosen by James: the panel and F / Hold F only appear for a body with nothing left to loot (`ScriptedPuppet.IsContainer()` false). V loots first, then asks. |
+

@@ -1789,6 +1789,18 @@ public class NemesisDirector extends ScriptableSystem {
     return info;
   }
 
+  // The downed ganger the fear panel is on (entity hash, 0 for none): blows V lands on them do no damage, they are
+  // only meant to frighten (James 16:20: a melee hit killed them).
+  private let m_captiveHash: Uint32;
+
+  public func SetCaptive(hash: Uint32) -> Void {
+    this.m_captiveHash = hash;
+  }
+
+  public func IsCaptive(hash: Uint32) -> Bool {
+    return this.m_captiveHash != 0u && this.m_captiveHash == hash;
+  }
+
   // Hits V landed on someone since the fear panel last asked about them (entity hashes), one entry per hit.
   private let m_hurtHashes: array<Uint32>;
 
