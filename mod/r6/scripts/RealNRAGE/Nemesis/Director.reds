@@ -60,6 +60,15 @@ public class NemesisDirector extends ScriptableSystem {
   private let m_streetRecIds: array<Int32>;
   private let m_streetAt: Vector4;
   private let m_nextStreetAt: Float;
+  // The street group watching V (James 15:14): turned toward V, how long V has crowded them, gone hostile.
+  private let m_streetNoticed: Bool;
+  private let m_streetCrowded: Float;
+  private let m_streetHostile: Bool;
+  private let m_streetWatching: Bool;
+  private let m_streetTurnAt: Float;
+  // Where each street entity stands (same order as m_streetIds), to turn back to the group when V leaves.
+  private let m_streetSpots: array<Vector4>;
+  private let m_looks: ref<RNLooks>;
   // The hideout the tracked lead in the world now was placed at (0 if none).
   private let m_campHideout: Int32;
   // Full heat: other ranked members out with the current hunt (a contract hit squad, a hostage's guards).
@@ -1288,6 +1297,18 @@ public class NemesisDirector extends ScriptableSystem {
     let des = GameInstance.GetDynamicEntitySystem();
     let vPos = player.GetWorldPosition();
     this.TickStreet(core, vPos);
+    // Have the local gangs' looks loaded before a street group needs them.
+    if !IsDefined(this.m_looks) {
+      this.m_looks = new RNLooks();
+    }
+    for g in RNStreetSystem.Get(this.GetGameInstance()).FactionsHere() {
+      for id in RNChrome.Backup(g, false) {
+        this.m_looks.Preload(id);
+      }
+      for id in RNChrome.Backup(g, true) {
+        this.m_looks.Preload(id);
+      }
+    }
 
     if this.m_huntRecId != 0 {
       let rec = core.FindRecord(this.m_huntRecId);
@@ -2472,11 +2493,28 @@ public class NemesisDirector extends ScriptableSystem {
       return;
     }
     let des = GameInstance.GetDynamicEntitySystem();
-    let facing = Quaternion.BuildFromDirectionVector(Vector4.Normalize(player.GetWorldPosition() - spot), new Vector4(0.0, 0.0, 1.0, 0.0));
+    if !IsDefined(this.m_looks) {
+      this.m_looks = new RNLooks();
+    }
+    let gangers = RNStreetRules.StreetGroupGangers(RandRange(0, 100));
+    // Stood around talking (James 15:17): a loose circle, or two small knots, each facing the others, in a random
+    // order so the named member isn't always in the same place.
+    let total = ArraySize(named) + gangers;
+    let spots: array<Vector4>;
+    let looks: array<Vector4>;
+    this.StreetLayout(spot, total, spots, looks);
+    let order: array<Int32>;
+    let n = 0;
+    while n < total {
+      ArrayInsert(order, RandRange(0, n + 1), n);
+      n += 1;
+    }
     ArrayClear(this.m_streetIds);
     ArrayClear(this.m_streetRecIds);
+    ArrayClear(this.m_streetSpots);
     let k = 0;
     for m in named {
+      let facing = Quaternion.BuildFromDirectionVector(Vector4.Normalize(looks[order[k]] - spots[order[k]]), new Vector4(0.0, 0.0, 1.0, 0.0));
       let female = RNRules.IsFemaleRecordName(TDBID.ToStringDEBUG(m.recordID));
       let tier = RNChrome.ForRank(m.gang, m.rank, female);
       if m.rank >= 2 && !ArrayContains(tier, m.recordID) {
@@ -2487,7 +2525,7 @@ public class NemesisDirector extends ScriptableSystem {
       if NotEquals(m.appearance, n"") {
         spec.appearanceName = m.appearance;
       }
-      spec.position = this.Around(spot, k);
+      spec.position = spots[order[k]];
       spec.orientation = facing;
       spec.persistState = false;
       spec.persistSpawn = false;
@@ -2497,24 +2535,41 @@ public class NemesisDirector extends ScriptableSystem {
       m.state = RNState.Hunting();
       ArrayPush(this.m_streetIds, id);
       ArrayPush(this.m_streetRecIds, m.id);
+      ArrayPush(this.m_streetSpots, looks[order[k]]);
       k += 1;
     }
-    let gangers = RNStreetRules.StreetGroupGangers(RandRange(0, 100));
+    // No two alike (James 15:18: three identical gangers): different records where the gang has enough, and a
+    // different look from the record's own set of appearances.
+    let records = this.StreetGangerRecords(gang, named, gangers);
+    let usedLooks: array<CName>;
+    for m in named {
+      ArrayPush(usedLooks, m.appearance);
+    }
     let j = 0;
     while j < gangers {
       let b = new DynamicEntitySpec();
-      b.recordID = this.BackupRecord(named[0], j);
-      b.position = this.Around(spot, k);
-      b.orientation = facing;
+      b.recordID = records[j];
+      let look = this.m_looks.Pick(b.recordID, usedLooks);
+      if NotEquals(look, n"") {
+        b.appearanceName = look;
+        ArrayPush(usedLooks, look);
+      }
+      b.position = spots[order[k]];
+      b.orientation = Quaternion.BuildFromDirectionVector(Vector4.Normalize(looks[order[k]] - spots[order[k]]), new Vector4(0.0, 0.0, 1.0, 0.0));
       b.persistState = false;
       b.persistSpawn = false;
       b.tags = [n"RealNRAGE", n"RealNRAGE.Street", n"RealNRAGE.StreetGanger"];
       ArrayPush(this.m_streetIds, des.CreateEntity(b));
+      ArrayPush(this.m_streetSpots, looks[order[k]]);
       k += 1;
       j += 1;
     }
     this.m_hasStreet = true;
     this.m_streetAt = spot;
+    this.m_streetNoticed = false;
+    this.m_streetCrowded = 0.0;
+    this.m_streetHostile = false;
+    this.StartStreetWatch();
     let names = "";
     for m in named {
       names += m.Name() + " (rank " + ToString(m.rank) + ") ";
@@ -2562,16 +2617,158 @@ public class NemesisDirector extends ScriptableSystem {
     return false;
   }
 
-  // Members of a group stand in a loose circle, about 1.5 m apart.
-  private func Around(spot: Vector4, k: Int32) -> Vector4 {
-    let p = spot;
-    if k == 0 {
-      return p;
+  // Where each of n people stands and the point they face. Four or more split into two knots about 5 m apart half
+  // the time (two pairs chatting); otherwise one loose circle. Everyone faces the middle of their own knot, give or
+  // take a little, and the whole thing is turned at random.
+  private func StreetLayout(centre: Vector4, n: Int32, out spots: array<Vector4>, out looks: array<Vector4>) -> Void {
+    let turn = RandRangeF(0.0, 6.2831);
+    let knots: array<Vector4>;
+    let sizes: array<Int32>;
+    if n >= 4 && RandRange(0, 100) < 50 {
+      let gap = RandRangeF(2.2, 3.0);
+      ArrayPush(knots, new Vector4(centre.X + CosF(turn) * gap, centre.Y + SinF(turn) * gap, centre.Z, 1.0));
+      ArrayPush(knots, new Vector4(centre.X - CosF(turn) * gap, centre.Y - SinF(turn) * gap, centre.Z, 1.0));
+      ArrayPush(sizes, (n + 1) / 2);
+      ArrayPush(sizes, n / 2);
+    } else {
+      ArrayPush(knots, centre);
+      ArrayPush(sizes, n);
     }
-    let angle = 1.2566 * Cast<Float>(k);
-    p.X += CosF(angle) * 1.6;
-    p.Y += SinF(angle) * 1.6;
-    return p;
+    let nav = GameInstance.GetNavigationSystem(this.GetGameInstance());
+    let i = 0;
+    while i < ArraySize(knots) {
+      let c = knots[i];
+      let size = sizes[i];
+      let radius = RNStreetRules.StreetKnotRadius(size);
+      let start = RandRangeF(0.0, 6.2831);
+      let k = 0;
+      while k < size {
+        let a = start + 6.2831 * Cast<Float>(k) / Cast<Float>(size) + RandRangeF(-0.25, 0.25);
+        let r = radius + RandRangeF(-0.1, 0.15);
+        let p = new Vector4(c.X + CosF(a) * r, c.Y + SinF(a) * r, c.Z, 1.0);
+        let snap = nav.FindPointInSphereOnlyHumanNavmesh(p, 1.0, NavGenAgentSize.Human, false);
+        if Equals(snap.status, worldNavigationRequestStatus.OK) {
+          p = snap.point;
+        }
+        // Look at the middle of the knot, a little to one side or the other.
+        let side = RandRangeF(-0.35, 0.35);
+        let look = new Vector4(c.X + CosF(a + 1.5708) * side, c.Y + SinF(a + 1.5708) * side, p.Z, 1.0);
+        ArrayPush(spots, p);
+        ArrayPush(looks, look);
+        k += 1;
+      }
+      i += 1;
+    }
+  }
+
+  // Plain gangers for a street group: different records where the gang has enough of both bodies, never the named
+  // members' own record first.
+  private func StreetGangerRecords(gang: CName, named: array<ref<NemesisRecord>>, count: Int32) -> array<TweakDBID> {
+    let pool: array<TweakDBID>;
+    for id in RNChrome.Backup(gang, false) {
+      if IsDefined(TweakDBInterface.GetCharacterRecord(id)) && !ArrayContains(pool, id) {
+        ArrayInsert(pool, RandRange(0, ArraySize(pool) + 1), id);
+      }
+    }
+    for id in RNChrome.Backup(gang, true) {
+      if IsDefined(TweakDBInterface.GetCharacterRecord(id)) && !ArrayContains(pool, id) {
+        ArrayInsert(pool, RandRange(0, ArraySize(pool) + 1), id);
+      }
+    }
+    // Named members' records go to the back of the queue.
+    for m in named {
+      if ArrayContains(pool, m.recordID) {
+        ArrayRemove(pool, m.recordID);
+        ArrayPush(pool, m.recordID);
+      }
+    }
+    if ArraySize(pool) == 0 {
+      ArrayPush(pool, named[0].recordID);
+    }
+    let out: array<TweakDBID>;
+    let i = 0;
+    while i < count {
+      ArrayPush(out, pool[i % ArraySize(pool)]);
+      i += 1;
+    }
+    return out;
+  }
+
+  // ---- the street group notices V (James 15:14) ----
+
+  private func StartStreetWatch() -> Void {
+    if this.m_streetWatching {
+      return;
+    }
+    this.m_streetWatching = true;
+    let cb = new RNStreetWatch();
+    cb.director = this;
+    GameInstance.GetDelaySystem(this.GetGameInstance()).DelayCallback(cb, RNStreetRules.StreetWatchSeconds(), false);
+  }
+
+  // Twice a second while a group is out: they turn to watch V when V comes close, and turn on V if V crowds them or
+  // comes up with a weapon out. If V walks off first they go back to their talk.
+  public func WatchStreet() -> Void {
+    this.m_streetWatching = false;
+    let player = GetPlayer(this.GetGameInstance());
+    if !this.m_hasStreet || this.m_streetHostile || !IsDefined(player) {
+      return;
+    }
+    if !RNInMenu(this.GetGameInstance()) {
+      let d = Vector4.Distance2D(player.GetWorldPosition(), this.m_streetAt);
+      let armed = IsDefined(GameInstance.GetTransactionSystem(this.GetGameInstance()).GetItemInSlot(player, t"AttachmentSlots.WeaponRight"));
+      let now = EngineTime.ToFloat(GameInstance.GetEngineTime(this.GetGameInstance()));
+      if d <= RNStreetRules.StreetNoticeDistance() {
+        if !this.m_streetNoticed || now >= this.m_streetTurnAt {
+          this.TurnStreet(true, player);
+          this.m_streetTurnAt = now + 4.0;
+        }
+        this.m_streetNoticed = true;
+      } else if this.m_streetNoticed && d > RNStreetRules.StreetForgetDistance() {
+        this.m_streetNoticed = false;
+        this.TurnStreet(false, player);
+      }
+      this.m_streetCrowded = RNStreetRules.StreetAnger(this.m_streetCrowded, d, armed, RNStreetRules.StreetWatchSeconds());
+      if this.m_streetCrowded >= RNStreetRules.StreetAngerLimit() {
+        this.StreetTurnsHostile(player, d, armed);
+        return;
+      }
+    }
+    this.StartStreetWatch();
+  }
+
+  // Everyone still standing turns toward V (watch) or back to their own knot.
+  private func TurnStreet(toV: Bool, player: ref<PlayerPuppet>) -> Void {
+    let i = 0;
+    while i < ArraySize(this.m_streetIds) {
+      let npc = GameInstance.FindEntityByID(this.GetGameInstance(), this.m_streetIds[i]) as ScriptedPuppet;
+      if IsDefined(npc) && !npc.IsDead() && !ScriptedPuppet.IsDefeated(npc) {
+        let cmd = new AIRotateToCommand();
+        if toV {
+          AIPositionSpec.SetEntity(cmd.target, player);
+        } else {
+          let wp: WorldPosition;
+          WorldPosition.SetVector4(wp, this.m_streetSpots[i]);
+          AIPositionSpec.SetWorldPosition(cmd.target, wp);
+        }
+        cmd.angleTolerance = 10.0;
+        cmd.speed = 1.0;
+        npc.GetAIControllerComponent().SendCommand(cmd);
+      }
+      i += 1;
+    }
+  }
+
+  private func StreetTurnsHostile(player: ref<PlayerPuppet>, d: Float, armed: Bool) -> Void {
+    this.m_streetHostile = true;
+    for id in this.m_streetIds {
+      let npc = GameInstance.FindEntityByID(this.GetGameInstance(), id) as ScriptedPuppet;
+      if IsDefined(npc) && !npc.IsDead() {
+        npc.GetAttitudeAgent().SetAttitudeTowards(player.GetAttitudeAgent(), EAIAttitude.AIA_Hostile);
+        TargetTrackingExtension.InjectThreat(npc, player);
+      }
+    }
+    RNLog("street group: turned on V (" + FloatToStringPrec(d, 1) + " m, " + (armed ? "armed" : "unarmed") + ")");
   }
 
   // Every tick: the group goes once V is well away (bodies too). Named members still alive go back to waiting.
@@ -2592,6 +2789,9 @@ public class NemesisDirector extends ScriptableSystem {
     }
     ArrayClear(this.m_streetIds);
     ArrayClear(this.m_streetRecIds);
+    ArrayClear(this.m_streetSpots);
+    this.m_streetHostile = false;
+    this.m_streetNoticed = false;
     this.m_hasStreet = false;
     this.m_nextStreetAt = core.Now() + RNStreetRules.StreetGroupCooldownHours() * RNRules.Hour();
     RNLog("street group gone: V moved away");
@@ -3176,6 +3376,16 @@ public class NemesisEscape extends DelayCallback {
   public func Call() -> Void {
     if IsDefined(this.director) {
       this.director.FinishEscape(this);
+    }
+  }
+}
+
+public class RNStreetWatch extends DelayCallback {
+  public let director: wref<NemesisDirector>;
+
+  public func Call() -> Void {
+    if IsDefined(this.director) {
+      this.director.WatchStreet();
     }
   }
 }
