@@ -41,6 +41,14 @@ public class NemesisDirector extends ScriptableSystem {
   private let m_warnedRecId: Int32;
   // Gangers already questioned (entity hashes), so each talks once.
   private let m_talked: array<Uint32>;
+  // Phase 3 hideouts. Gangers whose spot was already looked at (entity hashes).
+  private let m_learned: array<Uint32>;
+  // The map pin on the tracked lead's hideout, and whose it is (not saved: made again after a load).
+  private let m_leadPin: NewMappinID;
+  private let m_leadPinRec: Int32;
+  private let m_leadPinHideout: Int32;
+  // The hideout the tracked lead in the world now was placed at (0 if none).
+  private let m_campHideout: Int32;
 
   private func FirstAttach(id: EntityID) -> Bool {
     for done in this.m_setUp {
@@ -85,11 +93,23 @@ public class NemesisDirector extends ScriptableSystem {
       return;
     }
     let street = RNStreetSystem.Get(npc.GetGame());
+    let hash = EntityID.GetHash(npc.GetEntityID());
+    // Where the game puts a faction's people is its turf: remember the spot as one of its hideouts.
+    if !ArrayContains(this.m_learned, hash) {
+      ArrayPush(this.m_learned, hash);
+      if ArraySize(this.m_learned) > 200 {
+        ArrayErase(this.m_learned, 0);
+      }
+      let turf = RNTurfSystem.Get(npc.GetGame());
+      let core = RealNRAGESystem.Get(npc.GetGame());
+      if IsDefined(turf) && IsDefined(street) && IsDefined(core) {
+        turf.Learn(gang, npc.GetWorldPosition(), street.CurrentDistrict(), core.Now());
+      }
+    }
     let stage = IsDefined(street) ? street.FactionStage(gang) : 1;
     if stage <= 1 {
       return;
     }
-    let hash = EntityID.GetHash(npc.GetEntityID());
     if ArrayContains(this.m_toughened, hash) {
       return;
     }
@@ -223,9 +243,13 @@ public class NemesisDirector extends ScriptableSystem {
     let now = core.Now();
     let street = RNStreetSystem.Get(npc.GetGame());
     if byV {
-      // The lead is used up once V has caught him.
+      // The lead is used up once V has caught him; if V caught him at his hideout, V has cleared it.
+      if this.m_huntIsTarget && wasHunting && rec.hideout != 0 {
+        this.ClearHideout(core, rec);
+      }
       rec.exposed = false;
       rec.tracked = false;
+      rec.hideout = 0;
       rec.district = street.CurrentDistrict();
     }
     if !killed {
@@ -690,17 +714,23 @@ public class NemesisDirector extends ScriptableSystem {
       let gone = !des.IsSpawned(this.m_huntNemesisId) && !des.IsSpawning(this.m_huntNemesisId);
       let far = false;
       let him = des.GetEntity(this.m_huntNemesisId) as GameObject;
-      if IsDefined(him) {
-        far = Vector4.Distance(vPos, him.GetWorldPosition()) > (this.m_huntIsTarget ? 350.0 : 250.0);
+      if IsDefined(him) && !this.m_huntIsTarget {
+        far = Vector4.Distance(vPos, him.GetWorldPosition()) > 250.0;
       }
-      if this.m_huntIsTarget && (!IsDefined(rec) || gone || far) {
-        // V walked away from a tracked lead: he goes to ground, and turns up again a little later.
-        this.m_nextTargetAt = core.Now() + RNRules.Hour();
+      if this.m_huntIsTarget {
+        let camp = RNTurfSystem.Get(this.GetGameInstance()).FindHideout(this.m_campHideout);
+        far = !IsDefined(camp) || Vector4.Distance(vPos, camp.Position()) > RNTurfRules.CampDespawnDistance();
+      }
+      if this.m_huntIsTarget && (!IsDefined(rec) || far) {
+        // V left the area of a tracked lead's hideout: they stay there, out of the world until V comes back.
         if IsDefined(rec) && rec.alive {
           rec.state = RNState.Waiting();
-          RNLog("tracked lead left behind: " + rec.Describe());
+          RNLog("tracked lead left at the hideout: " + rec.Describe());
         }
         this.EndHunt(true);
+        return;
+      }
+      if this.m_huntIsTarget {
         return;
       }
       if !IsDefined(rec) || gone || far {
@@ -723,6 +753,18 @@ public class NemesisDirector extends ScriptableSystem {
       RNLog("cleaned up hunt leftovers");
     }
 
+    // A tracked lead waits at their hideout, pinned on the map (James, 00:16): they are placed there when V comes
+    // near, whether V walks, drives or fights their way in.
+    let lead = this.TrackedLead(core);
+    this.UpdateLeadPin(core, lead);
+    if IsDefined(lead) && lead.hideout != 0 && lead.state != RNState.Hunting() {
+      let h = RNTurfSystem.Get(this.GetGameInstance()).FindHideout(lead.hideout);
+      if IsDefined(h) && Vector4.Distance(vPos, h.Position()) < RNTurfRules.CampSpawnDistance() {
+        this.StartCamp(core, player, lead, h);
+        return;
+      }
+    }
+
     if player.IsInCombat() || VehicleComponent.IsMountedToVehicle(this.GetGameInstance(), player) {
       return;
     }
@@ -734,15 +776,10 @@ public class NemesisDirector extends ScriptableSystem {
       this.StartHunt(core, player, due);
       return;
     }
-    let lead = this.TrackedLead(core);
-    if IsDefined(lead) && core.Now() >= this.m_nextTargetAt {
-      this.StartTarget(core, player, lead, true);
-      return;
-    }
     if RandRange(0, 10000) < RNStreetRules.SightingChance() {
       let seen = this.SightingHere(core);
       if IsDefined(seen) {
-        this.StartTarget(core, player, seen, false);
+        this.Sighting(core, player, seen);
       }
     }
   }
@@ -847,58 +884,144 @@ public class NemesisDirector extends ScriptableSystem {
     // (play test 23:47: the refusal message read as the lead not working).
     if rec.tracked && !(rec.hate > 0 ? this.MayHunt(rec) : this.MayComeOut(rec)) {
       RealNRAGESystem.Get(this.GetGameInstance()).AddEvent(RNEventKind.Tracked(), rec.gang, n"", rec.id, 0, rec.rank);
-      RNNotify(this.GetGameInstance(), "Tracking " + rec.Nick() + ". They'll surface once the " + RNRules.FactionName(rec.gang)
+      RNNotify(this.GetGameInstance(), "Tracking " + rec.Nick() + ". They'll show up at their hideout once the " + RNRules.FactionName(rec.gang)
         + " heat reaches stage " + ToString(rec.rank) + (RNRules.IsBossRank(rec.rank) ? " (with a lead)." : "."));
+    } else if rec.tracked && !this.AssignHideout(core, rec, new Vector4(0.0, 0.0, 0.0, 1.0), false) {
+      RNNotify(this.GetGameInstance(), "Tracking " + rec.Nick() + ". Nobody knows where the " + RNRules.FactionName(rec.gang)
+        + " hole up yet: their hideouts show up as V runs into them.");
     }
     this.EnsureTicking();
     RNLog((rec.tracked ? "tracking " : "stopped tracking ") + rec.Describe());
     return true;
   }
 
-  // A tracked lead (pinned: he waits up ahead with his crew until V comes for him) or a sighting (not pinned: a
-  // ranked member out on his gang's business, there for V to notice or leave alone).
-  private func StartTarget(core: ref<RealNRAGESystem>, player: ref<PlayerPuppet>, rec: ref<NemesisRecord>, pinned: Bool) -> Void {
-    let spot: Vector4;
-    if !this.FindSpotAhead(player, spot) {
-      RNLog("tracked lead / sighting: no spot on the navmesh ahead of V, will try again");
+  // ---- Phase 3: hideouts (camps) ----
+
+  // A lead V knows about holes up at one of their faction's hideouts. fallback: a spot to use (and remember as a
+  // hideout) if the faction has none known yet, such as where V questioned one of them. False if none.
+  public func AssignHideout(core: ref<RealNRAGESystem>, rec: ref<NemesisRecord>, fallback: Vector4, hasFallback: Bool) -> Bool {
+    let turf = RNTurfSystem.Get(this.GetGameInstance());
+    if rec.hideout != 0 && IsDefined(turf.FindHideout(rec.hideout)) && Equals(turf.FindHideout(rec.hideout).gang, rec.gang) {
+      return true;
+    }
+    let player = GetPlayer(this.GetGameInstance());
+    let vPos = IsDefined(player) ? player.GetWorldPosition() : fallback;
+    let h = turf.PickFor(rec.gang, rec.district, vPos, RNTurfRules.LeadMinDistance());
+    if !IsDefined(h) && hasFallback {
+      h = turf.Learn(rec.gang, fallback, RNStreetSystem.Get(this.GetGameInstance()).CurrentDistrict(), core.Now());
+    }
+    if !IsDefined(h) {
+      rec.hideout = 0;
+      return false;
+    }
+    rec.hideout = h.id;
+    if TDBID.IsValid(h.district) {
+      rec.district = h.district;
+    }
+    RNLog("hideout: " + rec.Name() + " holes up at #" + ToString(h.id) + " in " + RNStreetSystem.DistrictName(h.district));
+    return true;
+  }
+
+  // Where a lead is, for messages and CONTACTS: "a hideout in Kabuki", or "" if nobody knows.
+  public func HideoutText(rec: ref<NemesisRecord>) -> String {
+    if rec.hideout == 0 {
+      return "";
+    }
+    let h = RNTurfSystem.Get(this.GetGameInstance()).FindHideout(rec.hideout);
+    if !IsDefined(h) {
+      return "";
+    }
+    return "a hideout in " + RNStreetSystem.DistrictName(h.district);
+  }
+
+  // One map pin, on the tracked lead's hideout, while the faction's heat lets them out. Made again after a load.
+  private func UpdateLeadPin(core: ref<RealNRAGESystem>, lead: ref<NemesisRecord>) -> Void {
+    if IsDefined(lead) && lead.hideout == 0 {
+      this.AssignHideout(core, lead, new Vector4(0.0, 0.0, 0.0, 1.0), false);
+    }
+    let want = IsDefined(lead) && lead.hideout != 0 && !(this.m_huntIsTarget && this.m_huntRecId == lead.id);
+    if want && this.m_leadPin.value != 0ul && this.m_leadPinRec == lead.id && this.m_leadPinHideout == lead.hideout {
       return;
     }
-    this.m_huntIsTarget = true;
-    this.m_pinTarget = pinned;
-    this.SpawnHunt(core, player, rec, spot, false);
-    let street = RNStreetSystem.Get(this.GetGameInstance());
-    if pinned {
-      core.AddEvent(RNEventKind.LeadSurfaced(), rec.gang, n"", rec.id, 0, rec.rank);
-      RNNotify(this.GetGameInstance(), RNRules.Title(rec.gang, rec.rank) + " " + rec.Name() + " is close by, around "
-        + RNStreetSystem.DistrictName(street.CurrentDistrict()) + ". Marked on your map.");
-    } else {
-      RNLog("sighting: " + rec.Describe());
-      core.AddEvent(RNEventKind.Sighting(), rec.gang, n"", rec.id, 0, rec.rank);
-      RNNotify(this.GetGameInstance(), "Word on the street: " + RNRules.Title(rec.gang, rec.rank) + " " + rec.Name()
-        + RNRules.FactionOf(rec.gang) + " is around.");
+    let mappins = GameInstance.GetMappinSystem(this.GetGameInstance());
+    if this.m_leadPin.value != 0ul {
+      mappins.UnregisterMappin(this.m_leadPin);
+      this.m_leadPin.value = 0ul;
+    }
+    if !want {
+      return;
+    }
+    let h = RNTurfSystem.Get(this.GetGameInstance()).FindHideout(lead.hideout);
+    if !IsDefined(h) {
+      return;
+    }
+    let pin: MappinData;
+    pin.mappinType = t"Mappins.QuestDynamicMappinDefinition";
+    pin.variant = gamedataMappinVariant.BountyHuntVariant;
+    pin.active = true;
+    pin.visibleThroughWalls = true;
+    let pos = h.Position();
+    pos.Z += 2.0;
+    this.m_leadPin = mappins.RegisterMappin(pin, pos);
+    let first = this.m_leadPinRec != lead.id;
+    this.m_leadPinRec = lead.id;
+    this.m_leadPinHideout = lead.hideout;
+    RNLog("lead pin: " + lead.Name() + " at hideout #" + ToString(h.id));
+    if first {
+      core.AddEvent(RNEventKind.LeadSurfaced(), lead.gang, n"", lead.id, 0, lead.rank, h.id);
+      RNNotify(this.GetGameInstance(), RNRules.Title(lead.gang, lead.rank) + " " + lead.Name() + " is holed up at "
+        + this.HideoutText(lead) + ". Marked on your map.");
     }
   }
 
-  // About 60 m ahead of V, on the human navmesh.
-  private func FindSpotAhead(player: ref<PlayerPuppet>, out spot: Vector4) -> Bool {
+  // V is near the tracked lead's hideout: they and their people are there, not expecting V.
+  private func StartCamp(core: ref<RealNRAGESystem>, player: ref<PlayerPuppet>, rec: ref<NemesisRecord>, h: ref<RNHideout>) -> Void {
     let nav = GameInstance.GetNavigationSystem(this.GetGameInstance());
-    let pos = player.GetWorldPosition();
-    let fwd = player.GetWorldForward();
-    let tries: array<Float> = [60.0, 45.0, 30.0];
-    for d in tries {
-      let c = pos;
-      c.X += fwd.X * d;
-      c.Y += fwd.Y * d;
-      let r = nav.FindPointInSphereOnlyHumanNavmesh(c, 8.0, NavGenAgentSize.Human, false);
-      if Equals(r.status, worldNavigationRequestStatus.OK) {
-        spot = r.point;
-        return true;
-      }
+    let spot = h.Position();
+    let r = nav.FindPointInSphereOnlyHumanNavmesh(spot, 10.0, NavGenAgentSize.Human, false);
+    if Equals(r.status, worldNavigationRequestStatus.OK) {
+      spot = r.point;
     }
-    return false;
+    this.m_huntIsTarget = true;
+    this.m_pinTarget = true;
+    this.m_campHideout = h.id;
+    if this.m_leadPin.value != 0ul {
+      GameInstance.GetMappinSystem(this.GetGameInstance()).UnregisterMappin(this.m_leadPin);
+      this.m_leadPin.value = 0ul;
+    }
+    this.SpawnHunt(core, player, rec, spot, false);
+    RNLog("camp: " + rec.Name() + " placed at hideout #" + ToString(h.id));
   }
 
-  // V grabbed someone (Hooks/GrabHook.reds). If V holds a ganger for a few seconds, he talks.
+  // V cleared a hideout by beating or killing the one who held it: it lies empty for a while.
+  private func ClearHideout(core: ref<RealNRAGESystem>, rec: ref<NemesisRecord>) -> Void {
+    let h = RNTurfSystem.Get(this.GetGameInstance()).FindHideout(rec.hideout);
+    if !IsDefined(h) || NotEquals(h.gang, rec.gang) {
+      return;
+    }
+    core.AddEvent(RNEventKind.HideoutCleared(), h.gang, n"", rec.id, 0, rec.rank, h.id);
+    RNNotify(this.GetGameInstance(), "V cleared the " + RNRules.FactionName(h.gang) + " hideout in " + RNStreetSystem.DistrictName(h.district) + ".");
+    h.gang = n"";
+    h.changedAt = core.Now();
+    RNStreetSystem.Get(this.GetGameInstance()).Shift(rec.gang, RNStreetRules.FearForKilling(), RNStreetRules.RespectForKilling());
+  }
+
+  // Word on the street about a ranked member: V now has a lead on them, and where they hole up.
+  private func Sighting(core: ref<RealNRAGESystem>, player: ref<PlayerPuppet>, rec: ref<NemesisRecord>) -> Void {
+    if !this.AssignHideout(core, rec, player.GetWorldPosition(), false) {
+      return;
+    }
+    rec.exposed = true;
+    let tracking = IsDefined(this.TrackedLead(core));
+    RNLog("sighting: " + rec.Describe());
+    core.AddEvent(RNEventKind.Sighting(), rec.gang, n"", rec.id, 0, rec.rank, rec.hideout);
+    if !tracking {
+      rec.tracked = true;
+    }
+    RNNotify(this.GetGameInstance(), "Word on the street: " + RNRules.Title(rec.gang, rec.rank) + " " + rec.Name()
+      + RNRules.FactionOf(rec.gang) + " uses " + this.HideoutText(rec) + (tracking ? ". New lead in CONTACTS." : ". Marked on your map."));
+  }
+
   public func OnGrabbed(npc: ref<NPCPuppet>) -> Void {
     if !IsDefined(npc) || npc.IsDead() {
       return;
@@ -969,10 +1092,13 @@ public class NemesisDirector extends ScriptableSystem {
     if !TDBID.IsValid(lead.district) {
       lead.district = street.CurrentDistrict();
     }
+    this.AssignHideout(core, lead, npc.GetWorldPosition(), true);
     core.AddEvent(RNEventKind.Interrogated(), gang, n"", lead.id, IsDefined(rec) ? rec.id : 0, lead.rank);
     let stage = street.FactionStage(gang);
+    let where = this.HideoutText(lead);
     RNNotify(game, who + " talks: " + RNRules.Title(gang, lead.rank) + " " + lead.Name() + RNRules.FactionOf(gang)
-      + (stage >= lead.rank ? ". Track them from CONTACTS." : ". Track them from CONTACTS: they surface at heat stage " + ToString(lead.rank) + "."));
+      + (NotEquals(where, "") ? " holes up at " + where : "")
+      + (stage >= lead.rank ? ". Track them from CONTACTS." : ". Track them from CONTACTS: they show up there from heat stage " + ToString(lead.rank) + "."));
   }
 
   // The next rung up and only that (James, 22:40): a living member of the gang one rank above (a plain ganger
@@ -1191,6 +1317,7 @@ public class NemesisDirector extends ScriptableSystem {
           if !TDBID.IsValid(lead.district) {
             lead.district = p.district;
           }
+          this.AssignHideout(core, lead, new Vector4(0.0, 0.0, 0.0, 1.0), false);
           core.AddEvent(RNEventKind.Tip(), gang, n"", lead.id, 0, lead.rank);
           street.Send(RNTextKind.Lead(), lead.id, p.id, gang);
         }
@@ -1230,6 +1357,7 @@ public class NemesisDirector extends ScriptableSystem {
     if !TDBID.IsValid(lead.district) {
       lead.district = p.district;
     }
+    this.AssignHideout(core, lead, new Vector4(0.0, 0.0, 0.0, 1.0), false);
     core.AddEvent(RNEventKind.Tip(), gang, n"", lead.id, 0, lead.rank);
     street.Send(RNTextKind.Lead(), lead.id, p.id, gang);
     RNLog("informant: bought a lead from " + p.Name() + ": " + lead.Describe());
@@ -1542,6 +1670,7 @@ public class NemesisDirector extends ScriptableSystem {
       this.m_pin.value = 0ul;
     }
     this.m_huntIsTarget = false;
+    this.m_campHideout = 0;
     if despawnNow {
       GameInstance.GetDynamicEntitySystem().DeleteTagged(n"RealNRAGE.Hunt");
       this.m_hasLeftovers = false;

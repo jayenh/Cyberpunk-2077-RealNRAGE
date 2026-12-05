@@ -106,7 +106,7 @@ public abstract class RNRules {
   public static func FeudKillPercent() -> Int32 { return 40; }
   public static func ArrestPercent() -> Int32 { return 5; }
   public static func OtherDeathPercent() -> Int32 { return 3; }
-  public static func MaxEvents() -> Int32 { return 60; }
+  public static func MaxEvents() -> Int32 { return 150; }
 
   // Each faction's sworn enemies, written for this mod. Feuds are only fought between rivals.
   public static func Rivals(f: CName) -> array<CName> {
@@ -263,6 +263,8 @@ public abstract class RNRules {
       failed += RNRules.Expect("some chrome for " + NameToString(g), ArraySize(top) + ArraySize(topM) > 0 ? 1 : 0, 1);
     }
     failed += RNStreetRules.SelfTest();
+    failed += RNTurfRules.SelfTest();
+    failed += RNMind.SelfTest();
     failed += RNRules.Expect("one head per gang", RNRules.Seats(5), 1);
     failed += RNRules.Expect("roster adds up", RNRules.Seats(5) + RNRules.Seats(4) + RNRules.Seats(3) + RNRules.Seats(2) + RNRules.BaseRecruits(), RNRules.FullRoster());
     failed += RNRules.Expect("no climb into a full rank", RNRules.CanRankUp(3, 2) ? 1 : 0, 0);

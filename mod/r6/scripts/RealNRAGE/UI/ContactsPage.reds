@@ -362,12 +362,15 @@ public class RNContactsPage extends IScriptable {
     let n = 0;
     for r in core.Records() {
       if r.alive && r.exposed && !r.crew && n < RNContactsPage.MaxLeads() {
-        let where = TDBID.IsValid(r.district) ? "Around " + RNStreetSystem.DistrictName(r.district) + ". " : "";
+        let director = NemesisDirector.Get(this.m_game);
+        let place = director.HideoutText(r);
+        let where = NotEquals(place, "") ? "Holed up at " + place + ". "
+          : (TDBID.IsValid(r.district) ? "Last seen around " + RNStreetSystem.DistrictName(r.district) + ", hideout unknown. " : "Hideout unknown. ");
         let street = RNStreetSystem.Get(this.m_game);
         let stage = street.FactionStage(r.gang);
-        let waits = r.hate > 0 ? !NemesisDirector.Get(this.m_game).MayHunt(r) : !NemesisDirector.Get(this.m_game).MayComeOut(r);
-        let need = waits ? "Surfaces at heat stage " + ToString(r.rank) + " (now " + ToString(stage) + "). " : "";
-        let sub = r.tracked ? where + need + "TRACKING: they turn up near you, marked on the map. Select to stop." : where + need + "Select to track them down.";
+        let waits = r.hate > 0 ? !director.MayHunt(r) : !director.MayComeOut(r);
+        let need = waits ? "There from heat stage " + ToString(r.rank) + " (now " + ToString(stage) + "). " : "";
+        let sub = r.tracked ? where + need + "TRACKING: hideout marked on the map. Select to stop." : where + need + "Select to track.";
         this.Action(this.m_middle, RNRules.Title(r.gang, r.rank) + " " + r.Name() + RNWorldPage.Of(r.gang), sub, 1, r.id, r.gang);
         n += 1;
       }

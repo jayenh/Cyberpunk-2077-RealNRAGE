@@ -61,6 +61,19 @@ public class NemesisRecord {
   public persistent let district: TweakDBID;
   // His faction before he joined V's crew (gang is then RNRules.CrewGang()). Names come from this faction's lists.
   public persistent let formerGang: CName;
+  // Phase 3. The hideout (RNTurfSystem) a lead holes up in; 0 if V doesn't know where.
+  public persistent let hideout: Int32;
+  // Phase 3. One tie to another member (RNTie): kin, friend or rival. 0 if none.
+  public persistent let tieId: Int32;
+  public persistent let tieKind: Int32;
+  // Phase 3. Who he blames most besides V: a faction that killed his kin or friend (n"" if none).
+  public persistent let vendetta: CName;
+
+  // Phase 3 minds: temper, loyalty and ambition, 0..100, fixed per member and worked out from his id, so they cost
+  // nothing in the save.
+  public func Temper() -> Int32 { return RNMind.Trait(this.id, 1); }
+  public func Loyalty() -> Int32 { return RNMind.Trait(this.id, 2); }
+  public func Ambition() -> Int32 { return RNMind.Trait(this.id, 3); }
 
   // The faction whose name lists and titles he uses: his old one once he is in V's crew.
   public func NameGang() -> CName {
@@ -109,6 +122,63 @@ public class NemesisRecord {
   }
 }
 
+// Phase 3 minds: a member's character, from his id (no save cost).
+public abstract class RNMind {
+  // 0..100, spread fairly evenly, different for each of the three traits.
+  public static func Trait(id: Int32, which: Int32) -> Int32 {
+    let h = (id * 7919 + which * 104729) % 1000003;
+    h = (h * 31337 + 12345) % 1000003;
+    return Abs(h) % 101;
+  }
+
+  public static func TemperLabel(v: Int32) -> String {
+    return v >= 70 ? "hot-headed" : (v <= 30 ? "cold" : "steady");
+  }
+
+  public static func LoyaltyLabel(v: Int32) -> String {
+    return v >= 70 ? "loyal" : (v <= 30 ? "disloyal" : "dependable");
+  }
+
+  public static func AmbitionLabel(v: Int32) -> String {
+    return v >= 70 ? "ambitious" : (v <= 30 ? "content" : "eager");
+  }
+
+  public static func SelfTest() -> Int32 {
+    let failed = 0;
+    let i = 1;
+    let hi = 0;
+    let lo = 0;
+    while i <= 200 {
+      let t = RNMind.Trait(i, 3);
+      if t < 0 || t > 100 { failed += 1; }
+      if t >= 70 { hi += 1; }
+      if t <= 30 { lo += 1; }
+      i += 1;
+    }
+    // Roughly a third each side.
+    if hi < 30 || lo < 30 { failed += 1; }
+    if RNMind.Trait(5, 1) == RNMind.Trait(5, 2) && RNMind.Trait(5, 2) == RNMind.Trait(5, 3) { failed += 1; }
+    return failed;
+  }
+}
+
+// Phase 3 ties between members.
+public abstract class RNTie {
+  public static func None() -> Int32 { return 0; }
+  public static func Kin() -> Int32 { return 1; }
+  public static func Friend() -> Int32 { return 2; }
+  public static func Rival() -> Int32 { return 3; }
+
+  public static func Label(kind: Int32) -> String {
+    switch kind {
+      case 1: return "kin";
+      case 2: return "friend";
+      case 3: return "rival";
+    }
+    return "";
+  }
+}
+
 // How a member left his faction's hierarchy. Int32 constants, like RNState.
 public abstract class RNFate {
   public static func Alive() -> Int32 { return 0; }
@@ -117,6 +187,9 @@ public abstract class RNFate {
   public static func Arrested() -> Int32 { return 3; }
   public static func DiedOffscreen() -> Int32 { return 4; }
   public static func JoinedV() -> Int32 { return 5; }
+  // Phase 3.
+  public static func Betrayed() -> Int32 { return 6; }
+  public static func Defected() -> Int32 { return 7; }
 
   public static func Label(f: Int32) -> String {
     switch f {
@@ -125,6 +198,8 @@ public abstract class RNFate {
       case 3: return "arrested by NCPD";
       case 4: return "died off-screen";
       case 5: return "joined V's crew";
+      case 6: return "betrayed by his own";
+      case 7: return "went over to a rival";
     }
     return "alive";
   }
@@ -192,6 +267,26 @@ public abstract class RNEventKind {
   public static func Message() -> Int32 { return 21; }
   // recId (gang) came hunting V; detail 1 if it was the reveal of a hidden survival.
   public static func Hunting() -> Int32 { return 22; }
+  // Phase 3 off-screen world.
+  // gang and other went to war.
+  public static func WarDeclared() -> Int32 { return 23; }
+  // gang and other made peace.
+  public static func Peace() -> Int32 { return 24; }
+  // gang took a hideout from other; detail the hideout id, recId who led it (0 if nobody known).
+  public static func HideoutTaken() -> Int32 { return 25; }
+  // V cleared gang's hideout (detail the hideout id); recId who held it.
+  public static func HideoutCleared() -> Int32 { return 26; }
+  // recId (gang) turned on otherRecId, his superior, and took his seat (rank).
+  public static func Betrayal() -> Int32 { return 27; }
+  // recId left gang for other.
+  public static func Defection() -> Int32 { return 28; }
+  // recId (gang) swore revenge for otherRecId (his kin or friend, detail the tie kind); other is who he blames
+  // (n"" for V).
+  public static func Revenge() -> Int32 { return 29; }
+  // gang moved into an empty hideout (detail the hideout id).
+  public static func HideoutSettled() -> Int32 { return 30; }
+  // A rumour about V reached gang from other (detail: 1 fear, 2 respect).
+  public static func Rumour() -> Int32 { return 31; }
 }
 
 // Where a nemesis is in the loop. Int32 constants rather than an enum, so saves stay readable if values are added.
