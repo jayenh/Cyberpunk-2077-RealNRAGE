@@ -344,13 +344,95 @@ public class RNGangPage extends IScriptable {
         + "  (fear " + ToString(city.fear) + ", respect " + ToString(city.respect) + ")", 28, n"Regular", RNUi.White());
       let shown = 0;
       for d in street.StandingsFor(this.m_gang) {
-        if shown < 5 {
+        if shown < 3 {
           this.Line(RNStreetSystem.DistrictName(d.district) + ": " + RNStreetRules.StandingLabel(RNStreetRules.Standing(d.fear, d.respect)), 28, n"Regular", RNUi.Grey());
           shown += 1;
         }
       }
     }
+    this.TurfLines();
     this.Line("Point at a member for their file.", 26, n"Regular", RNUi.Grey());
+  }
+
+  // Phase 3: wars, the worst relations, and the hideouts the faction holds.
+  private func TurfLines() -> Void {
+    let turf = RNTurfSystem.Get(this.m_game);
+    if !IsDefined(turf) {
+      return;
+    }
+    this.Line("WARS AND TURF", 30, n"Medium", RNUi.Red());
+    let enemies = turf.Enemies(this.m_gang);
+    if ArraySize(enemies) > 0 {
+      let names = "";
+      for e in enemies {
+        names += (NotEquals(names, "") ? ", " : "") + RNRules.FactionName(e);
+      }
+      this.Line("At war with: " + names + ".", 28, n"Regular", RNUi.Red());
+    } else {
+      // Closest to war.
+      let worst = n"";
+      let worstValue = 0;
+      for f in RNRules.NemesisFactions() {
+        if NotEquals(f, this.m_gang) {
+          let v = turf.Relation(this.m_gang, f).value;
+          if v < worstValue {
+            worstValue = v;
+            worst = f;
+          }
+        }
+      }
+      this.Line(Equals(worst, n"") ? "At peace." : "At peace. Worst blood: the " + RNRules.FactionName(worst)
+        + " (" + ToString(worstValue) + ", war at " + ToString(RNTurfRules.WarAt()) + ").", 28, n"Regular", RNUi.White());
+    }
+    let held = turf.CountFor(this.m_gang);
+    let districts = turf.Districts(this.m_gang);
+    let where = "";
+    let i = 0;
+    while i < ArraySize(districts) && i < 4 {
+      where += (i > 0 ? ", " : "") + RNStreetSystem.DistrictName(districts[i]);
+      i += 1;
+    }
+    this.Line(held == 0 ? "No hideouts known yet: they turn up as V runs into the faction's people."
+      : ToString(held) + (held == 1 ? " hideout known" : " hideouts known") + (NotEquals(where, "") ? ": " + where + "." : "."), 26, n"Regular", RNUi.Grey());
+  }
+
+  // Phase 3: who they are (traits), who they are close to (ties), and the last things that happened to them.
+  private func MindLines(r: ref<NemesisRecord>) -> Void {
+    if r.IsSpike() {
+      return;
+    }
+    this.Line(StrUpper(RNMind.TemperLabel(r.Temper()) + ", " + RNMind.LoyaltyLabel(r.Loyalty()) + ", " + RNMind.AmbitionLabel(r.Ambition())), 26, n"Medium", RNUi.Rgb(180, 200, 220));
+    let core = RealNRAGESystem.Get(this.m_game);
+    if r.tieKind > 0 && r.tieId != 0 {
+      let other = core.FindRecord(r.tieId);
+      if IsDefined(other) {
+        let label = RNTie.Label(r.tieKind);
+        this.Line(StrUpper(label) + ": " + other.Name() + (other.alive ? "" : " (gone: " + RNFate.Label(other.fate) + ")"), 26, n"Regular", r.tieKind == RNTie.Rival() ? RNUi.Rgb(255, 160, 70) : RNUi.Rgb(120, 230, 140));
+      }
+    }
+    if NotEquals(r.vendetta, n"") {
+      this.Line("Blames the " + RNRules.FactionName(r.vendetta) + " for a death close to them.", 26, n"Regular", RNUi.Red());
+    }
+    if NotEquals(r.formerGang, n"") && !r.crew && NotEquals(r.formerGang, r.gang) {
+      this.Line("Once" + RNWorldPage.Of(r.formerGang) + ".", 26, n"Regular", RNUi.Grey());
+    }
+    let events = core.Events();
+    let i = ArraySize(events) - 1;
+    let shown = 0;
+    while i >= 0 && shown < 3 {
+      let e = events[i];
+      if e.recId == r.id || e.otherRecId == r.id {
+        let text = RNWorldPage.EventText(core, e);
+        if NotEquals(text, "") {
+          if shown == 0 {
+            this.Line("REMEMBERS", 26, n"Medium", RNUi.Red());
+          }
+          this.Line(text, 24, n"Regular", RNUi.Grey());
+          shown += 1;
+        }
+      }
+      i -= 1;
+    }
   }
 
   // Everything we know about the member under the mouse.
@@ -392,8 +474,8 @@ public class RNGangPage extends IScriptable {
       this.Line("Fear of V: " + ToString(r.fear) + " / 100" + (r.spared > 0 ? "  ·  spared " + ToString(r.spared) + "x" : ""), 30, n"Regular", RNUi.White());
     }
     if r.alive && r.exposed {
-      this.Line((r.tracked ? "Tracked: " : "Lead: ") + "V knows where to find them"
-        + (TDBID.IsValid(r.district) ? ", around " + RNStreetSystem.DistrictName(r.district) : "") + ". See CONTACTS.", 28, n"Regular", RNUi.Rgb(255, 220, 90));
+      let place = NemesisDirector.Get(this.m_game).HideoutText(r);
+      this.Line((r.tracked ? "Tracked: " : "Lead: ") + (NotEquals(place, "") ? "holed up at " + place : "V knows of them, hideout unknown") + ". See CONTACTS.", 28, n"Regular", RNUi.Rgb(255, 220, 90));
     }
     if r.alive && r.renown > 0 {
       this.Line("Street renown: " + ToString(r.renown), 30, n"Regular", RNUi.White());
@@ -403,5 +485,6 @@ public class RNGangPage extends IScriptable {
       let open = RNRules.Seats(r.rank + 1) - core.CountAt(r.gang, r.rank + 1);
       this.Line(open > 0 ? "A seat above is open." : "No seat above: waiting for one to open.", 26, n"Regular", RNUi.Grey());
     }
+    this.MindLines(r);
   }
 }

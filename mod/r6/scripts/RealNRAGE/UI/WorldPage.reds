@@ -190,6 +190,13 @@ public class RNWorldPage extends IScriptable {
       if enemies > 0 {
         sub += "   ·   " + ToString(enemies) + " after V";
       }
+      let turf = RNTurfSystem.Get(this.m_game);
+      if IsDefined(turf) {
+        let wars = turf.Enemies(gang);
+        if ArraySize(wars) > 0 {
+          sub += "   ·   at war";
+        }
+      }
       RNUi.Text(sub, 26, n"Regular", enemies > 0 ? RNUi.Rgb(230, 140, 130) : RNUi.Grey()).Reparent(lines);
       let street = RNStreetSystem.Get(this.m_game);
       if IsDefined(street) {
@@ -289,6 +296,14 @@ public class RNWorldPage extends IScriptable {
       case RNEventKind.NoTalk(): return "KEPT QUIET";
       case RNEventKind.Message(): return "MESSAGE";
       case RNEventKind.Hunting(): return "HUNTING V";
+      case RNEventKind.WarDeclared(): return "WAR";
+      case RNEventKind.Peace(): return "PEACE";
+      case RNEventKind.HideoutTaken(): return "TURF TAKEN";
+      case RNEventKind.HideoutCleared(): return "V CLEARED";
+      case RNEventKind.Betrayal(): return "BETRAYAL";
+      case RNEventKind.Defection(): return "TURNCOAT";
+      case RNEventKind.Revenge(): return "REVENGE";
+      case RNEventKind.HideoutSettled(): return "MOVED IN";
     }
     return "";
   }
@@ -315,8 +330,25 @@ public class RNWorldPage extends IScriptable {
       case RNEventKind.Sighting(): return RNUi.Rgb(255, 220, 90);
       case RNEventKind.Message(): return RNUi.Rgb(120, 200, 255);
       case RNEventKind.Hunting(): return RNUi.Red();
+      case RNEventKind.WarDeclared(): return RNUi.Red();
+      case RNEventKind.Peace(): return RNUi.Rgb(120, 230, 140);
+      case RNEventKind.HideoutTaken(): return RNUi.Rgb(255, 160, 70);
+      case RNEventKind.HideoutCleared(): return RNUi.Cyan();
+      case RNEventKind.Betrayal(): return RNRules.RankColor(4);
+      case RNEventKind.Defection(): return RNRules.RankColor(4);
+      case RNEventKind.Revenge(): return RNUi.Red();
     }
     return RNUi.Grey();
+  }
+
+  // " in Kabuki" for a hideout id, or "" if it is not known.
+  public static func HideoutIn(id: Int32) -> String {
+    if id == 0 {
+      return "";
+    }
+    let turf = RNTurfSystem.Get(GetGameInstance());
+    let h = IsDefined(turf) ? turf.FindHideout(id) : null;
+    return IsDefined(h) && TDBID.IsValid(h.district) ? " in " + RNStreetSystem.DistrictName(h.district) : "";
   }
 
   // " of the Tyger Claws", " of Arasaka".
@@ -333,6 +365,15 @@ public class RNWorldPage extends IScriptable {
     let title = RNRules.Title(e.gang, e.rank);
     // Kinds that may have no record behind them.
     switch e.kind {
+      case RNEventKind.WarDeclared():
+        return "War broke out between the " + RNRules.FactionName(e.gang) + " and the " + RNRules.FactionName(e.other) + ".";
+      case RNEventKind.Peace():
+        return "The " + RNRules.FactionName(e.gang) + " and the " + RNRules.FactionName(e.other) + " stopped fighting, for now.";
+      case RNEventKind.HideoutTaken():
+        return (IsDefined(a) ? a.Name() + " led the " : "The ") + RNRules.FactionName(e.gang) + " in taking a "
+          + RNRules.FactionName(e.other) + " hideout" + RNWorldPage.HideoutIn(e.detail) + ".";
+      case RNEventKind.HideoutSettled():
+        return "The " + RNRules.FactionName(e.gang) + " moved into an empty hideout" + RNWorldPage.HideoutIn(e.detail) + ".";
       case RNEventKind.CheatedDeath():
         // Hidden survival: V finds out when they come hunting (the HUNTING V entry says so).
         return "";
@@ -398,9 +439,27 @@ public class RNWorldPage extends IScriptable {
       case RNEventKind.Tracked():
         return "V is tracking " + a.Name() + ", " + title + RNWorldPage.Of(e.gang) + ". They surface at heat stage " + ToString(e.rank) + ".";
       case RNEventKind.LeadSurfaced():
-        return a.Name() + ", " + title + RNWorldPage.Of(e.gang) + ", surfaced near V. Marked on the map.";
+        return a.Name() + ", " + title + RNWorldPage.Of(e.gang) + ", is holed up at a hideout" + RNWorldPage.HideoutIn(e.detail) + ". Marked on the map.";
       case RNEventKind.Sighting():
-        return "Word on the street: " + a.Name() + ", " + title + RNWorldPage.Of(e.gang) + ", was seen around.";
+        return "Word on the street: " + a.Name() + ", " + title + RNWorldPage.Of(e.gang) + ", uses a hideout" + RNWorldPage.HideoutIn(e.detail) + ".";
+      case RNEventKind.HideoutCleared():
+        return "V cleared the " + RNRules.FactionName(e.gang) + " hideout" + RNWorldPage.HideoutIn(e.detail) + ", held by " + a.Name() + ".";
+      case RNEventKind.Betrayal():
+        if !IsDefined(b) {
+          return "";
+        }
+        return e.detail == 1
+          ? a.Name() + RNWorldPage.Of(e.gang) + " turned on " + b.Name() + ", " + title + ", and did not live to brag."
+          : a.Name() + RNWorldPage.Of(e.gang) + " betrayed " + b.Name() + " and took their seat as " + title + ".";
+      case RNEventKind.Defection():
+        return a.Name() + " walked out on the " + RNRules.FactionName(e.gang) + " and went over to the " + RNRules.FactionName(e.other) + ".";
+      case RNEventKind.Revenge():
+        if !IsDefined(b) {
+          return "";
+        }
+        return Equals(e.other, n"")
+          ? a.Name() + RNWorldPage.Of(e.gang) + " swore revenge on V for " + b.Name() + ", their " + RNTie.Label(e.detail) + "."
+          : a.Name() + RNWorldPage.Of(e.gang) + " blames the " + RNRules.FactionName(e.other) + " for " + b.Name() + ", their " + RNTie.Label(e.detail) + ".";
       case RNEventKind.Hunting():
         return e.detail == 1
           ? a.Name() + RNWorldPage.Of(e.gang) + " survived V, and came hunting."

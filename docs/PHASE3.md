@@ -1,0 +1,75 @@
+# Phase 3: a city that moves without V
+
+Built 2026-12-05 on branch `phase-2/full` (stacked on the Phase 2 fixes). Compiled against the game's scripts with
+`tools/lint.sh` (redscript 0.5.32 + Codeware 1.21.6); **not yet run in the game**.
+
+Scope from the plan: off-screen sim (wars, turf, hideouts changing hands, betrayal, revenge plots); minds, memories,
+ties, romance, rumours, news feed. Gate: performance and save size within budget on a long save.
+
+## Systems
+
+| System | How it works | Where |
+| --- | --- | --- |
+| Hideouts | Learned, not hand-placed: when the game spawns a faction's ganger, that spot becomes one of the faction's hideouts, unless one is within 150 m. Up to 10 per founding faction, 130 in all. Each remembers its district and who holds it now. | `Core/Turf.reds` (`RNTurfSystem.Learn`), `Director.OnNpcAttached` |
+| Leads at hideouts (James, 00:16) | A lead holes up at a hideout of their faction: the interrogation's district first, at least 200 m from V. If the faction has no known hideout, the spot where V questioned their ganger becomes one. Tracking pins the hideout on the map (only once the heat stage lets them out). Within 220 m of it, the lead and their people are placed there, not expecting V; beyond 380 m they are taken out again and stay there. Sightings no longer spawn anyone: they give V a lead and its hideout, tracked at once if nothing else is. | `Director.AssignHideout`, `UpdateLeadPin`, `StartCamp`, `Sighting` |
+| V clears a hideout | Beat or kill the lead at their hideout: the hideout lies empty for 48 game hours (fear and respect as for a kill), then its founder moves back in, or 40% of the time an enemy at war gets there first. | `Director.ClearHideout`, `RNWorldSim.Resettle` |
+| Relations and wars | One value per pair of the 13 factions (78 pairs), -100..100. Start: usual rivals -45, corps/NCPD against the street -20, others -10. Every street fight sours the pair (-8, a kill -15); old rivals flare up (6% a turn, -15); otherwise relations drift back 1 a turn. War at -70 or below, peace once back above -40; a war cools by only 1 a turn. War and peace are on-screen messages and in the feed. | `RNTurfRules`, `RNWorldSim.Relations` |
+| Raids | Each turn, each war has a 35% chance of a raid on one of the defender's hideouts (one in a district the attacker also holds, if any). Odds 15..75% by strength (living members weighted by rank). A faction never loses its last hideout. Leads who held a lost hideout must find another. | `RNWorldSim.Raids` |
+| Wars change feuds | A faction at war fights twice as often and 70% of the time picks its enemy; otherwise a member's vendetta, otherwise a usual rival. | `Director.FactionTurn`, `RNWorldSim.FeudTarget` |
+| Minds | Temper, loyalty and ambition, 0..100 each, worked out from the member's id, so they cost nothing in the save. Shown in the dossier (e.g. "HOT-HEADED, DISLOYAL, AMBITIOUS"). Temper picks raid leaders; loyalty and ambition drive betrayal and defection. | `RNMind` in `Core/Records.reds` |
+| Ties | A few members a turn settle one tie in their own faction: kin 15%, friend 20%, rival 15%, none 50%. | `RNWorldSim.FormTies` |
+| Revenge | When someone dies, their kin or friend swears revenge: on V (hate 45 for kin, 30 for a friend; a new nemesis who comes within 6 h) or on the faction that killed them (a vendetta: relations -10 and feuds aimed at them). A rival is not sorry (renown +1). | `RNWorldSim.OnDeath` |
+| Betrayal | Rarely, the most ambitious, least loyal member turns on someone in the rank above (their rival if they have one) and takes the seat. A head keeps their 25% survival chance; if it holds, the traitor dies. | `RNWorldSim.Betrayal` |
+| Defection | In a war, a disloyal member (rank 3 or below, no quarrel with V, not a lead) goes over to the enemy, starting at the bottom. Their name never changes. | `RNWorldSim.Defections` |
+| Rumours | When V frightens a faction, every other faction in the same district hears a quarter of it (city-wide fear). | `RNStreetSystem.Shift` |
+| Memories | The dossier shows the last three things that happened to a member (REMEMBERS), from the feed. | `GangPage.MindLines` |
+| News | New feed kinds: WAR, PEACE, TURF TAKEN, V CLEARED, BETRAYAL, TURNCOAT, REVENGE, MOVED IN. The feed now keeps the latest 150 entries. | `UI/WorldPage.reds` |
+| Screens | GANGS summary: WARS AND TURF (enemies or the worst blood, hideouts and districts). Dossier: traits, tie, vendetta, former faction, REMEMBERS, and where a lead holes up. WORLD standings: "at war". CONTACTS: where each lead holes up. | `UI/` |
+
+## Budget (the Phase 3 gate)
+
+Everything new in the save is capped:
+
+| Saved | Cap | Rough size |
+| --- | --- | --- |
+| Hideouts | 130 | 9 fields each |
+| Relations | 78 (every pair once) | 5 fields each |
+| Feed events | 150 (was 60) | 8 fields each |
+| New per-member fields | hideout, tie, tie kind, vendetta | 4 small fields |
+| Minds | 0: worked out from the id | nothing |
+
+Living members stay at 13 x 19. Dead members are pruned once nothing in the feed mentions them and they hold no grudge.
+Work per world turn (every 6 game hours) is a few passes over about 300 records and 130 hideouts. Per ganger the game
+spawns, one pass over the hideouts, once per ganger. On load, the log reports records, hideouts, relations and wars
+(`turf: ...`): check those on a long save.
+
+## Decisions (James's rule: weigh, recommend, act, list them here)
+
+1. **Hideouts come from where the game puts its gangers.** Hand-placing coordinates for 13 factions would mean
+   guessing positions we can't check from here. Learning them puts every hideout on real, walkable gang turf and
+   grows with play. The cost is that a faction V hasn't run into yet has no known hideouts; its leads say "hideout
+   unknown" until one turns up, and the first interrogation always gives one.
+2. **Sightings give a lead instead of spawning someone.** James's 00:16 note was about spawning on V; a sighting now
+   names the hideout and, if V isn't tracking anyone, tracks it.
+3. **Grudge-holders still come to V.** Hunters are the nemesis system's core; only leads and sightings moved to
+   hideouts.
+4. **Wars come from the feuds.** Wars are not scripted or random: every fight, flare-up and vendetta moves the pair's
+   relations, and war breaks out at -70. The rates are set so a war starts within a few in-game days. The dev key `-`
+   starts one now.
+5. **Minds cost nothing in the save.** Traits are worked out from the member's id. They are fixed, which suits named
+   characters.
+6. **Ties stay inside a faction.** That keeps revenge readable: kin avenge kin, and a vendetta turns a faction on its
+   rival.
+7. **Rumours are fear only, by district.** Respect does not travel; fear does. There are no feed entries for rumours,
+   which would flood it.
+8. **Romance moves to Phase 4.** It needs conversation and a reworked "people V knows" (James asked at 00:08 for an
+   informant rework), so it belongs with that work, not bolted onto vendors now.
+9. **A raid never takes a faction's last hideout**, so no faction is wiped off the map.
+10. **V clearing a hideout counts as a kill** for fear and respect, and the place stays empty for two game days.
+
+## Not checked in the game yet
+
+- `MappinSystem.RegisterMappin` with a position (a pin with no object behind it) on the map and minimap.
+- Leads placed at a hideout far from where V questioned them: navmesh snapping within 10 m of the learned spot.
+- How many hideouts a normal session learns, and whether 150 m spacing feels right.
+- Whether wars start at a good pace (dev key `\` runs a turn; `-` forces one).

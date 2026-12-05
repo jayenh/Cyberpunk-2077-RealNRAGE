@@ -163,6 +163,10 @@ registerHotkey("rn_dev_standing", "Dev: the faction that hates V most fears V 10
     local d = director(); if d then d:DevStanding() end
 end)
 
+registerHotkey("rn_dev_war", "Dev: the faction that hates V most goes to war with its main rival, then a world turn", function()
+    local d = director(); if d then d:DevWar() end
+end)
+
 registerForEvent("onInit", function()
     print("[RealNRAGE-dev] loaded")
 end)

@@ -26,8 +26,8 @@ loop: hurt a ganger, he survives, gets promoted and chromed, and hunts V.
 
 Phases 0 and 1 done. Phase 2 built, awaiting its in-game test: all 13 factions with pyramid hierarchies and boss heads,
 interrogation and leads, informants, mercy and V's crew, people V knows, district standing, diplomacy, messages, and
-the GANGS / WORLD / CONTACTS screens. Phase 3 started (feuds, arrests, deaths, standing, news). Details:
-[PHASE1.md](PHASE1.md), [PHASE2.md](PHASE2.md) and the README's status table.
+the GANGS / WORLD / CONTACTS screens. Phase 3 built (wars, hideouts and turf, ties and revenge, betrayal, minds, rumours). Details:
+[PHASE1.md](PHASE1.md), [PHASE2.md](PHASE2.md), [PHASE3.md](PHASE3.md) and the README's status table.
 
 ## Phases and gates
 

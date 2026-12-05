@@ -561,9 +561,23 @@ public class NemesisDirector extends ScriptableSystem {
     for f in RNRules.NemesisFactions() {
       this.FactionTurn(core, f);
     }
+    RNWorldSim.Turn(this, core, this.GetGameInstance());
     let evAfter = core.Events();
     let after = ArraySize(evAfter);
     RNNotify(this.GetGameInstance(), "RealNRAGE dev: the streets moved on (" + ToString(Max(0, after - before)) + " new events).");
+  }
+
+  // Dev key (Phase 3): the faction that hates V most goes to war with its first rival, then the world moves on a turn.
+  public func DevWar() -> Void {
+    let core = RealNRAGESystem.Get(this.GetGameInstance());
+    let gang = this.AngriestFaction(core);
+    let rivals = RNRules.Rivals(gang);
+    if ArraySize(rivals) == 0 {
+      return;
+    }
+    let r = RNTurfSystem.Get(this.GetGameInstance()).Relation(gang, rivals[0]);
+    r.value = RNTurfRules.WarAt() - 5;
+    this.WorldTickNow();
   }
 
   // Dev key: the head of the gang of the angriest nemesis dies, so the seats open and everyone moves up.
@@ -956,6 +970,13 @@ public class NemesisDirector extends ScriptableSystem {
 
   // One map pin, on the tracked lead's hideout, while the faction's heat lets them out. Made again after a load.
   private func UpdateLeadPin(core: ref<RealNRAGESystem>, lead: ref<NemesisRecord>) -> Void {
+    // A hideout lost in a raid or cleared by V: the lead moves to another.
+    if IsDefined(lead) && lead.hideout != 0 {
+      let held = RNTurfSystem.Get(this.GetGameInstance()).FindHideout(lead.hideout);
+      if !IsDefined(held) || NotEquals(held.gang, lead.gang) {
+        lead.hideout = 0;
+      }
+    }
     if IsDefined(lead) && lead.hideout == 0 {
       this.AssignHideout(core, lead, new Vector4(0.0, 0.0, 0.0, 1.0), false);
     }

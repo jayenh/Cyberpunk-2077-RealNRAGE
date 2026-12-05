@@ -26,12 +26,14 @@ See [docs/PLAN.md](docs/PLAN.md).
   Heads always have at least a 25% chance to survive, never switch sides, and stay out of sight until V has earned
   them: a lead from one of their own lieutenants, and a faction that fears V or calls V an enemy.
 - **A heat meter per faction**, in five stages. The more a faction fears or hates V, the higher up its ladder the
-  members who turn up in the world (sightings and tracked leads), and the tougher its ordinary gangers. Anyone with a
+  members who show up in the world (sightings and tracked leads at their hideouts), and the tougher its ordinary gangers. Anyone with a
   grudge hunts V whatever the stage; the head also needs a lead and the last stage.
 - **Interrogation.** Grab a ganger and hold them for a few seconds: they may give up the next rung of their ladder
   (rank 2 for a plain ganger, and so on up). Only a lieutenant knows the head, and almost never tells.
-- **Leads and tracking.** Pick a lead in CONTACTS to track them: they turn up near V with their crew, marked on the map.
-  A lead above the faction's current heat stage can still be tracked; they surface once the heat reaches their stage.
+- **Hideouts and leads.** Every faction has hideouts, learned from where the game itself puts its gangers. A lead
+  holes up at one of them. Track a lead in CONTACTS and their hideout is marked on the map; go there and they are
+  waiting with their people, not expecting V. A lead above the faction's current heat stage can still be tracked: the
+  pin appears once the heat reaches their stage. Beat the one who holds a hideout there and V has cleared it.
 - **Mercy and V's crew.** Beat a nemesis and leave them alive: one who fears V more than they hate V may text V and
   switch sides. Crew members come to back V up when a hunter arrives.
 - **Standing.** Each faction rates V per district (Known, Respected, Feared, Enemy) from what V does there. A faction
@@ -39,7 +41,8 @@ See [docs/PLAN.md](docs/PLAN.md).
 - **People V knows.** Vendors remember V. Keep trading with one and they become an informant: a warning before a
   hunter comes, and now and then a lead. Select an informant in CONTACTS to buy a lead (750 eddies, once a day).
 - **Diplomacy.** Pay a faction tribute for a day's truce and cooler grudges, or pay one nemesis to drop theirs.
-- **Messages.** Nemeses taunt, defectors check in, informants warn: on screen as they arrive, and kept in CONTACTS.
+- **Messages.** Nemeses taunt, defectors check in, informants warn: on screen as they arrive (held back while a menu
+  is open, then shown once V is back in the world), kept in CONTACTS, and in the WORLD feed.
 - **Nameplates.** Looking at a nemesis shows their name, title and scars, in a frame coloured by rank (grey, green,
   blue, purple, gold).
 
@@ -49,15 +52,22 @@ See [docs/PLAN.md](docs/PLAN.md).
   - **GANGS** shows each faction's pyramid, every member as a card framed in their rank colour, a dossier on the member
     under the mouse, and the latest fallen and how they went. It always fits on screen at the same size on every tab:
     cards are one fixed size, long rows wrap, and very long ranks show a count of the rest.
-  - **WORLD** is the feed of what happened while V wasn't looking (feuds, arrests, deaths, step-ups, V's own kills),
-    newest first, a page at a time, filtered by faction. A standings list shows every faction's members, open seats
-    and how many are after V; click one to filter the feed.
+  - **WORLD** is the feed of everything that happened (feuds, wars, hideouts changing hands, betrayals, arrests,
+    deaths, step-ups, V's own fights, every on-screen message), newest first, a page at a time, filtered by faction.
+    A standings list shows every faction's members, open seats, how many are after V, its heat and whether it is at
+    war; click one to filter the feed.
   - **CONTACTS** has V's crew, the people V knows, leads (select to track), deals (tribute and pay-offs, priced in
     eddies) and the latest messages.
 
   ![The GANGS screen: the Tyger Claws pyramid, head at the top, with the dossier on the right](docs/images/gang-screen-tyger-claws.jpg)
 - **Off-screen life.** Every 6 game hours factions feud with their rivals, gang members get arrested by NCPD, and
   members die. Standing won in feuds, together with hatred for V, decides who steps up into an empty seat.
+- **A city that moves without V (Phase 3).** Factions sour on each other with every fight until war breaks out;
+  factions at war fight more and raid each other's hideouts, which change hands. Members have a temper, loyalty and
+  ambition, and ties to each other (kin, friends, rivals): kill someone's kin and they swear revenge, on V or on the
+  faction that did it. Ambitious, disloyal members betray the one above them or go over to the enemy. Word of what V
+  does gets around the other factions on the same streets. GANGS shows each faction's wars and hideouts, and each
+  member's character, ties and what they remember.
 - Everything is saved **inside the game save**, so loading an older save rolls the world back with it.
 
 ## Requirements
@@ -140,7 +150,8 @@ F9 quick load), Steam's F11 and F12, and the navigation keys missing from compac
 | `,` | Every vendor V knows becomes an informant on V's next visit |
 | `/` | The angriest waiting nemesis below rank 4 joins V's crew |
 | `=` | The faction that hates V most fears V 10 more (heat meter) |
-| `\` | The streets move on: one round of off-screen feuds, arrests and deaths now |
+| `\` | The streets move on: one round of off-screen life now (feuds, arrests, deaths, wars, raids, betrayals) |
+| `-` | The faction that hates V most goes to war with its main rival, then the streets move on once |
 | F8 | Write every record to the log |
 | F10 | Delete every record in this save (hierarchies are regenerated) |
 | `[` / `'` | Old developer hierarchy window / next faction in it |
@@ -152,19 +163,19 @@ F9 quick load), Steam's F11 and F12, and the navigation keys missing from compac
 | --- | --- | --- |
 | 0 | Repo, dev setup, spikes (spawn, save, downed NPCs) | Done |
 | 1 | The nemesis loop, nameplates, chrome per rank, names | Done (Tyger Claws first, now all factions) |
-| 2 | Every faction and its hierarchy, boss heads, interrogation and leads, informants, mercy and V's crew, people V knows, district standing, diplomacy, messages; GANGS, WORLD and CONTACTS screens | Built, awaiting in-game test |
-| 3 | A city that moves without V | Started: feuds, arrests, deaths, standing, news |
+| 2 | Every faction and its hierarchy, boss heads, interrogation and leads, informants, mercy and V's crew, people V knows, district standing, diplomacy, messages; GANGS, WORLD and CONTACTS screens | Tested; retest fixes built |
+| 3 | A city that moves without V: wars, hideouts and turf, ties and revenge, betrayal, minds, rumours, news | Built, awaiting in-game test (romance moved to Phase 4) |
 | 4 | Extras and release | Not started |
 
-Design notes and play test results: [docs/PHASE1.md](docs/PHASE1.md), [docs/PHASE2.md](docs/PHASE2.md). Dev PC setup: [docs/SETUP.md](docs/SETUP.md).
+Design notes and play test results: [docs/PHASE1.md](docs/PHASE1.md), [docs/PHASE2.md](docs/PHASE2.md), [docs/PHASE3.md](docs/PHASE3.md). Dev PC setup: [docs/SETUP.md](docs/SETUP.md).
 
 ## Layout
 
 ```
 mod/                 mirrors the game folder; copied into the game as-is
   r6/scripts/RealNRAGE/Core/      saved records, rules (self-tested), names, chrome tables, boss records,
-                                  the street (standing, people, texts)
-  r6/scripts/RealNRAGE/Nemesis/   the director: hunts, the hierarchy, off-screen life
+                                  the street (standing, people, texts), turf (hideouts, relations, wars)
+  r6/scripts/RealNRAGE/Nemesis/   the director (hunts, the hierarchy, hideout camps) and WorldSim (Phase 3 off-screen world)
   r6/scripts/RealNRAGE/Hooks/     game hooks, one per file
   r6/scripts/RealNRAGE/UI/        the GANGS, WORLD and CONTACTS menu screens (MenuScreen, GangPage, WorldPage,
                                   ContactsPage, Widgets)
@@ -175,6 +186,7 @@ docs/
   PLAN.md            the plan, summarised, with a link to the full plan doc
   PHASE1.md          how the systems work, and play test results
   PHASE2.md          Phase 2: interrogation, crew, standing, informants, diplomacy, and the decisions behind them
+  PHASE3.md          Phase 3: hideouts, wars, ties, betrayal, minds, rumours, budgets, and the decisions behind them
   SETUP.md           setting up a dev PC from nothing
   spikes/PHASE0.md   Phase 0 spikes and results
   decisions/         decisions and why
