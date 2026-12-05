@@ -272,9 +272,6 @@ public class NemesisDirector extends ScriptableSystem {
     if core.LivingNemeses() >= RNRules.MaxLivingNemeses() {
       return;
     }
-    if killed && core.HitCertain(npc.GetEntityID()) && !this.WasBurned(npc.GetEntityID()) {
-      return; // no doubt about it: a plain ganger stays dead
-    }
     if killed {
       let roll = RandRange(0, 100);
       let need = RNRules.CheatDeathPercent(0, 0);
@@ -529,11 +526,9 @@ public class NemesisDirector extends ScriptableSystem {
     if n > 0 && rec.story[n - 1].kind == RNStoryKind.Beaten() && core.Now() - rec.story[n - 1].time < 120.0 {
       ArrayErase(rec.story, n - 1);
     }
-    if burn < 0 && core.HitCertain(id) && !RNRules.IsBossRank(rec.rank) {
-      RNLog("nemesis killed for sure (" + RNCause.Verb(cause) + "): " + rec.Describe());
-      this.ConfirmDead(core, rec, cause, false);
-      return;
-    }
+    // James 17:12: nobody is ever sure to be dead. A kill with no doubt about it (an explosion, a headshot) used to be
+    // final with an "is dead" message; now it gets the survival roll straight away, with nothing shown, like a burnout.
+    let certain = burn < 0 && core.HitCertain(id);
     rec.presumedDead = true;
     rec.returnAt = -1.0;
     rec.AddStory(RNStoryKind.Unconfirmed(), cause, rec.district, core.Now(), true, 0);
@@ -541,8 +536,8 @@ public class NemesisDirector extends ScriptableSystem {
     RNLog("nemesis down, unconfirmed (" + RNCause.Verb(cause) + "): " + rec.Describe());
     // His seat waits for him: nobody steps up, no heir, no revenge until it's settled (James, 05:39).
     rec.seatHeldUntil = core.Now() + RNStoryRules.PresumedHoldHours() * RNRules.Hour();
-    if burn >= 0 {
-      this.RollSurvival(core, rec, cause, burn);
+    if burn >= 0 || certain {
+      this.RollSurvival(core, rec, cause, burn >= 0 ? burn : 0);
       return;
     }
     // No message (James, 12:17: don't guide the player). V only sees them drop.
