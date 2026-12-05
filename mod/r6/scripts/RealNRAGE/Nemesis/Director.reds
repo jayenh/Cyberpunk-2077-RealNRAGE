@@ -68,6 +68,7 @@ public class NemesisDirector extends ScriptableSystem {
   private let m_streetSince: Float;
   private let m_nextHuntAt: Float;
   private let m_loadWaited: Bool;
+  private let m_loadAt: Float;
   private let m_wasSafe: Bool;
   private let m_calmUntil: Float;
   private let m_nextEventAt: Float;
@@ -1585,7 +1586,13 @@ public class NemesisDirector extends ScriptableSystem {
     // James 20:56: after a load nothing spawns for 2 real seconds, so the zone the game reports is real before it is checked.
     if !this.m_loadWaited {
       this.m_loadWaited = true;
+      this.m_loadAt = this.RealNow();
       this.m_calmUntil = this.RealNow() + 2.0;
+      return;
+    }
+    // Log 22:09: a hunt started 26 s after a load while V stood in an apartment, so the zone was probably not set yet
+    // (0 = not reported). Hold everything until the game reports a zone, for up to 90 real seconds.
+    if RNSpawnSpot.Zone(this.GetGameInstance(), player) == 0 && this.RealNow() - this.m_loadAt < 90.0 {
       return;
     }
     if RNSpawnSpot.SafeHere(this.GetGameInstance(), player) {
@@ -2793,6 +2800,7 @@ public class NemesisDirector extends ScriptableSystem {
       RNLog("hunt: no spot on the navmesh behind V, will try again");
       return;
     }
+    RNLog("hunt: V's zone is " + ToString(RNSpawnSpot.Zone(this.GetGameInstance(), player)) + " (2 = safe)");
     this.m_nextHuntAt = this.RealNow() + 300.0;
     this.m_nextEventAt = this.RealNow() + 180.0;
     // Back from the dead: the story comes out, and he takes his place in the hierarchy again (whoever has the least
