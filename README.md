@@ -29,7 +29,6 @@ New since the last update here, and what is being tested in game now
 | Notices that came while a menu was open are shown once V is back in the world, and every notice goes into the WORLD feed | Working in game |
 | **Fear and intimidation (built)**: the panel's per-person traits (some never talk), shots and melee on a captive count, loot waits until the interrogation is done (`LootHoldHook`) | Testing |
 | **Jack-in is a gamble** (the Synapse Burnout animation works in game): a burnout (25% + 5% per rank, max 50%) gives no intel and may not kill; without one, intel comes with 55% falling 8% per rank (min 15%) | Testing |
-| Payment confirm boxes are solid and readable; one click on a lead tracks it once; GANGS / WORLD buttons only on the main menu screen, not over MAP or other menus | Working in game |
 | **A living world**: fights you witness between factions sour their relations, show in WORLD as BRAWL and may name a lead; street groups come more often and sometimes with rivals arriving to fight them; nobody is sure to be dead (even a headshot kill rolls survival, silently) | Testing |
 | **Heat pace**: heat builds at half speed and lay-low cooling is halved | Testing |
 | **Lead pin**: tooltip reads "Lead: <name>", and selecting it on the map tracks it (GPS route, minimap marker) | Testing |
