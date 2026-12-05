@@ -152,6 +152,10 @@ registerHotkey("rn_boss_test", "Dev: the head of the next faction comes after V 
     local d = director(); if d then d:BossTest() end
 end)
 
+registerHotkey("rn_dev_text", "Dev: a text from a vendor V knows (longest wording), to check size and sound", function()
+    local d = director(); if d then d:DevText() end
+end)
+
 registerHotkey("rn_dev_street", "Dev: a street group of a local faction turns up near V now", function()
     local d = director(); if d then d:DevStreet() end
 end)

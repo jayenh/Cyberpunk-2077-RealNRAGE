@@ -1285,6 +1285,27 @@ public class NemesisDirector extends ScriptableSystem {
     this.WorldTickNow();
   }
 
+  // Dev key (James 20:48): a text from a vendor V knows, using the longest wording, to check size, wrapping and sound.
+  public func DevText() -> Void {
+    let core = RealNRAGESystem.Get(this.GetGameInstance());
+    let street = RNStreetSystem.Get(this.GetGameInstance());
+    let people = street.People();
+    if ArraySize(people) == 0 {
+      RNNotify(this.GetGameInstance(), "RealNRAGE dev: visit a vendor first, so there is someone to text.");
+      return;
+    }
+    let pool = RNDialogue.Lines(RNLines.TextFavour());
+    let longest = 0;
+    let i = 0;
+    while i < ArraySize(pool) {
+      if StrLen(pool[i]) > StrLen(pool[longest]) {
+        longest = i;
+      }
+      i += 1;
+    }
+    street.SendVariant(RNTextKind.Favour(), 0, people[RandRange(0, ArraySize(people))].id, this.AngriestFaction(core), longest);
+  }
+
   // Dev key: a street group of a local faction turns up near V now (replacing one already out).
   public func DevStreet() -> Void {
     let core = RealNRAGESystem.Get(this.GetGameInstance());
