@@ -10,28 +10,48 @@ See [docs/PLAN.md](docs/PLAN.md).
 
 > **Early development.** Playable for testing, not released. Use a backed-up save.
 
-## Latest changes (2026-12-05)
+## Latest changes
 
-New since the last update here, and what is being tested in game now
-([play test fixes](docs/PHASE3.md#play-test-fixes-2026-12-05)):
+The three newest builds, newest first. Every build since the start is in [CHANGELOG.md](CHANGELOG.md).
+
+### Build 12 (2026-12-05): spawn spots, CONTACTS button, jack-in odds
 
 | Feature | State |
 | --- | --- |
-| **Talking to vendors** (the informant rework): ask any vendor about the news (100 eddies) or buy information, a lead on a ranked gang member (750, 600 from an informant). They may refuse when the gangs around them are hot. Over 400 lines that don't repeat, shown as a subtitle line under the choices with the person's own name | Working in game; subtitle position and name fix: testing |
-| **Heat decides who is about**: street groups with named members up to the heat colour; questioning only reveals the next rank up, and only once the heat has reached the questioned one's colour; anyone revealed can always be tracked; beating or killing them raises the heat a lot. Vendor leads are capped one rank above the heat. Dev key **Del** brings a street group | Built, testing |
-| **Interrogating downed gangers**: look at a knocked-out ganger, **[F] Interrogate** (they may refuse; after a refusal only jacking in is left) or **[Hold F] Jack in** (always talks, may burn out and die), shown with the game's control hints on the right | Working in game |
-| **Fear and intimidation**: looking at a downed ganger shows a panel with a fear meter and a word (HOLDING OUT / WAVERING / BREAKING) for how likely they are to talk. Aim at them, hit them or have chrome out to scare them; a captive who breaks also gives their eddies, a stash or the guard count at their lead's hideout | Built, testing |
-| **Tracked leads**: track a lead in CONTACTS (it turns cyan, marked TRACKING); their hideout gets a **cyan "!" marker** on the map and minimap. Select it on the map and **Track Waypoint** for a route. Pinned as soon as V tracks them; a lead with no known hideout gets one a few hundred metres away. CONTACTS says how far away and which way ("a Tyger Claws hideout in Kabuki, about 600 m north-east of V"); a lead's hideout is never right where V stands. They are waiting there with their people when V arrives | The map and minimap draw the pin (log, 14:36); distance and direction text: testing |
-| **Hand over a crew member** to the faction they left (CONTACTS): cools that faction's heat, but they live on at the bottom rank and hate V | Working in game |
-| **Stories**: unconfirmed kills, hidden survivals (PRESUMED DEAD), comebacks with adaptations and earned titles, escapes, vacant seats, heirs who start at the bottom | Working in game |
-| **Full heat**: contracts, hit squads, bounty hunters, hostages, vendors charging more, and the ways to bring heat down | Built; parts tested |
-| Payment confirm boxes are solid and readable; one click on a lead tracks it once; GANGS / WORLD buttons only on the main menu screen, not over MAP or other menus | Working in game |
-| Notices that came while a menu was open are shown once V is back in the world, and every notice goes into the WORLD feed | Working in game |
-| **Fear and intimidation (built)**: the panel's per-person traits (some never talk), shots and melee on a captive count, loot waits until the interrogation is done (`LootHoldHook`) | Testing |
-| **Jack-in is a gamble**: a burnout (25% + 5% per rank, max 50%) gives no intel and may not kill; without one, intel comes with 80% falling 10% per rank (min 30%) | Testing |
-| **A living world**: fights you witness between factions sour their relations, show in WORLD as BRAWL and may name a lead; street groups come more often and sometimes with rivals arriving to fight them; nobody is sure to be dead (even a headshot kill rolls survival, silently) | Testing |
-| **Heat pace**: heat builds at half speed and lay-low cooling is halved | Testing |
-| **Lead pin**: tooltip reads "Lead: <name>", and selecting it on the map tracks it (GPS route, minimap marker) | Testing |
+| **Spawn rework**: hunters, street groups and clashes appear on V's level under the same cover, out of sight, with a walkable route to V, never in a building above or below; random direction all round V | Testing |
+| **CONTACTS button** on the main menu hub beside GANGS and WORLD | Built, testing |
+| **Jack-in is harder**: intel 55% minus 8% per rank (min 15%) | Testing |
+| No "is down, not out" message after a beating; loot stays hidden while the panel still offers a question | Testing |
+
+### Build 11 (2026-12-05): a living world
+
+| Feature | State |
+| --- | --- |
+| Fights V witnesses between factions sour their relations, show in WORLD as BRAWL and may name a lead; street groups come more often, sometimes with rivals arriving to fight them | Testing |
+| Nobody is sure to be dead: even a certain kill rolls survival, silently | Testing |
+| The lead route starts when the map opens; the loot prompt returns right after an interrogation | Working in game |
+
+### Build 10 (2026-12-05): fear, jack-in gamble, heat pace
+
+| Feature | State |
+| --- | --- |
+| **Fear and intimidation**: a panel on a downed ganger with a fear meter and a word (HOLDING OUT / WAVERING / BREAKING / WON'T TALK). Aim, shots, hits and chrome raise it; each person has their own capped profile and some never talk; a captive who breaks can give eddies, a stash or the guard count | Testing |
+| **Jack-in is a gamble** (Synapse Burnout animation works in game): a burnout gives no intel and may not kill | Working in game |
+| **Heat pace**: heat builds and cools at half speed | Testing |
+| **Lead pin**: reads "Lead: name" and selecting it on the map tracks it (GPS route, minimap marker) | Working in game |
+| Payment confirm boxes are solid and readable | Working in game |
+
+### Build 9 and 8 (2026-12-05): heat decides who is about, stories, vendors
+
+| Feature | State |
+| --- | --- |
+| **Heat decides who is about**: street groups with named members up to the heat colour; questioning reveals only the next rank up; anyone revealed can always be tracked | Testing |
+| **Talking to vendors**: news (100 eddies) or a lead on a ranked gang member (750, 600 from an informant); they may refuse when the gangs around them are hot; 400+ lines that don't repeat | Working in game |
+| **Interrogating downed gangers**: [F] Interrogate or [Hold F] Jack in, shown as the game's control hints | Working in game |
+| **Tracked leads**: cyan "!" marker on the map and minimap, route from the map; CONTACTS gives distance and direction | Working in game |
+| **Stories**: unconfirmed kills, hidden survivals (PRESUMED DEAD), comebacks with titles, vacant seats, heirs at the bottom | Working in game |
+| **Full heat**: contracts, hit squads, bounty hunters, hostages, dearer vendors, ways to cool down | Built; parts tested |
+| Hand over a crew member to the faction they left | Working in game |
 
 ## What it does today
 
@@ -100,7 +120,7 @@ New since the last update here, and what is being tested in game now
   blue, purple, gold).
 
   ![Nameplate with the gold frame of a gang head](docs/images/nameplate-rank-frame.jpg)
-- **GANGS, WORLD and CONTACTS in the game's menu.** Two buttons at the bottom of the main menu screen, between SKIP
+- **GANGS, WORLD and CONTACTS in the game's menu.** Three buttons (GANGS, WORLD, CONTACTS) at the bottom of the main menu screen, between SKIP
   TIME and DATABASE, open the mod's own menu section, with GANGS / WORLD / CONTACTS tabs along the top like the game's other menus.
   - **GANGS** shows each faction's pyramid, every member as a card framed in their rank colour, a dossier on the member
     under the mouse, and the latest fallen and how they went. It always fits on screen at the same size on every tab:
@@ -202,7 +222,6 @@ Bound in the CET overlay under Bindings > RealNRAGE-dev. Chosen to avoid the gam
 F9 quick load), Steam's F11 and F12, and the navigation keys missing from compact keyboards.
 
 | Key | Does |
-| --- | --- |
 | `]` | Send the angriest waiting nemesis after V now |
 | F6 | The angriest waiting nemesis climbs a rank, if a seat above is empty |
 | `;` | The head of the angriest nemesis's faction dies (opens seats down the ladder) |
@@ -222,11 +241,10 @@ F9 quick load), Steam's F11 and F12, and the navigation keys missing from compac
 ## Status
 
 | Phase | What | State |
-| --- | --- | --- |
 | 0 | Repo, dev setup, spikes (spawn, save, downed NPCs) | Done |
 | 1 | The nemesis loop, nameplates, chrome per rank, names | Done (Tyger Claws first, now all factions) |
 | 2 | Every faction and its hierarchy, boss heads, interrogation and leads, informants, mercy and V's crew, people V knows, district standing, diplomacy, messages; GANGS, WORLD and CONTACTS screens | Tested in game |
-| 3 | A city that moves without V: wars, hideouts and turf, ties and revenge, betrayal, minds, rumours, news; full heat; stories; downed interrogation; talking to vendors; heat decides who is about | In game test now (see Latest changes); fear and intimidation next; romance moved to Phase 4 |
+| 3 | A city that moves without V: wars, hideouts and turf, ties and revenge, betrayal, minds, rumours, news; full heat; stories; downed interrogation; talking to vendors; heat decides who is about | In game test now (see the Changelog); fear and intimidation next; romance moved to Phase 4 |
 | 4 | Extras and release | Not started |
 
 Design notes and play test results: [docs/PHASE1.md](docs/PHASE1.md), [docs/PHASE2.md](docs/PHASE2.md), [docs/PHASE3.md](docs/PHASE3.md). Dev PC setup: [docs/SETUP.md](docs/SETUP.md).
@@ -234,6 +252,7 @@ Design notes and play test results: [docs/PHASE1.md](docs/PHASE1.md), [docs/PHAS
 ## Layout
 
 ```
+CHANGELOG.md        every build since the start, newest first
 mod/                 mirrors the game folder; copied into the game as-is
   r6/scripts/RealNRAGE/Core/      saved records and their stories, rules (self-tested), names, titles, vendor talk lines,
                                   chrome tables, boss records, the street (standing, people, texts), turf (hideouts, relations, wars)

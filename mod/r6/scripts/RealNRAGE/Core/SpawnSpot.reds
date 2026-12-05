@@ -1,0 +1,101 @@
+module RealNRAGE.Core
+
+// Where hunters, street groups and rivals may turn up (James 17:45: a hunter spawned in a building and was moved out
+// into the air; things must never appear in plain sight). A spot is only used if it is on V's level, under the same
+// kind of cover as V (open sky or a roof), and V cannot see it appear: a wall or building is in the way, or it is
+// behind V, out of the camera's view; and V can be reached on foot without a long detour.
+public abstract class RNSpawnSpot {
+  // Highest it may be above or below V's feet (metres): a street, not a rooftop or a building's upper floor.
+  public static func MaxHeightDifference() -> Float { return 2.5; }
+  // Behind V: the angle between V's facing and the spot is wider than this (cosine, about 72 degrees).
+  public static func BehindCos() -> Float { return 0.3; }
+  // How high a roof check looks (metres).
+  public static func RoofCheckHeight() -> Float { return 14.0; }
+
+  private static func Blocked(game: GameInstance, from: Vector4, to: Vector4) -> Bool {
+    let hit: TraceResult;
+    return GameInstance.GetSpatialQueriesSystem(game).SyncRaycastByCollisionGroup(from, to, n"Static", hit, true, false);
+  }
+
+  // Something solid within 14 m straight above: indoors, under a bridge or a roof.
+  public static func Covered(game: GameInstance, p: Vector4) -> Bool {
+    return RNSpawnSpot.Blocked(game, p + new Vector4(0.0, 0.0, 1.0, 0.0), p + new Vector4(0.0, 0.0, RNSpawnSpot.RoofCheckHeight(), 0.0));
+  }
+
+  public static func Behind(player: ref<PlayerPuppet>, p: Vector4) -> Bool {
+    let v = player.GetWorldPosition();
+    let f = player.GetWorldForward();
+    let dx = p.X - v.X;
+    let dy = p.Y - v.Y;
+    let len = SqrtF(dx * dx + dy * dy);
+    if len < 0.01 {
+      return false;
+    }
+    return (dx * f.X + dy * f.Y) / len < RNSpawnSpot.BehindCos();
+  }
+
+  // On V's level, under the same cover as V.
+  public static func Fits(game: GameInstance, player: ref<PlayerPuppet>, p: Vector4) -> Bool {
+    let v = player.GetWorldPosition();
+    if AbsF(p.Z - v.Z) > RNSpawnSpot.MaxHeightDifference() {
+      return false;
+    }
+    return Equals(RNSpawnSpot.Covered(game, v), RNSpawnSpot.Covered(game, p));
+  }
+
+  // V's eyes cannot reach the spot: something solid is in between.
+  public static func OutOfSight(game: GameInstance, player: ref<PlayerPuppet>, p: Vector4) -> Bool {
+    let eye = player.GetWorldPosition() + new Vector4(0.0, 0.0, 1.7, 0.0);
+    return RNSpawnSpot.Blocked(game, eye, p + new Vector4(0.0, 0.0, 1.5, 0.0));
+  }
+
+  // A walkable way from the spot to V that is not much longer than the straight line (James 17:47: a hunter ended up
+  // on a container in a yard of containers, facing a wall, with no way to V).
+  public static func Reachable(game: GameInstance, player: ref<PlayerPuppet>, p: Vector4) -> Bool {
+    let v = player.GetWorldPosition();
+    let path = GameInstance.GetNavigationSystem(game).CalculatePathOnlyHumanNavmesh(p, v, NavGenAgentSize.Human, 2.0);
+    if !IsDefined(path) || ArraySize(path.path) < 2 {
+      return false;
+    }
+    let straight = Vector4.Distance(p, v);
+    if Vector4.Distance(path.path[ArraySize(path.path) - 1], v) > 5.0 {
+      return false;
+    }
+    return path.CalculateLength() <= straight * 2.0 + 15.0;
+  }
+
+  // strict: only hidden behind a wall. Otherwise out of the camera's view (behind V) is enough.
+  public static func Ok(game: GameInstance, player: ref<PlayerPuppet>, p: Vector4, strict: Bool) -> Bool {
+    if !RNSpawnSpot.Fits(game, player, p) {
+      return false;
+    }
+    if RNSpawnSpot.OutOfSight(game, player, p) {
+      return true;
+    }
+    return !strict && RNSpawnSpot.Behind(player, p);
+  }
+
+  // A navmesh point between minDist and maxDist from V that is Ok, hidden behind walls if there is such a place,
+  // otherwise behind V. False if there is none: the caller tries again later.
+  public static func Find(game: GameInstance, player: ref<PlayerPuppet>, minDist: Float, maxDist: Float, out spot: Vector4) -> Bool {
+    let nav = GameInstance.GetNavigationSystem(game);
+    let pos = player.GetWorldPosition();
+    let pass = 0;
+    while pass < 2 {
+      let tries = 0;
+      while tries < 14 {
+        let angle = RandRangeF(0.0, 6.2831);
+        let dist = RandRangeF(minDist, maxDist);
+        let c = new Vector4(pos.X + CosF(angle) * dist, pos.Y + SinF(angle) * dist, pos.Z, 1.0);
+        let r = nav.FindPointInSphereOnlyHumanNavmesh(c, 5.0, NavGenAgentSize.Human, false);
+        if Equals(r.status, worldNavigationRequestStatus.OK) && RNSpawnSpot.Ok(game, player, r.point, pass == 0) && RNSpawnSpot.Reachable(game, player, r.point) {
+          spot = r.point;
+          return true;
+        }
+        tries += 1;
+      }
+      pass += 1;
+    }
+    return false;
+  }
+}

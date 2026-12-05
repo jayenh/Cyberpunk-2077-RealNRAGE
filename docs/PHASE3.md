@@ -300,11 +300,22 @@ Their dossier line reads, for example, "Came back with shielded synapses and a r
 The lead pin uses `BountyHuntVariant`, so its map tooltip reads "GUN FOR HIRE: Neutralize the target" (that IS our pin). `Hooks/LeadPinTrackHook.reds` tracks it as the player's waypoint (GPS + minimap) as soon as it is selected on the map.
 
 ### Jack-in is a gamble (James 16:41)
-Burnout rolls first (25%+5%/rank, max 50): a burnout gives NO intel. Otherwise intel comes with 80%-10%/rank (min 30%: rank 0 80, 1 70, 2 60, 3 50, 4 40, 5 30), else "finds nothing useful" (feed event NoTalk detail 4). `RNIntelMode.JackInIntelPercent`.
+Burnout rolls first (25%+5%/rank, max 50): a burnout gives NO intel. Otherwise intel comes with 55%-8%/rank (min 15%: rank 0 55, 1 47, 2 39, 3 31, 4 23, 5 15; was 80%-10% until James 17:23: too easy), else "finds nothing useful" (feed event NoTalk detail 4). `RNIntelMode.JackInIntelPercent`.
 
 ### Lead pin tooltip (James 16:42)
 `Hooks/LeadPinTooltipHook.reds` wraps `WorldMapTooltipController.SetData`: the lead pin's tooltip reads "Lead: <name>" with "<rank> of the <faction>. Hideout." (replaces "Gun for hire").
 
+### Backlog: jack-in and the Netrunner skill (James 17:23)
+Revisit later: the jack-in's burnout risk and intel chance should depend on V's Netrunner ability (and maybe Breach Protocol / cyberdeck), not only on the target's rank. Odds were lowered now (intel 55%-8%/rank).
+
+### CONTACTS button on the hub (James 17:28)
+The hub's own row now holds GANGS, WORLD, CONTACTS in that order at the same place (buttons 440 wide, gap 30, from x 1450 so the row ends before DATABASE). CONTACTS opens the screen on its page directly. Pad: LT / RT still open GANGS / WORLD on the hub; CONTACTS is one tab right of WORLD (RB).
+
+### No spoiler after a beating (James 17:39)
+Knocking a nemesis out no longer shows "<name> is down, not out. Now/Still <rank>..." (it gave away that they live and where they stand). The WORLD feed keeps the BeatenByV entry, and a climbed nemesis may still send a taunt text.
+
+### Loot stays hidden while you can still ask (James 17:40)
+A refusal no longer frees the loot by itself: after one, the loot stays hidden while the fear panel offers another ask (fear risen enough) and comes back while they won't talk (`Director.NoteAsk` from the panel, `WithholdLoot`, `RefreshLoot` when it flips). Talking or jacking in frees it as before. Jacking in is always there to finish the interrogation.
 ### Lead route on map open (James 17:02)
 Log confirmed hover-select tracks the pin (route on the minimap). The game only lets the world map's own controller track a pin, so a lead picked in CONTACTS cannot start its route until the map exists: `Hooks/LeadPinTrackHook.reds` now also tracks the lead's pin once, a moment after the map opens (retries 4 x 0.8 s), without needing a hover.
 
@@ -318,3 +329,11 @@ A kill with no doubt about it (explosion, headshot, lethal takedown) used to be 
 
 ### Loot comes back after the interrogation (James 17:18)
 Log check: the hold fires on the "Loot" layer (the `QualityRange_*` layers are only HUD range markers, not choices). The game only pushes a body's choices when its layer switches on, so after talk/jack-in/refusal `Director.RefreshLoot` switches the "Loot" layer off and on again (0.4 s) and the prompt returns at once.
+
+### Spawns that cannot be seen and never float (James 17:45)
+Play test: a hunter spawned "behind V" inside a building, on an upper floor, and was then moved out of it, ending up floating at the floor's height. `Core/SpawnSpot.reds` (`RNSpawnSpot`) now picks every hunt and street-group spot (rivals too): a navmesh point 22-45 m (street groups 45-80 m) away that
+1. is within 2.5 m of V's height (no rooftops or upper floors),
+2. has the same cover as V (a 14 m raycast upward: indoors/under a roof only if V is),
+3. cannot be seen: a Static raycast from V's eye is blocked (a wall in the way). If no such spot turns up in 14 tries, behind V (outside the camera's view) is accepted; otherwise the spawn waits and tries again.
+Not covered yet: camps placed at a tracked lead's hideout (fixed place, spawned when V comes within 220 m).
+4. **Reachable on foot** (James 17:47: a hunter ended up on top of a container facing a wall): a navmesh path from the spot to V must exist, end within 5 m of V, and be no longer than 2x the straight line plus 15 m. Hunts and street groups use it; clashes are only height/cover/sight checked.

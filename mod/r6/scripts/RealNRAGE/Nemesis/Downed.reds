@@ -22,7 +22,7 @@ public abstract class RNIntelMode {
 
   // Chance a jack-in that does not burn them out still yields intel: the higher they stand, the less (James 16:41).
   public static func JackInIntelPercent(rank: Int32) -> Int32 {
-    return RNRules.Clamp(80 - 10 * rank, 30, 80);
+    return RNRules.Clamp(55 - 8 * rank, 15, 55);
   }
 
   // Holding the key at least this long (seconds) jacks in; a tap questions.
@@ -189,6 +189,7 @@ public class RNDownedPrompt extends IScriptable {
   private func ShowPanel(npc: ref<ScriptedPuppet>) -> Void {
     let wontTalk = this.m_info.profile.iron && this.m_state.refusals >= 1;
     this.m_canAsk = this.m_director.CanAsk(npc, this.m_state.fear) && !wontTalk;
+    this.m_director.NoteAsk(npc, this.m_canAsk);
     let panel = RNFearPanel.Find(true);
     if !IsDefined(panel) {
       if !this.m_hintsOn {

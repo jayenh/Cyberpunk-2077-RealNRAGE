@@ -52,7 +52,8 @@ protected cb func OnInitialize() -> Bool {
   this.m_rnRow = own;
   this.RNAddButton(own, root, journal, n"rn_gangs", "GANGS", n"ico_journal", n"OnRNGangsClick");
   this.RNAddButton(own, root, journal, n"rn_world", "WORLD", n"ico_map", n"OnRNWorldClick");
-  RNLog("hub menu: GANGS / WORLD in their own row at " + FloatToStringPrec(RNHub.Left(), 0) + "," + FloatToStringPrec(RNHub.Top(), 0)
+  this.RNAddButton(own, root, journal, n"rn_contacts", "CONTACTS", n"ico_journal", n"OnRNContactsClick");
+  RNLog("hub menu: GANGS / WORLD / CONTACTS in their own row at " + FloatToStringPrec(RNHub.Left(), 0) + "," + FloatToStringPrec(RNHub.Top(), 0)
     + "; game row untouched (" + (IsDefined(row) ? ToString(row.GetNumChildren()) : "?") + " buttons)");
   let screen = new RNMenuScreen();
   screen.Build(root, GetGameInstance());
@@ -84,13 +85,13 @@ private func RNAddButton(row: ref<inkCompoundWidget>, root: ref<inkCompoundWidge
   RNLog("hub menu: " + text + " copies Journal: focus " + ToString(like.CanSupportFocus()) + ", controllers " + names);
 }
 
-// Where the mod's two hub buttons go, in the hub's 3840x2160 space: the empty stretch at the bottom between SKIP TIME
-// (ends near x 1360) and DATABASE (starts near x 2870), level with them (y about 1660 to 1790).
+// Where the mod's three hub buttons go, in the hub's 3840x2160 space: the empty stretch at the bottom between SKIP TIME
+// (ends near x 1360) and DATABASE (starts near x 2870): three buttons of 440 and two gaps of 30 end near x 2830, level with them (y about 1660 to 1790).
 public abstract class RNHub {
-  public static func Left() -> Float { return 1480.0; }
+  public static func Left() -> Float { return 1450.0; }
   public static func Top() -> Float { return 1650.0; }
-  public static func ButtonWidth() -> Float { return 580.0; }
-  public static func Gap() -> Float { return 40.0; }
+  public static func ButtonWidth() -> Float { return 440.0; }
+  public static func Gap() -> Float { return 30.0; }
 }
 
 @addMethod(MenuHubLogicController)
@@ -105,6 +106,14 @@ protected cb func OnRNGangsClick(widget: wref<inkWidget>) -> Bool {
 protected cb func OnRNWorldClick(widget: wref<inkWidget>) -> Bool {
   if IsDefined(this.m_rnScreen) {
     this.m_rnScreen.Open(1);
+  }
+  return true;
+}
+
+@addMethod(MenuHubLogicController)
+protected cb func OnRNContactsClick(widget: wref<inkWidget>) -> Bool {
+  if IsDefined(this.m_rnScreen) {
+    this.m_rnScreen.Open(2);
   }
   return true;
 }

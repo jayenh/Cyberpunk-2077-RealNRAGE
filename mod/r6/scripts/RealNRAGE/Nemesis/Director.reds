@@ -461,14 +461,9 @@ public class NemesisDirector extends ScriptableSystem {
       let climbed = this.ClimbIfSeat(core, rec);
       RNLog("nemesis beaten " + rec.Describe());
       core.AddEvent(RNEventKind.BeatenByV(), rec.gang, n"", rec.id, 0, rec.rank, climbed ? 1 : 0);
-      if climbed {
-        RNNotify(npc.GetGame(), rec.Nick() + " is down, not out. Now " + RNRules.Title(rec.gang, rec.rank) + ", with new chrome.");
-        if RandRange(0, 100) < 40 {
-          street.Send(RNTextKind.Taunt(), rec.id, 0, rec.gang);
-        }
-      } else {
-        RNNotify(npc.GetGame(), rec.Nick() + " is down, not out. Still " + RNRules.Title(rec.gang, rec.rank)
-          + (rec.rank < RNRules.MaxRank() ? ": no seat above him yet." : "."));
+      // No on-screen message about it (James 17:39: it spoils the surprise); the WORLD feed has the BeatenByV entry.
+      if climbed && RandRange(0, 100) < 40 {
+        street.Send(RNTextKind.Taunt(), rec.id, 0, rec.gang);
       }
     } else if byV {
       street.Shift(rec.gang, RNStreetRules.FearForKilling(), RNStreetRules.RespectForKilling());
@@ -1837,10 +1832,35 @@ public class NemesisDirector extends ScriptableSystem {
     if !IsDefined(npc) || npc.IsDead() || !ScriptedPuppet.IsDefeated(npc) {
       return false;
     }
-    if ArrayContains(this.m_refused, EntityID.GetHash(npc.GetEntityID())) {
+    let hash = EntityID.GetHash(npc.GetEntityID());
+    // After a refusal the loot stays away for as long as the panel offers another ask (James 17:40: it showed while
+    // the fear panel said BREAKING); it is free while they won't talk.
+    if ArrayContains(this.m_refused, hash) && !ArrayContains(this.m_askable, hash) {
       return false;
     }
     return this.CanQuestion(npc);
+  }
+
+  // The fear panel tells the director whether the one V is looking at can be asked right now; when that flips on a
+  // body that refused earlier, its loot prompt is made again so it hides or shows.
+  private let m_askable: array<Uint32>;
+  public func NoteAsk(npc: ref<ScriptedPuppet>, can: Bool) -> Void {
+    let hash = EntityID.GetHash(npc.GetEntityID());
+    let was = ArrayContains(this.m_askable, hash);
+    if Equals(can, was) {
+      return;
+    }
+    if can {
+      ArrayPush(this.m_askable, hash);
+      if ArraySize(this.m_askable) > 32 {
+        ArrayErase(this.m_askable, 0);
+      }
+    } else {
+      ArrayRemove(this.m_askable, hash);
+    }
+    if ArrayContains(this.m_refused, hash) {
+      this.RefreshLoot(npc);
+    }
   }
 
   // Ganglers V burned out with a jack-in: entity hash and how they were down before it.
@@ -2927,7 +2947,7 @@ public class NemesisDirector extends ScriptableSystem {
     let angle = RandRangeF(0.0, 6.2831);
     let c = new Vector4(spot.X + CosF(angle) * RNStreetRules.ClashDistance(), spot.Y + SinF(angle) * RNStreetRules.ClashDistance(), spot.Z, 1.0);
     let r = nav.FindPointInSphereOnlyHumanNavmesh(c, 6.0, NavGenAgentSize.Human, false);
-    if NotEquals(r.status, worldNavigationRequestStatus.OK) {
+    if NotEquals(r.status, worldNavigationRequestStatus.OK) || !RNSpawnSpot.Ok(this.GetGameInstance(), player, r.point, false) {
       return;
     }
     let des = GameInstance.GetDynamicEntitySystem();
@@ -2947,21 +2967,7 @@ public class NemesisDirector extends ScriptableSystem {
   }
 
   private func FindStreetSpot(player: ref<PlayerPuppet>, out spot: Vector4) -> Bool {
-    let nav = GameInstance.GetNavigationSystem(this.GetGameInstance());
-    let pos = player.GetWorldPosition();
-    let tries = 0;
-    while tries < 6 {
-      let angle = RandRangeF(0.0, 6.2831);
-      let dist = RandRangeF(RNStreetRules.StreetGroupMinDistance(), RNStreetRules.StreetGroupMaxDistance());
-      let c = new Vector4(pos.X + CosF(angle) * dist, pos.Y + SinF(angle) * dist, pos.Z, 1.0);
-      let r = nav.FindPointInSphereOnlyHumanNavmesh(c, 8.0, NavGenAgentSize.Human, false);
-      if Equals(r.status, worldNavigationRequestStatus.OK) {
-        spot = r.point;
-        return true;
-      }
-      tries += 1;
-    }
-    return false;
+    return RNSpawnSpot.Find(this.GetGameInstance(), player, RNStreetRules.StreetGroupMinDistance(), RNStreetRules.StreetGroupMaxDistance(), spot);
   }
 
   // Where each of n people stands and the point they face. Four or more split into two knots about 5 m apart half
@@ -3148,22 +3154,9 @@ public class NemesisDirector extends ScriptableSystem {
   }
 
   // About 30 m behind V, on the human navmesh, so nobody spawns inside a wall.
+  // Out of sight, on V's level (Core/SpawnSpot.reds), 22-45 m away.
   private func FindSpot(player: ref<PlayerPuppet>, out spot: Vector4) -> Bool {
-    let nav = GameInstance.GetNavigationSystem(this.GetGameInstance());
-    let pos = player.GetWorldPosition();
-    let fwd = player.GetWorldForward();
-    let tries: array<Float> = [30.0, 22.0, 15.0];
-    for d in tries {
-      let c = pos;
-      c.X -= fwd.X * d;
-      c.Y -= fwd.Y * d;
-      let r = nav.FindPointInSphereOnlyHumanNavmesh(c, 6.0, NavGenAgentSize.Human, false);
-      if Equals(r.status, worldNavigationRequestStatus.OK) {
-        spot = r.point;
-        return true;
-      }
-    }
-    return false;
+    return RNSpawnSpot.Find(this.GetGameInstance(), player, 22.0, 45.0, spot);
   }
 
   private func EndHunt(despawnNow: Bool) -> Void {
