@@ -4,6 +4,10 @@ Every update that reached GitHub, newest at the top, oldest at the bottom. Each 
 (or the first commit), with the date it went out. The README shows only the latest builds; this file has them all.
 Details of how each system works are in `docs/` (PLAN, PHASE1, PHASE2, PHASE3).
 
+## Build 15 (2026-12-05): hub button spacing
+
+- GANGS / WORLD / CONTACTS buttons spaced about 105 apart and centred in the empty band above SKIP TIME (the button art draws about 495 wide whatever size is set, so the earlier gaps vanished).
+
 ## Build 14 (2026-12-05): characters, infighting, queues, vendor names
 
 - **Hub buttons** placed by their own margins on a canvas (a horizontal panel drew each button as wide as slot plus gap, so
