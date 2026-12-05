@@ -26,31 +26,11 @@ public abstract class RNIntelMode {
   public static func Reach() -> Float { return 2.5; }
   public static func HubId() -> Int32 { return 770011; }
 
-  // In the body's own choice list (Hooks/TalkChoicesHook.reds), on the layers the game fills from script for a
-  // defeated NPC.
-  public static func IsBodyLayer(tag: CName) -> Bool {
-    return Equals(tag, n"Loot") || Equals(tag, n"GenericTalk") || Equals(tag, n"ReturnTalk");
-  }
-  public static func QuestionChoice() -> String { return "RNIntelQuestion"; }
-  public static func JackInChoice() -> String { return "RNIntelJackIn"; }
-
-  public static func Choices() -> array<InteractionChoice> {
-    let out: array<InteractionChoice>;
-    let ask: InteractionChoice;
-    ask.caption = "Question";
-    ask.choiceMetaData.tweakDBName = RNIntelMode.QuestionChoice();
-    ArrayPush(out, ask);
-    let jack: InteractionChoice;
-    jack.caption = "Jack in";
-    jack.choiceMetaData.tweakDBName = RNIntelMode.JackInChoice();
-    ArrayPush(out, jack);
-    return out;
-  }
 }
 
-// The choices shown when V looks at a ganger who is down but alive: [R] Question, [Hold R] Jack in. They use the
-// game's own dialogue-choice widget (the UIInteractions blackboard), and R (Choice2) because F would also pick the
-// body up. Checked four times a second; shown only out of combat, on foot, with no menu open.
+// The prompts shown when V looks at a ganger who is down but alive: [F] Interrogate, [Hold F] Jack in, in the
+// game's own control hints on the right (James 12:59; a first try in the choice widget on R fought the game's
+// [R] Pick Up Body prompt and flickered). Checked four times a second; out of combat, on foot, no menu open.
 public class RNDownedPrompt extends IScriptable {
   private let m_director: wref<NemesisDirector>;
   private let m_game: GameInstance;
@@ -116,31 +96,35 @@ public class RNDownedPrompt extends IScriptable {
   }
 
   private func Show(npc: ref<ScriptedPuppet>) -> Void {
-    if this.m_showing && this.m_target == npc && RNChoiceHubs.Has(this.m_game, RNIntelMode.HubId()) {
+    if this.m_showing && this.m_target == npc {
       return;
     }
     this.m_target = npc;
-    let core = RealNRAGESystem.Get(this.m_game);
-    let rec = core.RecordForEntity(npc.GetEntityID());
-    let gang = IsDefined(rec) ? rec.gang : TweakDBInterface.GetCharacterRecord(npc.GetRecordID()).Affiliation().EnumName();
-    let hub: ListChoiceHubData;
-    hub.id = RNIntelMode.HubId();
-    hub.activityState = EVisualizerActivityState.Active;
-    hub.title = IsDefined(rec) ? rec.Name() : RNRules.FactionName(gang);
-    let ask: ListChoiceData;
-    ask.localizedName = "Question";
-    ask.inputActionName = n"Choice2";
-    ArrayPush(hub.choices, ask);
-    let jack: ListChoiceData;
-    jack.localizedName = "[Hold] Jack in";
-    jack.inputActionName = n"Choice2";
-    ArrayPush(hub.choices, jack);
-    RNChoiceHubs.Put(this.m_game, hub);
+    // Two prompts in the game's own control hints on the right (James 12:59): F interrogates, holding F jacks in.
+    // F does nothing else on a body (R picks it up), and it is the grab key elsewhere.
+    this.Hint(true);
     this.m_showing = true;
     if !this.m_listening {
-      GetPlayer(this.m_game).RegisterInputListener(this, n"Choice2");
+      GetPlayer(this.m_game).RegisterInputListener(this, n"Choice1");
       this.m_listening = true;
     }
+  }
+
+  private func Hint(show: Bool) -> Void {
+    let ask: InputHintData;
+    ask.action = n"Choice1";
+    ask.source = n"RealNRAGEIntel";
+    ask.localizedLabel = "Interrogate";
+    ask.sortingPriority = -10;
+    ask.holdIndicationType = inkInputHintHoldIndicationType.Press;
+    SendInputHintData(this.m_game, show, ask);
+    let jack: InputHintData;
+    jack.action = n"Choice1_Hold";
+    jack.source = n"RealNRAGEIntel";
+    jack.localizedLabel = "Jack in";
+    jack.sortingPriority = -9;
+    jack.holdIndicationType = inkInputHintHoldIndicationType.Hold;
+    SendInputHintData(this.m_game, show, jack);
   }
 
   private func Hide() -> Void {
@@ -149,7 +133,7 @@ public class RNDownedPrompt extends IScriptable {
     if this.m_listening {
       let player = GetPlayer(this.m_game);
       if IsDefined(player) {
-        player.UnregisterInputListener(this, n"Choice2");
+        player.UnregisterInputListener(this, n"Choice1");
       }
       this.m_listening = false;
     }
@@ -157,12 +141,11 @@ public class RNDownedPrompt extends IScriptable {
       return;
     }
     this.m_showing = false;
-    // Only our choices go: anything the game put there stays.
-    RNChoiceHubs.Remove(this.m_game, RNIntelMode.HubId());
+    this.Hint(false);
   }
 
   protected cb func OnAction(action: ListenerAction, consumer: ListenerActionConsumer) -> Bool {
-    if !this.m_showing || NotEquals(ListenerAction.GetName(action), n"Choice2") {
+    if !this.m_showing || NotEquals(ListenerAction.GetName(action), n"Choice1") {
       return false;
     }
     let kind = ListenerAction.GetType(action);

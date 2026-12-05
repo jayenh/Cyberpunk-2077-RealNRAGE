@@ -161,9 +161,9 @@ After Shadow of Mordor: fewer, more memorable enemies whose history with V carri
 ## Intel from downed gangers (James, 12:23)
 
 Look at a ganger who is down but alive (knocked out, not dead), within 2.5 m, out of combat and on foot: the game's own
-choices also offer **Question** and **Jack in** (`Nemesis/Downed.reds`). Since 12:57 they join the body's own choice
-list (the game's Loot layer, via `Hooks/TalkChoicesHook.reds`): the first version, a separate [R] / [Hold R] box,
-fought the game's Pick Up Body prompt (also on R) and flickered.
+game's control hints on the right show **[F] Interrogate** and **[Hold F] Jack in** (`Nemesis/Downed.reds`; James
+12:59). A first try in the choice widget on R fought the game's [R] Pick Up Body prompt and flickered. F does nothing
+else on a body, and it is the grab key elsewhere.
 
 | Choice | What happens |
 | --- | --- |
