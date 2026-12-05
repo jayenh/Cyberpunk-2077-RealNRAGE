@@ -360,6 +360,8 @@ public abstract class RNStoryRules {
   }
   // V has this long (seconds) to walk up to an unconfirmed body before the survival roll is made.
   public static func CheckSeconds() -> Float { return 45.0; }
+  // However long the fight goes on, the roll is made after this (seconds).
+  public static func CheckCapSeconds() -> Float { return 240.0; }
   // Within this of the body counts as checking it (looting it does).
   public static func CheckDistance() -> Float { return 3.5; }
   // Further than this and V has left it.

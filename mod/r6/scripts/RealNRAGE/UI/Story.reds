@@ -28,7 +28,7 @@ public abstract class RNStoryText {
       case RNStoryKind.Killed():
         return "Killed by V in " + where + " (" + verb + ")." + (s.other == 1 ? " V made sure." : "");
       case RNStoryKind.Unconfirmed():
-        return "Left for dead by V in " + where + " (" + verb + "). Nobody checked the body.";
+        return "Left for dead by V in " + where + " (" + verb + ").";
       case RNStoryKind.Inherited():
         let dead = core.FindRecord(s.other);
         return "Joined to avenge " + (IsDefined(dead) ? dead.Name() : "their kin") + ", killed by V in " + where + "."

@@ -522,7 +522,7 @@ public class RNWorldPage extends IScriptable {
         return e.detail == 1 ? "V made sure " + a.Name() + ", " + title + RNWorldPage.Of(e.gang) + ", was dead."
           : "V killed " + a.Name() + ", " + title + RNWorldPage.Of(e.gang) + ".";
       case RNEventKind.LeftForDead():
-        return "V " + RNCause.Verb(e.detail) + " " + a.Name() + ", " + title + RNWorldPage.Of(e.gang) + ", and left them for dead. Nobody checked the body.";
+        return "V " + RNCause.Verb(e.detail) + " " + a.Name() + ", " + title + RNWorldPage.Of(e.gang) + ", and left them for dead.";
       case RNEventKind.Inherited():
         return IsDefined(b) ? a.Name() + ", kin of " + b.Name() + ", joined the " + RNRules.FactionName(e.gang) + " to finish what they started with V"
           + (e.detail > 0 ? ", with " + RNCause.Adaptation(e.detail) + "." : ".") : "";

@@ -378,7 +378,7 @@ public class NemesisDirector extends ScriptableSystem {
     RNLog("nemesis down, unconfirmed (" + RNCause.Verb(cause) + "): " + rec.Describe());
     // His seat waits for him: nobody steps up, no heir, no revenge until it's settled (James, 05:39).
     rec.seatHeldUntil = core.Now() + RNStoryRules.PresumedHoldHours() * RNRules.Hour();
-    RNNotify(game, rec.Name() + " is down. Dead? Only if you make sure.");
+    // No message (James, 12:17: don't guide the player). V only sees them drop.
     ArrayPush(this.m_checking, rec.id);
     let c = new NemesisBodyCheck();
     c.director = this;
@@ -387,6 +387,7 @@ public class NemesisDirector extends ScriptableSystem {
     c.body = id;
     c.at = npc.GetWorldPosition();
     c.left = RNStoryRules.CheckSeconds();
+    c.cap = RNStoryRules.CheckCapSeconds();
     GameInstance.GetDelaySystem(game).DelayCallback(c, 1.0, false);
   }
 
@@ -406,13 +407,25 @@ public class NemesisDirector extends ScriptableSystem {
     }
     let player = GetPlayer(game);
     let d = IsDefined(player) ? Vector4.Distance(player.GetWorldPosition(), at) : 9999.0;
-    if d <= RNStoryRules.CheckDistance() {
-      ArrayRemove(this.m_checking, c.recId);
-      this.ConfirmDead(core, rec, c.cause, true);
-      return;
+    let fighting = IsDefined(player) && player.IsInCombat();
+    // Making sure means standing over the body once the fight is over (play test 12:14: a kill at close range
+    // counted at once). Two checks in a row out of combat within reach.
+    if d <= RNStoryRules.CheckDistance() && !fighting {
+      c.near += 1;
+      if c.near >= 2 {
+        ArrayRemove(this.m_checking, c.recId);
+        this.ConfirmDead(core, rec, c.cause, true);
+        return;
+      }
+    } else {
+      c.near = 0;
     }
-    c.left -= 1.0;
-    if c.left <= 0.0 || d > RNStoryRules.LeaveDistance() {
+    // The clock only runs once the fight is over, up to a hard cap.
+    if !fighting {
+      c.left -= 1.0;
+    }
+    c.cap -= 1.0;
+    if c.left <= 0.0 || c.cap <= 0.0 || d > RNStoryRules.LeaveDistance() {
       ArrayRemove(this.m_checking, c.recId);
       this.RollSurvival(core, rec, c.cause);
       return;
@@ -552,7 +565,7 @@ public class NemesisDirector extends ScriptableSystem {
     // Friends swear revenge now; the seat stays empty a while, then the ladder moves up and an heir is named.
     RNWorldSim.OnDeath(core, rec, n"", game);
     rec.seatHeldUntil = core.Now() + RNStoryRules.VacancyHours() * RNRules.Hour();
-    RNNotify(game, rec.Known() + " is dead." + (wasPresumed ? " You made sure." : ""));
+    RNNotify(game, rec.Known() + " is dead.");
   }
 
   // A nemesis V killed leaves an heir (James, 05:41): kin who joins the gang at the bottom, after the ladder has moved
@@ -1140,12 +1153,14 @@ public class NemesisDirector extends ScriptableSystem {
     let core = RealNRAGESystem.Get(game);
     if IsDefined(player) && IsDefined(core) {
       this.SettlePending(core);
-      this.ResurfaceOffscreen(core);
       this.ExpireSeats(core);
       this.EnsureRoster(core);
       this.WorldTick(core);
       this.CheckContracts(core);
       this.TickHunt(core, player);
+      // After the hunt check, so a survivor who can come for V now does (play test 12:15: `]` set his return time to
+      // 0 and he resurfaced off-screen instead of coming back in person).
+      this.ResurfaceOffscreen(core);
     }
     this.ScheduleTick();
   }
@@ -2000,7 +2015,10 @@ public class NemesisDirector extends ScriptableSystem {
     for rec in core.Records() {
       if rec.alive && !rec.IsSpike() && rec.hate > 0 && rec.state == RNState.Waiting() && rec.returnAt <= now
         && !rec.Pending() && this.HasReason(rec) && this.MayHunt(rec) {
-        if !IsDefined(best) || rec.hate > best.hate {
+        // Someone back from the dead comes first: that's the story.
+        let better = !IsDefined(best) || (rec.presumedDead && !best.presumedDead)
+          || (Equals(rec.presumedDead, best.presumedDead) && rec.hate > best.hate);
+        if better {
           best = rec;
         }
       }
@@ -2781,6 +2799,8 @@ public class NemesisBodyCheck extends DelayCallback {
   public let body: EntityID;
   public let at: Vector4;
   public let left: Float;
+  public let cap: Float;
+  public let near: Int32;
 
   public func Call() -> Void {
     if IsDefined(this.director) {

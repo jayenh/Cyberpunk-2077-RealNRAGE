@@ -16,8 +16,8 @@ See [docs/PLAN.md](docs/PLAN.md).
   Some game hours later they come hunting V, with backup, tougher each time. At most 8 hunt V at once, and nobody
   hunts V without a reason (V fought them, or revenge, a bounty or a contract).
 - **Make sure, or they come back.** Kill a named nemesis with anything but an explosion, a headshot or a lethal
-  takedown and V only sees them drop: "X is down". Walk up to the body (or loot it) within 45 seconds to make sure.
-  Walk away and they may have lived (40% plus 5% per rank, 10% less for each earlier escape, 10% to 65%; heads
+  takedown and V only sees them drop, with no message. Stand over the body (or loot it) once the fight is over to make
+  sure; walk away and they may have lived (40% plus 5% per rank, 10% less for each earlier escape, 10% to 65%; heads
   never below 25%). V finds out when they turn up again, with chrome against whatever nearly killed them, maybe an
   earned title (355 of them, never two alike at once: "Kenji Mori, the Scorched"), and a line about where V left them.
 - **Escapes.** A named nemesis below a quarter health may cloak and run (calculating ones more often than hot-heads).
