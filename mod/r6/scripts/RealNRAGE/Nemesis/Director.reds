@@ -619,6 +619,17 @@ public class NemesisDirector extends ScriptableSystem {
         r.RevealStory();
         r.AddStory(RNStoryKind.Returned(), r.LastSurvivedCause(), r.district, now, true, 1);
         let bumped = this.TakeSeatBack(core, r);
+        // The ambitious come back wanting more than they had (James 19:34): one rank up, the holder moves down.
+        if r.Ambition() >= 70 && r.rank >= 1 && r.rank < RNRules.MaxRank() - 1 {
+          r.rank += 1;
+          this.Rechrome(r);
+          let pushed = this.TakeSeatBack(core, r);
+          if !IsDefined(bumped) {
+            bumped = pushed;
+          }
+          core.AddEvent(RNEventKind.StepUp(), r.gang, n"", r.id, 0, r.rank);
+          RNLog("ambitious return: " + r.Name() + " comes back as " + RNRules.Title(r.gang, r.rank));
+        }
         this.EnsureRoster(core);
         core.AddEvent(RNEventKind.Resurfaced(), r.gang, n"", r.id, IsDefined(bumped) ? bumped.id : 0, r.rank);
         RNLog("resurfaced off-screen: " + r.Describe() + (IsDefined(bumped) ? ", " + bumped.Name() + " moved down" : ""));
@@ -941,10 +952,10 @@ public class NemesisDirector extends ScriptableSystem {
 
   // Who steps up into an empty seat: the member of the rank below with the most merit (RNRules.Merit: hatred for V
   // and renown from the gang's wars), then the longest-serving.
-  private func BestBelow(core: ref<RealNRAGESystem>, gang: CName, rank: Int32) -> ref<NemesisRecord> {
+  private func BestBelow(core: ref<RealNRAGESystem>, gang: CName, rank: Int32, opt skip: Int32) -> ref<NemesisRecord> {
     let best: ref<NemesisRecord>;
     for r in core.Records() {
-      if r.Active() && !r.IsSpike() && Equals(r.gang, gang) && r.rank == rank - 1 && r.state != RNState.Hunting() {
+      if r.Active() && !r.IsSpike() && Equals(r.gang, gang) && r.rank == rank - 1 && r.state != RNState.Hunting() && r.id != skip {
         let m = RNRules.Merit(r.hate, r.renown);
         let bm = IsDefined(best) ? RNRules.Merit(best.hate, best.renown) : -1;
         if !IsDefined(best) || m > bm || (m == bm && r.id < best.id) {
@@ -958,11 +969,11 @@ public class NemesisDirector extends ScriptableSystem {
   // A seat at this rank is empty: the best of the rank below steps up, which empties his seat, and so on down.
   // Rank 1 is topped up with a new recruit by EnsureRoster.
   // Returns who took the seat at `rank` (null if nobody did).
-  public func FillSeat(core: ref<RealNRAGESystem>, gang: CName, rank: Int32) -> ref<NemesisRecord> {
+  public func FillSeat(core: ref<RealNRAGESystem>, gang: CName, rank: Int32, opt skip: Int32) -> ref<NemesisRecord> {
     let first: ref<NemesisRecord>;
     let r = rank;
     while r >= 2 && core.CountAt(gang, r) < RNRules.Seats(r) {
-      let up = this.BestBelow(core, gang, r);
+      let up = this.BestBelow(core, gang, r, skip);
       if !IsDefined(up) {
         return first;
       }

@@ -362,3 +362,13 @@ disloyal hunt, the cold and the loyal go back to the ranks. Their own fixed roll
 (`RNMind.ReturnsHunting`, trait slot 10 + survivals) decides, so it is different for every return. A survivor who hunts skips
 the truce, postponing and informant warning (`Hesitates`) and comes straight away; one who takes the seat back resurfaces
 as before (`ResurfaceOffscreen`). Heads who may not hunt still resurface. Ambition is not used yet.
+
+## Infighting and ambitious returners (2026-12-05, James 19:34)
+
+- **Infighting** (`RNWorldSim.Infighting`, each world turn, off-screen): two idle members of one rank (not heads) fall out;
+  per-rank chance 12 / 8 / 4 / 2 % for ranks 1 to 4. The winner has more temper plus ambition plus dice. Nobody dies: the
+  loser drops one rank and the best of the rank below fills the empty seat (`FillSeat` with the loser skipped); a rank 1
+  loser never drops (nobody drops from the bottom rank), they only gain a rival tie to the winner. WORLD shows INFIGHTING.
+  Not built: an on-screen version (two gangers fighting where V can see).
+- **Ambitious returners**: a survivor with ambition 70 or more who takes their seat back comes back one rank higher (not
+  into the head's seat), and whoever held it moves down.

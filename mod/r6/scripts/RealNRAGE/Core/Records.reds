@@ -598,6 +598,9 @@ public abstract class RNEventKind {
   // V saw gang beat other in the street (James 17:08); recId a member who led the winning side (0 if nobody known),
   // detail 1 if V got a lead out of it.
   public static func Brawl() -> Int32 { return 44; }
+  // Infighting inside a gang (James 19:34): recId the winner, otherRecId the loser, rank the rank they fought at,
+  // detail 1 if the loser dropped a rank (0: rank 1, nowhere to drop).
+  public static func Infight() -> Int32 { return 45; }
 }
 
 // Where a nemesis is in the loop. Int32 constants rather than an enum, so saves stay readable if values are added.
