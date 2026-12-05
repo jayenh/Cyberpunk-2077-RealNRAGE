@@ -227,3 +227,22 @@ Decisions:
 2. **Cyan for the tracked lead everywhere**: the CONTACTS row, the map, the minimap.
 3. **Our own subtitle line** rather than more attempts at the game's subtitle system: it shows whatever the game's
    subtitle settings are.
+
+## Heat decides who is about (James, 13:59)
+
+The heat stages are the rank colours: grey 1, green 2, blue 3, purple 4, gold 5.
+
+| Rule | How |
+| --- | --- |
+| Street groups | Each director tick (10 s) on foot, out of combat, with nothing else going on: 12% that 2-3 of a local faction's gangers turn up 45-80 m away with one (sometimes two) named members, at the heat colour 65% of the time, else a lower one. Never the head, nobody with a grudge (they hunt instead), nobody tracked. They are not set hostile: they act as the game's street gangers do. They go when V is 250 m away; the next group comes after half a game hour (`Nemesis/Director.reds`, `SpawnStreetGroup`). |
+| Questioning | Rank r (a plain ganger is 1) can only name rank r+1, and only if the faction's heat stage is at least r (`RNStreetRules.MayRevealAbove`). Otherwise "talks, but has nothing on anyone above them". The talk chance and the head's 4% stay. Jack-in still always talks, under the same cap. |
+| Tracking | Anyone revealed can be tracked: pinned at once and at their hideout whatever the heat. |
+| Heat for revealed members | First hit 2 + rank, beating them 6 + 3 x rank, killing them 10 + 5 x rank, on top of the usual. |
+| Vendor and informant leads | Rank at most one above the heat colour, never the head (`RNStreetRules.LeadRankCap`). |
+
+Decisions:
+1. **Sightings are gone.** "Word on the street" revealed a member with no work from V, a shortcut.
+2. **No head on the street at any heat**; heads are met only at their hideout once a purple names them.
+3. **Jack-in keeps its certainty** but obeys the heat cap, so it is no shortcut either.
+4. **Grudges still hunt whatever the heat** (James, 22:44).
+5. **Dev key Del** (`rn_dev_street`) brings a group now, for testing.

@@ -18,6 +18,7 @@ New since the last update here, and what is being tested in game now
 | Feature | State |
 | --- | --- |
 | **Talking to vendors** (the informant rework): ask any vendor about the news (100 eddies) or buy information, a lead on a ranked gang member (750, 600 from an informant). They may refuse when the gangs around them are hot. Over 400 lines that don't repeat, shown as a subtitle line | Works in game (Afterlife, 13:18). Subtitle line just rebuilt: testing |
+| **Heat decides who is about** (James 13:59): street groups with named members up to the heat colour; questioning only reveals the next rank up, and only once the heat has reached the questioned one's colour; anyone revealed can always be tracked; beating or killing them raises the heat a lot. Vendor leads are capped one rank above the heat | Built, testing |
 | **Interrogating downed gangers**: look at a knocked-out ganger, **[F] Interrogate** (they may refuse) or **[Hold F] Jack in** (always talks, may burn out and die), shown with the game's control hints on the right | Working in game |
 | **Tracked leads**: track a lead in CONTACTS (it turns cyan, marked TRACKING); their hideout gets a **cyan "!" marker** on the map and minimap. Select it on the map and **Track Waypoint** for a route. They are waiting there with their people when V arrives | Cyan marker and arrival rule: testing |
 | **Hand over a crew member** to the faction they left (CONTACTS): cools that faction's heat, but they live on at the bottom rank and hate V | Working in game |
@@ -53,18 +54,19 @@ New since the last update here, and what is being tested in game now
   one for their gang and body, a borrowed boss body (Royce's exoskeleton for the Maelstrom, Sasquatch for the Animals).
   Heads always have at least a 25% chance to survive, never switch sides, and stay out of sight until V has earned
   them: a lead from one of their own lieutenants, and a faction that fears V or calls V an enemy.
-- **A heat meter per faction**, in five stages. The more a faction fears or hates V, the higher up its ladder the
-  members who show up in the world (sightings and tracked leads at their hideouts), and the tougher its ordinary gangers. Anyone with a
-  grudge hunts V whatever the stage; the head also needs a lead and the last stage.
+- **A heat meter per faction**, in five stages that match the rank colours (grey, green, blue, purple, gold). Now and
+  then a few of a local faction's gangers hang out on the street with one or two named members, never above the heat
+  colour (at green heat: greens, maybe a grey). They are the game's own street gangers and only fight if V starts it.
+  The heat also toughens the faction's ordinary gangers. Anyone with a grudge hunts V whatever the heat.
 - **Interrogation.** Grab a ganger and hold them for a few seconds, or look at one who is knocked out and press
-  **F** (they may refuse) or hold **F** to jack in (always works, but may burn them out): they may give up the next
-  rung of their ladder (rank 2 for a plain ganger, and so on up). Only a lieutenant knows the head, and almost never
-  tells.
+  **F** (they may refuse) or hold **F** to jack in (always works, but may burn them out). They can only give up the
+  next rank up, and only once the faction's heat has reached their own colour: a grey at grey heat can name a green,
+  but a green questioned before green heat knows nobody V can use. Only a purple knows the head, and almost never tells.
+  Beating or killing someone V has a lead on raises their faction's heat a lot; that is how V climbs the colours.
 - **Hideouts and leads.** Every faction has hideouts, learned from where the game itself puts its gangers. A lead
   holes up at one of them. Track a lead in CONTACTS and their hideout gets a cyan "!" marker on the map and minimap
   (select it on the map and Track Waypoint for a route); go there and they are waiting with their people, not
-  expecting V. A lead above the faction's current heat stage can still be tracked: the
-  pin shows at once, and they are there once the heat reaches their stage. Beat the one who holds a hideout there and V has cleared it.
+  expecting V. Anyone revealed can be tracked straight away, whatever the heat. Beat the one who holds a hideout there and V has cleared it.
 - **Mercy and V's crew.** Beat a nemesis and leave them alive: one who fears V more than they hate V may text V and
   switch sides. Crew members come to back V up when a hunter arrives. V can also hand one back to the faction they
   left (CONTACTS): their old faction cools off, and they live on at the bottom rank, hating V.
@@ -204,6 +206,7 @@ F9 quick load), Steam's F11 and F12, and the navigation keys missing from compac
 | `=` | The faction that hates V most fears V 10 more (heat meter) |
 | `\` | The streets move on: one round of off-screen life now (feuds, arrests, deaths, wars, raids, betrayals) |
 | `-` | The faction that hates V most goes to war with its main rival, then the streets move on once |
+| Del | A street group of a local faction turns up near V now (`rn_dev_street`) |
 | Pause | The next nemesis left for dead survives, and the next one who can run gets away (`rn_dev_lucky`) |
 | F8 | Write every record to the log |
 | F10 | Delete every record in this save (hierarchies are regenerated) |

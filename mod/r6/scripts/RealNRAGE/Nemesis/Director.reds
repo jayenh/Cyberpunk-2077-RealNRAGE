@@ -50,6 +50,14 @@ public class NemesisDirector extends ScriptableSystem {
   // V has been away from the pinned hideout since it was pinned: they are only placed there when V comes to it,
   // not around V the moment V tracks them (play test 13:22: the only Tyger Claws hideout was next to V).
   private let m_leadArmed: Bool;
+  // Records V has hit this session while they were revealed (heat for the first hit only).
+  private let m_hurtRevealed: array<Int32>;
+  // A street group out now (James, 13:59): ordinary gangers hanging out with named members up to the heat colour.
+  private let m_hasStreet: Bool;
+  private let m_streetIds: array<EntityID>;
+  private let m_streetRecIds: array<Int32>;
+  private let m_streetAt: Vector4;
+  private let m_nextStreetAt: Float;
   // The hideout the tracked lead in the world now was placed at (0 if none).
   private let m_campHideout: Int32;
   // Full heat: other ranked members out with the current hunt (a contract hit squad, a hostage's guards).
@@ -117,6 +125,9 @@ public class NemesisDirector extends ScriptableSystem {
     GameInstance.GetCallbackSystem()
       .RegisterCallback(n"Entity/Attached", this, n"OnHuntAttached")
       .AddTarget(DynamicEntityTarget.Tag(n"RealNRAGE.Hunt"));
+    GameInstance.GetCallbackSystem()
+      .RegisterCallback(n"Entity/Attached", this, n"OnHuntAttached")
+      .AddTarget(DynamicEntityTarget.Tag(n"RealNRAGE.Street"));
     GameInstance.GetCallbackSystem()
       .RegisterCallback(n"Entity/Attached", this, n"OnNpcAttached")
       .AddTarget(EntityTarget.Type(n"NPCPuppet"));
@@ -308,6 +319,14 @@ public class NemesisDirector extends ScriptableSystem {
     let wasHunting = rec.id == this.m_huntRecId;
     let now = core.Now();
     let street = RNStreetSystem.Get(npc.GetGame());
+    // Someone V had a lead on: beating or killing them stirs the whole faction (James, 13:59).
+    if byV && rec.exposed {
+      let more = killed ? RNStreetRules.FearForKillingRevealed(rec.rank) : RNStreetRules.FearForBeatingRevealed(rec.rank);
+      street.Shift(rec.gang, more, 0);
+      RNLog("revealed " + rec.Name() + (killed ? " killed" : " beaten") + ": " + RNRules.FactionName(rec.gang) + " heat +" + ToString(more)
+        + " (now " + ToString(street.Heat(rec.gang)) + ")");
+    }
+    this.ForgetStreetMember(rec.id);
     if byV {
       // The lead is used up once V has caught him; if V caught him at his hideout, V has cleared it.
       if this.m_huntIsTarget && wasHunting && rec.hideout != 0 {
@@ -640,6 +659,13 @@ public class NemesisDirector extends ScriptableSystem {
   public func OnHurtByV(npc: ref<ScriptedPuppet>) -> Void {
     let core = RealNRAGESystem.Get(npc.GetGame());
     let rec = core.RecordForEntity(npc.GetEntityID());
+    // The first hit on someone V has a lead on (once per meeting): their faction hears about it.
+    if IsDefined(rec) && rec.Active() && rec.exposed && !rec.crew && !ArrayContains(this.m_hurtRevealed, rec.id) {
+      ArrayPush(this.m_hurtRevealed, rec.id);
+      let street = RNStreetSystem.Get(npc.GetGame());
+      street.Shift(rec.gang, RNStreetRules.FearForHurtingRevealed(rec.rank), 0);
+      RNLog("revealed " + rec.Name() + " attacked: " + RNRules.FactionName(rec.gang) + " heat now " + ToString(street.Heat(rec.gang)));
+    }
     if !IsDefined(rec) || !rec.Active() || rec.crew || rec.IsSpike() || rec.state != RNState.Hunting() {
       return;
     }
@@ -1059,6 +1085,21 @@ public class NemesisDirector extends ScriptableSystem {
     this.WorldTickNow();
   }
 
+  // Dev key: a street group of a local faction turns up near V now (replacing one already out).
+  public func DevStreet() -> Void {
+    let core = RealNRAGESystem.Get(this.GetGameInstance());
+    let player = GetPlayer(this.GetGameInstance());
+    if !IsDefined(player) {
+      return;
+    }
+    if this.m_hasStreet {
+      this.m_streetAt = new Vector4(1000000.0, 0.0, 0.0, 1.0);
+      this.TickStreet(core, player.GetWorldPosition());
+    }
+    this.SpawnStreetGroup(core, player);
+    RNNotify(this.GetGameInstance(), this.m_hasStreet ? "RealNRAGE (dev): a street group is nearby." : "RealNRAGE (dev): no faction here with anyone free.");
+  }
+
   // Dev key: the next nemesis V leaves for dead lives, and the next one who can run does.
   public func DevLucky() -> Void {
     this.m_devLucky = true;
@@ -1242,6 +1283,7 @@ public class NemesisDirector extends ScriptableSystem {
     this.SeedStanding(core);
     let des = GameInstance.GetDynamicEntitySystem();
     let vPos = player.GetWorldPosition();
+    this.TickStreet(core, vPos);
 
     if this.m_huntRecId != 0 {
       let rec = core.FindRecord(this.m_huntRecId);
@@ -1322,33 +1364,9 @@ public class NemesisDirector extends ScriptableSystem {
       this.StartHunt(core, player, due);
       return;
     }
-    if RandRange(0, 10000) < RNStreetRules.SightingChance() {
-      let seen = this.SightingHere(core);
-      if IsDefined(seen) {
-        this.Sighting(core, player, seen);
-      }
+    if !this.m_hasStreet && core.Now() >= this.m_nextStreetAt && RandRange(0, 10000) < RNStreetRules.StreetGroupChance() {
+      this.SpawnStreetGroup(core, player);
     }
-  }
-
-  // A ranked member of a faction present in V's district, with no grudge, whom the faction's heat stage lets out.
-  private func SightingHere(core: ref<RealNRAGESystem>) -> ref<NemesisRecord> {
-    let street = RNStreetSystem.Get(this.GetGameInstance());
-    let here = street.FactionsHere();
-    if ArraySize(here) == 0 {
-      return null;
-    }
-    let gang = here[RandRange(0, ArraySize(here))];
-    let pool: array<ref<NemesisRecord>>;
-    for r in core.Records() {
-      if r.Active() && !r.IsSpike() && !r.crew && Equals(r.gang, gang) && r.rank >= 2 && r.hate == 0
-        && r.state == RNState.Waiting() && this.MayComeOut(r) {
-        ArrayPush(pool, r);
-      }
-    }
-    if ArraySize(pool) == 0 {
-      return null;
-    }
-    return pool[RandRange(0, ArraySize(pool))];
   }
 
   // ---- Phase 2: the street pushes back ----
@@ -1415,13 +1433,10 @@ public class NemesisDirector extends ScriptableSystem {
     return null;
   }
 
+  // Anyone revealed can be tracked and is at their hideout whatever the heat (James, 13:59): revealing them is what
+  // the heat gates (RNStreetRules.MayRevealAbove).
   private func TrackedLead(core: ref<RealNRAGESystem>) -> ref<NemesisRecord> {
-    for r in core.Records() {
-      if r.alive && r.tracked && !r.crew && r.state != RNState.Hunting() && (r.hate > 0 ? this.MayHunt(r) : this.MayComeOut(r)) {
-        return r;
-      }
-    }
-    return null;
+    return this.TrackedRecord(core);
   }
 
   // From the CONTACTS screen: V goes after an exposed member. Only one at a time. False if he can't be tracked.
@@ -1437,14 +1452,10 @@ public class NemesisDirector extends ScriptableSystem {
     }
     rec.tracked = !was;
     this.m_nextTargetAt = 0.0;
-    // Tracking a lead whose rank the faction's heat doesn't let out yet: it waits, and he surfaces once it does
-    // (play test 23:47: the refusal message read as the lead not working).
-    if rec.tracked && !(rec.hate > 0 ? this.MayHunt(rec) : this.MayComeOut(rec)) {
+    if rec.tracked {
       RealNRAGESystem.Get(this.GetGameInstance()).AddEvent(RNEventKind.Tracked(), rec.gang, n"", rec.id, 0, rec.rank);
-      this.AssignHideout(core, rec, new Vector4(0.0, 0.0, 0.0, 1.0), false);
-      RNNotify(this.GetGameInstance(), "Tracking " + rec.Nick() + ". They'll be at their hideout once the " + RNRules.FactionName(rec.gang)
-        + " heat reaches stage " + ToString(rec.rank) + (RNRules.IsBossRank(rec.rank) ? " (with a lead)." : "."));
-    } else if rec.tracked && !this.AssignHideout(core, rec, new Vector4(0.0, 0.0, 0.0, 1.0), false)
+    }
+    if rec.tracked && !this.AssignHideout(core, rec, new Vector4(0.0, 0.0, 0.0, 1.0), false)
         && !(IsDefined(GetPlayer(this.GetGameInstance())) && this.HideoutNear(core, rec, GetPlayer(this.GetGameInstance()).GetWorldPosition())) {
       RNNotify(this.GetGameInstance(), "Tracking " + rec.Nick() + ". Nobody knows where the " + RNRules.FactionName(rec.gang)
         + " hole up yet: their hideouts show up as V runs into them.");
@@ -1625,21 +1636,6 @@ public class NemesisDirector extends ScriptableSystem {
     RNStreetSystem.Get(this.GetGameInstance()).Shift(rec.gang, RNStreetRules.FearForKilling(), RNStreetRules.RespectForKilling());
   }
 
-  // Word on the street about a ranked member: V now has a lead on them, and where they hole up.
-  private func Sighting(core: ref<RealNRAGESystem>, player: ref<PlayerPuppet>, rec: ref<NemesisRecord>) -> Void {
-    if !this.AssignHideout(core, rec, player.GetWorldPosition(), false) {
-      return;
-    }
-    rec.exposed = true;
-    let tracking = IsDefined(this.TrackedLead(core));
-    RNLog("sighting: " + rec.Describe());
-    core.AddEvent(RNEventKind.Sighting(), rec.gang, n"", rec.id, 0, rec.rank, rec.hideout);
-    if !tracking {
-      rec.tracked = true;
-    }
-    RNNotify(this.GetGameInstance(), "Word on the street: " + RNRules.Title(rec.gang, rec.rank) + " " + rec.Name()
-      + RNRules.FactionOf(rec.gang) + " uses " + this.HideoutText(rec) + (tracking ? ". New lead in CONTACTS." : ". Marked on your map."));
-  }
 
   public func OnGrabbed(npc: ref<NPCPuppet>) -> Void {
     if !IsDefined(npc) || npc.IsDead() {
@@ -1736,7 +1732,16 @@ public class NemesisDirector extends ScriptableSystem {
     let game = npc.GetGame();
     let core = RealNRAGESystem.Get(game);
     let street = RNStreetSystem.Get(game);
-    // Only the next rung up: a plain ganger knows rank 2, a rank-4 lieutenant knows the head, and very rarely tells.
+    // Only the next rung up, and only once the faction's heat has reached the questioned one's own colour (James,
+    // 13:59): a green questioned before green heat has nothing on anyone above them. No shortcut up the ladder.
+    let heat = street.FactionStage(gang);
+    if !RNStreetRules.MayRevealAbove(rank, heat) {
+      RNLog("interrogation: " + who + " (rank " + ToString(rank) + ") can't reveal above them at heat stage " + ToString(heat));
+      core.AddEvent(RNEventKind.NoTalk(), gang, n"", 0, whoId, Max(rank, 1) + 1, 2);
+      RNNotify(game, who + " talks, but has nothing on anyone above them.");
+      return;
+    }
+    // A plain ganger knows rank 2, a rank-4 lieutenant knows the head, and very rarely tells.
     let lead = this.LeadAbove(core, gang, rank, IsDefined(rec) ? rec.id : 0);
     if !IsDefined(lead) {
       core.AddEvent(RNEventKind.NoTalk(), gang, n"", 0, whoId, Max(rank, 1) + 1, 2);
@@ -1755,11 +1760,9 @@ public class NemesisDirector extends ScriptableSystem {
     }
     this.AssignHideout(core, lead, npc.GetWorldPosition(), true);
     core.AddEvent(RNEventKind.Interrogated(), gang, n"", lead.id, whoId, lead.rank);
-    let stage = street.FactionStage(gang);
     let where = this.HideoutText(lead);
     RNNotify(game, who + " talks: " + RNRules.Title(gang, lead.rank) + " " + lead.Name() + RNRules.FactionOf(gang)
-      + (NotEquals(where, "") ? " holes up at " + where : "")
-      + (stage >= lead.rank ? ". Track them from CONTACTS." : ". Track them from CONTACTS: they show up there from heat stage " + ToString(lead.rank) + "."));
+      + (NotEquals(where, "") ? " holes up at " + where : "") + ". Track them from CONTACTS.");
   }
 
   // The next rung up and only that (James, 22:40): a living member of the gang one rank above (a plain ganger
@@ -1782,9 +1785,11 @@ public class NemesisDirector extends ScriptableSystem {
   }
 
   // An informant's lead: someone V doesn't know about at ranks 2..4 (never the head), lowest rank first.
+  // Capped one rank above the faction's heat colour (RNStreetRules.LeadRankCap), like questioning.
   public func InformantLead(core: ref<RealNRAGESystem>, gang: CName) -> ref<NemesisRecord> {
+    let cap = RNStreetRules.LeadRankCap(RNStreetSystem.Get(this.GetGameInstance()).FactionStage(gang));
     let r = 2;
-    while r < RNRules.MaxRank() {
+    while r < RNRules.MaxRank() && r <= cap {
       let lead = this.LeadAbove(core, gang, r - 1, 0);
       if IsDefined(lead) {
         return lead;
@@ -2404,6 +2409,167 @@ public class NemesisDirector extends ScriptableSystem {
     return valid[RandRange(0, ArraySize(valid))];
   }
 
+  // ---- Street groups (James, 13:59) ----
+
+  // A few of a local faction's ordinary gangers hanging out, with one or two named members no higher than the
+  // faction's heat colour. They are the game's own street gangers: they only fight if V starts it, and they go when
+  // V moves away. No head is ever among them.
+  private func SpawnStreetGroup(core: ref<RealNRAGESystem>, player: ref<PlayerPuppet>) -> Void {
+    let street = RNStreetSystem.Get(this.GetGameInstance());
+    let here = street.FactionsHere();
+    if ArraySize(here) == 0 {
+      return;
+    }
+    let gang = here[RandRange(0, ArraySize(here))];
+    let stage = street.FactionStage(gang);
+    let named: array<ref<NemesisRecord>>;
+    let want = RNStreetRules.StreetGroupNamed(RandRange(0, 100));
+    let i = 0;
+    while i < want {
+      let m = this.StreetMember(core, gang, RNStreetRules.StreetRank(stage, RandRange(0, 100)), named);
+      if IsDefined(m) {
+        ArrayPush(named, m);
+      }
+      i += 1;
+    }
+    if ArraySize(named) == 0 {
+      return;
+    }
+    let spot: Vector4;
+    if !this.FindStreetSpot(player, spot) {
+      return;
+    }
+    let des = GameInstance.GetDynamicEntitySystem();
+    let facing = Quaternion.BuildFromDirectionVector(Vector4.Normalize(player.GetWorldPosition() - spot), new Vector4(0.0, 0.0, 1.0, 0.0));
+    ArrayClear(this.m_streetIds);
+    ArrayClear(this.m_streetRecIds);
+    let k = 0;
+    for m in named {
+      let female = RNRules.IsFemaleRecordName(TDBID.ToStringDEBUG(m.recordID));
+      let tier = RNChrome.ForRank(m.gang, m.rank, female);
+      if m.rank >= 2 && !ArrayContains(tier, m.recordID) {
+        this.Rechrome(m);
+      }
+      let spec = new DynamicEntitySpec();
+      spec.recordID = m.recordID;
+      if NotEquals(m.appearance, n"") {
+        spec.appearanceName = m.appearance;
+      }
+      spec.position = this.Around(spot, k);
+      spec.orientation = facing;
+      spec.persistState = false;
+      spec.persistSpawn = false;
+      spec.tags = [n"RealNRAGE", n"RealNRAGE.Street", n"RealNRAGE.Nemesis"];
+      let id = des.CreateEntity(spec);
+      core.LinkEntity(id, m.id);
+      m.state = RNState.Hunting();
+      ArrayPush(this.m_streetIds, id);
+      ArrayPush(this.m_streetRecIds, m.id);
+      k += 1;
+    }
+    let gangers = RNStreetRules.StreetGroupGangers(RandRange(0, 100));
+    let j = 0;
+    while j < gangers {
+      let b = new DynamicEntitySpec();
+      b.recordID = this.BackupRecord(named[0], j);
+      b.position = this.Around(spot, k);
+      b.orientation = facing;
+      b.persistState = false;
+      b.persistSpawn = false;
+      b.tags = [n"RealNRAGE", n"RealNRAGE.Street", n"RealNRAGE.StreetGanger"];
+      ArrayPush(this.m_streetIds, des.CreateEntity(b));
+      k += 1;
+      j += 1;
+    }
+    this.m_hasStreet = true;
+    this.m_streetAt = spot;
+    let names = "";
+    for m in named {
+      names += m.Name() + " (rank " + ToString(m.rank) + ") ";
+    }
+    RNLog("street group: " + RNRules.FactionName(gang) + " at heat stage " + ToString(stage) + ", " + names + "with "
+      + ToString(gangers) + " gangers, " + FloatToStringPrec(Vector4.Distance(player.GetWorldPosition(), spot), 0) + " m from V");
+  }
+
+  // A named member of gang at rank (or the nearest rank below it with someone free) who is about: alive, no grudge
+  // (grudges hunt instead), not V's crew, not out already.
+  private func StreetMember(core: ref<RealNRAGESystem>, gang: CName, rank: Int32, taken: array<ref<NemesisRecord>>) -> ref<NemesisRecord> {
+    let r = rank;
+    while r >= 1 {
+      let pool: array<ref<NemesisRecord>>;
+      for m in core.Records() {
+        if m.Active() && !m.IsSpike() && !m.crew && !m.Pending() && Equals(m.gang, gang) && m.rank == r && m.hate == 0
+          && m.state == RNState.Waiting() && !m.tracked && !ArrayContains(taken, m) && !RNRules.IsBossRank(m.rank) {
+          ArrayPush(pool, m);
+        }
+      }
+      if ArraySize(pool) > 0 {
+        return pool[RandRange(0, ArraySize(pool))];
+      }
+      r -= 1;
+    }
+    return null;
+  }
+
+  // A spot 45-80 m from V on the human navmesh.
+  private func FindStreetSpot(player: ref<PlayerPuppet>, out spot: Vector4) -> Bool {
+    let nav = GameInstance.GetNavigationSystem(this.GetGameInstance());
+    let pos = player.GetWorldPosition();
+    let tries = 0;
+    while tries < 6 {
+      let angle = RandRangeF(0.0, 6.2831);
+      let dist = RandRangeF(RNStreetRules.StreetGroupMinDistance(), RNStreetRules.StreetGroupMaxDistance());
+      let c = new Vector4(pos.X + CosF(angle) * dist, pos.Y + SinF(angle) * dist, pos.Z, 1.0);
+      let r = nav.FindPointInSphereOnlyHumanNavmesh(c, 8.0, NavGenAgentSize.Human, false);
+      if Equals(r.status, worldNavigationRequestStatus.OK) {
+        spot = r.point;
+        return true;
+      }
+      tries += 1;
+    }
+    return false;
+  }
+
+  // Members of a group stand in a loose circle, about 1.5 m apart.
+  private func Around(spot: Vector4, k: Int32) -> Vector4 {
+    let p = spot;
+    if k == 0 {
+      return p;
+    }
+    let angle = 1.2566 * Cast<Float>(k);
+    p.X += CosF(angle) * 1.6;
+    p.Y += SinF(angle) * 1.6;
+    return p;
+  }
+
+  // Every tick: the group goes once V is well away (bodies too). Named members still alive go back to waiting.
+  private func TickStreet(core: ref<RealNRAGESystem>, vPos: Vector4) -> Void {
+    if !this.m_hasStreet || Vector4.Distance(vPos, this.m_streetAt) < RNStreetRules.StreetGroupLeaveDistance() {
+      return;
+    }
+    let des = GameInstance.GetDynamicEntitySystem();
+    for id in this.m_streetIds {
+      core.UnlinkEntity(id);
+      des.DeleteEntity(id);
+    }
+    for rid in this.m_streetRecIds {
+      let r = core.FindRecord(rid);
+      if IsDefined(r) && r.alive && r.state == RNState.Hunting() {
+        r.state = RNState.Waiting();
+      }
+    }
+    ArrayClear(this.m_streetIds);
+    ArrayClear(this.m_streetRecIds);
+    this.m_hasStreet = false;
+    this.m_nextStreetAt = core.Now() + RNStreetRules.StreetGroupCooldownHours() * RNRules.Hour();
+    RNLog("street group gone: V moved away");
+  }
+
+  // A named member of the street group went down: they are no longer "out" with it.
+  private func ForgetStreetMember(recId: Int32) -> Void {
+    ArrayRemove(this.m_streetRecIds, recId);
+  }
+
   // About 30 m behind V, on the human navmesh, so nobody spawns inside a wall.
   private func FindSpot(player: ref<PlayerPuppet>, out spot: Vector4) -> Bool {
     let nav = GameInstance.GetNavigationSystem(this.GetGameInstance());
@@ -2457,6 +2623,7 @@ public class NemesisDirector extends ScriptableSystem {
     this.m_huntRecId = 0;
     ArrayClear(this.m_huntIds);
     ArrayClear(this.m_escapeTried);
+    ArrayClear(this.m_hurtRevealed);
   }
 
   private cb func OnHuntAttached(event: ref<EntityLifecycleEvent>) {
@@ -2507,10 +2674,10 @@ public class NemesisDirector extends ScriptableSystem {
       stats.AddModifier(id, RPGManager.CreateStatModifier(gamedataStatType.Health, gameStatModifierType.Multiplier, health));
       stats.AddModifier(id, RPGManager.CreateStatModifier(gamedataStatType.PowerLevel, gameStatModifierType.Additive, RNRules.LevelBonus(rec.rank)));
       this.ApplyAdaptations(npc, rec);
-      RNLog("hunter attached: " + rec.Describe());
+      RNLog((tags.IsTagged(npc.GetEntityID(), n"RealNRAGE.Street") ? "street member attached: " : "hunter attached: ") + rec.Describe());
     }
     // A tracked lead doesn't know V is coming: he fights when V starts it.
-    if IsDefined(player) && !tags.IsTagged(npc.GetEntityID(), n"RealNRAGE.Target") {
+    if IsDefined(player) && !tags.IsTagged(npc.GetEntityID(), n"RealNRAGE.Target") && !tags.IsTagged(npc.GetEntityID(), n"RealNRAGE.Street") {
       npc.GetAttitudeAgent().SetAttitudeTowards(player.GetAttitudeAgent(), EAIAttitude.AIA_Hostile);
       TargetTrackingExtension.InjectThreat(npc, player);
       // A head shows the boss health bar from the start of the fight, not only after V's first hit.

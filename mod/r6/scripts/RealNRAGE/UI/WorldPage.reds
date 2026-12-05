@@ -555,7 +555,7 @@ public class RNWorldPage extends IScriptable {
       case RNEventKind.BeatenByV():
         return "V beat " + a.Name() + ", " + title + RNWorldPage.Of(e.gang) + ". Down, not out" + (e.detail == 1 ? ": stepped up since, with new chrome." : ".");
       case RNEventKind.Tracked():
-        return "V is tracking " + a.Name() + ", " + title + RNWorldPage.Of(e.gang) + ". They surface at heat stage " + ToString(e.rank) + ".";
+        return "V is tracking " + a.Name() + ", " + title + RNWorldPage.Of(e.gang) + ".";
       case RNEventKind.LeadSurfaced():
         return a.Name() + ", " + title + RNWorldPage.Of(e.gang) + ", is holed up at a hideout" + RNWorldPage.HideoutIn(e.detail) + ". Marked on the map.";
       case RNEventKind.Sighting():
