@@ -43,11 +43,13 @@ protected cb func OnInitialize() -> Bool {
   RNLog("hub menu: Journal " + NameToString(journal.GetName()) + " size " + FloatToStringPrec(journal.GetWidth(), 0) + "x"
     + FloatToStringPrec(journal.GetHeight(), 0) + ", root " + NameToString(root.GetName()) + " "
     + FloatToStringPrec(root.GetWidth(), 0) + "x" + FloatToStringPrec(root.GetHeight(), 0));
-  let own = new inkHorizontalPanel();
+  // A canvas with every button placed by its own margin: in a horizontal panel the button art was drawn as wide as its
+  // slot plus the gap, so the buttons touched whatever gap was set (James 19:25).
+  let own = new inkCanvas();
   own.SetName(n"rn_hub_buttons");
   own.SetAnchor(inkEAnchor.TopLeft);
   own.SetMargin(new inkMargin(RNHub.Left(), RNHub.Top(), 0.0, 0.0));
-  own.SetChildMargin(new inkMargin(0.0, 0.0, RNHub.Gap(), 0.0));
+  own.SetSize(new Vector2(3.0 * RNHub.ButtonWidth() + 2.0 * RNHub.Gap(), journal.GetHeight()));
   own.Reparent(root);
   this.m_rnRow = own;
   this.RNAddButton(own, root, journal, n"rn_gangs", "GANGS", n"ico_journal", n"OnRNGangsClick");
@@ -69,6 +71,8 @@ private func RNAddButton(row: ref<inkCompoundWidget>, root: ref<inkCompoundWidge
   button.SetText(text);
   button.SetIcon(icon);
   button.GetRootWidget().SetSize(new Vector2(RNHub.ButtonWidth(), like.GetHeight()));
+  button.GetRootWidget().SetAnchor(inkEAnchor.TopLeft);
+  button.GetRootWidget().SetMargin(new inkMargin(Cast<Float>(ArraySize(this.m_rnButtons)) * (RNHub.ButtonWidth() + RNHub.Gap()), 0.0, 0.0, 0.0));
   button.Reparent(IsDefined(row) ? row : root);
   button.RegisterToCallback(n"OnBtnClick", this, callback);
   ArrayPush(this.m_rnButtons, button);
@@ -88,10 +92,10 @@ private func RNAddButton(row: ref<inkCompoundWidget>, root: ref<inkCompoundWidge
 // Where the mod's three hub buttons go, in the hub's 3840x2160 space: the empty stretch at the bottom between SKIP TIME
 // (ends near x 1360) and DATABASE (starts near x 2870): three buttons of 410 and two gaps of 45 (the button art overhangs its width by about 30) sit centred in that gap with room either side (James 18:53: they touched each other and DATABASE at 440/30); y level with them.
 public abstract class RNHub {
-  public static func Left() -> Float { return 1440.0; }
+  public static func Left() -> Float { return 1445.0; }
   public static func Top() -> Float { return 1658.0; }
   public static func ButtonWidth() -> Float { return 410.0; }
-  public static func Gap() -> Float { return 45.0; }
+  public static func Gap() -> Float { return 70.0; }
 }
 
 @addMethod(MenuHubLogicController)

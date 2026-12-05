@@ -444,6 +444,10 @@ public class NemesisDirector extends ScriptableSystem {
       rec.tracked = false;
       rec.hideout = 0;
       rec.district = street.CurrentDistrict();
+      if !killed {
+        // Beaten by V: humbled, and angrier for it (James 19:37).
+        rec.Nudge(3, 0, -4);
+      }
     }
     if !killed {
       if !byV {
@@ -605,19 +609,31 @@ public class NemesisDirector extends ScriptableSystem {
     }
   }
 
-  // A survivor who can't come hunting (a head: they need a lead and heat stage 5, and V's lead died with the "kill")
+  // A survivor who chooses their seat over revenge (by their own temper and loyalty, RNMind.ReturnsHunting), or who can't
+  // come hunting (a head: they need a lead and heat stage 5, and V's lead died with the "kill")
   // would stay presumed dead for ever. Once their return time is up they turn up alive off-screen and take their seat
   // back (James, 05:33); whoever holds it moves down a rank. From then on the usual rules for them apply.
   private func ResurfaceOffscreen(core: ref<RealNRAGESystem>) -> Void {
     let now = core.Now();
     for r in core.Records() {
       if r.alive && r.presumedDead && !r.Pending() && r.returnAt <= now
-        && (!this.MayHunt(r) || now > r.returnAt + RNStoryRules.LateHours() * RNRules.Hour()) {
+        && (!this.MayHunt(r) || !RNMind.ReturnsHunting(r.id, r.Survivals(), r.Temper(), r.Loyalty()) || now > r.returnAt + RNStoryRules.LateHours() * RNRules.Hour()) {
         r.presumedDead = false;
         r.seatHeldUntil = 0.0;
         r.RevealStory();
         r.AddStory(RNStoryKind.Returned(), r.LastSurvivedCause(), r.district, now, true, 1);
         let bumped = this.TakeSeatBack(core, r);
+        // The ambitious come back wanting more than they had (James 19:34): one rank up, the holder moves down.
+        if r.Ambition() >= 70 && r.rank >= 1 && r.rank < RNRules.MaxRank() - 1 {
+          r.rank += 1;
+          this.Rechrome(r);
+          let pushed = this.TakeSeatBack(core, r);
+          if !IsDefined(bumped) {
+            bumped = pushed;
+          }
+          core.AddEvent(RNEventKind.StepUp(), r.gang, n"", r.id, 0, r.rank);
+          RNLog("ambitious return: " + r.Name() + " comes back as " + RNRules.Title(r.gang, r.rank));
+        }
         this.EnsureRoster(core);
         core.AddEvent(RNEventKind.Resurfaced(), r.gang, n"", r.id, IsDefined(bumped) ? bumped.id : 0, r.rank);
         RNLog("resurfaced off-screen: " + r.Describe() + (IsDefined(bumped) ? ", " + bumped.Name() + " moved down" : ""));
@@ -681,6 +697,8 @@ public class NemesisDirector extends ScriptableSystem {
     if roll < need {
       this.m_devLucky = false;
       rec.scars += 1;
+      // Cheating death cools the temper and sharpens the hunger.
+      rec.Nudge(-6, 0, 4);
       rec.hate = RNRules.HateAfterCheatDeath(rec.hate);
       rec.state = RNState.Waiting();
       rec.returnAt = core.Now() + Cast<Float>(RNRules.ReturnDelayHours(rec.hate)) * RNRules.Hour();
@@ -940,10 +958,10 @@ public class NemesisDirector extends ScriptableSystem {
 
   // Who steps up into an empty seat: the member of the rank below with the most merit (RNRules.Merit: hatred for V
   // and renown from the gang's wars), then the longest-serving.
-  private func BestBelow(core: ref<RealNRAGESystem>, gang: CName, rank: Int32) -> ref<NemesisRecord> {
+  private func BestBelow(core: ref<RealNRAGESystem>, gang: CName, rank: Int32, opt skip: Int32) -> ref<NemesisRecord> {
     let best: ref<NemesisRecord>;
     for r in core.Records() {
-      if r.Active() && !r.IsSpike() && Equals(r.gang, gang) && r.rank == rank - 1 && r.state != RNState.Hunting() {
+      if r.Active() && !r.IsSpike() && Equals(r.gang, gang) && r.rank == rank - 1 && r.state != RNState.Hunting() && r.id != skip {
         let m = RNRules.Merit(r.hate, r.renown);
         let bm = IsDefined(best) ? RNRules.Merit(best.hate, best.renown) : -1;
         if !IsDefined(best) || m > bm || (m == bm && r.id < best.id) {
@@ -957,11 +975,11 @@ public class NemesisDirector extends ScriptableSystem {
   // A seat at this rank is empty: the best of the rank below steps up, which empties his seat, and so on down.
   // Rank 1 is topped up with a new recruit by EnsureRoster.
   // Returns who took the seat at `rank` (null if nobody did).
-  public func FillSeat(core: ref<RealNRAGESystem>, gang: CName, rank: Int32) -> ref<NemesisRecord> {
+  public func FillSeat(core: ref<RealNRAGESystem>, gang: CName, rank: Int32, opt skip: Int32) -> ref<NemesisRecord> {
     let first: ref<NemesisRecord>;
     let r = rank;
     while r >= 2 && core.CountAt(gang, r) < RNRules.Seats(r) {
-      let up = this.BestBelow(core, gang, r);
+      let up = this.BestBelow(core, gang, r, skip);
       if !IsDefined(up) {
         return first;
       }
@@ -1014,6 +1032,7 @@ public class NemesisDirector extends ScriptableSystem {
         }
         rank -= 1;
       }
+      this.TakeFromQueue(core, gang);
       while core.CountAt(gang, 1) < RNRules.BaseRecruits() {
         if !IsDefined(core.NewMember(gang, 1)) {
           break;
@@ -1023,6 +1042,25 @@ public class NemesisDirector extends ScriptableSystem {
       if made > 0 {
         RNLog("hierarchy: " + RNRules.FactionName(gang) + " +" + ToString(made) + " members");
       }
+    }
+  }
+
+  // Someone V handed over waits in the queue until the bottom rank has room, then joins it, with a message every time.
+  private func TakeFromQueue(core: ref<RealNRAGESystem>, gang: CName) -> Void {
+    while core.CountAt(gang, 1) < RNRules.BaseRecruits() {
+      let next: ref<NemesisRecord>;
+      for r in core.Records() {
+        if r.alive && r.queued && Equals(r.gang, gang) && !r.crew && r.state != RNState.Hunting() && (!IsDefined(next) || r.id < next.id) {
+          next = r;
+        }
+      }
+      if !IsDefined(next) {
+        return;
+      }
+      next.queued = false;
+      core.AddEvent(RNEventKind.StepUp(), gang, n"", next.id, 0, 1);
+      RNNotify(this.GetGameInstance(), next.Nick() + " has a place again: back with the " + RNRules.FactionName(gang) + " as " + RNRules.Title(gang, 1) + ", still hating V.");
+      RNLog("queue: " + next.Name() + " joins the " + RNRules.FactionName(gang) + " bottom rank");
     }
   }
 
@@ -1096,6 +1134,8 @@ public class NemesisDirector extends ScriptableSystem {
     let winner = xWins ? x : y;
     let loser = xWins ? y : x;
     winner.renown += loser.rank;
+    winner.Nudge(2, 0, 3);
+    loser.Nudge(0, -2, -3);
     // A head who would die here still gets his survival roll, as he would against V.
     // V's story keeps its characters: someone with history with V rarely dies in someone else's fight.
     let killed = RandRange(0, 100) < (loser.HasHistory() ? RNRules.FeudKillPercentStory() : RNRules.FeudKillPercent());
@@ -1125,7 +1165,7 @@ public class NemesisDirector extends ScriptableSystem {
   private func RandomMember(core: ref<RealNRAGESystem>, f: CName, minRank: Int32, noGrudge: Bool) -> ref<NemesisRecord> {
     let pool: array<ref<NemesisRecord>>;
     for r in core.Records() {
-      if r.Active() && !r.IsSpike() && Equals(r.gang, f) && r.rank >= minRank && r.state != RNState.Hunting()
+      if r.Active() && !r.IsSpike() && !RNRules.IsBossRank(r.rank) && Equals(r.gang, f) && r.rank >= minRank && r.state != RNState.Hunting()
         && (!noGrudge || (r.hate == 0 && !r.HasHistory())) {
         ArrayPush(pool, r);
       }
@@ -1164,7 +1204,7 @@ public class NemesisDirector extends ScriptableSystem {
     let pool: array<ref<NemesisRecord>>;
     for r in core.Records() {
       if r.Active() && !r.IsSpike() && Equals(r.gang, gang) && r.rank >= 2 && r.state != RNState.Hunting()
-        && (headOnly ? r.rank == RNRules.MaxRank() : r.hate == 0) {
+        && (headOnly ? r.rank == RNRules.MaxRank() : (r.hate == 0 && !RNRules.IsBossRank(r.rank))) {
         ArrayPush(pool, r);
       }
     }
@@ -1518,6 +1558,10 @@ public class NemesisDirector extends ScriptableSystem {
       RNLog("hunt put off: a street group is about: " + due.Name());
       return true;
     }
+    // Someone back from the dead who chose to hunt comes at once: no truce, postponing or warning (James 19:30).
+    if due.presumedDead {
+      return false;
+    }
     if street.HasTruce(due.gang) {
       due.returnAt = street.TruceEnds(due.gang) + 0.5 * RNRules.Hour();
       RNLog("hunt held back by the truce with the " + RNRules.FactionName(due.gang) + ": " + due.Name());
@@ -1552,7 +1596,29 @@ public class NemesisDirector extends ScriptableSystem {
     if !RNRules.IsBossRank(rec.rank) {
       return true;
     }
+    // A gang with nobody left under its head draws him out himself (James 19:29), lead or no lead.
+    if this.Depleted(rec.gang) {
+      return true;
+    }
     return this.MayComeOut(rec);
+  }
+
+  // Nobody on the ladder between the street soldiers and the head: ranks 2 to 4 have no active member. People who
+  // are secretly alive and waiting to come back (presumed dead) don't count as there, as the pyramid shows them
+  // vacant (James 19:29).
+  public func Depleted(gang: CName) -> Bool {
+    let core = RealNRAGESystem.Get(this.GetGameInstance());
+    let head = false;
+    for r in core.Records() {
+      if Equals(r.gang, gang) && !r.crew && !r.IsSpike() {
+        if RNRules.IsBossRank(r.rank) {
+          head = head || r.alive;
+        } else if r.rank >= 2 && r.Active() {
+          return false;
+        }
+      }
+    }
+    return head;
   }
 
   // Who may turn up in the world without a grudge (a sighting, or a tracked lead): the faction's heat stage must
@@ -1692,7 +1758,7 @@ public class NemesisDirector extends ScriptableSystem {
     if !IsDefined(h) {
       return "";
     }
-    let text = "a " + RNRules.FactionName(h.gang) + " hideout";
+    let text = "a " + RNRules.FactionName(NotEquals(h.gang, n"") ? h.gang : rec.gang) + " hideout";
     if TDBID.IsValid(h.district) {
       text += " in " + RNStreetSystem.DistrictName(h.district);
     }
@@ -2551,6 +2617,17 @@ public class NemesisDirector extends ScriptableSystem {
   private func NextDue(core: ref<RealNRAGESystem>) -> ref<NemesisRecord> {
     let now = core.Now();
     let best: ref<NemesisRecord>;
+    // A head whose gang is emptied under him takes it personally: a grudge and a reason to come for V.
+    for h in core.Records() {
+      if h.alive && !h.crew && !h.IsSpike() && RNRules.IsBossRank(h.rank) && h.hate <= 0 && h.state == RNState.Waiting()
+        && !h.Pending() && this.Depleted(h.gang) {
+        h.hate = 25;
+        if h.origin == RNOrigin.None() {
+          h.origin = RNOrigin.Revenge();
+        }
+        RNLog("head draws out: nobody left under " + h.Name() + " (" + RNRules.FactionName(h.gang) + ")");
+      }
+    }
     for rec in core.Records() {
       if rec.alive && !rec.IsSpike() && rec.hate > 0 && rec.state == RNState.Waiting() && rec.returnAt <= now
         && !rec.Pending() && this.HasReason(rec) && this.MayHunt(rec) {
@@ -3623,6 +3700,8 @@ public class NemesisDirector extends ScriptableSystem {
     rec.crew = false;
     rec.gang = home;
     rec.rank = 1;
+    // No room at the bottom: they wait their turn, off the ladder (James 19:41).
+    rec.queued = core.CountAt(home, 1) >= RNRules.BaseRecruits();
     rec.hate = 100;
     rec.fear = 0;
     rec.origin = RNOrigin.Fought();
@@ -3640,9 +3719,23 @@ public class NemesisDirector extends ScriptableSystem {
     }
     let street = RNStreetSystem.Get(this.GetGameInstance());
     street.Cool(home, RNHeatRules.SendBackCool(), RNHeatRules.SendBackRespect());
+    // Sometimes the gang just kills them. Permanent: dead, no survival roll, never back (James 19:41).
+    if RandRange(0, 100) < RNHeatRules.SendBackKillPercent() {
+      rec.queued = false;
+      rec.presumedDead = false;
+      this.Remove(core, rec, RNFate.KilledInFeud());
+      RNWorldSim.OnDeath(core, rec, home, this.GetGameInstance());
+      core.AddEvent(RNEventKind.SentBack(), home, n"", rec.id, 0, 1);
+      RNNotify(this.GetGameInstance(), rec.Nick() + " was killed by the " + RNRules.FactionName(home) + " the moment V handed them over.");
+      RNLog("handed over " + rec.Name() + " to the " + RNRules.FactionName(home) + ", who killed them");
+      return true;
+    }
     core.AddEvent(RNEventKind.SentBack(), home, n"", rec.id, 0, 1);
     street.Send(RNTextKind.SentBack(), rec.id, 0, home);
-    RNLog("handed over " + rec.Name() + " to the " + RNRules.FactionName(home));
+    if rec.queued {
+      RNNotify(this.GetGameInstance(), rec.Nick() + " has to wait for a place with the " + RNRules.FactionName(home) + ": the bottom rank is full.");
+    }
+    RNLog("handed over " + rec.Name() + " to the " + RNRules.FactionName(home) + (rec.queued ? " (queued)" : ""));
     return true;
   }
 }

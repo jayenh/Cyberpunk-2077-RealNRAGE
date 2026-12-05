@@ -90,8 +90,12 @@ public class NemesisRecord {
 
   // On the ladder: alive, and not one V thinks is dead (a presumed-dead survivor is out of sight until he returns).
   public func Active() -> Bool {
-    return this.alive && !this.presumedDead;
+    return this.alive && !this.presumedDead && !this.queued;
   }
+
+  // Handed over to their old gang while its bottom rank was full (James 19:41): they wait in a queue, off the ladder, and
+  // take a bottom seat when one opens (NemesisDirector.TakeFromQueue). They still hate V and may hunt.
+  public persistent let queued: Bool;
 
   // Name plus earned title: Kenji "Razorwire" Mori, the Scorched.
   // The title stays secret while V thinks he is dead (it was earned surviving V).
@@ -120,7 +124,7 @@ public class NemesisRecord {
   // Counts against his rank's seats: on the ladder, a presumed-dead survivor (always: the seat waits for him), or
   // a dead member whose seat is still being held.
   public func HoldsSeat(now: Float) -> Bool {
-    return this.Active() || (this.alive && this.presumedDead) || this.seatHeldUntil > now;
+    return this.Active() || (this.alive && this.presumedDead && !this.queued) || (!this.queued && this.seatHeldUntil > now);
   }
 
   // Something about him V may see: a presumed-dead stranger V never knew (a plain ganger who lived) stays unseen
@@ -192,9 +196,21 @@ public class NemesisRecord {
 
   // Phase 3 minds: temper, loyalty and ambition, 0..100, fixed per member and worked out from his id, so they cost
   // nothing in the save.
-  public func Temper() -> Int32 { return RNMind.Trait(this.id, 1); }
-  public func Loyalty() -> Int32 { return RNMind.Trait(this.id, 2); }
-  public func Ambition() -> Int32 { return RNMind.Trait(this.id, 3); }
+  // Characters change (James 19:37): what happens to a member nudges the three traits away from where their id put them
+  // (persistent shifts, at most +-40), e.g. a loss at the top takes the edge off someone ambitious.
+  public persistent let temperShift: Int32;
+  public persistent let loyaltyShift: Int32;
+  public persistent let ambitionShift: Int32;
+
+  public func Temper() -> Int32 { return RNRules.Clamp(RNMind.Trait(this.id, 1) + this.temperShift, 0, 100); }
+  public func Loyalty() -> Int32 { return RNRules.Clamp(RNMind.Trait(this.id, 2) + this.loyaltyShift, 0, 100); }
+  public func Ambition() -> Int32 { return RNRules.Clamp(RNMind.Trait(this.id, 3) + this.ambitionShift, 0, 100); }
+
+  public func Nudge(temper: Int32, loyalty: Int32, ambition: Int32) -> Void {
+    this.temperShift = RNRules.Clamp(this.temperShift + temper, -40, 40);
+    this.loyaltyShift = RNRules.Clamp(this.loyaltyShift + loyalty, -40, 40);
+    this.ambitionShift = RNRules.Clamp(this.ambitionShift + ambition, -40, 40);
+  }
 
   // The faction whose name lists he uses: the one he started in, if he has since joined V's crew or gone over to
   // another faction (Phase 3 defection), so his name never changes.
@@ -403,6 +419,17 @@ public abstract class RNMind {
     return Abs(h) % 101;
   }
 
+  // How likely someone back from the dead comes for V rather than quietly taking their seat back (James 19:30): hot
+  // tempers and the disloyal hunt, the cold and the loyal go back to the ranks.
+  public static func ReturnHuntPercent(temper: Int32, loyalty: Int32) -> Int32 {
+    return (2 * temper + (100 - loyalty)) / 3;
+  }
+
+  // The choice itself: fixed for this person and this survival (their own roll, different for every return).
+  public static func ReturnsHunting(id: Int32, survivals: Int32, temper: Int32, loyalty: Int32) -> Bool {
+    return RNMind.Trait(id, 10 + survivals) < RNMind.ReturnHuntPercent(temper, loyalty);
+  }
+
   public static func TemperLabel(v: Int32) -> String {
     return v >= 70 ? "hot-headed" : (v <= 30 ? "cold" : "steady");
   }
@@ -587,6 +614,9 @@ public abstract class RNEventKind {
   // V saw gang beat other in the street (James 17:08); recId a member who led the winning side (0 if nobody known),
   // detail 1 if V got a lead out of it.
   public static func Brawl() -> Int32 { return 44; }
+  // Infighting inside a gang (James 19:34): recId the winner, otherRecId the loser, rank the rank they fought at,
+  // detail 1 if the loser dropped a rank (0: rank 1, nowhere to drop).
+  public static func Infight() -> Int32 { return 45; }
 }
 
 // Where a nemesis is in the loop. Int32 constants rather than an enum, so saves stay readable if values are added.

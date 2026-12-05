@@ -134,7 +134,7 @@ public class RNContactsPage extends IScriptable {
       }
       what = "Hand " + rec.Name() + " over to the " + RNRules.FactionName(rec.formerGang) + "?";
       effect = "Betray them to the gang they left: a big drop in the " + RNRules.FactionName(rec.formerGang)
-        + "'s heat. They leave your crew and will hate you for the rest of their life.";
+        + "'s heat. They leave your crew and will hate you for the rest of their life. The gang may simply kill them (about one in four, for good), and if its bottom rank is full they wait in a queue for a place.";
     } else if kind == 7 {
       let rec = core.FindRecord(this.m_ids[row]);
       if !IsDefined(rec) {
@@ -390,9 +390,9 @@ public class RNContactsPage extends IScriptable {
         + (p.fear > 0 ? "  ·  fear " + ToString(p.fear) : "");
       if p.informant {
         // Leads are bought face to face now (Nemesis/Talk.reds, James 12:35), so this row is just who they are.
-        this.Plain(this.m_left, "Informant " + p.Name(), sub, RNUi.Rgb(255, 220, 90));
+        this.Plain(this.m_left, "Informant " + p.Label(), sub, RNUi.Rgb(255, 220, 90));
       } else {
-        this.Plain(this.m_left, p.Name(), sub, RNUi.White());
+        this.Plain(this.m_left, p.Label(), sub, RNUi.White());
       }
       n += 1;
     }

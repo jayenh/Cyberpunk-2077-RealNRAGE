@@ -65,6 +65,8 @@ public abstract class RNHeatRules {
 
   // Sending a defector home.
   public static func SendBackCool() -> Int32 { return 25; }
+  // Chance the gang kills the crew member V hands over. The kill is permanent: no survival roll, no return (James 19:41).
+  public static func SendBackKillPercent() -> Int32 { return 25; }
   public static func SendBackRespect() -> Int32 { return 15; }
 
   // Vendors on a contracted faction's turf.

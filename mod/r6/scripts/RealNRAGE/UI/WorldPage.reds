@@ -366,6 +366,7 @@ public class RNWorldPage extends IScriptable {
       case RNEventKind.HideoutTaken(): return "TURF TAKEN";
       case RNEventKind.HideoutCleared(): return "V CLEARED";
       case RNEventKind.Betrayal(): return "BETRAYAL";
+      case RNEventKind.Infight(): return "INFIGHTING";
       case RNEventKind.Defection(): return "TURNCOAT";
       case RNEventKind.Revenge(): return "REVENGE";
       case RNEventKind.HideoutSettled(): return "MOVED IN";
@@ -414,6 +415,7 @@ public class RNWorldPage extends IScriptable {
       case RNEventKind.HideoutTaken(): return RNUi.Rgb(255, 160, 70);
       case RNEventKind.HideoutCleared(): return RNUi.Cyan();
       case RNEventKind.Betrayal(): return RNRules.RankColor(4);
+      case RNEventKind.Infight(): return RNUi.Rgb(255, 160, 70);
       case RNEventKind.Defection(): return RNRules.RankColor(4);
       case RNEventKind.Revenge(): return RNUi.Red();
       case RNEventKind.Contract(): return RNUi.Red();
@@ -577,6 +579,11 @@ public class RNWorldPage extends IScriptable {
         return e.detail == 1
           ? a.Name() + RNWorldPage.Of(e.gang) + " turned on " + b.Name() + ", " + title + ", and did not live to brag."
           : a.Name() + RNWorldPage.Of(e.gang) + " betrayed " + b.Name() + " and took their seat as " + title + ".";
+      case RNEventKind.Infight():
+        if !IsDefined(b) {
+          return "";
+        }
+        return a.Name() + RNWorldPage.Of(e.gang) + " beat " + b.Name() + " in a fight over standing" + (e.detail == 1 ? ". " + b.Name() + " drops to " + RNRules.Title(e.gang, e.rank - 1) + " and someone from below takes the seat." : ".");
       case RNEventKind.Defection():
         return a.Name() + " walked out on the " + RNRules.FactionName(e.gang) + " and went over to the " + RNRules.FactionName(e.other) + ".";
       case RNEventKind.Revenge():

@@ -346,3 +346,47 @@ Not covered yet: camps placed at a tracked lead's hideout (fixed place, spawned 
   is no longer used.
 - Hub row: buttons 410 wide, gap 45, left 1440, top 1658 (3840x2160 space); `RNMenuScreen` content is top-centred.
 - The jack-in cable (personal link equip) was tried and reverted. A real animation needs a device workspot.
+
+## An emptied gang draws its head out (2026-12-05, James 19:29)
+
+When ranks 2 to 4 of a gang have no active member (presumed-dead survivors count as absent, as the pyramid shows them),
+`NemesisDirector.Depleted(gang)` is true. Its head then may hunt V without a lead or the last heat stage: `MayHunt` allows him,
+and `NextDue` gives a head with no grudge hate 25 and a Revenge origin (log line "head draws out"). He hunts like any
+nemesis, with the boss body and health. When the ladder fills again he is hidden again, unless he has a grudge.
+
+## Returning survivors act on their character (2026-12-05, James 19:30)
+
+When a presumed-dead survivor's return time comes, their own mind picks between hunting V at once and quietly taking
+their seat back off-screen. `RNMind.ReturnHuntPercent` = (2 x temper + (100 - loyalty)) / 3: hot tempers and the
+disloyal hunt, the cold and the loyal go back to the ranks. Their own fixed roll per survival
+(`RNMind.ReturnsHunting`, trait slot 10 + survivals) decides, so it is different for every return. A survivor who hunts skips
+the truce, postponing and informant warning (`Hesitates`) and comes straight away; one who takes the seat back resurfaces
+as before (`ResurfaceOffscreen`). Heads who may not hunt still resurface. Ambition is not used yet.
+
+## Infighting and ambitious returners (2026-12-05, James 19:34)
+
+- **Infighting** (`RNWorldSim.Infighting`, each world turn, off-screen): two idle members of one rank (not heads) fall out;
+  per-rank chance 12 / 8 / 4 / 2 % for ranks 1 to 4. The winner has more temper plus ambition plus dice. Nobody dies: the
+  loser drops one rank and the best of the rank below fills the empty seat (`FillSeat` with the loser skipped); a rank 1
+  loser never drops (nobody drops from the bottom rank), they only gain a rival tie to the winner. WORLD shows INFIGHTING.
+  Not built: an on-screen version (two gangers fighting where V can see).
+- **Ambitious returners**: a survivor with ambition 70 or more who takes their seat back comes back one rank higher (not
+  into the head's seat), and whoever held it moves down.
+
+## Characters change; heads are off limits to the world (2026-12-05, James 19:37)
+
+- **Traits move.** Temper, loyalty and ambition still start from the member's id, plus three saved shifts
+  (`temperShift`, `loyaltyShift`, `ambitionShift`, at most 40 either way; `NemesisRecord.Nudge`). Nudges (temper, loyalty, ambition):
+  beaten by V +3 / 0 / -4; cheated death -6 / 0 / +4; won an infight +3 / 0 / +5; lost one -4 / -6 / -8 (a rank lost) or -4 (at
+  the bottom); won a feud +2 / 0 / +3; lost one 0 / -2 / -3; a tie of theirs died +4 / +3 / 0 (a rival's death: ambition +3);
+  betrayed and won +2 / -5 / +6. Return choices (hunt or seat), betrayal and defection read the changed values.
+- **Heads are never touched by events that don't involve V.** `RandomMember` (arrests, feuds, off-screen deaths) and
+  `LoseOffscreen` skip rank 5; betrayal only aims at ranks 2 to 4 (a betrayer is rank 1 to 3); infighting is between members of
+  the same rank 1 to 4, so rank 4 never fights the head. A head's seat changes only through V (or his own return).
+
+## Handing over a crew member: queue and kill (2026-12-05, James 19:41)
+
+Nobody is kicked out. If the old gang's bottom rank already has `BaseRecruits` (8) members, the handed-over member is
+`queued` (off the ladder: `Active()` and `HoldsSeat` are false, they still hate V and may hunt) and takes a bottom place when one
+opens (`TakeFromQueue`, run by `EnsureRoster` before new recruits are made), with a message each time. A hand-over also has a 25%
+chance (`SendBackKillPercent`) that the gang kills them: permanent, no survival roll, with a message.
