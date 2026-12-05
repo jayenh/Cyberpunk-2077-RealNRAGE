@@ -4,12 +4,15 @@ Every update that reached GitHub, newest at the top, oldest at the bottom. Each 
 (or the first commit), with the date it went out. The README shows only the latest builds; this file has them all.
 Details of how each system works are in `docs/` (PLAN, PHASE1, PHASE2, PHASE3).
 
+## Build 18 (2026-12-05): spikes removed
+
+- The Phase 0 spike code (`Spikes/`, the F2/F7 spawn keys, the downed-NPC reports) and the Phase 5 TweakXL spike file are gone. The mod no longer needs or reads TweakXL. Nothing else changed.
+
 ## Build 17 (2026-12-05): safe-space fixes
 
 - **Hunts hold until the game reports V's zone.** Right after a load the zone reads "unset"; nothing spawns until it reports a real one (a hunt used to start while V was already in an apartment).
 - **Hunters give up in a safe place.** If V stays in a safe zone (apartment, Lizzie's, the Afterlife) for 6 seconds, an active hunt is called off, so a hunt that started in the corridor no longer follows V indoors.
 - The hunt log line now shows V's zone at start (2 = safe).
-- **Phase 5 spike:** a TweakXL data file (`r6/tweaks/RealNRAGE/spike.yaml`) is read back at start to prove the data layer works. Harmless without TweakXL.
 
 ## Build 16 (2026-12-05): Phase 4 start, spawn safety, pacing
 
