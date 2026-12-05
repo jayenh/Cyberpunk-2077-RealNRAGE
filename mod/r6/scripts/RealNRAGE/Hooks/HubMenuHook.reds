@@ -49,12 +49,14 @@ protected cb func OnInitialize() -> Bool {
   own.SetName(n"rn_hub_buttons");
   own.SetAnchor(inkEAnchor.TopLeft);
   own.SetMargin(new inkMargin(RNHub.Left(), RNHub.Top(), 0.0, 0.0));
-  own.SetSize(new Vector2(3.0 * RNHub.ButtonWidth() + 2.0 * RNHub.Gap(), journal.GetHeight()));
+  own.SetSize(new Vector2(3.0 * RNHub.ButtonWidth() + 2.0 * RNHub.Gap(), journal.GetHeight() + RNHub.RowDrop()));
   own.Reparent(root);
   this.m_rnRow = own;
   this.RNAddButton(own, root, journal, n"rn_gangs", "GANGS", n"ico_journal", n"OnRNGangsClick");
   this.RNAddButton(own, root, journal, n"rn_world", "WORLD", n"ico_map", n"OnRNWorldClick");
   this.RNAddButton(own, root, journal, n"rn_contacts", "CONTACTS", n"ico_journal", n"OnRNContactsClick");
+  // SETTINGS: below the row of three, the same size, centred under the middle one (James 22:32).
+  this.RNAddButton(own, root, journal, n"rn_settings", "SETTINGS", n"ico_journal", n"OnRNSettingsClick", 1, true);
   RNLog("hub menu: GANGS / WORLD / CONTACTS in their own row at " + FloatToStringPrec(RNHub.Left(), 0) + "," + FloatToStringPrec(RNHub.Top(), 0)
     + "; game row untouched (" + (IsDefined(row) ? ToString(row.GetNumChildren()) : "?") + " buttons)");
   let screen = new RNMenuScreen();
@@ -65,14 +67,14 @@ protected cb func OnInitialize() -> Bool {
 
 @addMethod(MenuHubLogicController)
 private func RNAddButton(row: ref<inkCompoundWidget>, root: ref<inkCompoundWidget>, like: ref<inkWidget>, name: CName,
-    text: String, icon: CName, callback: CName) -> Void {
+    text: String, icon: CName, callback: CName, opt slot: Int32, opt below: Bool) -> Void {
   let button = HubLinkButton.Create();
   button.SetName(name);
   button.SetText(text);
   button.SetIcon(icon);
   button.GetRootWidget().SetSize(new Vector2(RNHub.ButtonWidth(), like.GetHeight()));
   button.GetRootWidget().SetAnchor(inkEAnchor.TopLeft);
-  button.GetRootWidget().SetMargin(new inkMargin(Cast<Float>(ArraySize(this.m_rnButtons)) * (RNHub.ButtonWidth() + RNHub.Gap()), 0.0, 0.0, 0.0));
+  button.GetRootWidget().SetMargin(new inkMargin(Cast<Float>(below ? slot : ArraySize(this.m_rnButtons)) * (RNHub.ButtonWidth() + RNHub.Gap()), below ? RNHub.RowDrop() : 0.0, 0.0, 0.0));
   button.Reparent(IsDefined(row) ? row : root);
   button.RegisterToCallback(n"OnBtnClick", this, callback);
   ArrayPush(this.m_rnButtons, button);
@@ -97,6 +99,8 @@ public abstract class RNHub {
   public static func Top() -> Float { return 1370.0; }
   public static func ButtonWidth() -> Float { return 410.0; }
   public static func Gap() -> Float { return 190.0; }
+  // How far the SETTINGS row sits below the first row (button art ~100 high plus a gap).
+  public static func RowDrop() -> Float { return 150.0; }
 }
 
 @addMethod(MenuHubLogicController)
@@ -119,6 +123,14 @@ protected cb func OnRNWorldClick(widget: wref<inkWidget>) -> Bool {
 protected cb func OnRNContactsClick(widget: wref<inkWidget>) -> Bool {
   if IsDefined(this.m_rnScreen) {
     this.m_rnScreen.Open(2);
+  }
+  return true;
+}
+
+@addMethod(MenuHubLogicController)
+protected cb func OnRNSettingsClick(widget: wref<inkWidget>) -> Bool {
+  if IsDefined(this.m_rnScreen) {
+    this.m_rnScreen.Open(3);
   }
   return true;
 }

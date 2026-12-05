@@ -89,4 +89,4 @@ Every 6 game hours (slow tick) like drifts 1 toward 0 (informants keep theirs), 
 
 ## Settings (4b)
 
-CONTACTS has a SETTINGS block under the messages (saved in the game save): **Event density** (normal / low / high) scales the gaps between hunts (5 min), events (3 min) and street groups by 1x / 2x / 0.6x; **Text pop-ups** ON/OFF hides the on-screen text notice (texts stay in the list). The contacts text list shows 7 messages to leave room.
+A SETTINGS hub button (below the GANGS / WORLD / CONTACTS row, same size, centred under WORLD; `RNHub.RowDrop()` is its drop in Hooks/HubMenuHook.reds) opens a Settings tab on the mod's screen (saved in the game save): **Event density** (normal / low / high) scales the gaps between hunts (5 min), events (3 min) and street groups by 1x / 2x / 0.6x; **Text pop-ups** ON/OFF hides the on-screen text notice (texts stay in the list).

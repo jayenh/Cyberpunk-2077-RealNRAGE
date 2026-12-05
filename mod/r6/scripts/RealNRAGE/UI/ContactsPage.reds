@@ -43,7 +43,7 @@ public class RNContactsPage extends IScriptable {
   public static func MaxTributes() -> Int32 { return 2; }
   public static func MaxPayOffs() -> Int32 { return 2; }
   public static func MaxGiveUps() -> Int32 { return 2; }
-  public static func MaxTexts() -> Int32 { return 7; }
+  public static func MaxTexts() -> Int32 { return 9; }
 
   public func Build(parent: ref<inkCanvas>, game: GameInstance) -> Void {
     this.m_game = game;
@@ -105,6 +105,13 @@ public class RNContactsPage extends IScriptable {
       b.root.RegisterToCallback(n"OnHoverOver", this, n"OnConfirmHover");
       ArrayPush(this.m_confirmButtons, b);
     }
+  }
+
+  // The SETTINGS tab shows this page with only the settings rows.
+  private let m_settingsMode: Bool;
+
+  public func SetSettingsMode(on: Bool) -> Void {
+    this.m_settingsMode = on;
   }
 
   public func IsConfirming() -> Bool {
@@ -281,12 +288,15 @@ public class RNContactsPage extends IScriptable {
     if !IsDefined(core) || !IsDefined(street) || !IsDefined(director) {
       return;
     }
-    this.FillCrew(core);
-    this.FillPeople(street);
-    this.FillLeads(core);
-    this.FillDeals(core, director);
-    this.FillTexts(street, core);
-    this.FillSettings(core);
+    if this.m_settingsMode {
+      this.FillSettings(core);
+    } else {
+      this.FillCrew(core);
+      this.FillPeople(street);
+      this.FillLeads(core);
+      this.FillDeals(core, director);
+      this.FillTexts(street, core);
+    }
     if ArraySize(this.m_rows) == 0 {
       this.m_selected = -1;
     } else {
@@ -510,9 +520,9 @@ public class RNContactsPage extends IScriptable {
 
   // Settings (Phase 4b): two rows under the messages. A click changes them at once.
   private func FillSettings(core: ref<RealNRAGESystem>) -> Void {
-    this.Header(this.m_right, "SETTINGS");
-    this.Action(this.m_right, "Event density: " + core.DensityName(), "How often hunts, street groups and world events turn up. Click to change: normal, low, high.", 8, 0, n"");
-    this.Action(this.m_right, "Text pop-ups: " + (core.PopupsOff() ? "OFF" : "ON"), "Texts always stay in this list. Click to show or hide the pop-up.", 9, 0, n"");
+    this.Header(this.m_middle, "SETTINGS");
+    this.Action(this.m_middle, "Event density: " + core.DensityName(), "How often hunts, street groups and world events turn up. Click to change: normal, low, high.", 8, 0, n"");
+    this.Action(this.m_middle, "Text pop-ups: " + (core.PopupsOff() ? "OFF" : "ON"), "Texts always stay in this list. Click to show or hide the pop-up.", 9, 0, n"");
   }
 
   private func FillTexts(street: ref<RNStreetSystem>, core: ref<RealNRAGESystem>) -> Void {
