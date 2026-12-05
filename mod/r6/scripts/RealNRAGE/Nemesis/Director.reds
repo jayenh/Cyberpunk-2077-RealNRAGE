@@ -2947,7 +2947,7 @@ public class NemesisDirector extends ScriptableSystem {
     let angle = RandRangeF(0.0, 6.2831);
     let c = new Vector4(spot.X + CosF(angle) * RNStreetRules.ClashDistance(), spot.Y + SinF(angle) * RNStreetRules.ClashDistance(), spot.Z, 1.0);
     let r = nav.FindPointInSphereOnlyHumanNavmesh(c, 6.0, NavGenAgentSize.Human, false);
-    if NotEquals(r.status, worldNavigationRequestStatus.OK) {
+    if NotEquals(r.status, worldNavigationRequestStatus.OK) || !RNSpawnSpot.Ok(this.GetGameInstance(), player, r.point, false) {
       return;
     }
     let des = GameInstance.GetDynamicEntitySystem();
@@ -2967,21 +2967,7 @@ public class NemesisDirector extends ScriptableSystem {
   }
 
   private func FindStreetSpot(player: ref<PlayerPuppet>, out spot: Vector4) -> Bool {
-    let nav = GameInstance.GetNavigationSystem(this.GetGameInstance());
-    let pos = player.GetWorldPosition();
-    let tries = 0;
-    while tries < 6 {
-      let angle = RandRangeF(0.0, 6.2831);
-      let dist = RandRangeF(RNStreetRules.StreetGroupMinDistance(), RNStreetRules.StreetGroupMaxDistance());
-      let c = new Vector4(pos.X + CosF(angle) * dist, pos.Y + SinF(angle) * dist, pos.Z, 1.0);
-      let r = nav.FindPointInSphereOnlyHumanNavmesh(c, 8.0, NavGenAgentSize.Human, false);
-      if Equals(r.status, worldNavigationRequestStatus.OK) {
-        spot = r.point;
-        return true;
-      }
-      tries += 1;
-    }
-    return false;
+    return RNSpawnSpot.Find(this.GetGameInstance(), player, RNStreetRules.StreetGroupMinDistance(), RNStreetRules.StreetGroupMaxDistance(), spot);
   }
 
   // Where each of n people stands and the point they face. Four or more split into two knots about 5 m apart half
@@ -3168,22 +3154,9 @@ public class NemesisDirector extends ScriptableSystem {
   }
 
   // About 30 m behind V, on the human navmesh, so nobody spawns inside a wall.
+  // Out of sight, on V's level (Core/SpawnSpot.reds), 22-45 m away.
   private func FindSpot(player: ref<PlayerPuppet>, out spot: Vector4) -> Bool {
-    let nav = GameInstance.GetNavigationSystem(this.GetGameInstance());
-    let pos = player.GetWorldPosition();
-    let fwd = player.GetWorldForward();
-    let tries: array<Float> = [30.0, 22.0, 15.0];
-    for d in tries {
-      let c = pos;
-      c.X -= fwd.X * d;
-      c.Y -= fwd.Y * d;
-      let r = nav.FindPointInSphereOnlyHumanNavmesh(c, 6.0, NavGenAgentSize.Human, false);
-      if Equals(r.status, worldNavigationRequestStatus.OK) {
-        spot = r.point;
-        return true;
-      }
-    }
-    return false;
+    return RNSpawnSpot.Find(this.GetGameInstance(), player, 22.0, 45.0, spot);
   }
 
   private func EndHunt(despawnNow: Bool) -> Void {

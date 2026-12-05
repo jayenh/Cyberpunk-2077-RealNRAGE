@@ -329,3 +329,10 @@ A kill with no doubt about it (explosion, headshot, lethal takedown) used to be 
 
 ### Loot comes back after the interrogation (James 17:18)
 Log check: the hold fires on the "Loot" layer (the `QualityRange_*` layers are only HUD range markers, not choices). The game only pushes a body's choices when its layer switches on, so after talk/jack-in/refusal `Director.RefreshLoot` switches the "Loot" layer off and on again (0.4 s) and the prompt returns at once.
+
+### Spawns that cannot be seen and never float (James 17:45)
+Play test: a hunter spawned "behind V" inside a building, on an upper floor, and was then moved out of it, ending up floating at the floor's height. `Core/SpawnSpot.reds` (`RNSpawnSpot`) now picks every hunt and street-group spot (rivals too): a navmesh point 22-45 m (street groups 45-80 m) away that
+1. is within 2.5 m of V's height (no rooftops or upper floors),
+2. has the same cover as V (a 14 m raycast upward: indoors/under a roof only if V is),
+3. cannot be seen: a Static raycast from V's eye is blocked (a wall in the way). If no such spot turns up in 14 tries, behind V (outside the camera's view) is accepted; otherwise the spawn waits and tries again.
+Not covered yet: camps placed at a tracked lead's hideout (fixed place, spawned when V comes within 220 m).
