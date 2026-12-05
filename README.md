@@ -64,7 +64,7 @@ New since the last update here, and what is being tested in game now
   holes up at one of them. Track a lead in CONTACTS and their hideout gets a cyan "!" marker on the map and minimap
   (select it on the map and Track Waypoint for a route); go there and they are waiting with their people, not
   expecting V. A lead above the faction's current heat stage can still be tracked: the
-  pin appears once the heat reaches their stage. Beat the one who holds a hideout there and V has cleared it.
+  pin shows at once, and they are there once the heat reaches their stage. Beat the one who holds a hideout there and V has cleared it.
 - **Mercy and V's crew.** Beat a nemesis and leave them alive: one who fears V more than they hate V may text V and
   switch sides. Crew members come to back V up when a hunter arrives. V can also hand one back to the faction they
   left (CONTACTS): their old faction cools off, and they live on at the bottom rank, hating V.

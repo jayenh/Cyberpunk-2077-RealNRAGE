@@ -323,7 +323,12 @@ public class RNTalk extends IScriptable {
     if !TDBID.IsValid(lead.district) {
       lead.district = p.district;
     }
-    director.AssignHideout(core, lead, new Vector4(0.0, 0.0, 0.0, 1.0), false);
+    // The seller knows where they hole up, even when V has never seen one of the faction's hideouts (play test
+    // 13:43: a bought Maelstrom lead had nowhere to be pinned).
+    let player = GetPlayer(this.m_game);
+    if IsDefined(player) {
+      director.HideoutNear(core, lead, player.GetWorldPosition());
+    }
     // detail 1: bought from a vendor face to face (WORLD feed wording).
     core.AddEvent(RNEventKind.Tip(), gang, n"", lead.id, p.id, lead.rank, 1);
     let where = director.HideoutDistrict(lead);

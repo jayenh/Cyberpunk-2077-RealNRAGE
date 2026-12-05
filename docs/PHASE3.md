@@ -217,6 +217,8 @@ From the play tests between 12:17 and 13:26.
 | The lead pin wasn't on the map | Static mappin for a fixed spot; drawn cyan (the game's gig "!" icon) on the map, minimap and in the world, so it can't be mistaken for a gig |
 | A lead tracked while V stood near their only hideout appeared around V at once | They are placed at the hideout only once V has been more than 250 m away since it was pinned and comes to it |
 | GANGS and WORLD buttons showed over the MAP | They are hidden whenever the hub opens one of its menus |
+| A tracked lead whose rank the heat didn't let out yet had no pin at all, and a lead bought from a vendor could have nowhere to be pinned (no hideout of that faction known yet) | The pin shows as soon as V tracks them (they are only there once the heat lets them out); a lead with no known hideout gets one a few hundred metres from V (whoever sold it knows the place) |
+| The vendor's subtitle line ran into the choice list and showed the shop's name | Centred at the bottom under the choices, with the person's own name |
 
 Decisions:
 1. **No mission objective or automatic route.** The game has no script call to set a route to a map pin; the player

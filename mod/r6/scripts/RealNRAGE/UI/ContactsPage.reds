@@ -420,9 +420,8 @@ public class RNContactsPage extends IScriptable {
         let street = RNStreetSystem.Get(this.m_game);
         let stage = street.FactionStage(r.gang);
         let waits = r.hate > 0 ? !director.MayHunt(r) : !director.MayComeOut(r);
-        let need = waits ? "There from heat stage " + ToString(r.rank) + " (now " + ToString(stage) + "). " : "";
-        let marked = waits ? "TRACKING: not on the map until they're out. Select to stop."
-          : "TRACKING: cyan marker on the map. Select to stop.";
+        let need = waits ? "Not there until heat stage " + ToString(r.rank) + " (now " + ToString(stage) + "). " : "";
+        let marked = "TRACKING: cyan marker on the map. Select to stop.";
         let sub = r.tracked ? where + need + marked : where + need + "Select to track.";
         this.Action(this.m_middle, (r.tracked ? "TRACKING  " : "") + RNRules.Title(r.gang, r.rank) + " " + r.Name() + RNWorldPage.Of(r.gang), sub, 1, r.id, r.gang, r.tracked);
         n += 1;
