@@ -310,3 +310,6 @@ Revisit later: the jack-in's burnout risk and intel chance should depend on V's 
 
 ### CONTACTS button on the hub (James 17:28)
 The hub's own row now holds GANGS, WORLD, CONTACTS in that order at the same place (buttons 440 wide, gap 30, from x 1450 so the row ends before DATABASE). CONTACTS opens the screen on its page directly. Pad: LT / RT still open GANGS / WORLD on the hub; CONTACTS is one tab right of WORLD (RB).
+
+### No spoiler after a beating (James 17:39)
+Knocking a nemesis out no longer shows "<name> is down, not out. Now/Still <rank>..." (it gave away that they live and where they stand). The WORLD feed keeps the BeatenByV entry, and a climbed nemesis may still send a taunt text.

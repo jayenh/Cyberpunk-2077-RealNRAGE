@@ -378,14 +378,9 @@ public class NemesisDirector extends ScriptableSystem {
       let climbed = this.ClimbIfSeat(core, rec);
       RNLog("nemesis beaten " + rec.Describe());
       core.AddEvent(RNEventKind.BeatenByV(), rec.gang, n"", rec.id, 0, rec.rank, climbed ? 1 : 0);
-      if climbed {
-        RNNotify(npc.GetGame(), rec.Nick() + " is down, not out. Now " + RNRules.Title(rec.gang, rec.rank) + ", with new chrome.");
-        if RandRange(0, 100) < 40 {
-          street.Send(RNTextKind.Taunt(), rec.id, 0, rec.gang);
-        }
-      } else {
-        RNNotify(npc.GetGame(), rec.Nick() + " is down, not out. Still " + RNRules.Title(rec.gang, rec.rank)
-          + (rec.rank < RNRules.MaxRank() ? ": no seat above him yet." : "."));
+      // No on-screen message about it (James 17:39: it spoils the surprise); the WORLD feed has the BeatenByV entry.
+      if climbed && RandRange(0, 100) < 40 {
+        street.Send(RNTextKind.Taunt(), rec.id, 0, rec.gang);
       }
     } else if byV {
       street.Shift(rec.gang, RNStreetRules.FearForKilling(), RNStreetRules.RespectForKilling());
