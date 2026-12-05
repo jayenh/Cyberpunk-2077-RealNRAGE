@@ -198,9 +198,18 @@ public abstract class RNStreetRules {
 
   // Street groups: ordinary gangers hanging out with one or two named members. Chance each director tick (10 s)
   // while V is on foot, out of combat and nothing else is going on, in hundredths of a percent.
-  public static func StreetGroupChance() -> Int32 { return 1200; }
+  public static func StreetGroupChance() -> Int32 { return 2200; }
   // Game hours before the next group after one is gone.
-  public static func StreetGroupCooldownHours() -> Float { return 0.5; }
+  public static func StreetGroupCooldownHours() -> Float { return 0.25; }
+  // A street group sometimes has rivals nearby, who start a fight with them (James 17:08): percent, how far off.
+  public static func ClashPercent() -> Int32 { return 30; }
+  public static func ClashDistance() -> Float { return 16.0; }
+  // Fights V witnesses between factions count for their relations, up to this many an in-game hour; each may give
+  // V a lead on the winning side's members.
+  public static func BrawlsPerHour() -> Int32 { return 4; }
+  public static func BrawlLeadPercent() -> Int32 { return 35; }
+  // Only a fight this close to V counts as seen.
+  public static func BrawlSeenDistance() -> Float { return 150.0; }
   // V this far away: the group goes.
   public static func StreetGroupLeaveDistance() -> Float { return 250.0; }
   // How far from V a group turns up.

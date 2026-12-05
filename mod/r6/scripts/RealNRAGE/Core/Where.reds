@@ -5,6 +5,9 @@ public abstract class RNWhere {
     let dx = at.X - v.X;
     let dy = at.Y - v.Y;
     let d = SqrtF(dx * dx + dy * dy);
+    if d < 25.0 {
+      return "right where V is";
+    }
     return "about " + RNWhere.Distance(d) + " " + RNWhere.Compass(dx, dy) + " of V";
   }
 

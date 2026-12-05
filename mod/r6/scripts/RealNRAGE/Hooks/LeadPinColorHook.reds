@@ -16,6 +16,10 @@ public func RNTintLeadPin() -> Void {
     return;
   }
   director.NotePinDrawn(this.GetClassName());
+  let mapCtrl = this as BaseWorldMapMappinController;
+  if IsDefined(mapCtrl) {
+    director.NotePinCtrl(mapCtrl);
+  }
   let icon = inkWidgetRef.Get(this.iconWidget);
   if IsDefined(icon) {
     icon.UnbindProperty(n"tintColor");

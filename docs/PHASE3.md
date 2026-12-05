@@ -304,3 +304,17 @@ Burnout rolls first (25%+5%/rank, max 50): a burnout gives NO intel. Otherwise i
 
 ### Lead pin tooltip (James 16:42)
 `Hooks/LeadPinTooltipHook.reds` wraps `WorldMapTooltipController.SetData`: the lead pin's tooltip reads "Lead: <name>" with "<rank> of the <faction>. Hideout." (replaces "Gun for hire").
+
+### Lead route on map open (James 17:02)
+Log confirmed hover-select tracks the pin (route on the minimap). The game only lets the world map's own controller track a pin, so a lead picked in CONTACTS cannot start its route until the map exists: `Hooks/LeadPinTrackHook.reds` now also tracks the lead's pin once, a moment after the map opens (retries 4 x 0.8 s), without needing a hover.
+
+### A world with goals of its own (James 17:08)
+- **Witnessed fights count.** `Director.OnWitnessedDeath` (from `DeathHook`, using the death event's instigator): a member of one nemesis faction killed by another within 150 m of V pushes the two factions' relation down by the feud shift (at most 4 an in-game hour), adds a BRAWL entry to the WORLD feed and, 35% of the time, exposes a member of the winning side (rank within what the heat lets out) as a lead with a hideout, with a notice.
+- **More to come across.** Street groups come about 1.8x as often (22% per 10 s tick, 15 min cooldown), and 30% of them have two gangers of a rival faction (an enemy at war first) turn up 16 m away: the game's own gang hostility starts the fight (`RealNRAGE.Clash` tag, cleaned up with the group).
+- CONTACTS lead text: "right where V is" when closer than 25 m; says the route starts when the map is opened.
+
+### Nobody is sure to be dead (James 17:12)
+A kill with no doubt about it (explosion, headshot, lethal takedown) used to be final for non-heads and showed "<name> is dead". Now it takes the survival roll at once, silently, like a burnout (`CheatDeathPercent`: 10% for a plain ganger, 40%+5%/rank-10%/scar for named, min 10%, heads min 25%). Plain gangers killed for certain also get their 10% roll. A survivor comes back later as usual; V sees no message either way. Checking the body of an uncertain kill still makes sure.
+
+### Loot comes back after the interrogation (James 17:18)
+Log check: the hold fires on the "Loot" layer (the `QualityRange_*` layers are only HUD range markers, not choices). The game only pushes a body's choices when its layer switches on, so after talk/jack-in/refusal `Director.RefreshLoot` switches the "Loot" layer off and on again (0.4 s) and the prompt returns at once.
