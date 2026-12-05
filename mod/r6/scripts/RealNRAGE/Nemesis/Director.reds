@@ -43,9 +43,6 @@ public class NemesisDirector extends ScriptableSystem {
   private let m_talked: array<Uint32>;
   // Gangers who refused to talk (entity hashes): they won't be asked again, but V can still jack in (James 14:36).
   private let m_refused: array<Uint32>;
-  // James 18:33: a jack-in first plays the wire-from-the-wrist look, and the result comes just after it.
-  public let m_cableDone: Bool;
-  public let m_cableBusy: Bool;
   private let m_refusedFear: array<Float>;
   // Phase 3 hideouts. Gangers whose spot was already looked at (entity hashes).
   private let m_learned: array<Uint32>;
@@ -1970,22 +1967,6 @@ public class NemesisDirector extends ScriptableSystem {
       return 0.0;
     }
     let game = npc.GetGame();
-    if mode == RNIntelMode.JackIn() && !this.m_cableDone {
-      if !this.m_cableBusy {
-        this.m_cableBusy = true;
-        RNJackCable.Start(game);
-        let wait = new RNJackDelay();
-        wait.director = this;
-        wait.npc = npc;
-        GameInstance.GetDelaySystem(game).DelayCallback(wait, RNJackCable.ResultDelay(), false);
-      }
-      return 0.0;
-    }
-    if mode == RNIntelMode.JackIn() {
-      this.m_cableDone = false;
-      this.m_cableBusy = false;
-      RNJackCable.EndSoon(game);
-    }
     let hash = EntityID.GetHash(npc.GetEntityID());
     let core = RealNRAGESystem.Get(game);
     let street = RNStreetSystem.Get(game);
@@ -3780,63 +3761,5 @@ public class RNLootRefresh extends DelayCallback {
       on.layer = n"Loot";
       this.npc.QueueEvent(on);
     }
-  }
-}
-
-// The jack-in look (James 18:33): the game's personal link cable comes out of V's wrist, as when V plugs into a device,
-// with no device and no link to the ganger. Whether the arm and cable show without a device is unverified.
-public abstract class RNJackCable {
-  public static func ResultDelay() -> Float { return 2.4; }
-
-  public static func Start(game: GameInstance) -> Void {
-    let player = GetPlayer(game);
-    if !IsDefined(player) {
-      return;
-    }
-    let ok = RPGManager.ForceEquipPersonalLink(player);
-    let evt = new ManagePersonalLinkChangeEvent();
-    evt.shouldEquip = true;
-    GameInstance.GetDelaySystem(game).DelayEvent(player, evt, 0.5);
-    RNLog("jack-in cable: out (" + (ok ? "equipped" : "refused") + ")");
-  }
-
-  public static func EndSoon(game: GameInstance) -> Void {
-    let end = new RNJackCableEnd();
-    GameInstance.GetDelaySystem(game).DelayCallback(end, 1.8, false);
-  }
-}
-
-public class RNJackCableEnd extends DelayCallback {
-  public func Call() -> Void {
-    let game = GetGameInstance();
-    let player = GetPlayer(game);
-    if !IsDefined(player) {
-      return;
-    }
-    let evt = new ManagePersonalLinkChangeEvent();
-    evt.shouldEquip = false;
-    GameInstance.GetDelaySystem(game).DelayEvent(player, evt, 0.1);
-    RPGManager.ForceUnequipPersonalLink(player);
-    RNLog("jack-in cable: away");
-  }
-}
-
-// The cable animation has had its time: now the jack-in result.
-public class RNJackDelay extends DelayCallback {
-  public let director: wref<NemesisDirector>;
-  public let npc: wref<ScriptedPuppet>;
-
-  public func Call() -> Void {
-    if !IsDefined(this.director) || !IsDefined(this.npc) {
-      return;
-    }
-    this.director.m_cableDone = true;
-    if this.npc.IsDead() {
-      this.director.m_cableDone = false;
-      this.director.m_cableBusy = false;
-      RNJackCable.EndSoon(this.npc.GetGame());
-      return;
-    }
-    this.director.GetIntel(this.npc, RNIntelMode.JackIn(), -1, 0.0);
   }
 }

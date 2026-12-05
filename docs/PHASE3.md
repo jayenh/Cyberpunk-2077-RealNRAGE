@@ -337,11 +337,3 @@ Play test: a hunter spawned "behind V" inside a building, on an upper floor, and
 3. cannot be seen: a Static raycast from V's eye is blocked (a wall in the way). If no such spot turns up in 14 tries, behind V (outside the camera's view) is accepted; otherwise the spawn waits and tries again.
 Not covered yet: camps placed at a tracked lead's hideout (fixed place, spawned when V comes within 220 m).
 4. **Reachable on foot** (James 17:47: a hunter ended up on top of a container facing a wall): a navmesh path from the spot to V must exist, end within 5 m of V, and be no longer than 2x the straight line plus 15 m. Hunts and street groups use it; clashes are only height/cover/sight checked.
-
-## Jack-in cable look (2026-12-05, James 18:33)
-
-Choosing Jack in on a downed ganger now first shows the game's personal link cable on V's wrist (the same equip the
-game does when V plugs into a device: `RPGManager.ForceEquipPersonalLink` plus `ManagePersonalLinkChangeEvent`), waits
-2.4 s, then gives the result (`RNJackCable`, `RNJackDelay` in `Nemesis/Director.reds`). The cable goes away 1.8 s after the
-result. The device workspot that pulls V's arm to a port needs a device with link slots, so it is not played: UNVERIFIED
-whether the cable and open arm show without a device. Log lines: `jack-in cable: out` / `away`.
