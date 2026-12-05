@@ -86,12 +86,12 @@ private func RNAddButton(row: ref<inkCompoundWidget>, root: ref<inkCompoundWidge
 }
 
 // Where the mod's three hub buttons go, in the hub's 3840x2160 space: the empty stretch at the bottom between SKIP TIME
-// (ends near x 1360) and DATABASE (starts near x 2870): three buttons of 440 and two gaps of 30 end near x 2830, level with them (y about 1660 to 1790).
+// (ends near x 1360) and DATABASE (starts near x 2870): three buttons of 410 and two gaps of 45 (the button art overhangs its width by about 30) sit centred in that gap with room either side (James 18:53: they touched each other and DATABASE at 440/30); y level with them.
 public abstract class RNHub {
-  public static func Left() -> Float { return 1450.0; }
-  public static func Top() -> Float { return 1650.0; }
-  public static func ButtonWidth() -> Float { return 440.0; }
-  public static func Gap() -> Float { return 30.0; }
+  public static func Left() -> Float { return 1440.0; }
+  public static func Top() -> Float { return 1658.0; }
+  public static func ButtonWidth() -> Float { return 410.0; }
+  public static func Gap() -> Float { return 45.0; }
 }
 
 @addMethod(MenuHubLogicController)

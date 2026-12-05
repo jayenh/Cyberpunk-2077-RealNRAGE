@@ -82,7 +82,9 @@ public class RNMenuScreen extends IScriptable {
     this.m_filterRow = filters;
 
     let content = new inkCanvas();
-    content.SetAnchor(inkEAnchor.TopLeft);
+    // Centred, so a menu space that is not exactly 3840 wide still has the content in the middle.
+    content.SetAnchor(inkEAnchor.TopCenter);
+    content.SetAnchorPoint(new Vector2(0.5, 0.0));
     content.SetMargin(new inkMargin(0.0, RNMenuScreen.ContentTop(), 0.0, 0.0));
     content.SetSize(new Vector2(RNMenuScreen.Width(), RNMenuScreen.ContentHeight()));
     content.Reparent(root);

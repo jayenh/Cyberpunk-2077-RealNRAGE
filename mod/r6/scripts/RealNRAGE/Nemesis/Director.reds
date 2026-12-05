@@ -571,7 +571,8 @@ public class NemesisDirector extends ScriptableSystem {
       c.near += 1;
       if c.near >= 2 {
         ArrayRemove(this.m_checking, c.recId);
-        this.ConfirmDead(core, rec, c.cause, true);
+        // James 19:04: even with V standing over the body there is a chance they live, and V is told nothing.
+        this.RollSurvival(core, rec, c.cause);
         return;
       }
     } else {
@@ -1510,6 +1511,13 @@ public class NemesisDirector extends ScriptableSystem {
   private func Hesitates(core: ref<RealNRAGESystem>, due: ref<NemesisRecord>) -> Bool {
     let street = RNStreetSystem.Get(this.GetGameInstance());
     let now = core.Now();
+    // A hunt never starts into a street group (or its rivals): they would fight each other (James 18:58: Tyger Claws
+    // came for V and the Maelstrom group nearby attacked them). It waits until V has left that group.
+    if this.m_hasStreet {
+      due.returnAt = now + 0.1 * RNRules.Hour();
+      RNLog("hunt put off: a street group is about: " + due.Name());
+      return true;
+    }
     if street.HasTruce(due.gang) {
       due.returnAt = street.TruceEnds(due.gang) + 0.5 * RNRules.Hour();
       RNLog("hunt held back by the truce with the " + RNRules.FactionName(due.gang) + ": " + due.Name());

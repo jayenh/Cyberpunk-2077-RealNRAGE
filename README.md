@@ -12,7 +12,15 @@ See [docs/PLAN.md](docs/PLAN.md).
 
 ## Latest changes
 
-The three newest builds, newest first. Every build since the start is in [CHANGELOG.md](CHANGELOG.md).
+The newest builds, newest first. Every build since the start is in [CHANGELOG.md](CHANGELOG.md).
+
+### Build 13 (2026-12-05): spacing, hunts and street groups, no sure deaths
+
+| Feature | State |
+| --- | --- |
+| **Hub buttons** GANGS / WORLD / CONTACTS spaced and centred between SKIP TIME and DATABASE; menu content centred | Testing |
+| **A hunt waits for a street group** the mod spawned, so hunters and a street group don't fight on arrival | Testing |
+| **Nobody is sure to be dead**: standing over a body rolls survival silently too, with no "is dead" message | Testing |
 
 ### Build 12 (2026-12-05): spawn spots, CONTACTS button, jack-in odds
 
@@ -30,16 +38,6 @@ The three newest builds, newest first. Every build since the start is in [CHANGE
 | Fights V witnesses between factions sour their relations, show in WORLD as BRAWL and may name a lead; street groups come more often, sometimes with rivals arriving to fight them | Testing |
 | Nobody is sure to be dead: even a certain kill rolls survival, silently | Testing |
 | The lead route starts when the map opens; the loot prompt returns right after an interrogation | Working in game |
-
-### Build 10 (2026-12-05): fear, jack-in gamble, heat pace
-
-| Feature | State |
-| --- | --- |
-| **Fear and intimidation**: a panel on a downed ganger with a fear meter and a word (HOLDING OUT / WAVERING / BREAKING / WON'T TALK). Aim, shots, hits and chrome raise it; each person has their own capped profile and some never talk; a captive who breaks can give eddies, a stash or the guard count | Testing |
-| **Jack-in is a gamble** (Synapse Burnout animation works in game): a burnout gives no intel and may not kill | Working in game |
-| **Heat pace**: heat builds and cools at half speed | Testing |
-| **Lead pin**: reads "Lead: name" and selecting it on the map tracks it (GPS route, minimap marker) | Working in game |
-| Payment confirm boxes are solid and readable | Working in game |
 
 ### Build 9 and 8 (2026-12-05): heat decides who is about, stories, vendors
 

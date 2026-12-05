@@ -337,3 +337,12 @@ Play test: a hunter spawned "behind V" inside a building, on an upper floor, and
 3. cannot be seen: a Static raycast from V's eye is blocked (a wall in the way). If no such spot turns up in 14 tries, behind V (outside the camera's view) is accepted; otherwise the spawn waits and tries again.
 Not covered yet: camps placed at a tracked lead's hideout (fixed place, spawned when V comes within 220 m).
 4. **Reachable on foot** (James 17:47: a hunter ended up on top of a container facing a wall): a navmesh path from the spot to V must exist, end within 5 m of V, and be no longer than 2x the straight line plus 15 m. Hunts and street groups use it; clashes are only height/cover/sight checked.
+
+## Build 13 notes (2026-12-05)
+
+- Hunts: `Hesitates` puts a hunt off by 0.1 h while `m_hasStreet` (a street group the mod spawned is active), so hunters
+  never spawn into one.
+- Body check: two checks out of combat near the body now call `RollSurvival` (silent), not `ConfirmDead`. `ConfirmDead`
+  is no longer used.
+- Hub row: buttons 410 wide, gap 45, left 1440, top 1658 (3840x2160 space); `RNMenuScreen` content is top-centred.
+- The jack-in cable (personal link equip) was tried and reverted. A real animation needs a device workspot.

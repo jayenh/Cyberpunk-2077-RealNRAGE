@@ -4,6 +4,17 @@ Every update that reached GitHub, newest at the top, oldest at the bottom. Each 
 (or the first commit), with the date it went out. The README shows only the latest builds; this file has them all.
 Details of how each system works are in `docs/` (PLAN, PHASE1, PHASE2, PHASE3).
 
+## Build 13 (2026-12-05): spacing, hunts and street groups, no sure deaths
+
+- **Hub buttons** GANGS / WORLD / CONTACTS: 410 wide with 45 gaps, centred between SKIP TIME and DATABASE, so they no
+  longer touch each other or DATABASE. The menu content is centred in the menu space.
+- **A hunt waits for the street group**: no hunt starts while a street group the mod spawned is about, so a hunter
+  squad and a street group no longer fight each other on arrival. Gangs already in the world are left alone.
+- **Making sure of a body still rolls survival**: standing over a body used to settle it as dead with an "is dead"
+  message; it now rolls survival silently like every other kill, so nobody is ever sure to be dead and V is told nothing.
+- Tried and removed: showing the game's personal link cable on V's wrist before a jack-in result (the cable could not be
+  shown without a device and broke jacking in). A real jack-in animation stays on the backlog.
+
 ## Build 12 (2026-12-05): spawn spots, CONTACTS button, jack-in odds
 
 - **Spawn rework.** Hunters, street groups and rival clashes now appear on V's own level, under the same kind of cover as V,
