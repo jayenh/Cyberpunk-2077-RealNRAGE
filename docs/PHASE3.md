@@ -277,3 +277,9 @@ gangers. The threat key clashes with the game's own [R] Pick Up Body on a body.
 
 A failed jack-in applies the quickhack's own effect (`BaseStatusEffect.BrainMeltLevel2/3/4` by rank, the game's Brain Melt, shown as Synapse Burnout), so the head burns and they drop with the game's burnout animation. If they are still alive 4 seconds later they are killed anyway (`RNBurnoutFinish`). The log says "jack-in burnout: effect applied" or "refused".
 
+A burnout is no longer a sure kill (James 16:10). It counts as an unconfirmed kill that takes the survival roll straight
+away (V is standing there, so there is no body check to walk away from), with the usual odds for their rank and scars.
+A survivor comes back adapted twice: to how they were down before the jack-in (the last way V hurt them, a knockout
+counts as blunt) and to the burnout itself (`RNCause.Burnout`, "shielded synapses": quickhack and shock resistance).
+Their dossier line reads, for example, "Came back with shielded synapses and a reinforced skeleton."
+

@@ -293,7 +293,14 @@ public abstract class RNCause {
   public static func Hack() -> Int32 { return 7; }
   public static func Explosion() -> Int32 { return 8; }
   public static func Headshot() -> Int32 { return 9; }
+  // A jack-in that burned the ganger's synapses out (James 16:10). Not a cause V hits with, so it has no titles of
+  // its own (Count stays at the causes that do; TitleCause maps it to the quickhack's).
+  public static func Burnout() -> Int32 { return 10; }
   public static func Count() -> Int32 { return 10; }
+
+  public static func TitleCause(cause: Int32) -> Int32 {
+    return cause == RNCause.Burnout() ? RNCause.Hack() : cause;
+  }
 
   // A kill V can be sure of without checking the body.
   public static func IsCertain(cause: Int32) -> Bool {
@@ -312,6 +319,7 @@ public abstract class RNCause {
       case 7: return "fried with a quickhack";
       case 8: return "blown up";
       case 9: return "shot in the head";
+      case 10: return "burned out through a jack";
     }
     return "put down";
   }
@@ -328,6 +336,7 @@ public abstract class RNCause {
       case 7: return "new ICE";
       case 8: return "blast plating";
       case 9: return "a rebuilt skull";
+      case 10: return "shielded synapses";
     }
     return "new chrome";
   }

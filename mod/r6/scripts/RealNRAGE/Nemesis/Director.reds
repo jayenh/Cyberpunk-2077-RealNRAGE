@@ -251,7 +251,7 @@ public class NemesisDirector extends ScriptableSystem {
     if core.LivingNemeses() >= RNRules.MaxLivingNemeses() {
       return;
     }
-    if killed && core.HitCertain(npc.GetEntityID()) {
+    if killed && core.HitCertain(npc.GetEntityID()) && !this.WasBurned(npc.GetEntityID()) {
       return; // no doubt about it: a plain ganger stays dead
     }
     if killed {
@@ -299,14 +299,15 @@ public class NemesisDirector extends ScriptableSystem {
       street.Shift(gang, RNStreetRules.FearForBeating(), RNStreetRules.RespectForBeating());
       rec.fear = RNStreetRules.FearFromBeating();
     }
-    let cause = core.HitCause(npc.GetEntityID());
+    let burn = this.TakeBurn(npc.GetEntityID());
+    let cause = burn >= 0 ? RNCause.Burnout() : core.HitCause(npc.GetEntityID());
     rec.origin = RNOrigin.Fought();
     if cheatedDeath {
       rec.scars = 1;
       rec.hate = RNRules.HateAfterCheatDeath(0);
       // V thinks he's dead: off the GANGS screen until he turns up (James, 05:01: no spoilers).
       rec.presumedDead = true;
-      this.SurvivalAftermath(core, rec, cause, rec.district);
+      this.SurvivalAftermath(core, rec, cause, rec.district, burn);
     } else {
       rec.timesBeatenByV = 1;
       rec.hate = RNRules.HateAfterDefeat(0);
@@ -421,7 +422,10 @@ public class NemesisDirector extends ScriptableSystem {
   private func KilledByV(core: ref<RealNRAGESystem>, npc: ref<ScriptedPuppet>, rec: ref<NemesisRecord>) -> Void {
     let game = npc.GetGame();
     let id = npc.GetEntityID();
-    let cause = core.HitCause(id);
+    // A burned-out jack-in is never a sure kill (James 16:10): it takes the survival roll straight away, since V
+    // is standing right there, and a survivor comes back adapted to how they were down AND to the burnout.
+    let burn = this.TakeBurn(id);
+    let cause = burn >= 0 ? RNCause.Burnout() : core.HitCause(id);
     rec.state = RNState.Waiting();
     rec.origin = RNOrigin.Fought();
     // He went down a moment ago ("defeated" comes just before death): that was this, not a beating he walked from.
@@ -429,7 +433,7 @@ public class NemesisDirector extends ScriptableSystem {
     if n > 0 && rec.story[n - 1].kind == RNStoryKind.Beaten() && core.Now() - rec.story[n - 1].time < 120.0 {
       ArrayErase(rec.story, n - 1);
     }
-    if core.HitCertain(id) && !RNRules.IsBossRank(rec.rank) {
+    if burn < 0 && core.HitCertain(id) && !RNRules.IsBossRank(rec.rank) {
       RNLog("nemesis killed for sure (" + RNCause.Verb(cause) + "): " + rec.Describe());
       this.ConfirmDead(core, rec, cause, false);
       return;
@@ -441,6 +445,10 @@ public class NemesisDirector extends ScriptableSystem {
     RNLog("nemesis down, unconfirmed (" + RNCause.Verb(cause) + "): " + rec.Describe());
     // His seat waits for him: nobody steps up, no heir, no revenge until it's settled (James, 05:39).
     rec.seatHeldUntil = core.Now() + RNStoryRules.PresumedHoldHours() * RNRules.Hour();
+    if burn >= 0 {
+      this.RollSurvival(core, rec, cause, burn);
+      return;
+    }
     // No message (James, 12:17: don't guide the player). V only sees them drop.
     ArrayPush(this.m_checking, rec.id);
     let c = new NemesisBodyCheck();
@@ -579,7 +587,7 @@ public class NemesisDirector extends ScriptableSystem {
   }
 
   // V didn't make sure. Whatever the dice say, V sees nothing now.
-  private func RollSurvival(core: ref<RealNRAGESystem>, rec: ref<NemesisRecord>, cause: Int32) -> Void {
+  private func RollSurvival(core: ref<RealNRAGESystem>, rec: ref<NemesisRecord>, cause: Int32, opt prev: Int32) -> Void {
     let roll = RandRange(0, 100);
     let need = this.m_devLucky ? 100 : RNRules.CheatDeathPercent(rec.rank, rec.scars);
     RNLog("unconfirmed kill: survival roll " + ToString(roll) + " < " + ToString(need) + "? " + rec.Describe());
@@ -590,7 +598,7 @@ public class NemesisDirector extends ScriptableSystem {
       rec.state = RNState.Waiting();
       rec.returnAt = core.Now() + Cast<Float>(RNRules.ReturnDelayHours(rec.hate)) * RNRules.Hour();
       core.AddEvent(RNEventKind.CheatedDeath(), rec.gang, n"", rec.id, 0, rec.rank);
-      this.SurvivalAftermath(core, rec, cause, rec.district);
+      this.SurvivalAftermath(core, rec, cause, rec.district, prev);
       RNLog("nemesis lived (hidden): " + rec.Describe() + (rec.epithet > 0 ? ", now " + RNEpithets.Text(rec.epithet) : ""));
     } else {
       // To V he was dead already: nothing to show. He stays "presumed dead" in his story for good.
@@ -603,11 +611,16 @@ public class NemesisDirector extends ScriptableSystem {
   }
 
   // He lived through it: the story (hidden until he turns up), chrome against what nearly killed him, maybe a title.
-  private func SurvivalAftermath(core: ref<RealNRAGESystem>, rec: ref<NemesisRecord>, cause: Int32, district: TweakDBID) -> Void {
-    rec.AddStory(RNStoryKind.Survived(), cause, district, core.Now(), false, 0);
+  // prev: for a burned-out jack-in, how they were down before it (an RNCause); they come back adapted to both
+  // (James 16:10: two modifiers instead of one, the price of choosing to jack in).
+  private func SurvivalAftermath(core: ref<RealNRAGESystem>, rec: ref<NemesisRecord>, cause: Int32, district: TweakDBID, opt prev: Int32) -> Void {
+    rec.AddStory(RNStoryKind.Survived(), cause, district, core.Now(), false, cause == RNCause.Burnout() ? prev : 0);
     rec.Adapt(cause);
+    if cause == RNCause.Burnout() && prev > 0 {
+      rec.Adapt(prev);
+    }
     if rec.epithet == 0 && RandRange(0, 100) < RNStoryRules.TitlePercent(rec.Survivals()) {
-      rec.epithet = core.PickEpithet(rec, cause);
+      rec.epithet = core.PickEpithet(rec, RNCause.TitleCause(cause));
       if rec.epithet > 0 {
         rec.AddStory(RNStoryKind.Titled(), cause, district, core.Now(), false, rec.epithet);
       }
@@ -813,6 +826,11 @@ public class NemesisDirector extends ScriptableSystem {
     }
     if rec.Adapted(RNCause.Explosion()) {
       stats.AddModifier(id, RPGManager.CreateStatModifier(gamedataStatType.ExplosionResistance, gameStatModifierType.Additive, r));
+    }
+    // Came back from a burned-out jack-in with the ICE rebuilt around their head: hard to hack and to shock.
+    if rec.Adapted(RNCause.Burnout()) {
+      stats.AddModifier(id, RPGManager.CreateStatModifier(gamedataStatType.QuickhackResistance, gameStatModifierType.Additive, r));
+      stats.AddModifier(id, RPGManager.CreateStatModifier(gamedataStatType.ElectricResistance, gameStatModifierType.Additive, r));
     }
     RNLog("adaptations for " + rec.Name() + ": " + ToString(rec.adapted));
   }
@@ -1721,6 +1739,35 @@ public class NemesisDirector extends ScriptableSystem {
     return RNRules.IsNemesisFaction(gang);
   }
 
+  // Ganglers V burned out with a jack-in: entity hash and how they were down before it.
+  private let m_burnHash: array<Uint32>;
+  private let m_burnPrev: array<Int32>;
+
+  private func NoteBurn(id: EntityID, prev: Int32) -> Void {
+    ArrayPush(this.m_burnHash, EntityID.GetHash(id));
+    ArrayPush(this.m_burnPrev, prev);
+    if ArraySize(this.m_burnHash) > 16 {
+      ArrayErase(this.m_burnHash, 0);
+      ArrayErase(this.m_burnPrev, 0);
+    }
+  }
+
+  private func WasBurned(id: EntityID) -> Bool {
+    return ArrayContains(this.m_burnHash, EntityID.GetHash(id));
+  }
+
+  // How they were down before the burnout (an RNCause), or -1 if this wasn't a burnout. Forgotten once asked.
+  private func TakeBurn(id: EntityID) -> Int32 {
+    let i = ArrayFindFirst(this.m_burnHash, EntityID.GetHash(id));
+    if i < 0 {
+      return -1;
+    }
+    let prev = this.m_burnPrev[i];
+    ArrayErase(this.m_burnHash, i);
+    ArrayErase(this.m_burnPrev, i);
+    return prev;
+  }
+
   // What the fear rules need about a downed ganger: who, how high they stand, how much they hate V, how afraid their
   // faction already is of V here.
   public func FearInfo(npc: ref<ScriptedPuppet>) -> ref<RNFearInfo> {
@@ -1830,7 +1877,11 @@ public class NemesisDirector extends ScriptableSystem {
       RNLog("jack-in burnout roll " + ToString(burn) + " < " + ToString(risk) + "?");
       if burn < risk {
         // No doubt about this one: V was plugged into them when they died.
-        core.NoteHitByV(npc.GetEntityID(), RNCause.Hack(), true);
+        // Not a sure kill any more (James 16:10): V made the choice, and they may live, adapted to how they were down
+        // and to the burnout.
+        let prev = core.HitCause(npc.GetEntityID());
+        this.NoteBurn(npc.GetEntityID(), prev > 0 ? prev : RNCause.Blunt());
+        core.NoteHitByV(npc.GetEntityID(), RNCause.Burnout(), false);
         let player = GetPlayer(game);
         // The quickhack's own effect (Brain Melt, shown as Synapse Burnout in the game): the head burns and they drop
         // with the game's burnout death animation (James 16:08). Stronger the higher they stand. If it somehow

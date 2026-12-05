@@ -16,7 +16,8 @@ public abstract class RNStoryText {
         return "Lost to V in " + where + " (" + verb + "), and lived to hate it.";
       case RNStoryKind.Survived():
         return "Survived being " + verb + " by V in " + where + "."
-          + (s.cause > 0 && r.Adapted(s.cause) ? " Came back with " + RNCause.Adaptation(s.cause) + "." : "");
+          + (s.cause > 0 && r.Adapted(s.cause) ? " Came back with " + RNCause.Adaptation(s.cause)
+            + (s.cause == RNCause.Burnout() && s.other > 0 ? " and " + RNCause.Adaptation(s.other) : "") + "." : "");
       case RNStoryKind.Returned():
         return s.other == 1 ? "Turned up alive and took their seat back." : "Came back for V in " + where + ".";
       case RNStoryKind.Escaped():
