@@ -7,7 +7,7 @@ import RealNRAGE.Nemesis.*
 @wrapMethod(ScriptedPuppetPS)
 private final func PushChoicesToInteractionComponent(interactionComponent: ref<InteractionComponent>, const context: script_ref<GetActionsContext>, choices: script_ref<array<InteractionChoice>>) -> Void {
   let npc = this.GetOwnerEntity() as ScriptedPuppet;
-  if IsDefined(npc) && Equals(Deref(context).interactionLayerTag, n"Loot") {
+  if IsDefined(npc) && RNLootHold.IsLootLayer(Deref(context).interactionLayerTag) {
     let director = NemesisDirector.Get(npc.GetGame());
     if IsDefined(director) && director.WithholdLoot(npc) {
       RNLog("loot: withheld on a downed ganger until the fear interaction is done");
@@ -15,4 +15,12 @@ private final func PushChoicesToInteractionComponent(interactionComponent: ref<I
     }
   }
   wrappedMethod(interactionComponent, context, choices);
+}
+
+// Bodies carry their loot prompt on "Loot" or on a quality layer named after the best item ("QualityRange_Max",
+// "QualityRange_Medium": seen in the play-test log 16:36).
+public abstract class RNLootHold {
+  public static func IsLootLayer(tag: CName) -> Bool {
+    return Equals(tag, n"Loot") || StrBeginsWith(NameToString(tag), "QualityRange");
+  }
 }

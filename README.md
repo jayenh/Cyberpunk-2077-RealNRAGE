@@ -27,7 +27,10 @@ New since the last update here, and what is being tested in game now
 | **Full heat**: contracts, hit squads, bounty hunters, hostages, vendors charging more, and the ways to bring heat down | Built; parts tested |
 | Payment confirm boxes are solid and readable; one click on a lead tracks it once; GANGS / WORLD buttons only on the main menu screen, not over MAP or other menus | Testing |
 | Notices that came while a menu was open are shown once V is back in the world, and every notice goes into the WORLD feed | Working in game |
-| **Next: fear and intimidation.** Question a captive through a panel with a fear meter and a live chance to talk; aim at them, shoot beside them, hit them, draw chrome or threaten them to break them | Designed, not built |
+| **Fear and intimidation (built)**: the panel's per-person traits (some never talk), shots and melee on a captive count, loot waits until the interrogation is done (`LootHoldHook`) | Testing |
+| **Jack-in is a gamble**: a burnout (25% + 5% per rank, max 50%) gives no intel and may not kill; without one, intel comes with 80% falling 10% per rank (min 30%) | Testing |
+| **Heat pace**: heat builds at half speed and lay-low cooling is halved | Testing |
+| **Lead pin**: tooltip reads "Lead: <name>", and selecting it on the map tracks it (GPS route, minimap marker) | Testing |
 
 ## What it does today
 
