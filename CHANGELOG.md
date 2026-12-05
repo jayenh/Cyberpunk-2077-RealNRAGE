@@ -4,6 +4,12 @@ Every update that reached GitHub, newest at the top, oldest at the bottom. Each 
 (or the first commit), with the date it went out. The README shows only the latest builds; this file has them all.
 Details of how each system works are in `docs/` (PLAN, PHASE1, PHASE2, PHASE3).
 
+## Build 19 (2026-12-05): Phase 4 complete
+
+- Opinions fade (like toward 0 by 1 and fear by 2 each 6 game hours; informants keep their like) and goodwill spreads between neighbours.
+- SETTINGS hub button and tab: event density (normal/low/high), fondness ON/OFF, text pop-ups ON/OFF, all saved.
+- Light fondness: close vendors send warm and "miss you" texts and greet V warmly (60 new lines). No scenes, nothing forced.
+
 ## Build 18 (2026-12-05): spikes removed
 
 - The Phase 0 spike code (`Spikes/`, the F2/F7 spawn keys, the downed-NPC reports) and the Phase 5 TweakXL spike file are gone. The mod no longer needs or reads TweakXL. Nothing else changed.
