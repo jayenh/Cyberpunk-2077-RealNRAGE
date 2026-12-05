@@ -25,7 +25,7 @@ New since the last update here, and what is being tested in game now
 | **Hand over a crew member** to the faction they left (CONTACTS): cools that faction's heat, but they live on at the bottom rank and hate V | Working in game |
 | **Stories**: unconfirmed kills, hidden survivals (PRESUMED DEAD), comebacks with adaptations and earned titles, escapes, vacant seats, heirs who start at the bottom | Working in game |
 | **Full heat**: contracts, hit squads, bounty hunters, hostages, vendors charging more, and the ways to bring heat down | Built; parts tested |
-| Payment confirm boxes are solid and readable; one click on a lead tracks it once; GANGS / WORLD buttons only on the main menu screen, not over MAP or other menus | Testing |
+| Payment confirm boxes are solid and readable; one click on a lead tracks it once; GANGS / WORLD buttons only on the main menu screen, not over MAP or other menus | Working in game |
 | Notices that came while a menu was open are shown once V is back in the world, and every notice goes into the WORLD feed | Working in game |
 | **Fear and intimidation (built)**: the panel's per-person traits (some never talk), shots and melee on a captive count, loot waits until the interrogation is done (`LootHoldHook`) | Testing |
 | **Jack-in is a gamble**: a burnout (25% + 5% per rank, max 50%) gives no intel and may not kill; without one, intel comes with 80% falling 10% per rank (min 30%) | Testing |

@@ -58,6 +58,8 @@ public class NemesisDirector extends ScriptableSystem {
   // A street group out now (James, 13:59): ordinary gangers hanging out with named members up to the heat colour.
   private let m_hasStreet: Bool;
   private let m_streetIds: array<EntityID>;
+  // Rivals who turned up to fight the street group (James 17:08): plain gangers, cleaned up with the group.
+  private let m_clashIds: array<EntityID>;
   private let m_streetRecIds: array<Int32>;
   private let m_streetAt: Vector4;
   private let m_nextStreetAt: Float;
@@ -291,6 +293,81 @@ public class NemesisDirector extends ScriptableSystem {
     check.director = this;
     check.npc = npc;
     GameInstance.GetDelaySystem(npc.GetGame()).DelayCallback(check, 3.0, false);
+  }
+
+  // A gang member dies at the hands of another gang's member where V can see (James 17:08): the two factions sour,
+  // it goes into the WORLD feed, and a member of the winning side may become a lead.
+  private let m_brawlHourAt: Float;
+  private let m_brawlCount: Int32;
+
+  private func GangOfNpc(core: ref<RealNRAGESystem>, npc: ref<ScriptedPuppet>) -> CName {
+    let rec = core.RecordForEntity(npc.GetEntityID());
+    if IsDefined(rec) {
+      return rec.gang;
+    }
+    return TweakDBInterface.GetCharacterRecord(npc.GetRecordID()).Affiliation().EnumName();
+  }
+
+  public func OnWitnessedDeath(npc: ref<ScriptedPuppet>, by: wref<GameObject>) -> Void {
+    let killer = by as ScriptedPuppet;
+    if !IsDefined(npc) || !IsDefined(killer) || killer.IsPlayer() || npc.IsPlayer() {
+      return;
+    }
+    let player = GetPlayer(npc.GetGame());
+    if !IsDefined(player) || Vector4.Distance(player.GetWorldPosition(), npc.GetWorldPosition()) > RNStreetRules.BrawlSeenDistance() {
+      return;
+    }
+    let core = RealNRAGESystem.Get(npc.GetGame());
+    if !IsDefined(core) || core.WasHitByV(npc.GetEntityID()) {
+      return;
+    }
+    let loser = this.GangOfNpc(core, npc);
+    let winner = this.GangOfNpc(core, killer);
+    if Equals(loser, winner) || !RNRules.IsNemesisFaction(loser) || !RNRules.IsNemesisFaction(winner) {
+      return;
+    }
+    let now = core.Now();
+    if now - this.m_brawlHourAt >= RNRules.Hour() {
+      this.m_brawlHourAt = now;
+      this.m_brawlCount = 0;
+    }
+    if this.m_brawlCount >= RNStreetRules.BrawlsPerHour() {
+      return;
+    }
+    this.m_brawlCount += 1;
+    RNWorldSim.OnFeud(RNTurfSystem.Get(npc.GetGame()), winner, loser, true);
+    let street = RNStreetSystem.Get(npc.GetGame());
+    // A member of the winning side who may be named as a lead: within what the heat lets out, not already known.
+    let lead: ref<NemesisRecord>;
+    if RandRange(0, 100) < RNStreetRules.BrawlLeadPercent() {
+      let cap = RNStreetRules.LeadRankCap(street.FactionStage(winner));
+      let pool: array<ref<NemesisRecord>>;
+      for r in core.Records() {
+        if r.Active() && !r.IsSpike() && !r.crew && Equals(r.gang, winner) && r.rank >= 1 && r.rank <= cap && !r.exposed && r.state != RNState.Hunting() {
+          ArrayPush(pool, r);
+        }
+      }
+      if ArraySize(pool) > 0 {
+        lead = pool[RandRange(0, ArraySize(pool))];
+      }
+    }
+    if IsDefined(lead) {
+      lead.exposed = true;
+      if !TDBID.IsValid(lead.district) {
+        lead.district = street.CurrentDistrict();
+      }
+      this.HideoutNear(core, lead, player.GetWorldPosition());
+    }
+    core.AddEvent(RNEventKind.Brawl(), winner, loser, IsDefined(lead) ? lead.id : 0, 0, 0, IsDefined(lead) ? 1 : 0);
+    RNLog("brawl seen: " + NameToString(winner) + " beat " + NameToString(loser) + (IsDefined(lead) ? ", lead " + lead.Name() : ""));
+    if IsDefined(lead) {
+      let where = this.HideoutText(lead);
+      RNNotify(npc.GetGame(), "V saw the " + RNRules.FactionName(winner) + " beat the " + RNRules.FactionName(loser) + ". "
+        + RNRules.Title(winner, lead.rank) + " " + lead.Name() + " runs that crew" + (NotEquals(where, "") ? " and holes up at " + where : "")
+        + ". Track them from CONTACTS.");
+    } else if this.m_brawlCount == 1 {
+      RNNotify(npc.GetGame(), "The " + RNRules.FactionName(winner) + " and the " + RNRules.FactionName(loser) + " are at each other's throats.");
+    }
   }
 
   public func ConfirmKnockout(npc: ref<ScriptedPuppet>) -> Void {
@@ -2773,6 +2850,7 @@ public class NemesisDirector extends ScriptableSystem {
       k += 1;
       j += 1;
     }
+    this.SpawnClash(gang, spot, player);
     this.m_hasStreet = true;
     this.m_streetAt = spot;
     this.m_streetNoticed = false;
@@ -2808,6 +2886,52 @@ public class NemesisDirector extends ScriptableSystem {
   }
 
   // A spot 45-80 m from V on the human navmesh.
+  // Now and then a rival faction (an enemy at war first, else a usual rival) has two gangers nearby: the game's own
+  // gang hostility does the rest, so V comes across a fight without us scripting one.
+  private func SpawnClash(gang: CName, spot: Vector4, player: ref<PlayerPuppet>) -> Void {
+    if RandRange(0, 100) >= RNStreetRules.ClashPercent() {
+      return;
+    }
+    let turf = RNTurfSystem.Get(this.GetGameInstance());
+    let foes: array<CName>;
+    if IsDefined(turf) {
+      foes = turf.Enemies(gang);
+    }
+    if ArraySize(foes) == 0 {
+      foes = RNRules.Rivals(gang);
+    }
+    if ArraySize(foes) == 0 {
+      return;
+    }
+    let foe = foes[RandRange(0, ArraySize(foes))];
+    if !RNRules.IsNemesisFaction(foe) {
+      return;
+    }
+    let none: array<ref<NemesisRecord>>;
+    let records = this.StreetGangerRecords(foe, none, 2);
+    let nav = GameInstance.GetNavigationSystem(this.GetGameInstance());
+    let angle = RandRangeF(0.0, 6.2831);
+    let c = new Vector4(spot.X + CosF(angle) * RNStreetRules.ClashDistance(), spot.Y + SinF(angle) * RNStreetRules.ClashDistance(), spot.Z, 1.0);
+    let r = nav.FindPointInSphereOnlyHumanNavmesh(c, 6.0, NavGenAgentSize.Human, false);
+    if NotEquals(r.status, worldNavigationRequestStatus.OK) {
+      return;
+    }
+    let des = GameInstance.GetDynamicEntitySystem();
+    let i = 0;
+    while i < 2 {
+      let b = new DynamicEntitySpec();
+      b.recordID = records[i];
+      b.position = new Vector4(r.point.X + Cast<Float>(i) * 1.2, r.point.Y, r.point.Z, 1.0);
+      b.orientation = Quaternion.BuildFromDirectionVector(Vector4.Normalize(spot - r.point), new Vector4(0.0, 0.0, 1.0, 0.0));
+      b.persistState = false;
+      b.persistSpawn = false;
+      b.tags = [n"RealNRAGE", n"RealNRAGE.Clash"];
+      ArrayPush(this.m_clashIds, des.CreateEntity(b));
+      i += 1;
+    }
+    RNLog("street clash: " + RNRules.FactionName(foe) + " gangers turn up against the " + RNRules.FactionName(gang));
+  }
+
   private func FindStreetSpot(player: ref<PlayerPuppet>, out spot: Vector4) -> Bool {
     let nav = GameInstance.GetNavigationSystem(this.GetGameInstance());
     let pos = player.GetWorldPosition();
@@ -2984,6 +3108,10 @@ public class NemesisDirector extends ScriptableSystem {
       core.UnlinkEntity(id);
       des.DeleteEntity(id);
     }
+    for id in this.m_clashIds {
+      des.DeleteEntity(id);
+    }
+    ArrayClear(this.m_clashIds);
     for rid in this.m_streetRecIds {
       let r = core.FindRecord(rid);
       if IsDefined(r) && r.alive && r.state == RNState.Hunting() {

@@ -8,6 +8,7 @@ protected cb func OnDeath(evt: ref<gameDeathEvent>) -> Bool {
   let director = NemesisDirector.Get(this.GetGame());
   if IsDefined(director) {
     director.OnNpcDown(this, true);
+    director.OnWitnessedDeath(this, evt.instigator);
   }
   return wrappedMethod(evt);
 }
