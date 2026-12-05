@@ -91,6 +91,16 @@ public class NemesisDirector extends ScriptableSystem {
 
   // Our pins on a tracked lead (the hideout pin, or the pin on them once they are there): drawn cyan, like the lead
   // on CONTACTS (Hooks/LeadPinColorHook.reds).
+  // Play test log: which of the game's mappin widgets draw the lead pin (map, minimap, world), once each per pin.
+  private let m_pinDrawnLogged: array<CName>;
+
+  public func NotePinDrawn(where: CName) -> Void {
+    if !ArrayContains(this.m_pinDrawnLogged, where) {
+      ArrayPush(this.m_pinDrawnLogged, where);
+      RNLog("lead pin drawn by " + NameToString(where));
+    }
+  }
+
   public func IsLeadPin(id: NewMappinID) -> Bool {
     if id.value == 0ul {
       return false;
@@ -1568,10 +1578,14 @@ public class NemesisDirector extends ScriptableSystem {
     pos.Z += 2.0;
     this.m_leadPin = mappins.RegisterMappin(pin, pos);
     this.m_leadArmed = false;
+    ArrayClear(this.m_pinDrawnLogged);
     let first = this.m_leadPinRec != lead.id;
     this.m_leadPinRec = lead.id;
     this.m_leadPinHideout = lead.hideout;
-    RNLog("lead pin: " + lead.Name() + " at hideout #" + ToString(h.id) + " (mappin " + ToString(this.m_leadPin.value) + ")");
+    let vAt = IsDefined(GetPlayer(this.GetGameInstance())) ? GetPlayer(this.GetGameInstance()).GetWorldPosition() : pos;
+    RNLog("lead pin: " + lead.Name() + " at hideout #" + ToString(h.id) + " (mappin " + ToString(this.m_leadPin.value) + ") at "
+      + FloatToStringPrec(pos.X, 0) + "," + FloatToStringPrec(pos.Y, 0) + "," + FloatToStringPrec(pos.Z, 0) + ", "
+      + FloatToStringPrec(Vector4.Distance(vAt, pos), 0) + " m from V");
     if first {
       core.AddEvent(RNEventKind.LeadSurfaced(), lead.gang, n"", lead.id, 0, lead.rank, h.id);
       RNNotify(this.GetGameInstance(), RNRules.Title(lead.gang, lead.rank) + " " + lead.Name() + " is holed up at "

@@ -15,6 +15,7 @@ public func RNTintLeadPin() -> Void {
   if !IsDefined(director) || !director.IsLeadPin(m.GetNewMappinID()) {
     return;
   }
+  director.NotePinDrawn(this.GetClassName());
   let icon = inkWidgetRef.Get(this.iconWidget);
   if IsDefined(icon) {
     icon.UnbindProperty(n"tintColor");
