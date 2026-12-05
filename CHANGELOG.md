@@ -4,6 +4,12 @@ Every update that reached GitHub, newest at the top, oldest at the bottom. Each 
 (or the first commit), with the date it went out. The README shows only the latest builds; this file has them all.
 Details of how each system works are in `docs/` (PLAN, PHASE1, PHASE2, PHASE3).
 
+## Build 20 (2026-12-05): Phase 5, script-only
+
+- Street-group clashes follow the war state (65% when at war, 30% otherwise).
+- Gang cars at the kerb, experimental, off by default (Settings > Gang vehicles).
+- Decision: no TweakXL dependency. Police tolerance, branded traffic and driven arrivals are future work (docs/PHASE5.md).
+
 ## Build 19 (2026-12-05): Phase 4 complete
 
 - Opinions fade (like toward 0 by 1 and fear by 2 each 6 game hours; informants keep their like) and goodwill spreads between neighbours.

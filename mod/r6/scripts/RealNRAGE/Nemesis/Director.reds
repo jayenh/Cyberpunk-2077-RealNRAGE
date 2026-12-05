@@ -3104,6 +3104,7 @@ public class NemesisDirector extends ScriptableSystem {
       j += 1;
     }
     this.SpawnClash(gang, spot, player);
+    this.SpawnParkedCar(core, spot, player);
     this.m_hasStreet = true;
     this.m_streetSince = this.RealNow();
     this.m_streetAt = spot;
@@ -3143,13 +3144,14 @@ public class NemesisDirector extends ScriptableSystem {
   // Now and then a rival faction (an enemy at war first, else a usual rival) has two gangers nearby: the game's own
   // gang hostility does the rest, so V comes across a fight without us scripting one.
   private func SpawnClash(gang: CName, spot: Vector4, player: ref<PlayerPuppet>) -> Void {
-    if RandRange(0, 100) >= RNStreetRules.ClashPercent() {
-      return;
-    }
     let turf = RNTurfSystem.Get(this.GetGameInstance());
     let foes: array<CName>;
     if IsDefined(turf) {
       foes = turf.Enemies(gang);
+    }
+    // Phase 5: the war state we track is what the street shows: a faction at war runs into its enemy far more often.
+    if RandRange(0, 100) >= (ArraySize(foes) > 0 ? RNStreetRules.WarClashPercent() : RNStreetRules.ClashPercent()) {
+      return;
     }
     if ArraySize(foes) == 0 {
       foes = RNRules.Rivals(gang);
@@ -3184,6 +3186,39 @@ public class NemesisDirector extends ScriptableSystem {
       i += 1;
     }
     RNLog("street clash: " + RNRules.FactionName(foe) + " gangers turn up against the " + RNRules.FactionName(gang));
+  }
+
+  // Phase 5 (experimental, Settings > Gang vehicles, off by default): now and then the group has a car parked at the
+  // kerb. The nearest road to V comes from the game's own police spawn system; the car only goes where that road point
+  // is within 35 m of the group, out of V's sight, and leaves with the group. Records checked to exist in 2.5's tweakdb.
+  private func SpawnParkedCar(core: ref<RealNRAGESystem>, spot: Vector4, player: ref<PlayerPuppet>) -> Void {
+    if !core.VehiclesOn() || RandRange(0, 100) >= RNStreetRules.CarPercent() {
+      return;
+    }
+    let sys = GameInstance.GetPreventionSpawnSystem(this.GetGameInstance());
+    if !IsDefined(sys) {
+      return;
+    }
+    let road: NearestRoadFromPlayerInfo;
+    sys.GetNearestRoadFromPlayerInfo(road);
+    if Vector4.IsXYZZero(road.point) || road.pathLength < 0.0 {
+      return;
+    }
+    if Vector4.Distance(road.point, spot) > 35.0 || Vector4.Distance(road.point, player.GetWorldPosition()) < 25.0
+      || !RNSpawnSpot.Ok(this.GetGameInstance(), player, road.point, false) {
+      RNLog("street car: no good kerb (road " + FloatToStringPrec(Vector4.Distance(road.point, spot), 0) + " m from the group)");
+      return;
+    }
+    let cars = RNStreetRules.GangCars();
+    let b = new DynamicEntitySpec();
+    b.recordID = cars[RandRange(0, ArraySize(cars))];
+    b.position = new Vector4(road.point.X, road.point.Y, road.point.Z + 0.4, 1.0);
+    b.orientation = Quaternion.BuildFromDirectionVector(Vector4.Normalize(spot - road.point), new Vector4(0.0, 0.0, 1.0, 0.0));
+    b.persistState = false;
+    b.persistSpawn = false;
+    b.tags = [n"RealNRAGE", n"RealNRAGE.Car"];
+    ArrayPush(this.m_clashIds, GameInstance.GetDynamicEntitySystem().CreateEntity(b));
+    RNLog("street car: parked " + FloatToStringPrec(Vector4.Distance(road.point, spot), 0) + " m from the group");
   }
 
   private func FindStreetSpot(player: ref<PlayerPuppet>, out spot: Vector4) -> Bool {

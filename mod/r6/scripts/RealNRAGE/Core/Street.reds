@@ -271,6 +271,13 @@ public abstract class RNStreetRules {
   public static func StreetGroupCooldownHours() -> Float { return 0.25; }
   // A street group sometimes has rivals nearby, who start a fight with them (James 17:08): percent, how far off.
   public static func ClashPercent() -> Int32 { return 30; }
+  public static func WarClashPercent() -> Int32 { return 65; }
+  // Phase 5: how often a street group has a car at the kerb (when Gang vehicles is on), and which cars (all exist in 2.5).
+  public static func CarPercent() -> Int32 { return 40; }
+  public static func GangCars() -> array<TweakDBID> {
+    return [t"Vehicle.v_standard2_archer_quartz", t"Vehicle.v_standard2_makigai_maimai", t"Vehicle.v_standard2_thorton_colby",
+      t"Vehicle.v_standard2_villefort_cortes", t"Vehicle.v_standard2_archer_hella", t"Vehicle.v_standard25_mahir_supron"];
+  }
   public static func ClashDistance() -> Float { return 16.0; }
   // Fights V witnesses between factions count for their relations, up to this many an in-game hour; each may give
   // V a lead on the winning side's members.

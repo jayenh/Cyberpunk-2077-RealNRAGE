@@ -16,6 +16,7 @@ public class RealNRAGESystem extends ScriptableSystem {
   private persistent let m_density: Int32;
   private persistent let m_popupsOff: Bool;
   private persistent let m_romanceOff: Bool;
+  private persistent let m_vehiclesOn: Bool;
   // Off-screen news, newest last, the latest RNRules.MaxEvents() kept.
   private persistent let m_events: array<ref<RNEvent>>;
 
@@ -377,6 +378,8 @@ public class RealNRAGESystem extends ScriptableSystem {
     if this.m_density == 2 { return "HIGH"; }
     return "NORMAL";
   }
+  public func VehiclesOn() -> Bool { return this.m_vehiclesOn; }
+  public func ToggleVehicles() -> Void { this.m_vehiclesOn = !this.m_vehiclesOn; }
   public func RomanceOff() -> Bool { return this.m_romanceOff; }
   public func ToggleRomance() -> Void { this.m_romanceOff = !this.m_romanceOff; }
   public func PopupsOff() -> Bool { return this.m_popupsOff; }
