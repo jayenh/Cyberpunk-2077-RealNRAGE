@@ -14,6 +14,14 @@ See [docs/PLAN.md](docs/PLAN.md).
 
 The newest builds, newest first. Every build since the start is in [CHANGELOG.md](CHANGELOG.md).
 
+### Build 16 (2026-12-05): Phase 4 start, spawn safety, pacing
+
+- **Phase 4 begins: people remember V.** Named characters (Claire at the Afterlife and others) keep the game's own name; only unnamed vendors get generated names. Vendors remember being hurt or helped (word spreads through the district), set prices by opinion (friends up to 10% off, wronged up to 15% more), and open with a line that fits what they remember. 170 new non-repeating lines.
+- **Texts and favours.** Informants text thanks; friends ask a favour (hurt a named faction within 18 hours, 400 eddies) and pay. Texts show "Text from NAME" over the message, wrap to a narrow block, stay up 5 to 14 seconds and play the phone sound. 47 new lines.
+- **Spawns.** Street groups spawn 32-55 m away and camps at 110 m (the ground was not loaded further out); backup, squads and street members are snapped onto the navmesh (some hung in the air). Nothing spawns in game-safe zones (apartments, Lizzie's, the Afterlife), for 2 seconds after a load, or for 15-75 seconds after leaving a safe place.
+- **Pacing.** One hunt at most every 5 minutes, any event start holds the next for 3 minutes (all in real time), calm street groups leave after 8 minutes. The off-screen world ticks hourly with each chance divided by 6 and a self-correcting pace, so the average is unchanged but events come one at a time.
+- **Dev key** PgUp (`rn_dev_text`): a test text from a vendor.
+
 ### Build 14 (2026-12-05): characters, infighting, queues, vendor names
 
 | Feature | State |
