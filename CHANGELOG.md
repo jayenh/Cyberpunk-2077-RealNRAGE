@@ -4,6 +4,25 @@ Every update that reached GitHub, newest at the top, oldest at the bottom. Each 
 (or the first commit), with the date it went out. The README shows only the latest builds; this file has them all.
 Details of how each system works are in `docs/` (PLAN, PHASE1, PHASE2, PHASE3).
 
+## Build 14 (2026-12-05): characters, infighting, queues, vendor names
+
+- **Hub buttons** placed by their own margins on a canvas (a horizontal panel drew each button as wide as slot plus gap, so
+  they touched): 410 wide, 70 apart, centred between SKIP TIME and DATABASE.
+- **Vendors have names** (made from their id, nothing saved): CONTACTS lists "Hana Mori, Clothing Vendor". Leads no longer say
+  "a None hideout" once their hideout was cleared.
+- **An emptied gang draws its head out**: when ranks 2 to 4 have nobody active (hidden survivors count as absent), the head
+  may hunt V without a lead or the last heat stage.
+- **Returning survivors act in character**: by temper and loyalty they either hunt V at once (no truce, postponing or
+  warning) or quietly take their seat back; ambitious ones come back a rank higher.
+- **Infighting** in gangs, off-screen, more likely at the bottom (12 / 8 / 4 / 2 % per world turn by rank): the loser drops a
+  rank and someone from below steps up; nobody dies and nobody drops from the bottom rank. Heads are never part of it.
+- **Characters change**: beatings, cheated deaths, infights, feuds and a tie's death shift temper, loyalty and ambition.
+- **Heads are untouched by world events that don't involve V** (arrests, feuds, off-screen deaths, betrayal).
+- **Handing over a crew member**: 25% chance the gang kills them for good; if the old gang's bottom rank is full they queue
+  for a place, with a message when they queue and when they join.
+- Making sure of a body rolls survival silently; hunts wait while a street group is about; plan: local AI and voice dropped,
+  Phase 4 is NPC consistency.
+
 ## Build 13 (2026-12-05): spacing, hunts and street groups, no sure deaths
 
 - **Hub buttons** GANGS / WORLD / CONTACTS: 410 wide with 45 gaps, centred between SKIP TIME and DATABASE, so they no

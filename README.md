@@ -14,6 +14,18 @@ See [docs/PLAN.md](docs/PLAN.md).
 
 The newest builds, newest first. Every build since the start is in [CHANGELOG.md](CHANGELOG.md).
 
+### Build 14 (2026-12-05): characters, infighting, queues, vendor names
+
+| Feature | State |
+| --- | --- |
+| **Hub buttons** no longer touch (placed one by one, centred between SKIP TIME and DATABASE) | Testing |
+| **Vendors have personal names** in CONTACTS ("Hana Mori, Clothing Vendor") | Testing |
+| **Characters change**: temper, loyalty and ambition shift with beatings, cheated deaths, infights, feuds and grief | Testing |
+| **Infighting** inside gangs (off-screen, mostly the lower ranks): the loser drops a rank, someone below steps up, nobody dies; heads are never touched by world events without V | Testing |
+| **Returning survivors act in character**: hunt at once or take their seat back by temper and loyalty; the ambitious return a rank higher | Testing |
+| **An emptied gang draws its head out** to hunt V | Testing |
+| **Handing over a crew member**: 25% killed for good, otherwise back at the bottom rank or queued for a place, with messages | Testing |
+
 ### Build 13 (2026-12-05): spacing, hunts and street groups, no sure deaths
 
 | Feature | State |
@@ -30,14 +42,6 @@ The newest builds, newest first. Every build since the start is in [CHANGELOG.md
 | **CONTACTS button** on the main menu hub beside GANGS and WORLD | Built, testing |
 | **Jack-in is harder**: intel 55% minus 8% per rank (min 15%) | Testing |
 | No "is down, not out" message after a beating; loot stays hidden while the panel still offers a question | Testing |
-
-### Build 11 (2026-12-05): a living world
-
-| Feature | State |
-| --- | --- |
-| Fights V witnesses between factions sour their relations, show in WORLD as BRAWL and may name a lead; street groups come more often, sometimes with rivals arriving to fight them | Testing |
-| Nobody is sure to be dead: even a certain kill rolls survival, silently | Testing |
-| The lead route starts when the map opens; the loot prompt returns right after an interrogation | Working in game |
 
 ### Build 9 and 8 (2026-12-05): heat decides who is about, stories, vendors
 
