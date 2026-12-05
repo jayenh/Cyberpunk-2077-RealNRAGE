@@ -102,7 +102,12 @@ public abstract class RNRules {
   // Off-screen life (Phase 3). Every WorldTickHours game hours each faction rolls for something to happen:
   // a feud with a rival faction, an NCPD arrest (gangs only), or a member dying of other causes. Deaths and arrests
   // open seats; the rank below steps up (see NemesisDirector.FillSeat).
-  public static func WorldTickHours() -> Float { return 6.0; }
+  // James 20:40: the world ticks every game hour instead of every 6, with each chance divided by EventSlices (6) so the
+  // average over 6 hours is unchanged but events come singly. Slow things (relations, ties, heat, informant tips,
+  // resettling) still turn once per SlowHours.
+  public static func WorldTickHours() -> Float { return 1.0; }
+  public static func SlowHours() -> Float { return 6.0; }
+  public static func EventSlices() -> Int32 { return 6; }
   public static func FeudPercent() -> Int32 { return 20; }
   public static func FeudKillPercent() -> Int32 { return 40; }
   // Someone with history with V rarely dies in someone else's fight: V's story keeps its characters.

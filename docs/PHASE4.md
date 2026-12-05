@@ -39,3 +39,11 @@ flag as safe will still spawn people.
 Leaving a safe zone starts a random 15-75 s calm. Any hunt, camp, rescue or street group that starts holds every other new
 event for 180 s (`m_nextEventAt`), so a long stay in an apartment never ends in several events at once. One ambush on leaving is
 still possible once the calm is over. Active hunts are not affected.
+
+## Hourly world, same average (James 20:40)
+
+The off-screen world now ticks every game hour (`RNRules.WorldTickHours` 1.0) instead of every 6. Every chance of something happening
+(feuds, arrests, deaths, raids, betrayal, infighting, defection) is rolled out of 100 x 6 (`EventSlices`), so over six hours
+the average is the same, but events come one or none at a time. Relations drift, resettling, ties, informant tips and the heat
+turn stay on the 6-hour beat (`SlowHours`). A long absence is caught up with up to 24 hourly ticks. The dev key (`WorldTickNow`) still runs
+a whole old turn at full chances.

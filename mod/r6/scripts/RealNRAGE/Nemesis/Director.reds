@@ -1085,14 +1085,20 @@ public class NemesisDirector extends ScriptableSystem {
       return;
     }
     let ticks = 0;
-    while now - core.LastLossRoll() >= step && ticks < 4 {
-      core.SetLastLossRoll(core.LastLossRoll() + step);
+    let slowStep = RNRules.SlowHours() * RNRules.Hour();
+    while now - core.LastLossRoll() >= step && ticks < 24 {
+      let before = core.LastLossRoll();
+      core.SetLastLossRoll(before + step);
+      // Once per SlowHours the slow things turn too.
+      let slow = FloorF((before + step) / slowStep) > FloorF(before / slowStep);
       for f in RNRules.NemesisFactions() {
-        this.FactionTurn(core, f);
+        this.FactionTurn(core, f, RNRules.EventSlices());
       }
-      this.InformantTips(core);
-      RNWorldSim.Turn(this, core, this.GetGameInstance());
-      this.HeatTurn(core);
+      RNWorldSim.Turn(this, core, this.GetGameInstance(), slow, RNRules.EventSlices());
+      if slow {
+        this.InformantTips(core);
+        this.HeatTurn(core);
+      }
       ticks += 1;
     }
     if now - core.LastLossRoll() >= step {
@@ -1100,8 +1106,8 @@ public class NemesisDirector extends ScriptableSystem {
     }
   }
 
-  private func FactionTurn(core: ref<RealNRAGESystem>, f: CName) -> Void {
-    let roll = RandRange(0, 100);
+  private func FactionTurn(core: ref<RealNRAGESystem>, f: CName, slices: Int32) -> Void {
+    let roll = RandRange(0, 100 * slices);
     // Factions at war fight twice as often (Phase 3).
     let enemies = RNTurfSystem.Get(this.GetGameInstance()).Enemies(f);
     let atWar = ArraySize(enemies) > 0;
@@ -1235,10 +1241,11 @@ public class NemesisDirector extends ScriptableSystem {
     let evBefore = core.Events();
     let before = ArraySize(evBefore);
     for f in RNRules.NemesisFactions() {
-      this.FactionTurn(core, f);
+      this.FactionTurn(core, f, 1);
     }
-    RNWorldSim.Turn(this, core, this.GetGameInstance());
+    RNWorldSim.Turn(this, core, this.GetGameInstance(), true, 1);
     this.HeatTurn(core);
+    this.InformantTips(core);
     let evAfter = core.Events();
     let after = ArraySize(evAfter);
     RNNotify(this.GetGameInstance(), "RealNRAGE dev: the streets moved on (" + ToString(Max(0, after - before)) + " new events).");
