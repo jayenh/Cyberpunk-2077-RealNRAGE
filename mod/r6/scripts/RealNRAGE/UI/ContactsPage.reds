@@ -23,6 +23,7 @@ public class RNContactsPage extends IScriptable {
   private let m_ids: array<Int32>;
   private let m_gangs: array<CName>;
   private let m_selected: Int32;
+  private let m_pressedRow: Int32;
   // Rows are being moved through with the d-pad / arrow keys (not the pointer). Only then does the game's "select"
   // action use a row from the global input handler: "select" is also the left mouse button (inputUserMappings.xml),
   // so a mouse click anywhere used to pay the selected deal (James, 22:55). Mouse clicks only count on a row itself.
@@ -266,6 +267,7 @@ public class RNContactsPage extends IScriptable {
   }
 
   public func Fill() -> Void {
+    this.m_pressedRow = -1;
     this.m_left.RemoveAllChildren();
     this.m_middle.RemoveAllChildren();
     this.m_right.RemoveAllChildren();
@@ -313,7 +315,7 @@ public class RNContactsPage extends IScriptable {
   }
 
   // A selectable row (pointer hover selects it; click / select uses it).
-  private func Action(col: ref<inkVerticalPanel>, main: String, sub: String, kind: Int32, id: Int32, gang: CName) -> Void {
+  private func Action(col: ref<inkVerticalPanel>, main: String, sub: String, kind: Int32, id: Int32, gang: CName, opt on: Bool) -> Void {
     let i = ArraySize(this.m_rows);
     let row = new inkCanvas();
     row.SetName(StringToName("rn_act_" + ToString(i)));
@@ -326,12 +328,14 @@ public class RNContactsPage extends IScriptable {
     box.SetAnchorPoint(new Vector2(0.0, 0.5));
     box.SetMargin(new inkMargin(20.0, 0.0, 0.0, 0.0));
     box.Reparent(row);
-    RNUi.Text(main, 32, n"Medium", RNUi.White()).Reparent(box);
-    let st = RNUi.Text(sub, 26, n"Regular", RNUi.Grey());
+    // A row that is switched on (a tracked lead) shows in the game's highlight colour.
+    RNUi.Text(main, 32, n"Medium", on ? RNUi.Cyan() : RNUi.White()).Reparent(box);
+    let st = RNUi.Text(sub, 26, n"Regular", on ? RNUi.Cyan() : RNUi.Grey());
     st.SetWrapping(true, 1030.0);
     st.Reparent(box);
     row.RegisterToCallback(n"OnHoverOver", this, n"OnRowHover");
     row.RegisterToCallback(n"OnRelease", this, n"OnRowRelease");
+    row.RegisterToCallback(n"OnPress", this, n"OnRowPress");
     ArrayPush(this.m_rows, row);
     ArrayPush(this.m_kinds, kind);
     ArrayPush(this.m_ids, id);
@@ -418,7 +422,7 @@ public class RNContactsPage extends IScriptable {
         let waits = r.hate > 0 ? !director.MayHunt(r) : !director.MayComeOut(r);
         let need = waits ? "There from heat stage " + ToString(r.rank) + " (now " + ToString(stage) + "). " : "";
         let sub = r.tracked ? where + need + "TRACKING: hideout marked on the map. Select to stop." : where + need + "Select to track.";
-        this.Action(this.m_middle, RNRules.Title(r.gang, r.rank) + " " + r.Name() + RNWorldPage.Of(r.gang), sub, 1, r.id, r.gang);
+        this.Action(this.m_middle, (r.tracked ? "TRACKING  " : "") + RNRules.Title(r.gang, r.rank) + " " + r.Name() + RNWorldPage.Of(r.gang), sub, 1, r.id, r.gang, r.tracked);
         n += 1;
       }
     }
@@ -567,11 +571,23 @@ public class RNContactsPage extends IScriptable {
   }
 
   protected cb func OnRowRelease(evt: ref<inkPointerEvent>) -> Bool {
-    if this.IsConfirming() || (!evt.IsAction(n"click") && !evt.IsAction(n"select")) {
+    // Mouse clicks only: one release arrives as both "click" and "select", and taking both undid a toggle at once
+    // (tracking a lead went on and straight off, log 13:01 / 13:02). Pad A comes through PadSelect.
+    // Also only on the row the press began on: a row rebuilt under the cursor mid-click never got the press.
+    let i = StringToInt(StrAfterFirst(NameToString(evt.GetCurrentTarget().GetName()), "rn_act_"));
+    if this.IsConfirming() || !evt.IsAction(n"click") || i != this.m_pressedRow {
       return false;
     }
-    this.UseRow(StringToInt(StrAfterFirst(NameToString(evt.GetCurrentTarget().GetName()), "rn_act_")));
+    this.m_pressedRow = -1;
+    this.UseRow(i);
     return true;
+  }
+
+  protected cb func OnRowPress(evt: ref<inkPointerEvent>) -> Bool {
+    if evt.IsAction(n"click") {
+      this.m_pressedRow = StringToInt(StrAfterFirst(NameToString(evt.GetCurrentTarget().GetName()), "rn_act_"));
+    }
+    return false;
   }
 
   protected cb func OnRowHover(evt: ref<inkPointerEvent>) -> Bool {
