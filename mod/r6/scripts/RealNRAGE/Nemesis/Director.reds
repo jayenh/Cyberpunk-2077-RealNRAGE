@@ -1104,6 +1104,7 @@ public class NemesisDirector extends ScriptableSystem {
       RNWorldSim.Turn(this, core, this.GetGameInstance(), slow, slices);
       if slow {
         this.InformantTips(core);
+        RNStreetSystem.Get(this.GetGameInstance()).DriftTurn();
         this.HeatTurn(core);
       }
       ticks += 1;

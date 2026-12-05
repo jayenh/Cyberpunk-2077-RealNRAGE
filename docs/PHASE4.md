@@ -82,3 +82,7 @@ point's height), else onto the spawn point itself.
 
 - Spawns wait while the zone blackboard reads 0 (unset, right after a load).
 - An active hunt is called off after 6 s with V in a safe zone ("hunt called off: V is somewhere safe").
+
+## Opinions fade (4a)
+
+Every 6 game hours (slow tick) like drifts 1 toward 0 (informants keep theirs), fear drops 2, and a person with like 50+ has a 30% chance to pass 2 points of goodwill to one neighbour in their district (like 0-39). Log: "street: goodwill of X reaches Y".

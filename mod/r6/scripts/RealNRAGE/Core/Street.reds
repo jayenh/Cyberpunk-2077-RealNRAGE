@@ -765,6 +765,30 @@ public class RNStreetSystem extends ScriptableSystem {
     RNLog("street: " + p.Name() + " remembers being threatened (like " + ToString(p.like) + ")");
   }
 
+  // Opinions fade (Phase 4a): every slow turn (6 game hours) like and fear drift toward 0, and the goodwill of a
+  // well-liked person spreads to one neighbour in their district. Informants keep their like (they are friends).
+  public func DriftTurn() -> Void {
+    for p in this.m_people {
+      if p.like > 0 && !p.informant {
+        p.like -= 1;
+      } else if p.like < 0 {
+        p.like += 1;
+      }
+      if p.fear > 0 {
+        p.fear -= 2;
+      }
+      if p.like >= 50 && RandRange(0, 100) < 30 {
+        for o in this.m_people {
+          if o.id != p.id && o.district == p.district && o.like < 40 && o.like >= 0 {
+            o.like = RNRules.Clamp(o.like + 2, -100, 100);
+            RNLog("street: goodwill of " + p.Name() + " reaches " + o.Name());
+            break;
+          }
+        }
+      }
+    }
+  }
+
   // V beat a gang's member (Phase 4): people in this district are grateful, at most once a game hour each.
   public func OnHelped(gang: CName) -> Void {
     let now = this.Now();
