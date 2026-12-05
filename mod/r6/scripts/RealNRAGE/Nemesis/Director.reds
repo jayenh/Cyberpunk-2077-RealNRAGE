@@ -2822,8 +2822,8 @@ public class NemesisDirector extends ScriptableSystem {
       return;
     }
     RNLog("hunt: V's zone is " + ToString(RNSpawnSpot.Zone(this.GetGameInstance(), player)) + " (2 = safe)");
-    this.m_nextHuntAt = this.RealNow() + 300.0;
-    this.m_nextEventAt = this.RealNow() + 180.0;
+    this.m_nextHuntAt = this.RealNow() + 300.0 * core.GapFactor();
+    this.m_nextEventAt = this.RealNow() + 180.0 * core.GapFactor();
     // Back from the dead: the story comes out, and he takes his place in the hierarchy again (whoever has the least
     // quarrel with V at his rank moves down, see EnsureRoster).
     let back = rec.presumedDead;
@@ -2852,7 +2852,7 @@ public class NemesisDirector extends ScriptableSystem {
   // Spawns him and his backup at spot. hunting: he comes for V; else he waits there as a tracked lead.
   private func SpawnHunt(core: ref<RealNRAGESystem>, player: ref<PlayerPuppet>, rec: ref<NemesisRecord>, spot: Vector4, hunting: Bool) -> Void {
     // Nemeses promoted before chrome existed (or whose record vanished) catch up here.
-    this.m_nextEventAt = this.RealNow() + 180.0;
+    this.m_nextEventAt = this.RealNow() + 180.0 * core.GapFactor();
     let female = RNRules.IsFemaleRecordName(TDBID.ToStringDEBUG(rec.recordID));
     let tier = RNChrome.ForRank(rec.gang, rec.rank, female);
     if rec.rank >= 2 && !ArrayContains(tier, rec.recordID) {
@@ -3006,7 +3006,7 @@ public class NemesisDirector extends ScriptableSystem {
   // faction's heat colour. They are the game's own street gangers: they only fight if V starts it, and they go when
   // V moves away. No head is ever among them.
   private func SpawnStreetGroup(core: ref<RealNRAGESystem>, player: ref<PlayerPuppet>) -> Void {
-    this.m_nextEventAt = this.RealNow() + 180.0;
+    this.m_nextEventAt = this.RealNow() + 180.0 * core.GapFactor();
     let street = RNStreetSystem.Get(this.GetGameInstance());
     let here = street.FactionsHere();
     if ArraySize(here) == 0 {
@@ -3369,7 +3369,7 @@ public class NemesisDirector extends ScriptableSystem {
     this.m_streetHostile = false;
     this.m_streetNoticed = false;
     this.m_hasStreet = false;
-    this.m_nextStreetAt = core.Now() + RNStreetRules.StreetGroupCooldownHours() * RNRules.Hour();
+    this.m_nextStreetAt = core.Now() + RNStreetRules.StreetGroupCooldownHours() * RNRules.Hour() * core.GapFactor();
     RNLog(stale ? "street group gone: it had been there a while" : "street group gone: V moved away");
   }
 

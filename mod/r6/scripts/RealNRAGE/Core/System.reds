@@ -12,6 +12,9 @@ public class RealNRAGESystem extends ScriptableSystem {
   private persistent let m_nextId: Int32;
   // Game time of the last daily off-screen loss roll (RNRules.DailyLossPercent).
   private persistent let m_lastLossRoll: Float;
+  // Settings (Phase 4b, CONTACTS page): density 0 normal, 1 low, 2 high; popups off hides text popups (texts stay in CONTACTS).
+  private persistent let m_density: Int32;
+  private persistent let m_popupsOff: Bool;
   // Off-screen news, newest last, the latest RNRules.MaxEvents() kept.
   private persistent let m_events: array<ref<RNEvent>>;
 
@@ -360,6 +363,21 @@ public class RealNRAGESystem extends ScriptableSystem {
     return this.m_events;
   }
 
+  public func Density() -> Int32 { return this.m_density; }
+  public func CycleDensity() -> Void { this.m_density = (this.m_density + 1) % 3; }
+  // How long the gaps between hunts, events and street groups are, compared with normal.
+  public func GapFactor() -> Float {
+    if this.m_density == 1 { return 2.0; }
+    if this.m_density == 2 { return 0.6; }
+    return 1.0;
+  }
+  public func DensityName() -> String {
+    if this.m_density == 1 { return "LOW"; }
+    if this.m_density == 2 { return "HIGH"; }
+    return "NORMAL";
+  }
+  public func PopupsOff() -> Bool { return this.m_popupsOff; }
+  public func TogglePopups() -> Void { this.m_popupsOff = !this.m_popupsOff; }
   public func LastLossRoll() -> Float { return this.m_lastLossRoll; }
   public func SetLastLossRoll(t: Float) -> Void { this.m_lastLossRoll = t; }
 
@@ -484,6 +502,9 @@ public class RealNRAGESystem extends ScriptableSystem {
 public func RNNotify(game: GameInstance, msg: String) -> Void {
   RNLog("notify: " + msg);
   let core = RealNRAGESystem.Get(game);
+  if IsDefined(core) && core.PopupsOff() && StrBeginsWith(msg, "Text from ") {
+    return;
+  }
   if IsDefined(core) && (RNInMenu(game) || core.HasQueuedNotices()) {
     core.QueueNotice(msg);
     return;

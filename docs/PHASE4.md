@@ -86,3 +86,7 @@ point's height), else onto the spawn point itself.
 ## Opinions fade (4a)
 
 Every 6 game hours (slow tick) like drifts 1 toward 0 (informants keep theirs), fear drops 2, and a person with like 50+ has a 30% chance to pass 2 points of goodwill to one neighbour in their district (like 0-39). Log: "street: goodwill of X reaches Y".
+
+## Settings (4b)
+
+CONTACTS has a SETTINGS block under the messages (saved in the game save): **Event density** (normal / low / high) scales the gaps between hunts (5 min), events (3 min) and street groups by 1x / 2x / 0.6x; **Text pop-ups** ON/OFF hides the on-screen text notice (texts stay in the list). The contacts text list shows 7 messages to leave room.

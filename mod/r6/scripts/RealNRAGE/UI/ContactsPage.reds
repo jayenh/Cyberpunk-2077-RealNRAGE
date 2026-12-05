@@ -43,7 +43,7 @@ public class RNContactsPage extends IScriptable {
   public static func MaxTributes() -> Int32 { return 2; }
   public static func MaxPayOffs() -> Int32 { return 2; }
   public static func MaxGiveUps() -> Int32 { return 2; }
-  public static func MaxTexts() -> Int32 { return 9; }
+  public static func MaxTexts() -> Int32 { return 7; }
 
   public func Build(parent: ref<inkCanvas>, game: GameInstance) -> Void {
     this.m_game = game;
@@ -286,6 +286,7 @@ public class RNContactsPage extends IScriptable {
     this.FillLeads(core);
     this.FillDeals(core, director);
     this.FillTexts(street, core);
+    this.FillSettings(core);
     if ArraySize(this.m_rows) == 0 {
       this.m_selected = -1;
     } else {
@@ -507,6 +508,13 @@ public class RNContactsPage extends IScriptable {
     }
   }
 
+  // Settings (Phase 4b): two rows under the messages. A click changes them at once.
+  private func FillSettings(core: ref<RealNRAGESystem>) -> Void {
+    this.Header(this.m_right, "SETTINGS");
+    this.Action(this.m_right, "Event density: " + core.DensityName(), "How often hunts, street groups and world events turn up. Click to change: normal, low, high.", 8, 0, n"");
+    this.Action(this.m_right, "Text pop-ups: " + (core.PopupsOff() ? "OFF" : "ON"), "Texts always stay in this list. Click to show or hide the pop-up.", 9, 0, n"");
+  }
+
   private func FillTexts(street: ref<RNStreetSystem>, core: ref<RealNRAGESystem>) -> Void {
     let texts = street.Texts();
     let now = core.Now();
@@ -568,6 +576,17 @@ public class RNContactsPage extends IScriptable {
     }
     if this.m_kinds[i] >= 2 && this.m_kinds[i] <= 7 {
       this.OpenConfirm(i);
+      return;
+    }
+    if this.m_kinds[i] == 8 || this.m_kinds[i] == 9 {
+      let sys = RealNRAGESystem.Get(this.m_game);
+      if this.m_kinds[i] == 8 {
+        sys.CycleDensity();
+      } else {
+        sys.TogglePopups();
+      }
+      GameInstance.GetAudioSystem(this.m_game).Play(n"ui_menu_onpress");
+      this.Fill();
       return;
     }
     let ok = NemesisDirector.Get(this.m_game).Track(this.m_ids[i]);
