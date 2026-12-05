@@ -102,3 +102,9 @@ Built 2026-12-04 (22:29 onwards, James: "complete phase 2 in full"). Lint-clean 
   press into "go back", which on the main menu closes the whole menu. `Hooks/InGameMenuBackHook.reds` skips that
   while the mod's screen is open, or for the very press that just closed it, so Esc / B returns to the main menu like
   Inventory or Character. Esc on the main menu itself still closes it.
+- **Messages played behind the menu (00:08).** `RNNotify` now checks the game's `UI_System.IsInMenu`; while any menu
+  is open messages wait in a queue (up to 8) and play one after another, 5 s each, once V is back in the world.
+- **Every message is in the WORLD feed (00:08).** New feed kinds: NEW GRUDGE, V WON, TRACKING, LEAD FOUND,
+  SIGHTING, KEPT QUIET, MESSAGE (texts from nemeses, crew and informants), HUNTING V. Hidden survivals stay hidden:
+  the old SURVIVED V entry no longer shows; V learns of it when that nemesis comes hunting ("survived V, and came
+  hunting"). Dev-key and "not enough eddies" messages are not news and stay out of the feed.

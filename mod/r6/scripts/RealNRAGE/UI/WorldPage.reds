@@ -281,6 +281,14 @@ public class RNWorldPage extends IScriptable {
       case RNEventKind.PaidOff(): return "PAID OFF";
       case RNEventKind.Tip(): return "TIP-OFF";
       case RNEventKind.CrewFought(): return "CREW LOST";
+      case RNEventKind.Swore(): return "NEW GRUDGE";
+      case RNEventKind.BeatenByV(): return "V WON";
+      case RNEventKind.Tracked(): return "TRACKING";
+      case RNEventKind.LeadSurfaced(): return "LEAD FOUND";
+      case RNEventKind.Sighting(): return "SIGHTING";
+      case RNEventKind.NoTalk(): return "KEPT QUIET";
+      case RNEventKind.Message(): return "MESSAGE";
+      case RNEventKind.Hunting(): return "HUNTING V";
     }
     return "";
   }
@@ -300,6 +308,13 @@ public class RNWorldPage extends IScriptable {
       case RNEventKind.Truce(): return RNUi.Rgb(120, 230, 140);
       case RNEventKind.PaidOff(): return RNUi.Rgb(120, 230, 140);
       case RNEventKind.CrewFought(): return RNUi.Red();
+      case RNEventKind.Swore(): return RNUi.Rgb(255, 160, 70);
+      case RNEventKind.BeatenByV(): return RNUi.Cyan();
+      case RNEventKind.Tracked(): return RNUi.Rgb(255, 220, 90);
+      case RNEventKind.LeadSurfaced(): return RNUi.Rgb(255, 220, 90);
+      case RNEventKind.Sighting(): return RNUi.Rgb(255, 220, 90);
+      case RNEventKind.Message(): return RNUi.Rgb(120, 200, 255);
+      case RNEventKind.Hunting(): return RNUi.Red();
     }
     return RNUi.Grey();
   }
@@ -315,10 +330,38 @@ public class RNWorldPage extends IScriptable {
   public static func EventText(core: ref<RealNRAGESystem>, e: ref<RNEvent>) -> String {
     let a = core.FindRecord(e.recId);
     let b = core.FindRecord(e.otherRecId);
+    let title = RNRules.Title(e.gang, e.rank);
+    // Kinds that may have no record behind them.
+    switch e.kind {
+      case RNEventKind.CheatedDeath():
+        // Hidden survival: V finds out when they come hunting (the HUNTING V entry says so).
+        return "";
+      case RNEventKind.NoTalk():
+        let who = IsDefined(b) ? b.Name() : "A ganger";
+        if e.detail == 2 {
+          return who + RNWorldPage.Of(e.gang) + " talked, but told V nothing new.";
+        }
+        if e.detail == 3 {
+          return who + RNWorldPage.Of(e.gang) + " would not give up the " + title + ". Not yet.";
+        }
+        return who + RNWorldPage.Of(e.gang) + " would not talk.";
+      case RNEventKind.Message():
+        let street = RNStreetSystem.Get(GetGameInstance());
+        if !IsDefined(street) {
+          return "";
+        }
+        let t = new RNText();
+        t.kind = e.detail;
+        t.recId = e.recId;
+        t.personId = e.otherRecId;
+        t.gang = e.gang;
+        t.variant = e.rank;
+        let line = street.TextLine(t);
+        return Equals(line, "") ? "" : street.Sender(t) + ": \"" + line + "\"";
+    }
     if !IsDefined(a) {
       return "";
     }
-    let title = RNRules.Title(e.gang, e.rank);
     switch e.kind {
       case RNEventKind.FeudKill():
         return IsDefined(b) ? a.Name() + " (" + RNRules.FactionName(a.gang) + ") killed " + b.Name() + ", " + RNRules.Title(b.gang, e.rank) + RNWorldPage.Of(b.gang) + "." : "";
@@ -348,6 +391,20 @@ public class RNWorldPage extends IScriptable {
         return "An informant tipped V off about " + a.Name() + ", " + title + RNWorldPage.Of(e.gang) + ".";
       case RNEventKind.CrewFought():
         return a.Name() + ", once" + RNWorldPage.Of(e.gang) + ", died fighting for V.";
+      case RNEventKind.Swore():
+        return a.Name() + RNWorldPage.Of(e.gang) + " walked away from V, and will remember.";
+      case RNEventKind.BeatenByV():
+        return "V beat " + a.Name() + ", " + title + RNWorldPage.Of(e.gang) + ". Down, not out" + (e.detail == 1 ? ": stepped up since, with new chrome." : ".");
+      case RNEventKind.Tracked():
+        return "V is tracking " + a.Name() + ", " + title + RNWorldPage.Of(e.gang) + ". They surface at heat stage " + ToString(e.rank) + ".";
+      case RNEventKind.LeadSurfaced():
+        return a.Name() + ", " + title + RNWorldPage.Of(e.gang) + ", surfaced near V. Marked on the map.";
+      case RNEventKind.Sighting():
+        return "Word on the street: " + a.Name() + ", " + title + RNWorldPage.Of(e.gang) + ", was seen around.";
+      case RNEventKind.Hunting():
+        return e.detail == 1
+          ? a.Name() + RNWorldPage.Of(e.gang) + " survived V, and came hunting."
+          : a.Name() + ", " + title + RNWorldPage.Of(e.gang) + ", came hunting V.";
     }
     return "";
   }

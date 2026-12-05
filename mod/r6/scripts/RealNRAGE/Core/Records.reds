@@ -139,6 +139,8 @@ public class RNEvent {
   public persistent let recId: Int32;
   public persistent let otherRecId: Int32;
   public persistent let rank: Int32;
+  // Extra detail for some kinds (see RNEventKind). 0 in saves from before it existed.
+  public persistent let detail: Int32;
 }
 
 // Kinds of RNEvent.
@@ -171,6 +173,25 @@ public abstract class RNEventKind {
   public static func Tip() -> Int32 { return 13; }
   // V's crew member recId fought beside V against otherRecId.
   public static func CrewFought() -> Int32 { return 14; }
+  // Every on-screen message goes into the WORLD feed too (James, 00:08). Hidden survivals stay hidden.
+  // recId (gang) survived V's first fight and holds a grudge.
+  public static func Swore() -> Int32 { return 15; }
+  // V beat recId (gang) and left him alive; detail 1 if he climbed a rank since.
+  public static func BeatenByV() -> Int32 { return 16; }
+  // V tracks recId, who comes out at heat stage rank.
+  public static func Tracked() -> Int32 { return 17; }
+  // A tracked lead, recId, surfaced near V and is on the map.
+  public static func LeadSurfaced() -> Int32 { return 18; }
+  // recId (gang) was seen out in the world.
+  public static func Sighting() -> Int32 { return 19; }
+  // Interrogation that gave nothing: otherRecId the one questioned (0 for a plain ganger), rank the rank they
+  // protected; detail 1 won't talk, 2 knows nothing new, 3 won't give up the head.
+  public static func NoTalk() -> Int32 { return 20; }
+  // A text message to V: recId about whom, otherRecId the person who sent it, rank the text's variant,
+  // detail its RNTextKind.
+  public static func Message() -> Int32 { return 21; }
+  // recId (gang) came hunting V; detail 1 if it was the reveal of a hidden survival.
+  public static func Hunting() -> Int32 { return 22; }
 }
 
 // Where a nemesis is in the loop. Int32 constants rather than an enum, so saves stay readable if values are added.

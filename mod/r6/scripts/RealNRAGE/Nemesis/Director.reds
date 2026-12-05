@@ -206,6 +206,7 @@ public class NemesisDirector extends ScriptableSystem {
     RNLog("new nemesis " + rec.Describe());
     if !cheatedDeath {
       // If V killed him, V shouldn't know yet: the surprise is when he turns up.
+      core.AddEvent(RNEventKind.Swore(), rec.gang, n"", rec.id, 0, rec.rank);
       RNNotify(npc.GetGame(), RNRules.FactionName(rec.gang) + ": " + rec.Nick() + " will remember you.");
     }
   }
@@ -240,6 +241,7 @@ public class NemesisDirector extends ScriptableSystem {
       rec.returnAt = now + Cast<Float>(RNRules.ReturnDelayHours(rec.hate)) * RNRules.Hour();
       let climbed = this.ClimbIfSeat(core, rec);
       RNLog("nemesis beaten " + rec.Describe());
+      core.AddEvent(RNEventKind.BeatenByV(), rec.gang, n"", rec.id, 0, rec.rank, climbed ? 1 : 0);
       if climbed {
         RNNotify(npc.GetGame(), rec.Nick() + " is down, not out. Now " + RNRules.Title(rec.gang, rec.rank) + ", with new chrome.");
         if RandRange(0, 100) < 40 {
@@ -844,6 +846,7 @@ public class NemesisDirector extends ScriptableSystem {
     // Tracking a lead whose rank the faction's heat doesn't let out yet: it waits, and he surfaces once it does
     // (play test 23:47: the refusal message read as the lead not working).
     if rec.tracked && !(rec.hate > 0 ? this.MayHunt(rec) : this.MayComeOut(rec)) {
+      RealNRAGESystem.Get(this.GetGameInstance()).AddEvent(RNEventKind.Tracked(), rec.gang, n"", rec.id, 0, rec.rank);
       RNNotify(this.GetGameInstance(), "Tracking " + rec.Nick() + ". They'll surface once the " + RNRules.FactionName(rec.gang)
         + " heat reaches stage " + ToString(rec.rank) + (RNRules.IsBossRank(rec.rank) ? " (with a lead)." : "."));
     }
@@ -865,10 +868,12 @@ public class NemesisDirector extends ScriptableSystem {
     this.SpawnHunt(core, player, rec, spot, false);
     let street = RNStreetSystem.Get(this.GetGameInstance());
     if pinned {
+      core.AddEvent(RNEventKind.LeadSurfaced(), rec.gang, n"", rec.id, 0, rec.rank);
       RNNotify(this.GetGameInstance(), RNRules.Title(rec.gang, rec.rank) + " " + rec.Name() + " is close by, around "
         + RNStreetSystem.DistrictName(street.CurrentDistrict()) + ". Marked on your map.");
     } else {
       RNLog("sighting: " + rec.Describe());
+      core.AddEvent(RNEventKind.Sighting(), rec.gang, n"", rec.id, 0, rec.rank);
       RNNotify(this.GetGameInstance(), "Word on the street: " + RNRules.Title(rec.gang, rec.rank) + " " + rec.Name()
         + RNRules.FactionOf(rec.gang) + " is around.");
     }
@@ -941,18 +946,22 @@ public class NemesisDirector extends ScriptableSystem {
     let roll = RandRange(0, 100);
     let need = RNStreetRules.TalkPercent(rank, here.fear);
     RNLog("interrogation: " + who + " (rank " + ToString(rank) + "), roll " + ToString(roll) + " < " + ToString(need) + "?");
+    let whoId = IsDefined(rec) ? rec.id : 0;
     if roll >= need {
+      core.AddEvent(RNEventKind.NoTalk(), gang, n"", 0, whoId, Max(rank, 1) + 1, 1);
       RNNotify(game, who + " won't talk.");
       return;
     }
     // Only the next rung up: a plain ganger knows rank 2, a rank-4 lieutenant knows the head, and very rarely tells.
     let lead = this.LeadAbove(core, gang, rank, IsDefined(rec) ? rec.id : 0);
     if !IsDefined(lead) {
+      core.AddEvent(RNEventKind.NoTalk(), gang, n"", 0, whoId, Max(rank, 1) + 1, 2);
       RNNotify(game, who + " talks, but you already know everyone they know.");
       return;
     }
     if RNRules.IsBossRank(lead.rank) && RandRange(0, 100) >= RNStreetRules.HeadRevealPercent() {
       RNLog("interrogation: " + who + " would not give up the head");
+      core.AddEvent(RNEventKind.NoTalk(), gang, n"", 0, whoId, lead.rank, 3);
       RNNotify(game, who + " won't give up the " + RNRules.Title(gang, lead.rank) + ". Not yet.");
       return;
     }
@@ -1423,6 +1432,7 @@ public class NemesisDirector extends ScriptableSystem {
     this.m_huntIsTarget = false;
     this.SpawnHunt(core, player, rec, spot, true);
     this.SpawnCrew(core, player);
+    core.AddEvent(RNEventKind.Hunting(), rec.gang, n"", rec.id, 0, rec.rank, rec.scars > 0 && rec.timesBeatenByV == 0 ? 1 : 0);
     let line = rec.scars > 0 && rec.timesBeatenByV == 0
       ? rec.Nick() + " survived. And the " + RNRules.FactionName(rec.gang) + " want you dead."
       : RNRules.Title(rec.gang, rec.rank) + " " + rec.Name() + " is hunting you.";

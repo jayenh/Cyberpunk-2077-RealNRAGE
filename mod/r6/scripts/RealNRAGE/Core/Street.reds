@@ -552,6 +552,7 @@ public class RNStreetSystem extends ScriptableSystem {
     }
     let line = this.TextLine(t);
     if NotEquals(line, "") {
+      RealNRAGESystem.Get(this.GetGameInstance()).AddEvent(RNEventKind.Message(), gang, n"", recId, personId, t.variant, kind);
       RNNotify(this.GetGameInstance(), "Message from " + this.Sender(t) + ": " + line);
     }
   }

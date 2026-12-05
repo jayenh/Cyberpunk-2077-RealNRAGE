@@ -51,6 +51,48 @@ public class RealNRAGESystem extends ScriptableSystem {
     return IsDefined(this.m_lastMenuBack) && this.m_lastMenuBack == evt && now - this.m_lastMenuBackTime < 0.2;
   }
 
+  // Messages waiting for V to leave the menus (RNNotify). Not saved.
+  private let m_notices: array<String>;
+  private let m_noticePending: Bool;
+
+  public func HasQueuedNotices() -> Bool {
+    return ArraySize(this.m_notices) > 0;
+  }
+
+  public func QueueNotice(msg: String) -> Void {
+    ArrayPush(this.m_notices, msg);
+    while ArraySize(this.m_notices) > RNNoticeQueue.MaxQueued() {
+      ArrayErase(this.m_notices, 0);
+    }
+    this.ScheduleNotices(RNNoticeQueue.PollSeconds());
+  }
+
+  private func ScheduleNotices(delay: Float) -> Void {
+    if this.m_noticePending {
+      return;
+    }
+    this.m_noticePending = true;
+    let cb = new RNNoticeQueue();
+    cb.core = this;
+    GameInstance.GetDelaySystem(this.GetGameInstance()).DelayCallback(cb, delay, false);
+  }
+
+  public func FlushNotices() -> Void {
+    this.m_noticePending = false;
+    if ArraySize(this.m_notices) == 0 {
+      return;
+    }
+    if RNInMenu(this.GetGameInstance()) {
+      this.ScheduleNotices(RNNoticeQueue.PollSeconds());
+      return;
+    }
+    RNShowNotice(this.GetGameInstance(), this.m_notices[0]);
+    ArrayErase(this.m_notices, 0);
+    if ArraySize(this.m_notices) > 0 {
+      this.ScheduleNotices(RNNoticeQueue.ShowSeconds() + 0.5);
+    }
+  }
+
   public static func Get(game: GameInstance) -> ref<RealNRAGESystem> {
     return GameInstance.GetScriptableSystemsContainer(game).Get(n"RealNRAGE.Core.RealNRAGESystem") as RealNRAGESystem;
   }
@@ -213,7 +255,7 @@ public class RealNRAGESystem extends ScriptableSystem {
     return rec;
   }
 
-  public func AddEvent(kind: Int32, gang: CName, other: CName, recId: Int32, otherRecId: Int32, rank: Int32) -> Void {
+  public func AddEvent(kind: Int32, gang: CName, other: CName, recId: Int32, otherRecId: Int32, rank: Int32, opt detail: Int32) -> Void {
     let e = new RNEvent();
     e.kind = kind;
     e.time = this.Now();
@@ -222,6 +264,7 @@ public class RealNRAGESystem extends ScriptableSystem {
     e.recId = recId;
     e.otherRecId = otherRecId;
     e.rank = rank;
+    e.detail = detail;
     ArrayPush(this.m_events, e);
     while ArraySize(this.m_events) > RNRules.MaxEvents() {
       ArrayErase(this.m_events, 0);
@@ -355,16 +398,46 @@ public class RealNRAGESystem extends ScriptableSystem {
   }
 }
 
-// A short message in the middle-top of the screen (the game's own on-screen message widget).
+// A short message in the middle-top of the screen (the game's own on-screen message widget). While any menu is open
+// the message waits and is shown once V is back in the world (play test 00:08: messages played behind the menu).
 public func RNNotify(game: GameInstance, msg: String) -> Void {
+  RNLog("notify: " + msg);
+  let core = RealNRAGESystem.Get(game);
+  if IsDefined(core) && (RNInMenu(game) || core.HasQueuedNotices()) {
+    core.QueueNotice(msg);
+    return;
+  }
+  RNShowNotice(game, msg);
+}
+
+public func RNInMenu(game: GameInstance) -> Bool {
+  let bb = GameInstance.GetBlackboardSystem(game).Get(GetAllBlackboardDefs().UI_System);
+  return IsDefined(bb) && bb.GetBool(GetAllBlackboardDefs().UI_System.IsInMenu);
+}
+
+public func RNShowNotice(game: GameInstance, msg: String) -> Void {
   let m: SimpleScreenMessage;
   m.isShown = true;
   m.isInstant = true;
-  m.duration = 6.0;
+  m.duration = RNNoticeQueue.ShowSeconds();
   m.message = msg;
   m.type = SimpleMessageType.Undefined;
   GameInstance.GetBlackboardSystem(game)
     .Get(GetAllBlackboardDefs().UI_Notifications)
     .SetVariant(GetAllBlackboardDefs().UI_Notifications.OnscreenMessage, ToVariant(m), true);
-  RNLog("notify: " + msg);
+}
+
+// Polls until no menu is open, then shows the queued messages one after another.
+public class RNNoticeQueue extends DelayCallback {
+  public let core: wref<RealNRAGESystem>;
+
+  public static func ShowSeconds() -> Float { return 5.0; }
+  public static func PollSeconds() -> Float { return 0.5; }
+  public static func MaxQueued() -> Int32 { return 8; }
+
+  public func Call() -> Void {
+    if IsDefined(this.core) {
+      this.core.FlushNotices();
+    }
+  }
 }
