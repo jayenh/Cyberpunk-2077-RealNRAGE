@@ -14,6 +14,13 @@ See [docs/PLAN.md](docs/PLAN.md).
 
 The newest builds, newest first. Every build since the start is in [CHANGELOG.md](CHANGELOG.md).
 
+### Build 17 (2026-12-05): safe-space fixes
+
+- **Hunts hold until the game reports V's zone.** Right after a load the zone reads "unset"; nothing spawns until it reports a real one (a hunt used to start while V was already in an apartment).
+- **Hunters give up in a safe place.** If V stays in a safe zone (apartment, Lizzie's, the Afterlife) for 6 seconds, an active hunt is called off, so a hunt that started in the corridor no longer follows V indoors.
+- The hunt log line now shows V's zone at start (2 = safe).
+- **Phase 5 spike:** a TweakXL data file (`r6/tweaks/RealNRAGE/spike.yaml`) is read back at start to prove the data layer works. Harmless without TweakXL.
+
 ### Build 16 (2026-12-05): Phase 4 start, spawn safety, pacing
 
 - **Phase 4 begins: people remember V.** Named characters (Claire at the Afterlife and others) keep the game's own name; only unnamed vendors get generated names. Vendors remember being hurt or helped (word spreads through the district), set prices by opinion (friends up to 10% off, wronged up to 15% more), and open with a line that fits what they remember. 170 new non-repeating lines.

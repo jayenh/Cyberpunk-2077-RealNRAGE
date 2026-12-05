@@ -77,3 +77,8 @@ much shorter than meant.
 Backup, contract squad, specialists, rescue captives and the extra street-group places were put 1-10 m off a spawn point
 without checking the navmesh, so some hung in the air. `NemesisDirector.Snap` now moves each onto the walkable mesh (within 6 m and 3 m of the
 point's height), else onto the spawn point itself.
+
+## Safe-space fixes (build 17)
+
+- Spawns wait while the zone blackboard reads 0 (unset, right after a load).
+- An active hunt is called off after 6 s with V in a safe zone ("hunt called off: V is somewhere safe").
