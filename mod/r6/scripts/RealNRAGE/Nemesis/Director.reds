@@ -66,6 +66,7 @@ public class NemesisDirector extends ScriptableSystem {
   // Controlled events (James 20:15): after V leaves a safe place nothing starts for a short random while, and once any
   // event has started the next one waits a few minutes, so waiting events never all fire together.
   private let m_streetSince: Float;
+  private let m_nextHuntAt: Float;
   private let m_wasSafe: Bool;
   private let m_calmUntil: Float;
   private let m_nextEventAt: Float;
@@ -1603,7 +1604,8 @@ public class NemesisDirector extends ScriptableSystem {
     if player.IsInCombat() || VehicleComponent.IsMountedToVehicle(this.GetGameInstance(), player) {
       return;
     }
-    let due = this.NextDue(core);
+    // James 20:54: no more than one hunt every 5 minutes, however many are waiting (log 20:52: three starts 30 s apart).
+    let due = core.Now() < this.m_nextHuntAt ? null : this.NextDue(core);
     if IsDefined(due) {
       if this.Hesitates(core, due) {
         return;
@@ -2731,6 +2733,7 @@ public class NemesisDirector extends ScriptableSystem {
       return;
     }
     best.returnAt = 0.0;
+    this.m_nextHuntAt = 0.0;
     this.EnsureTicking();
     if this.m_huntRecId != 0 {
       RNNotify(this.GetGameInstance(), best.Nick() + " is next, once the current hunt is over.");
@@ -2767,6 +2770,8 @@ public class NemesisDirector extends ScriptableSystem {
       RNLog("hunt: no spot on the navmesh behind V, will try again");
       return;
     }
+    this.m_nextHuntAt = core.Now() + 300.0;
+    this.m_nextEventAt = core.Now() + 180.0;
     // Back from the dead: the story comes out, and he takes his place in the hierarchy again (whoever has the least
     // quarrel with V at his rank moves down, see EnsureRoster).
     let back = rec.presumedDead;

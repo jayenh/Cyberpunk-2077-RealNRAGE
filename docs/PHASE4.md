@@ -58,3 +58,9 @@ in an hour can still happen.
   "LocKey#..." key, so every vendor would have counted as named). Generic titles (vendor, clerk, merchant, dealer, seller, bartender,
   shopkeeper, ripperdoc) never count as names.
 - A calm street group leaves after 8 minutes (log: one stayed 17 minutes and held every hunt back).
+
+## One hunt per 5 minutes (James 20:54)
+
+A hunt that starts holds the next hunt back for 5 minutes (`m_nextHuntAt`), however many are waiting; camps and rescues are
+location-based and are not held by it. The dev key `]` clears the wait. The earlier 3-minute event gap was only set by street
+groups (the line that should have covered hunts sat in the wrong function): fixed, hunts set it too.
