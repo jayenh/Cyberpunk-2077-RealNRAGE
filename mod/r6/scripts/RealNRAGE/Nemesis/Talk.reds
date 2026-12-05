@@ -254,7 +254,7 @@ public class RNTalk extends IScriptable {
     return best;
   }
 
-  public func Talk(vendorID: TweakDBID, mode: Int32) -> ref<RNTalkReply> {
+  public func Talk(vendorID: TweakDBID, mode: Int32, opt charID: TweakDBID, opt own: String) -> ref<RNTalkReply> {
     let director = this.m_director;
     let core = RealNRAGESystem.Get(this.m_game);
     let street = RNStreetSystem.Get(this.m_game);
@@ -262,7 +262,7 @@ public class RNTalk extends IScriptable {
       return null;
     }
     // Talking to them is how V gets to know them, same as shopping there.
-    let p = street.Visit(vendorID);
+    let p = street.Visit(vendorID, charID, own);
     if !IsDefined(p) {
       return null;
     }
@@ -846,7 +846,7 @@ public class RNTalkPrompt extends IScriptable {
     if !IsDefined(npc) || !IsDefined(this.m_talk) || !TDBID.IsValid(vendor) {
       return;
     }
-    let r = this.m_talk.Talk(vendor, mode);
+    let r = this.m_talk.Talk(vendor, mode, npc.GetRecordID(), npc.GetDisplayName());
     if !IsDefined(r) {
       return;
     }

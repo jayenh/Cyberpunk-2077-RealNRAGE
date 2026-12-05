@@ -37,10 +37,33 @@ public class RNPerson {
   // Talking to them (Nemesis/Talk.reds): when they last refused V, and last sold V a lead.
   public persistent let lastRefused: Float;
   public persistent let lastSold: Float;
+  // Phase 4: a character the game already names (Claire at the Afterlife...) keeps that name: the mod never renames them.
+  // charID is their Character record; named is set when its display name is their own rather than a shop's.
+  public persistent let charID: TweakDBID;
+  public persistent let named: Bool;
 
-  // Their own name (made from their id); the shop is Role().
+  // The game's own name for a named character, else a name made from their id; the shop is Role().
   public func Name() -> String {
+    if this.named {
+      let c = TweakDBInterface.GetCharacterRecord(this.charID);
+      if IsDefined(c) {
+        let n = GetLocalizedTextByKey(c.DisplayName());
+        if NotEquals(n, "") {
+          return n;
+        }
+      }
+      // A named character is never given a made-up name.
+      return this.Role();
+    }
     return RNVendorNames.Of(this.id);
+  }
+
+  // Is this display name a person's own (not the shop's name or a generic title)?
+  public static func OwnName(own: String, role: String) -> Bool {
+    if Equals(own, "") || Equals(StrUpper(own), StrUpper(role)) || Equals(StrUpper(own), "VENDOR") {
+      return false;
+    }
+    return true;
   }
 
   // What they are: the Vendor record's name ("Clothing Vendor").
@@ -366,6 +389,18 @@ public abstract class RNStreetRules {
   public static func MaxTexts() -> Int32 { return 30; }
   public static func MaxPeople() -> Int32 { return 60; }
 
+  // Phase 4: a vendor's opinion of V (like minus half their dread of V... a shopkeeper V terrorised hates trading with V)
+  // sets the price: up to 10% off for a friend, up to 15% more for someone V wronged. Nobody V has not met changes.
+  public static func OpinionPrice(opinion: Int32) -> Float {
+    if opinion >= 20 {
+      return 1.0 - 0.001 * Cast<Float>(Min(opinion, 100));
+    }
+    if opinion <= -20 {
+      return 1.0 + 0.0015 * Cast<Float>(Min(-opinion, 100));
+    }
+    return 1.0;
+  }
+
   public static func SelfTest() -> Int32 {
     let failed = 0;
     failed += RNRules.Expect("heads never defect", RNStreetRules.JoinPercent(5, 0, 100, 3), 0);
@@ -598,7 +633,7 @@ public class RNStreetSystem extends ScriptableSystem {
   // ---- people ----
 
   // V opened a vendor's shop. Like grows once per game day; enough of it and they become V's informant.
-  public func Visit(vendorID: TweakDBID) -> ref<RNPerson> {
+  public func Visit(vendorID: TweakDBID, opt charID: TweakDBID, opt own: String) -> ref<RNPerson> {
     if !TDBID.IsValid(vendorID) {
       return null;
     }
@@ -619,6 +654,11 @@ public class RNStreetSystem extends ScriptableSystem {
       p.vendorID = vendorID;
       p.district = this.CurrentDistrict();
       ArrayPush(this.m_people, p);
+    }
+    if TDBID.IsValid(charID) && !TDBID.IsValid(p.charID) {
+      p.charID = charID;
+      p.named = RNPerson.OwnName(own, p.Role());
+      RNLog("street: " + (p.named ? "named character " : "generic vendor ") + "'" + own + "' (shop " + p.Role() + ")");
     }
     p.met += 1;
     if p.met == 1 || now - p.lastVisit >= 24.0 * RNRules.Hour() {
@@ -656,6 +696,16 @@ public class RNStreetSystem extends ScriptableSystem {
     if worst >= 0 {
       ArrayErase(this.m_people, worst);
     }
+  }
+
+  // How they feel about V: like, soured by fear (a frightened shopkeeper does not warm to V). 0 if never met.
+  public func OpinionOf(vendorID: TweakDBID) -> Int32 {
+    for x in this.m_people {
+      if x.vendorID == vendorID {
+        return x.like - x.fear / 2;
+      }
+    }
+    return 0;
   }
 
   public func People() -> array<ref<RNPerson>> {

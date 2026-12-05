@@ -8,7 +8,11 @@ public final const func GetPriceMultiplier() -> Float {
   let m = wrappedMethod();
   let street = RNStreetSystem.Get(this.m_gameInstance);
   if IsDefined(street) && NotEquals(street.ContractTurfHere(), n"") {
-    return m * RNHeatRules.VendorMarkup();
+    m = m * RNHeatRules.VendorMarkup();
+  }
+  // Phase 4: what this vendor thinks of V (Core/Street.reds): friends give a discount, vendors V frightened or wronged charge more.
+  if IsDefined(street) {
+    m = m * RNStreetRules.OpinionPrice(street.OpinionOf(this.m_tweakID));
   }
   return m;
 }
