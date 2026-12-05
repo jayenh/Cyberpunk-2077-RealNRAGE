@@ -503,7 +503,7 @@ public func RNShowNotice(game: GameInstance, msg: String) -> Void {
   m.duration = RNNoticeQueue.SecondsFor(msg);
   m.message = msg;
   // A text message from someone (James 20:20): the phone's message sound.
-  if StrBeginsWith(msg, "Message from ") {
+  if StrBeginsWith(msg, "Text from ") {
     GameInstance.GetAudioSystem(game).Play(n"ui_phone_sms");
   }
   m.type = SimpleMessageType.Undefined;
@@ -520,7 +520,7 @@ public class RNNoticeQueue extends DelayCallback {
   // Long enough to read: 5 s for a short notice, more for a long one (text messages up to 14 s). James 20:20.
   public static func SecondsFor(msg: String) -> Float {
     let s = 4.0 + Cast<Float>(StrLen(msg)) / 11.0;
-    if StrBeginsWith(msg, "Message from ") {
+    if StrBeginsWith(msg, "Text from ") {
       s += 3.0;
     }
     return ClampF(s, 5.0, 14.0);
