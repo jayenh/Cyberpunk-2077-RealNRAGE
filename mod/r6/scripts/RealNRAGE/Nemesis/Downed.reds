@@ -95,7 +95,7 @@ public class RNDownedPrompt extends IScriptable {
   }
 
   private func Show(npc: ref<ScriptedPuppet>) -> Void {
-    if this.m_showing && this.m_target == npc {
+    if this.m_showing && this.m_target == npc && RNChoiceHubs.Has(this.m_game, RNIntelMode.HubId()) {
       return;
     }
     this.m_target = npc;
@@ -114,11 +114,7 @@ public class RNDownedPrompt extends IScriptable {
     jack.localizedName = "[Hold] Jack in";
     jack.inputActionName = n"Choice2";
     ArrayPush(hub.choices, jack);
-    let hubs: DialogChoiceHubs;
-    ArrayPush(hubs.choiceHubs, hub);
-    let bb = GameInstance.GetBlackboardSystem(this.m_game).Get(GetAllBlackboardDefs().UIInteractions);
-    bb.SetVariant(GetAllBlackboardDefs().UIInteractions.DialogChoiceHubs, ToVariant(hubs), true);
-    bb.SetInt(GetAllBlackboardDefs().UIInteractions.ActiveChoiceHubID, RNIntelMode.HubId(), true);
+    RNChoiceHubs.Put(this.m_game, hub);
     this.m_showing = true;
     if !this.m_listening {
       GetPlayer(this.m_game).RegisterInputListener(this, n"Choice2");
@@ -140,14 +136,8 @@ public class RNDownedPrompt extends IScriptable {
       return;
     }
     this.m_showing = false;
-    // Only clear the widget if it still shows our choices (a conversation may have replaced them).
-    let bb = GameInstance.GetBlackboardSystem(this.m_game).Get(GetAllBlackboardDefs().UIInteractions);
-    let current = FromVariant<DialogChoiceHubs>(bb.GetVariant(GetAllBlackboardDefs().UIInteractions.DialogChoiceHubs));
-    if ArraySize(current.choiceHubs) == 1 && current.choiceHubs[0].id == RNIntelMode.HubId() {
-      let none: DialogChoiceHubs;
-      bb.SetVariant(GetAllBlackboardDefs().UIInteractions.DialogChoiceHubs, ToVariant(none), true);
-      bb.SetInt(GetAllBlackboardDefs().UIInteractions.ActiveChoiceHubID, -1, true);
-    }
+    // Only our choices go: anything the game put there stays.
+    RNChoiceHubs.Remove(this.m_game, RNIntelMode.HubId());
   }
 
   protected cb func OnAction(action: ListenerAction, consumer: ListenerActionConsumer) -> Bool {

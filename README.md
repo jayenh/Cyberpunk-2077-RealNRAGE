@@ -51,7 +51,12 @@ See [docs/PLAN.md](docs/PLAN.md).
 - **Standing.** Each faction rates V per district (Known, Respected, Feared, Enemy) from what V does there. A faction
   that fears V sometimes loses its nerve; one that respects V calls off its small fry.
 - **People V knows.** Vendors remember V. Keep trading with one and they become an informant: a warning before a
-  hunter comes, and now and then a lead. Select an informant in CONTACTS to buy a lead (750 eddies, once a day).
+  hunter comes, and now and then a lead.
+- **Talking to vendors.** Walk up to a vendor and look at them: **[R] Ask about the news** (100 eddies) or
+  **[Hold R] Buy information** (a lead on a ranked gang member, 750 eddies, 600 from an informant, once a day each).
+  V's question and their answer play as subtitles, from over 400 lines that don't repeat. The more heat the gangs
+  around them have, the likelier they won't talk; a vendor who likes V, or is V's informant, talks more easily.
+  Nothing new to tell, or nothing V can afford, costs nothing.
 - **Diplomacy.** A sit-down with a faction through a fixer (a day's truce, cooler grudges, and the heat down a stage), or
   pay one nemesis to drop their grudge.
 - **Full heat.** At 90 a faction puts a contract on V: hit squads with netrunners (ninjas for Arasaka, MaxTac for NCPD),
@@ -195,9 +200,10 @@ Design notes and play test results: [docs/PHASE1.md](docs/PHASE1.md), [docs/PHAS
 
 ```
 mod/                 mirrors the game folder; copied into the game as-is
-  r6/scripts/RealNRAGE/Core/      saved records and their stories, rules (self-tested), names, titles, chrome tables, boss records,
-                                  the street (standing, people, texts), turf (hideouts, relations, wars)
-  r6/scripts/RealNRAGE/Nemesis/   the director (hunts, the hierarchy, hideout camps) and WorldSim (Phase 3 off-screen world)
+  r6/scripts/RealNRAGE/Core/      saved records and their stories, rules (self-tested), names, titles, vendor talk lines,
+                                  chrome tables, boss records, the street (standing, people, texts), turf (hideouts, relations, wars)
+  r6/scripts/RealNRAGE/Nemesis/   the director (hunts, the hierarchy, hideout camps), WorldSim (Phase 3 off-screen world),
+                                  Downed (questioning downed gangers) and Talk (talking to vendors)
   r6/scripts/RealNRAGE/Hooks/     game hooks, one per file
   r6/scripts/RealNRAGE/UI/        the GANGS, WORLD and CONTACTS menu screens (MenuScreen, GangPage, WorldPage,
                                   ContactsPage, Widgets, Story: history lines)
@@ -215,7 +221,8 @@ docs/
 tools/deploy.ps1     copy mod/ into the game, optionally launching it
 tools/lint.sh        type-check mod/ against the game's compiled scripts, no game needed; also checks every
                      faction has chrome records and names
-tools/gen/           generators for Core/Names.reds, Core/Chrome.reds and Core/Epithets.reds (earned titles)
+tools/gen/           generators for Core/Names.reds, Core/Chrome.reds, Core/Epithets.reds (earned titles) and
+                     Core/Dialogue.reds (vendor talk lines)
 ```
 
 ## Licence and credits

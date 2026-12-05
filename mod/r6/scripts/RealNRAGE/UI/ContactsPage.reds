@@ -378,11 +378,8 @@ public class RNContactsPage extends IScriptable {
       let sub = RNStreetSystem.DistrictName(p.district) + "  ·  met " + ToString(p.met) + "x  ·  like " + ToString(p.like)
         + (p.fear > 0 ? "  ·  fear " + ToString(p.fear) : "");
       if p.informant {
-        // Informants can be asked for a lead, for eddies, once a game day (James 23:47: no way to use an informant).
-        let director = NemesisDirector.Get(this.m_game);
-        let wait = director.InformantWaitHours(p);
-        this.Action(this.m_left, "Informant " + p.Name() + ": buy a lead, " + ToString(RNStreetRules.InformantLeadCost()) + " eddies",
-          sub + (wait > 0.0 ? ". Ask again in about " + FloatToStringPrec(wait, 0) + " h." : ". Ready to talk."), 4, p.id, n"");
+        // Leads are bought face to face now (Nemesis/Talk.reds, James 12:35), so this row is just who they are.
+        this.Plain(this.m_left, "Informant " + p.Name(), sub, RNUi.Rgb(255, 220, 90));
       } else {
         this.Plain(this.m_left, p.Name(), sub, RNUi.White());
       }

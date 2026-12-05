@@ -65,6 +65,7 @@ public class NemesisDirector extends ScriptableSystem {
   private let m_devRun: Bool;
   // The Question / Jack in choices over a downed ganger (Nemesis/Downed.reds).
   private let m_downed: ref<RNDownedPrompt>;
+  private let m_talkPrompt: ref<RNTalkPrompt>;
 
   private func FirstAttach(id: EntityID) -> Bool {
     for done in this.m_setUp {
@@ -1155,6 +1156,10 @@ public class NemesisDirector extends ScriptableSystem {
       this.m_downed = new RNDownedPrompt();
     }
     this.m_downed.Start(this, game);
+    if !IsDefined(this.m_talkPrompt) {
+      this.m_talkPrompt = new RNTalkPrompt();
+    }
+    this.m_talkPrompt.Start(this, game);
     let player = GetPlayer(game);
     let core = RealNRAGESystem.Get(game);
     if IsDefined(player) && IsDefined(core) {
@@ -1429,6 +1434,15 @@ public class NemesisDirector extends ScriptableSystem {
     return true;
   }
 
+  // The district a lead holes up in, for talk ("" if nobody knows; then their own district, if any).
+  public func HideoutDistrict(rec: ref<NemesisRecord>) -> String {
+    let h = rec.hideout != 0 ? RNTurfSystem.Get(this.GetGameInstance()).FindHideout(rec.hideout) : null;
+    if IsDefined(h) {
+      return RNStreetSystem.DistrictName(h.district);
+    }
+    return TDBID.IsValid(rec.district) ? RNStreetSystem.DistrictName(rec.district) : "the city";
+  }
+
   // Where a lead is, for messages and CONTACTS: "a hideout in Kabuki", or "" if nobody knows.
   public func HideoutText(rec: ref<NemesisRecord>) -> String {
     if rec.hideout == 0 {
@@ -1679,7 +1693,7 @@ public class NemesisDirector extends ScriptableSystem {
   }
 
   // An informant's lead: someone V doesn't know about at ranks 2..4 (never the head), lowest rank first.
-  private func InformantLead(core: ref<RealNRAGESystem>, gang: CName) -> ref<NemesisRecord> {
+  public func InformantLead(core: ref<RealNRAGESystem>, gang: CName) -> ref<NemesisRecord> {
     let r = 2;
     while r < RNRules.MaxRank() {
       let lead = this.LeadAbove(core, gang, r - 1, 0);
@@ -1923,7 +1937,7 @@ public class NemesisDirector extends ScriptableSystem {
   }
 
   // The faction whose members hate V most in total (Tyger Claws if nobody does yet).
-  private func AngriestFaction(core: ref<RealNRAGESystem>) -> CName {
+  public func AngriestFaction(core: ref<RealNRAGESystem>) -> CName {
     let best = n"TygerClaws";
     let bestHate = 0;
     for f in RNRules.NemesisFactions() {
@@ -1948,7 +1962,7 @@ public class NemesisDirector extends ScriptableSystem {
 
   // ---- diplomacy (from the CONTACTS screen) ----
 
-  private func Pay(cost: Int32) -> Bool {
+  public func Pay(cost: Int32) -> Bool {
     let player = GetPlayer(this.GetGameInstance());
     let ts = GameInstance.GetTransactionSystem(this.GetGameInstance());
     if !IsDefined(player) || ts.GetItemQuantity(player, MarketSystem.Money()) < cost {

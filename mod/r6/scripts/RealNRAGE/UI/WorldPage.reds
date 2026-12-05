@@ -544,6 +544,9 @@ public class RNWorldPage extends IScriptable {
       case RNEventKind.PaidOff():
         return "V paid off " + a.Name() + ", " + title + RNWorldPage.Of(e.gang) + ". The grudge is over.";
       case RNEventKind.Tip():
+        if e.detail == 1 {
+          return "V bought a lead on " + a.Name() + ", " + title + RNWorldPage.Of(e.gang) + ", from a vendor.";
+        }
         return "An informant tipped V off about " + a.Name() + ", " + title + RNWorldPage.Of(e.gang) + ".";
       case RNEventKind.CrewFought():
         return a.Name() + ", once" + RNWorldPage.Of(e.gang) + ", died fighting for V.";

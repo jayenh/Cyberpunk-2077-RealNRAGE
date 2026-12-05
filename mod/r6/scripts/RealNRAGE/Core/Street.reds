@@ -34,6 +34,9 @@ public class RNPerson {
   public persistent let informant: Bool;
   public persistent let lastVisit: Float;
   public persistent let lastTip: Float;
+  // Talking to them (Nemesis/Talk.reds): when they last refused V, and last sold V a lead.
+  public persistent let lastRefused: Float;
+  public persistent let lastSold: Float;
 
   public func Name() -> String {
     let r = TweakDBInterface.GetVendorRecord(this.vendorID);
