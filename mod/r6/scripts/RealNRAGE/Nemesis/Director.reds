@@ -47,6 +47,9 @@ public class NemesisDirector extends ScriptableSystem {
   private let m_leadPin: NewMappinID;
   private let m_leadPinRec: Int32;
   private let m_leadPinHideout: Int32;
+  // V has been away from the pinned hideout since it was pinned: they are only placed there when V comes to it,
+  // not around V the moment V tracks them (play test 13:22: the only Tyger Claws hideout was next to V).
+  private let m_leadArmed: Bool;
   // The hideout the tracked lead in the world now was placed at (0 if none).
   private let m_campHideout: Int32;
   // Full heat: other ranked members out with the current hunt (a contract hit squad, a hostage's guards).
@@ -85,6 +88,15 @@ public class NemesisDirector extends ScriptableSystem {
   }
 
   public static func TickSeconds() -> Float { return 10.0; }
+
+  // Our pins on a tracked lead (the hideout pin, or the pin on them once they are there): drawn cyan, like the lead
+  // on CONTACTS (Hooks/LeadPinColorHook.reds).
+  public func IsLeadPin(id: NewMappinID) -> Bool {
+    if id.value == 0ul {
+      return false;
+    }
+    return id.value == this.m_leadPin.value || (this.m_pinTarget && id.value == this.m_pin.value);
+  }
 
   // Vendor talk (Nemesis/Talk.reds), for the hooks that put it in a vendor's own choices.
   public func TalkPrompt() -> ref<RNTalkPrompt> {
@@ -1275,7 +1287,12 @@ public class NemesisDirector extends ScriptableSystem {
     this.UpdateLeadPin(core, lead);
     if IsDefined(lead) && lead.hideout != 0 && lead.state != RNState.Hunting() {
       let h = RNTurfSystem.Get(this.GetGameInstance()).FindHideout(lead.hideout);
-      if IsDefined(h) && Vector4.Distance(vPos, h.Position()) < RNTurfRules.CampSpawnDistance() {
+      let away = IsDefined(h) ? Vector4.Distance(vPos, h.Position()) : 0.0;
+      if IsDefined(h) && away > RNTurfRules.CampSpawnDistance() + 30.0 && !this.m_leadArmed {
+        this.m_leadArmed = true;
+        RNLog("lead armed: V is " + FloatToStringPrec(away, 0) + " m from hideout #" + ToString(h.id));
+      }
+      if IsDefined(h) && this.m_leadArmed && away < RNTurfRules.CampSpawnDistance() {
         this.StartCamp(core, player, lead, h);
         return;
       }
@@ -1498,6 +1515,7 @@ public class NemesisDirector extends ScriptableSystem {
     let pos = h.Position();
     pos.Z += 2.0;
     this.m_leadPin = mappins.RegisterMappin(pin, pos);
+    this.m_leadArmed = false;
     let first = this.m_leadPinRec != lead.id;
     this.m_leadPinRec = lead.id;
     this.m_leadPinHideout = lead.hideout;

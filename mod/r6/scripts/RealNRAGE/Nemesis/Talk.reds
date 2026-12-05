@@ -472,21 +472,19 @@ public class RNTalk extends IScriptable {
 }
 
 // Subtitles for the talk, in the game's own subtitle widget (UIGameData.ShowDialogLine).
+// One subtitle line at the bottom of the screen: "NAME: text". The game's own subtitle path (UIGameData.ShowDialogLine)
+// showed nothing in play test 13:22, so the line is our own text on the HUD layer (Codeware's inkSystem), laid out
+// like the game's: speaker in yellow, line in white, on a faint dark band. One line at a time; a new one replaces it.
 public abstract class RNSubtitle {
   public static func Say(game: GameInstance, speaker: ref<GameObject>, speakerName: String, text: String, id: Uint64) -> Float {
     let seconds = RNTalkRules.LineSeconds(StrLen(text));
-    let line: scnDialogLineData;
-    line.id = CreateCRUID(id);
-    line.text = text;
-    line.type = scnDialogLineType.Regular;
-    line.speaker = speaker;
-    line.speakerName = speakerName;
-    line.duration = seconds;
-    line.isPersistent = false;
-    let lines: array<scnDialogLineData>;
-    ArrayPush(lines, line);
-    let bb = GameInstance.GetBlackboardSystem(game).Get(GetAllBlackboardDefs().UIGameData);
-    bb.SetVariant(GetAllBlackboardDefs().UIGameData.ShowDialogLine, ToVariant(lines), true);
+    let line = RNSubtitle.Line(true);
+    if IsDefined(line) {
+      line.Show(speakerName, text, id);
+      RNLog("subtitle: " + speakerName);
+    } else {
+      RNLog("talk: no HUD layer for the subtitle");
+    }
     let hide = new RNSubtitleHide();
     hide.game = game;
     hide.id = id;
@@ -495,10 +493,93 @@ public abstract class RNSubtitle {
   }
 
   public static func Hide(game: GameInstance, id: Uint64) -> Void {
-    let ids: array<CRUID>;
-    ArrayPush(ids, CreateCRUID(id));
-    let bb = GameInstance.GetBlackboardSystem(game).Get(GetAllBlackboardDefs().UIGameData);
-    bb.SetVariant(GetAllBlackboardDefs().UIGameData.HideDialogLine, ToVariant(ids), true);
+    let line = RNSubtitle.Line(false);
+    if IsDefined(line) {
+      line.HideIf(id);
+    }
+  }
+
+  // The line widget, made once on the HUD layer and found again by name.
+  private static func Line(make: Bool) -> ref<RNSubtitleLine> {
+    let layer = GameInstance.GetInkSystem().GetLayer(n"inkHUDLayer");
+    if !IsDefined(layer) {
+      return null;
+    }
+    let window = layer.GetVirtualWindow();
+    if !IsDefined(window) {
+      return null;
+    }
+    let found = window.GetWidget(n"rn_subtitle") as inkCompoundWidget;
+    if IsDefined(found) {
+      return found.GetController() as RNSubtitleLine;
+    }
+    if !make {
+      return null;
+    }
+    return RNSubtitleLine.Create(window);
+  }
+}
+
+public class RNSubtitleLine extends inkLogicController {
+  private let m_root: wref<inkCompoundWidget>;
+  private let m_name: wref<inkText>;
+  private let m_text: wref<inkText>;
+  private let m_id: Uint64;
+
+  private static func Text(colour: Color) -> ref<inkText> {
+    let t = new inkText();
+    t.SetFontFamily("base\\gameplay\\gui\\fonts\\raj\\raj.inkfontfamily");
+    t.SetFontStyle(n"Medium");
+    t.SetFontSize(44);
+    t.SetTintColor(colour);
+    t.SetFitToContent(true);
+    return t;
+  }
+
+  public static func Create(parent: ref<inkCompoundWidget>) -> ref<RNSubtitleLine> {
+    let root = new inkCanvas();
+    root.SetName(n"rn_subtitle");
+    root.SetAnchor(inkEAnchor.BottomCenter);
+    root.SetAnchorPoint(new Vector2(0.5, 1.0));
+    root.SetMargin(new inkMargin(0.0, 0.0, 0.0, 330.0));
+    root.SetFitToContent(true);
+    root.SetVisible(false);
+    root.Reparent(parent);
+    let band = new inkRectangle();
+    band.SetAnchor(inkEAnchor.Fill);
+    band.SetMargin(new inkMargin(-28.0, -10.0, -28.0, -10.0));
+    band.SetTintColor(new Color(Cast<Uint8>(0), Cast<Uint8>(0), Cast<Uint8>(0), Cast<Uint8>(255)));
+    band.SetOpacity(0.45);
+    band.Reparent(root);
+    let row = new inkHorizontalPanel();
+    row.SetFitToContent(true);
+    row.Reparent(root);
+    let n = RNSubtitleLine.Text(new Color(Cast<Uint8>(240), Cast<Uint8>(210), Cast<Uint8>(90), Cast<Uint8>(255)));
+    n.SetMargin(new inkMargin(0.0, 0.0, 14.0, 0.0));
+    n.Reparent(row);
+    let t = RNSubtitleLine.Text(new Color(Cast<Uint8>(236), Cast<Uint8>(236), Cast<Uint8>(236), Cast<Uint8>(255)));
+    t.SetWrapping(true, 1700.0);
+    t.Reparent(row);
+    let c = new RNSubtitleLine();
+    c.m_root = root;
+    c.m_name = n;
+    c.m_text = t;
+    root.AttachController(c);
+    return c;
+  }
+
+  public func Show(speakerName: String, text: String, id: Uint64) -> Void {
+    this.m_id = id;
+    this.m_name.SetText(NotEquals(speakerName, "") ? StrUpper(speakerName) + ":" : "");
+    this.m_name.SetVisible(NotEquals(speakerName, ""));
+    this.m_text.SetText(text);
+    this.m_root.SetVisible(true);
+  }
+
+  public func HideIf(id: Uint64) -> Void {
+    if id == this.m_id {
+      this.m_root.SetVisible(false);
+    }
   }
 }
 

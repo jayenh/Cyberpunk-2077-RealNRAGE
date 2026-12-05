@@ -421,7 +421,9 @@ public class RNContactsPage extends IScriptable {
         let stage = street.FactionStage(r.gang);
         let waits = r.hate > 0 ? !director.MayHunt(r) : !director.MayComeOut(r);
         let need = waits ? "There from heat stage " + ToString(r.rank) + " (now " + ToString(stage) + "). " : "";
-        let sub = r.tracked ? where + need + "TRACKING: hideout marked on the map. Select to stop." : where + need + "Select to track.";
+        let marked = waits ? "TRACKING: not on the map until they're out. Select to stop."
+          : "TRACKING: cyan marker on the map. Select to stop.";
+        let sub = r.tracked ? where + need + marked : where + need + "Select to track.";
         this.Action(this.m_middle, (r.tracked ? "TRACKING  " : "") + RNRules.Title(r.gang, r.rank) + " " + r.Name() + RNWorldPage.Of(r.gang), sub, 1, r.id, r.gang, r.tracked);
         n += 1;
       }

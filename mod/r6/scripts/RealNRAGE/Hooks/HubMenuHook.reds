@@ -13,6 +13,23 @@ private let m_rnButtons: array<ref<HubLinkButton>>;
 @addField(MenuHubLogicController)
 private let m_rnScreen: ref<RNMenuScreen>;
 
+@addField(MenuHubLogicController)
+private let m_rnRow: wref<inkWidget>;
+
+// The game hides its own buttons (m_menuObject) when the hub opens a menu (MAP, INVENTORY...); ours sit on the hub's
+// root, so they are hidden with them (play test 13:25: GANGS and WORLD showed on the map).
+@wrapMethod(MenuHubLogicController)
+public final func SetActive(isActive: Bool) -> Void {
+  // Our screen first: closing it shows the hub widgets it hid, which the game then hides again.
+  if !isActive && IsDefined(this.m_rnScreen) && this.m_rnScreen.IsOpen() {
+    this.m_rnScreen.Close();
+  }
+  wrappedMethod(isActive);
+  if IsDefined(this.m_rnRow) {
+    this.m_rnRow.SetVisible(isActive);
+  }
+}
+
 @wrapMethod(MenuHubLogicController)
 protected cb func OnInitialize() -> Bool {
   let r = wrappedMethod();
@@ -32,6 +49,7 @@ protected cb func OnInitialize() -> Bool {
   own.SetMargin(new inkMargin(RNHub.Left(), RNHub.Top(), 0.0, 0.0));
   own.SetChildMargin(new inkMargin(0.0, 0.0, RNHub.Gap(), 0.0));
   own.Reparent(root);
+  this.m_rnRow = own;
   this.RNAddButton(own, root, journal, n"rn_gangs", "GANGS", n"ico_journal", n"OnRNGangsClick");
   this.RNAddButton(own, root, journal, n"rn_world", "WORLD", n"ico_map", n"OnRNWorldClick");
   RNLog("hub menu: GANGS / WORLD in their own row at " + FloatToStringPrec(RNHub.Left(), 0) + "," + FloatToStringPrec(RNHub.Top(), 0)
