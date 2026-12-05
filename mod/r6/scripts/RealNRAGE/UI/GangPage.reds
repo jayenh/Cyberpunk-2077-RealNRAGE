@@ -338,6 +338,12 @@ public class RNGangPage extends IScriptable {
       if stage < 5 {
         this.Line("Next stage at " + ToString(RNStreetRules.StageThreshold(stage + 1)) + ": " + RNRules.Title(this.m_gang, stage + 1) + ".", 26, n"Regular", RNUi.Grey());
       }
+      if street.HasContract(this.m_gang) {
+        this.Line("CONTRACT ON V: hit squads, their turf attacks on sight, their streets sell you out, vendors there charge more, bounty hunters, your crew at risk. Lifted below " + ToString(RNHeatRules.ContractEndsAt()) + ".", 28, n"Semi-Bold", RNUi.Red());
+      } else if heat >= RNStreetRules.StageThreshold(5) {
+        this.Line("At " + ToString(RNHeatRules.ContractAt()) + " they put a contract on V.", 26, n"Regular", RNUi.Rgb(255, 160, 70));
+      }
+      this.Line("Cools when V leaves them alone (faster away from their turf), with a sit-down (CONTACTS), by hurting their enemies at war, or by giving them a lead.", 24, n"Regular", RNUi.Grey());
       this.Line("Anyone with a grudge hunts V whatever the stage.", 26, n"Regular", RNUi.Grey());
       this.Line("V'S STANDING", 30, n"Medium", RNUi.Red());
       this.Line("Night City: " + RNStreetRules.StandingLabel(RNStreetRules.Standing(city.fear, city.respect))

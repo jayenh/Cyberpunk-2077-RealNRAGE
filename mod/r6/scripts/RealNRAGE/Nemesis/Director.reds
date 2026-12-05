@@ -583,6 +583,7 @@ public class NemesisDirector extends ScriptableSystem {
       this.FactionTurn(core, f);
     }
     RNWorldSim.Turn(this, core, this.GetGameInstance());
+    this.HeatTurn(core);
     let evAfter = core.Events();
     let after = ArraySize(evAfter);
     RNNotify(this.GetGameInstance(), "RealNRAGE dev: the streets moved on (" + ToString(Max(0, after - before)) + " new events).");
@@ -2034,11 +2035,7 @@ public class NemesisDirector extends ScriptableSystem {
     c.hostageUntil = core.Now() + RNHeatRules.HostageHours() * RNRules.Hour();
     captor.hate = Max(captor.hate, 10);
     core.AddEvent(RNEventKind.Hostage(), f, n"", c.id, captor.id, captor.rank, 0);
-    RNStreetSystem.Get(this.GetGameInstance()).Send(RNTextKind.Hostage(), captor.id, 0, f);
-    let texts = RNStreetSystem.Get(this.GetGameInstance()).Texts();
-    if ArraySize(texts) > 0 {
-      texts[ArraySize(texts) - 1].variant = c.id;
-    }
+    RNStreetSystem.Get(this.GetGameInstance()).SendVariant(RNTextKind.Hostage(), captor.id, 0, f, c.id);
     RNLog("contract: the " + RNRules.FactionName(f) + " jumped " + c.Name() + ", held by " + captor.Name());
   }
 
@@ -2137,11 +2134,7 @@ public class NemesisDirector extends ScriptableSystem {
   private func KillHostage(core: ref<RealNRAGESystem>, c: ref<NemesisRecord>, captor: ref<NemesisRecord>) -> Void {
     core.AddEvent(RNEventKind.Hostage(), c.hostageOf, n"", c.id, c.captorId, IsDefined(captor) ? captor.rank : 0, 3);
     let street = RNStreetSystem.Get(this.GetGameInstance());
-    street.Send(RNTextKind.HostageDead(), c.captorId, 0, c.hostageOf);
-    let texts = street.Texts();
-    if ArraySize(texts) > 0 {
-      texts[ArraySize(texts) - 1].variant = c.id;
-    }
+    street.SendVariant(RNTextKind.HostageDead(), c.captorId, 0, c.hostageOf, c.id);
     c.hostageOf = n"";
     c.captorId = 0;
     c.alive = false;

@@ -580,13 +580,18 @@ public class RNStreetSystem extends ScriptableSystem {
   // ---- texts ----
 
   public func Send(kind: Int32, recId: Int32, personId: Int32, gang: CName) -> Void {
+    this.SendVariant(kind, recId, personId, gang, RandRange(0, 3));
+  }
+
+  // variant picks the wording; a few kinds use it for an id instead (RNTextKind.Hostage: the crew member).
+  public func SendVariant(kind: Int32, recId: Int32, personId: Int32, gang: CName, variant: Int32) -> Void {
     let t = new RNText();
     t.kind = kind;
     t.recId = recId;
     t.personId = personId;
     t.gang = gang;
     t.time = this.Now();
-    t.variant = RandRange(0, 3);
+    t.variant = variant;
     ArrayPush(this.m_texts, t);
     while ArraySize(this.m_texts) > RNStreetRules.MaxTexts() {
       ArrayErase(this.m_texts, 0);
