@@ -444,6 +444,10 @@ public class NemesisDirector extends ScriptableSystem {
       rec.tracked = false;
       rec.hideout = 0;
       rec.district = street.CurrentDistrict();
+      if !killed {
+        // Beaten by V: humbled, and angrier for it (James 19:37).
+        rec.Nudge(3, 0, -4);
+      }
     }
     if !killed {
       if !byV {
@@ -613,7 +617,7 @@ public class NemesisDirector extends ScriptableSystem {
     let now = core.Now();
     for r in core.Records() {
       if r.alive && r.presumedDead && !r.Pending() && r.returnAt <= now
-        && (!this.MayHunt(r) || !RNMind.ReturnsHunting(r.id, r.Survivals()) || now > r.returnAt + RNStoryRules.LateHours() * RNRules.Hour()) {
+        && (!this.MayHunt(r) || !RNMind.ReturnsHunting(r.id, r.Survivals(), r.Temper(), r.Loyalty()) || now > r.returnAt + RNStoryRules.LateHours() * RNRules.Hour()) {
         r.presumedDead = false;
         r.seatHeldUntil = 0.0;
         r.RevealStory();
@@ -693,6 +697,8 @@ public class NemesisDirector extends ScriptableSystem {
     if roll < need {
       this.m_devLucky = false;
       rec.scars += 1;
+      // Cheating death cools the temper and sharpens the hunger.
+      rec.Nudge(-6, 0, 4);
       rec.hate = RNRules.HateAfterCheatDeath(rec.hate);
       rec.state = RNState.Waiting();
       rec.returnAt = core.Now() + Cast<Float>(RNRules.ReturnDelayHours(rec.hate)) * RNRules.Hour();
@@ -1108,6 +1114,8 @@ public class NemesisDirector extends ScriptableSystem {
     let winner = xWins ? x : y;
     let loser = xWins ? y : x;
     winner.renown += loser.rank;
+    winner.Nudge(2, 0, 3);
+    loser.Nudge(0, -2, -3);
     // A head who would die here still gets his survival roll, as he would against V.
     // V's story keeps its characters: someone with history with V rarely dies in someone else's fight.
     let killed = RandRange(0, 100) < (loser.HasHistory() ? RNRules.FeudKillPercentStory() : RNRules.FeudKillPercent());
@@ -1137,7 +1145,7 @@ public class NemesisDirector extends ScriptableSystem {
   private func RandomMember(core: ref<RealNRAGESystem>, f: CName, minRank: Int32, noGrudge: Bool) -> ref<NemesisRecord> {
     let pool: array<ref<NemesisRecord>>;
     for r in core.Records() {
-      if r.Active() && !r.IsSpike() && Equals(r.gang, f) && r.rank >= minRank && r.state != RNState.Hunting()
+      if r.Active() && !r.IsSpike() && !RNRules.IsBossRank(r.rank) && Equals(r.gang, f) && r.rank >= minRank && r.state != RNState.Hunting()
         && (!noGrudge || (r.hate == 0 && !r.HasHistory())) {
         ArrayPush(pool, r);
       }
@@ -1176,7 +1184,7 @@ public class NemesisDirector extends ScriptableSystem {
     let pool: array<ref<NemesisRecord>>;
     for r in core.Records() {
       if r.Active() && !r.IsSpike() && Equals(r.gang, gang) && r.rank >= 2 && r.state != RNState.Hunting()
-        && (headOnly ? r.rank == RNRules.MaxRank() : r.hate == 0) {
+        && (headOnly ? r.rank == RNRules.MaxRank() : (r.hate == 0 && !RNRules.IsBossRank(r.rank))) {
         ArrayPush(pool, r);
       }
     }

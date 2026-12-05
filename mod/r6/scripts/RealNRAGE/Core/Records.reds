@@ -192,9 +192,21 @@ public class NemesisRecord {
 
   // Phase 3 minds: temper, loyalty and ambition, 0..100, fixed per member and worked out from his id, so they cost
   // nothing in the save.
-  public func Temper() -> Int32 { return RNMind.Trait(this.id, 1); }
-  public func Loyalty() -> Int32 { return RNMind.Trait(this.id, 2); }
-  public func Ambition() -> Int32 { return RNMind.Trait(this.id, 3); }
+  // Characters change (James 19:37): what happens to a member nudges the three traits away from where their id put them
+  // (persistent shifts, at most +-40), e.g. a loss at the top takes the edge off someone ambitious.
+  public persistent let temperShift: Int32;
+  public persistent let loyaltyShift: Int32;
+  public persistent let ambitionShift: Int32;
+
+  public func Temper() -> Int32 { return RNRules.Clamp(RNMind.Trait(this.id, 1) + this.temperShift, 0, 100); }
+  public func Loyalty() -> Int32 { return RNRules.Clamp(RNMind.Trait(this.id, 2) + this.loyaltyShift, 0, 100); }
+  public func Ambition() -> Int32 { return RNRules.Clamp(RNMind.Trait(this.id, 3) + this.ambitionShift, 0, 100); }
+
+  public func Nudge(temper: Int32, loyalty: Int32, ambition: Int32) -> Void {
+    this.temperShift = RNRules.Clamp(this.temperShift + temper, -40, 40);
+    this.loyaltyShift = RNRules.Clamp(this.loyaltyShift + loyalty, -40, 40);
+    this.ambitionShift = RNRules.Clamp(this.ambitionShift + ambition, -40, 40);
+  }
 
   // The faction whose name lists he uses: the one he started in, if he has since joined V's crew or gone over to
   // another faction (Phase 3 defection), so his name never changes.
@@ -405,13 +417,13 @@ public abstract class RNMind {
 
   // How likely someone back from the dead comes for V rather than quietly taking their seat back (James 19:30): hot
   // tempers and the disloyal hunt, the cold and the loyal go back to the ranks.
-  public static func ReturnHuntPercent(id: Int32) -> Int32 {
-    return (2 * RNMind.Trait(id, 1) + (100 - RNMind.Trait(id, 2))) / 3;
+  public static func ReturnHuntPercent(temper: Int32, loyalty: Int32) -> Int32 {
+    return (2 * temper + (100 - loyalty)) / 3;
   }
 
   // The choice itself: fixed for this person and this survival (their own roll, different for every return).
-  public static func ReturnsHunting(id: Int32, survivals: Int32) -> Bool {
-    return RNMind.Trait(id, 10 + survivals) < RNMind.ReturnHuntPercent(id);
+  public static func ReturnsHunting(id: Int32, survivals: Int32, temper: Int32, loyalty: Int32) -> Bool {
+    return RNMind.Trait(id, 10 + survivals) < RNMind.ReturnHuntPercent(temper, loyalty);
   }
 
   public static func TemperLabel(v: Int32) -> String {

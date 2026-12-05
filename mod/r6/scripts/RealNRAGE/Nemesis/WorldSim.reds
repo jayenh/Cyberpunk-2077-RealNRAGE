@@ -261,8 +261,11 @@ public abstract class RNWorldSim {
     }
     if dead.tieKind == RNTie.Rival() {
       other.renown += 1;
+      other.Nudge(0, 0, 3);
       return;
     }
+    // Grief hardens the one left behind: angrier, and closer to their own.
+    other.Nudge(4, 3, 0);
     if Equals(killer, n"") {
       // V did it: a new nemesis, and soon.
       let was = other.hate;
@@ -297,7 +300,7 @@ public abstract class RNWorldSim {
     }
     let traitor: ref<NemesisRecord>;
     for r in core.Records() {
-      if r.Active() && !r.IsSpike() && !r.crew && Equals(r.gang, f) && r.rank >= 1 && r.rank < RNRules.MaxRank()
+      if r.Active() && !r.IsSpike() && !r.crew && Equals(r.gang, f) && r.rank >= 1 && r.rank < RNRules.MaxRank() - 1
         && r.state != RNState.Hunting() && r.Ambition() >= 70 && r.Loyalty() <= 30 {
         if !IsDefined(traitor) || r.Ambition() - r.Loyalty() > traitor.Ambition() - traitor.Loyalty() {
           traitor = r;
@@ -334,6 +337,7 @@ public abstract class RNWorldSim {
       return;
     }
     let seat = target.rank;
+    traitor.Nudge(2, -5, 6);
     core.AddEvent(RNEventKind.Betrayal(), f, n"", traitor.id, target.id, seat, 0);
     RNLog("betrayal: " + traitor.Name() + " took " + target.Name() + "'s seat as " + RNRules.Title(f, seat));
     target.alive = false;
@@ -387,6 +391,9 @@ public abstract class RNWorldSim {
       loser.tieKind = RNTie.Rival();
       loser.tieId = winner.id;
     }
+    // Winning feeds ambition; losing humbles, more so when it costs a rank, and breeds resentment (James 19:37).
+    winner.Nudge(3, 0, 5);
+    loser.Nudge(-4, -6, dropped ? -8 : -4);
     if dropped {
       loser.rank = rank - 1;
       director.RechromeMember(loser);

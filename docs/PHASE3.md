@@ -372,3 +372,14 @@ as before (`ResurfaceOffscreen`). Heads who may not hunt still resurface. Ambiti
   Not built: an on-screen version (two gangers fighting where V can see).
 - **Ambitious returners**: a survivor with ambition 70 or more who takes their seat back comes back one rank higher (not
   into the head's seat), and whoever held it moves down.
+
+## Characters change; heads are off limits to the world (2026-12-05, James 19:37)
+
+- **Traits move.** Temper, loyalty and ambition still start from the member's id, plus three saved shifts
+  (`temperShift`, `loyaltyShift`, `ambitionShift`, at most 40 either way; `NemesisRecord.Nudge`). Nudges (temper, loyalty, ambition):
+  beaten by V +3 / 0 / -4; cheated death -6 / 0 / +4; won an infight +3 / 0 / +5; lost one -4 / -6 / -8 (a rank lost) or -4 (at
+  the bottom); won a feud +2 / 0 / +3; lost one 0 / -2 / -3; a tie of theirs died +4 / +3 / 0 (a rival's death: ambition +3);
+  betrayed and won +2 / -5 / +6. Return choices (hunt or seat), betrayal and defection read the changed values.
+- **Heads are never touched by events that don't involve V.** `RandomMember` (arrests, feuds, off-screen deaths) and
+  `LoseOffscreen` skip rank 5; betrayal only aims at ranks 2 to 4 (a betrayer is rank 1 to 3); infighting is between members of
+  the same rank 1 to 4, so rank 4 never fights the head. A head's seat changes only through V (or his own return).
