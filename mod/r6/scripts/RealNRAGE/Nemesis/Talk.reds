@@ -7,7 +7,8 @@ import RealNRAGE.Core.*
 //
 // The two choices go into the vendor's own choice list, picked with F like Trade (James, 12:47): Hooks/
 // TalkChoicesHook.reds adds them when the game fills the vendor's talk layer, Hooks/TalkChoiceHook.reds hears the
-// pick. A vendor whose talk layer never comes up gets the old prompt instead: [R] news, [Hold R] information.
+// pick. A vendor whose talk layer never comes up (one in a scene conversation, like Claire) gets two control hints
+// on the right instead: [R] news, [Hold R] information.
 
 public abstract class RNTalkMode {
   public static func News() -> Int32 { return 1; }
@@ -687,25 +688,32 @@ public class RNTalkPrompt extends IScriptable {
     }
     this.m_target = npc;
     this.m_vendor = RNTalk.VendorOf(npc);
-    let informant = RNTalk.IsInformant(this.m_game, this.m_vendor);
-    let hub: ListChoiceHubData;
-    hub.id = RNTalkRules.HubId();
-    hub.activityState = EVisualizerActivityState.Active;
-    hub.title = RNTalk.VendorName(this.m_vendor);
-    let news: ListChoiceData;
-    news.localizedName = RNTalk.NewsCaption();
-    news.inputActionName = n"Choice2";
-    ArrayPush(hub.choices, news);
-    let info: ListChoiceData;
-    info.localizedName = "[Hold] " + RNTalk.InfoCaption(informant);
-    info.inputActionName = n"Choice2";
-    ArrayPush(hub.choices, info);
-    RNChoiceHubs.Put(this.m_game, hub);
+    // In the game's control hints on the right, not the choice box: a vendor in a conversation (Claire at the
+    // Afterlife, 13:10) runs it through a scene, and the game's F only ever reaches the scene's own lines.
+    this.Hint(true);
     this.m_showing = true;
     if !this.m_listening {
       GetPlayer(this.m_game).RegisterInputListener(this, n"Choice2");
       this.m_listening = true;
     }
+  }
+
+  private func Hint(show: Bool) -> Void {
+    let informant = RNTalk.IsInformant(this.m_game, this.m_vendor);
+    let news: InputHintData;
+    news.action = n"Choice2";
+    news.source = n"RealNRAGETalk";
+    news.localizedLabel = RNTalk.NewsCaption();
+    news.sortingPriority = -10;
+    news.holdIndicationType = inkInputHintHoldIndicationType.Press;
+    SendInputHintData(this.m_game, show, news);
+    let info: InputHintData;
+    info.action = n"Choice2_Hold";
+    info.source = n"RealNRAGETalk";
+    info.localizedLabel = RNTalk.InfoCaption(informant);
+    info.sortingPriority = -9;
+    info.holdIndicationType = inkInputHintHoldIndicationType.Hold;
+    SendInputHintData(this.m_game, show, info);
   }
 
   private func Hide() -> Void {
@@ -720,7 +728,7 @@ public class RNTalkPrompt extends IScriptable {
     }
     if this.m_showing {
       this.m_showing = false;
-      RNChoiceHubs.Remove(this.m_game, RNTalkRules.HubId());
+      this.Hint(false);
     }
   }
 

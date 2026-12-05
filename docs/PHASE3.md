@@ -177,7 +177,8 @@ Each ganger can be asked once, whichever way. The head rule still applies to jac
 **Ask about the news** and **Buy information** join the vendor's own choices (picked with F, like Trade; James 12:47):
 `Hooks/TalkChoicesHook.reds` adds them when the game fills the vendor's talk layer (`GenericTalk` / `ReturnTalk`),
 `Hooks/TalkChoiceHook.reds` hears the pick, and `Hooks/TalkLayerHook.reds` logs every layer a vendor raises. A vendor
-whose talk layer never comes up gets a fallback in the same widget: **[R]** news, **[Hold R]** information
+whose talk layer never comes up (one who talks through a scene conversation, like Claire) gets two control hints
+on the right instead: **[R]** news, **[Hold R]** information (13:10: in the choice box the game's F never reached them)
 (`Nemesis/Talk.reds`). V's question and the vendor's answer play as subtitles in the
 game's own subtitle widget. The lines (426 of them, 22 situations) are generated from `tools/gen/dialogue.py`; a line
 doesn't come back until two thirds of its pool has been used.
