@@ -346,3 +346,10 @@ Not covered yet: camps placed at a tracked lead's hideout (fixed place, spawned 
   is no longer used.
 - Hub row: buttons 410 wide, gap 45, left 1440, top 1658 (3840x2160 space); `RNMenuScreen` content is top-centred.
 - The jack-in cable (personal link equip) was tried and reverted. A real animation needs a device workspot.
+
+## An emptied gang draws its head out (2026-12-05, James 19:29)
+
+When ranks 2 to 4 of a gang have no active member (presumed-dead survivors count as absent, as the pyramid shows them),
+`NemesisDirector.Depleted(gang)` is true. Its head then may hunt V without a lead or the last heat stage: `MayHunt` allows him,
+and `NextDue` gives a head with no grudge hate 25 and a Revenge origin (log line "head draws out"). He hunts like any
+nemesis, with the boss body and health. When the ladder fills again he is hidden again, unless he has a grudge.

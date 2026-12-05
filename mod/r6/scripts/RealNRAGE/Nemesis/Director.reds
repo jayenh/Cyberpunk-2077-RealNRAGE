@@ -1552,7 +1552,29 @@ public class NemesisDirector extends ScriptableSystem {
     if !RNRules.IsBossRank(rec.rank) {
       return true;
     }
+    // A gang with nobody left under its head draws him out himself (James 19:29), lead or no lead.
+    if this.Depleted(rec.gang) {
+      return true;
+    }
     return this.MayComeOut(rec);
+  }
+
+  // Nobody on the ladder between the street soldiers and the head: ranks 2 to 4 have no active member. People who
+  // are secretly alive and waiting to come back (presumed dead) don't count as there, as the pyramid shows them
+  // vacant (James 19:29).
+  public func Depleted(gang: CName) -> Bool {
+    let core = RealNRAGESystem.Get(this.GetGameInstance());
+    let head = false;
+    for r in core.Records() {
+      if Equals(r.gang, gang) && !r.crew && !r.IsSpike() {
+        if RNRules.IsBossRank(r.rank) {
+          head = head || r.alive;
+        } else if r.rank >= 2 && r.Active() {
+          return false;
+        }
+      }
+    }
+    return head;
   }
 
   // Who may turn up in the world without a grudge (a sighting, or a tracked lead): the faction's heat stage must
@@ -2551,6 +2573,17 @@ public class NemesisDirector extends ScriptableSystem {
   private func NextDue(core: ref<RealNRAGESystem>) -> ref<NemesisRecord> {
     let now = core.Now();
     let best: ref<NemesisRecord>;
+    // A head whose gang is emptied under him takes it personally: a grudge and a reason to come for V.
+    for h in core.Records() {
+      if h.alive && !h.crew && !h.IsSpike() && RNRules.IsBossRank(h.rank) && h.hate <= 0 && h.state == RNState.Waiting()
+        && !h.Pending() && this.Depleted(h.gang) {
+        h.hate = 25;
+        if h.origin == RNOrigin.None() {
+          h.origin = RNOrigin.Revenge();
+        }
+        RNLog("head draws out: nobody left under " + h.Name() + " (" + RNRules.FactionName(h.gang) + ")");
+      }
+    }
     for rec in core.Records() {
       if rec.alive && !rec.IsSpike() && rec.hate > 0 && rec.state == RNState.Waiting() && rec.returnAt <= now
         && !rec.Pending() && this.HasReason(rec) && this.MayHunt(rec) {
