@@ -69,7 +69,7 @@ spawns, one pass over the hideouts, once per ganger. On load, the log reports re
 
 ## Not checked in the game yet
 
-- `MappinSystem.RegisterMappin` with a position (a pin with no object behind it) on the map and minimap. The first try used `Mappins.QuestDynamicMappinDefinition` and drew nothing (play test 12:29); now `Mappins.DefaultStaticMappin`.
+- `MappinSystem.RegisterMappin` with a position (a pin with no object behind it) on the map and minimap. The first try used `Mappins.QuestDynamicMappinDefinition` and drew nothing (play test 12:29); now `Mappins.DefaultStaticMappin`, tinted cyan by `Hooks/LeadPinColorHook.reds`.
 - Leads placed at a hideout far from where V questioned them: navmesh snapping within 10 m of the learned spot.
 - How many hideouts a normal session learns, and whether 150 m spacing feels right.
 - Whether wars start at a good pace (dev key `\` runs a turn; `-` forces one).
@@ -179,8 +179,9 @@ Each ganger can be asked once, whichever way. The head rule still applies to jac
 `Hooks/TalkChoiceHook.reds` hears the pick, and `Hooks/TalkLayerHook.reds` logs every layer a vendor raises. A vendor
 whose talk layer never comes up (one who talks through a scene conversation, like Claire) gets two control hints
 on the right instead: **[R]** news, **[Hold R]** information (13:10: in the choice box the game's F never reached them)
-(`Nemesis/Talk.reds`). V's question and the vendor's answer play as subtitles in the
-game's own subtitle widget. The lines (426 of them, 22 situations) are generated from `tools/gen/dialogue.py`; a line
+(`Nemesis/Talk.reds`). V's question and the vendor's answer show as a subtitle line ("NAME: line") that the mod draws
+on the HUD layer (Codeware's `inkSystem`): lines pushed into the game's own subtitle widget through
+`UIGameData.ShowDialogLine` never appeared (play test 13:22). The lines (426 of them, 22 situations) are generated from `tools/gen/dialogue.py`; a line
 doesn't come back until two thirds of its pool has been used.
 
 | | |
@@ -196,5 +197,31 @@ Decisions:
 4. **Our choices are added beside the game's own** in the widget (also for the downed prompt now), never replacing them.
 5. **Talking counts as a visit**, so vendors V talks to get to know V and can become informants.
 
-Not checked in the game yet: which layers vendors raise (`talk: vendor ... layer` in the log), `Character_Record.VendorID()` for vendors in the world, subtitles pushed through
-`UIGameData.ShowDialogLine`, and our choices sitting beside a vendor's own.
+Checked in the game: `Character_Record.VendorID()` finds vendors in the world, and the [R] fallback works at the
+Afterlife (13:18: news bought, charged). Not checked yet: which layers ordinary vendors raise (`talk: vendor ... layer`
+in the log), our choices sitting beside a vendor's own, and the mod's own subtitle line.
+
+## Play test fixes (2026-12-05)
+
+From the play tests between 12:17 and 13:26.
+
+| Found | Fix |
+| --- | --- |
+| The "is down / make sure" message guided the player | Removed: V only sees them drop (James: never guide the player) |
+| The downed-ganger prompt on R flickered against the game's [R] Pick Up Body | **[F] Interrogate / [Hold F] Jack in** in the game's control hints on the right |
+| R and F prompts did nothing | The game sends no press event for these actions: a tap acts on release, a hold on the game's own hold-complete event (0.3 s) |
+| Vendor choices inside a scene conversation (Claire) couldn't be picked and vanished on scroll | Such vendors show **[R]** news / **[Hold R]** information in the control hints instead |
+| Vendor talk had no visible lines | The mod draws its own subtitle line on the HUD |
+| Hand-over and payment confirm boxes were see-through | Solid dark panel under the confirm box |
+| A click on a lead toggled it twice (on and off) | Rows act on a click only, and only on the row the press began on; a tracked lead is cyan and marked TRACKING |
+| The lead pin wasn't on the map | Static mappin for a fixed spot; drawn cyan (the game's gig "!" icon) on the map, minimap and in the world, so it can't be mistaken for a gig |
+| A lead tracked while V stood near their only hideout appeared around V at once | They are placed at the hideout only once V has been more than 250 m away since it was pinned and comes to it |
+| GANGS and WORLD buttons showed over the MAP | They are hidden whenever the hub opens one of its menus |
+
+Decisions:
+1. **No mission objective or automatic route.** The game has no script call to set a route to a map pin; the player
+   selects the cyan pin on the map and uses Track Waypoint, like any map pin. A scripted quest objective would need an
+   invisible entity at the hideout; kept for later.
+2. **Cyan for the tracked lead everywhere**: the CONTACTS row, the map, the minimap.
+3. **Our own subtitle line** rather than more attempts at the game's subtitle system: it shows whatever the game's
+   subtitle settings are.
