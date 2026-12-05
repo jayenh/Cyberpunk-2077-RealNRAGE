@@ -300,7 +300,10 @@ Their dossier line reads, for example, "Came back with shielded synapses and a r
 The lead pin uses `BountyHuntVariant`, so its map tooltip reads "GUN FOR HIRE: Neutralize the target" (that IS our pin). `Hooks/LeadPinTrackHook.reds` tracks it as the player's waypoint (GPS + minimap) as soon as it is selected on the map.
 
 ### Jack-in is a gamble (James 16:41)
-Burnout rolls first (25%+5%/rank, max 50): a burnout gives NO intel. Otherwise intel comes with 80%-10%/rank (min 30%: rank 0 80, 1 70, 2 60, 3 50, 4 40, 5 30), else "finds nothing useful" (feed event NoTalk detail 4). `RNIntelMode.JackInIntelPercent`.
+Burnout rolls first (25%+5%/rank, max 50): a burnout gives NO intel. Otherwise intel comes with 55%-8%/rank (min 15%: rank 0 55, 1 47, 2 39, 3 31, 4 23, 5 15; was 80%-10% until James 17:23: too easy), else "finds nothing useful" (feed event NoTalk detail 4). `RNIntelMode.JackInIntelPercent`.
 
 ### Lead pin tooltip (James 16:42)
 `Hooks/LeadPinTooltipHook.reds` wraps `WorldMapTooltipController.SetData`: the lead pin's tooltip reads "Lead: <name>" with "<rank> of the <faction>. Hideout." (replaces "Gun for hire").
+
+### Backlog: jack-in and the Netrunner skill (James 17:23)
+Revisit later: the jack-in's burnout risk and intel chance should depend on V's Netrunner ability (and maybe Breach Protocol / cyberdeck), not only on the target's rank. Odds were lowered now (intel 55%-8%/rank).

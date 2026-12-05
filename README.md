@@ -28,7 +28,7 @@ New since the last update here, and what is being tested in game now
 | Payment confirm boxes are solid and readable; one click on a lead tracks it once; GANGS / WORLD buttons only on the main menu screen, not over MAP or other menus | Testing |
 | Notices that came while a menu was open are shown once V is back in the world, and every notice goes into the WORLD feed | Working in game |
 | **Fear and intimidation (built)**: the panel's per-person traits (some never talk), shots and melee on a captive count, loot waits until the interrogation is done (`LootHoldHook`) | Testing |
-| **Jack-in is a gamble**: a burnout (25% + 5% per rank, max 50%) gives no intel and may not kill; without one, intel comes with 80% falling 10% per rank (min 30%) | Testing |
+| **Jack-in is a gamble**: a burnout (25% + 5% per rank, max 50%) gives no intel and may not kill; without one, intel comes with 55% falling 8% per rank (min 15%) | Testing |
 | **Heat pace**: heat builds at half speed and lay-low cooling is halved | Testing |
 | **Lead pin**: tooltip reads "Lead: <name>", and selecting it on the map tracks it (GPS route, minimap marker) | Testing |
 
