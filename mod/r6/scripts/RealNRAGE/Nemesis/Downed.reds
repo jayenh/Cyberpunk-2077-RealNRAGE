@@ -40,6 +40,8 @@ public class RNDownedPrompt extends IScriptable {
   private let m_pressedAt: Float;
   private let m_pressed: Bool;
   private let m_running: Bool;
+  // Whether [F] Interrogate is offered: not after a refusal, when only [Hold F] Jack in is left (James 14:36).
+  private let m_canAsk: Bool;
 
   public func Start(director: ref<NemesisDirector>, game: GameInstance) -> Void {
     if this.m_running {
@@ -92,10 +94,15 @@ public class RNDownedPrompt extends IScriptable {
   }
 
   private func Show(npc: ref<ScriptedPuppet>) -> Void {
-    if this.m_showing && this.m_target == npc {
+    let canAsk = this.m_director.CanAsk(npc);
+    if this.m_showing && this.m_target == npc && Equals(this.m_canAsk, canAsk) {
       return;
     }
+    if this.m_showing {
+      this.Hint(false);
+    }
     this.m_target = npc;
+    this.m_canAsk = canAsk;
     // Two prompts in the game's own control hints on the right (James 12:59): F interrogates, holding F jacks in.
     // F does nothing else on a body (R picks it up), and it is the grab key elsewhere.
     this.Hint(true);
@@ -115,7 +122,7 @@ public class RNDownedPrompt extends IScriptable {
     ask.localizedLabel = "Interrogate";
     ask.sortingPriority = -10;
     ask.holdIndicationType = inkInputHintHoldIndicationType.Press;
-    SendInputHintData(this.m_game, show, ask);
+    SendInputHintData(this.m_game, show && this.m_canAsk, ask);
     let jack: InputHintData;
     jack.action = n"Choice1_Hold";
     jack.source = n"RealNRAGEIntel";
@@ -157,7 +164,7 @@ public class RNDownedPrompt extends IScriptable {
     } else if Equals(name, n"Choice1") && Equals(kind, gameinputActionType.BUTTON_RELEASED) {
       if this.m_pressed {
         this.m_pressed = false;
-      } else {
+      } else if this.m_canAsk {
         this.Act(RNIntelMode.Question());
       }
     }

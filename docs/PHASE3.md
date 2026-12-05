@@ -161,7 +161,7 @@ After Shadow of Mordor: fewer, more memorable enemies whose history with V carri
 ## Intel from downed gangers (James, 12:23)
 
 Look at a ganger who is down but alive (knocked out, not dead), within 2.5 m, out of combat and on foot: the game's own
-game's control hints on the right show **[F] Interrogate** and **[Hold F] Jack in** (`Nemesis/Downed.reds`; James
+game's control hints on the right show **[F] Interrogate** and **[Hold F] Jack in** (after a refusal only Jack in is offered, James 14:36) (`Nemesis/Downed.reds`; James
 12:59). A first try in the choice widget on R fought the game's [R] Pick Up Body prompt and flickered. F does nothing
 else on a body, and it is the grab key elsewhere.
 

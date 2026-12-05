@@ -41,6 +41,8 @@ public class NemesisDirector extends ScriptableSystem {
   private let m_warnedRecId: Int32;
   // Gangers already questioned (entity hashes), so each talks once.
   private let m_talked: array<Uint32>;
+  // Gangers who refused to talk (entity hashes): they won't be asked again, but V can still jack in (James 14:36).
+  private let m_refused: array<Uint32>;
   // Phase 3 hideouts. Gangers whose spot was already looked at (entity hashes).
   private let m_learned: array<Uint32>;
   // The map pin on the tracked lead's hideout, and whose it is (not saved: made again after a load).
@@ -1675,10 +1677,15 @@ public class NemesisDirector extends ScriptableSystem {
     return RNRules.IsNemesisFaction(gang);
   }
 
+  // False once they have refused: asking again is off, jacking in stays as the backup (James 14:36).
+  public func CanAsk(npc: ref<ScriptedPuppet>) -> Bool {
+    return IsDefined(npc) && !ArrayContains(this.m_refused, EntityID.GetHash(npc.GetEntityID()));
+  }
+
   // Intel from a ganger (James, 12:23): grabbed and held, questioned while down (they may refuse), or jacked into
   // by force (they always give it up, but their synapses may burn out and kill them).
   public func GetIntel(npc: ref<ScriptedPuppet>, mode: Int32) -> Void {
-    if !this.CanQuestion(npc) {
+    if !this.CanQuestion(npc) || (mode != RNIntelMode.JackIn() && !this.CanAsk(npc)) {
       return;
     }
     let game = npc.GetGame();
@@ -1687,10 +1694,6 @@ public class NemesisDirector extends ScriptableSystem {
     let street = RNStreetSystem.Get(game);
     let rec = core.RecordForEntity(npc.GetEntityID());
     let gang = IsDefined(rec) ? rec.gang : TweakDBInterface.GetCharacterRecord(npc.GetRecordID()).Affiliation().EnumName();
-    ArrayPush(this.m_talked, hash);
-    if ArraySize(this.m_talked) > 64 {
-      ArrayErase(this.m_talked, 0);
-    }
     this.EnsureRoster(core);
     let rank = IsDefined(rec) ? rec.rank : 0;
     let who = IsDefined(rec) ? rec.Nick() : "The " + RNRules.FactionName(gang) + " ganger";
@@ -1705,12 +1708,21 @@ public class NemesisDirector extends ScriptableSystem {
       let need = RNIntelMode.TalkPercent(mode, rank, here.fear);
       RNLog("interrogation (mode " + ToString(mode) + "): " + who + " (rank " + ToString(rank) + "), roll " + ToString(roll) + " < " + ToString(need) + "?");
       if roll >= need {
+        // Refused: no second ask, but jacking in is still there (James 14:36).
+        ArrayPush(this.m_refused, hash);
+        if ArraySize(this.m_refused) > 64 {
+          ArrayErase(this.m_refused, 0);
+        }
         core.AddEvent(RNEventKind.NoTalk(), gang, n"", 0, whoId, Max(rank, 1) + 1, 1);
         RNNotify(game, who + " won't talk.");
         return;
       }
     } else {
       RNLog("jack-in: " + who + " (rank " + ToString(rank) + ")");
+    }
+    ArrayPush(this.m_talked, hash);
+    if ArraySize(this.m_talked) > 64 {
+      ArrayErase(this.m_talked, 0);
     }
     this.TellLead(npc, rec, gang, rank, who, whoId);
     if mode == RNIntelMode.JackIn() {
