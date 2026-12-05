@@ -90,3 +90,7 @@ Every 6 game hours (slow tick) like drifts 1 toward 0 (informants keep theirs), 
 ## Settings (4b)
 
 A SETTINGS hub button (below the GANGS / WORLD / CONTACTS row, same size, centred under WORLD; `RNHub.RowDrop()` is its drop in Hooks/HubMenuHook.reds) opens a Settings tab on the mod's screen (saved in the game save): **Event density** (normal / low / high) scales the gaps between hunts (5 min), events (3 min) and street groups by 1x / 2x / 0.6x; **Text pop-ups** ON/OFF hides the on-screen text notice (texts stay in the list).
+
+## Light romance (4c)
+
+A vendor V gets close to (like 70+, 6+ visits) becomes **fond** (`RNPerson.fond`). Fond people: send a warm text about every 2 days at most (25% each 6-hour turn), send a "miss you" text after 5 days without a visit, and greet V warmly at the counter (22 lines). It is only texts and greetings, never forced, and it fades if like drops under 30. Settings > Fondness ON/OFF (default ON) switches it off and drops existing fondness. 60 new lines (TextFond 22, TextMiss 16, MemFond 22). Decision: no scenes, no quests; the plan's fuller romance can be built on `fond` later.

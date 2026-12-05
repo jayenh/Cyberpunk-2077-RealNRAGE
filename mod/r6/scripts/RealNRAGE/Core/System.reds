@@ -15,6 +15,7 @@ public class RealNRAGESystem extends ScriptableSystem {
   // Settings (Phase 4b, CONTACTS page): density 0 normal, 1 low, 2 high; popups off hides text popups (texts stay in CONTACTS).
   private persistent let m_density: Int32;
   private persistent let m_popupsOff: Bool;
+  private persistent let m_romanceOff: Bool;
   // Off-screen news, newest last, the latest RNRules.MaxEvents() kept.
   private persistent let m_events: array<ref<RNEvent>>;
 
@@ -376,6 +377,8 @@ public class RealNRAGESystem extends ScriptableSystem {
     if this.m_density == 2 { return "HIGH"; }
     return "NORMAL";
   }
+  public func RomanceOff() -> Bool { return this.m_romanceOff; }
+  public func ToggleRomance() -> Void { this.m_romanceOff = !this.m_romanceOff; }
   public func PopupsOff() -> Bool { return this.m_popupsOff; }
   public func TogglePopups() -> Void { this.m_popupsOff = !this.m_popupsOff; }
   public func LastLossRoll() -> Float { return this.m_lastLossRoll; }

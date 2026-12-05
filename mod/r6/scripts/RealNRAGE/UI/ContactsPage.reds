@@ -522,6 +522,7 @@ public class RNContactsPage extends IScriptable {
   private func FillSettings(core: ref<RealNRAGESystem>) -> Void {
     this.Header(this.m_middle, "SETTINGS");
     this.Action(this.m_middle, "Event density: " + core.DensityName(), "How often hunts, street groups and world events turn up. Click to change: normal, low, high.", 8, 0, n"");
+    this.Action(this.m_middle, "Fondness: " + (core.RomanceOff() ? "OFF" : "ON"), "Whether people V gets close to can grow fond of V: warm texts and greetings, nothing more. Click to switch.", 10, 0, n"");
     this.Action(this.m_middle, "Text pop-ups: " + (core.PopupsOff() ? "OFF" : "ON"), "Texts always stay in this list. Click to show or hide the pop-up.", 9, 0, n"");
   }
 
@@ -588,10 +589,12 @@ public class RNContactsPage extends IScriptable {
       this.OpenConfirm(i);
       return;
     }
-    if this.m_kinds[i] == 8 || this.m_kinds[i] == 9 {
+    if this.m_kinds[i] == 8 || this.m_kinds[i] == 9 || this.m_kinds[i] == 10 {
       let sys = RealNRAGESystem.Get(this.m_game);
       if this.m_kinds[i] == 8 {
         sys.CycleDensity();
+      } else if this.m_kinds[i] == 10 {
+        sys.ToggleRomance();
       } else {
         sys.TogglePopups();
       }

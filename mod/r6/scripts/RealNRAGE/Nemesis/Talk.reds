@@ -317,6 +317,8 @@ public class RNTalk extends IScriptable {
       cat = roll < 50 ? RNLines.MemWary() : 0;
     } else if RNMemory.Has(p.memory, RNMemory.Helped()) && roll < 40 {
       cat = RNLines.MemHelped();
+    } else if p.fond && roll < 55 {
+      cat = RNLines.MemFond();
     } else if p.like >= 30 && roll < 55 {
       cat = RNLines.MemFriend();
     } else if roll < 25 {
