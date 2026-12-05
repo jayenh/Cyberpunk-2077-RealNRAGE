@@ -159,7 +159,9 @@ public class NemesisDirector extends ScriptableSystem {
       }
       let turf = RNTurfSystem.Get(npc.GetGame());
       let core = RealNRAGESystem.Get(npc.GetGame());
-      if IsDefined(turf) && IsDefined(street) && IsDefined(core) {
+      // Not while a save is still loading: the district isn't known yet and the gangers around V's load spot would
+      // all become "hideouts in Night City" right where V stands (play test 14:38).
+      if IsDefined(turf) && IsDefined(street) && IsDefined(core) && TDBID.IsValid(street.CurrentDistrict()) {
         turf.Learn(gang, npc.GetWorldPosition(), street.CurrentDistrict(), core.Now());
       }
     }
@@ -1457,6 +1459,13 @@ public class NemesisDirector extends ScriptableSystem {
     if rec.tracked {
       RealNRAGESystem.Get(this.GetGameInstance()).AddEvent(RNEventKind.Tracked(), rec.gang, n"", rec.id, 0, rec.rank);
     }
+    // A hideout right where V stands leads nowhere (play test 14:38: pinned 2 m from V): they hole up elsewhere.
+    if rec.tracked && rec.hideout != 0 && IsDefined(GetPlayer(this.GetGameInstance())) {
+      let held = RNTurfSystem.Get(this.GetGameInstance()).FindHideout(rec.hideout);
+      if IsDefined(held) && Vector4.Distance(GetPlayer(this.GetGameInstance()).GetWorldPosition(), held.Position()) < RNTurfRules.LeadMinDistance() {
+        rec.hideout = 0;
+      }
+    }
     if rec.tracked && !this.AssignHideout(core, rec, new Vector4(0.0, 0.0, 0.0, 1.0), false)
         && !(IsDefined(GetPlayer(this.GetGameInstance())) && this.HideoutNear(core, rec, GetPlayer(this.GetGameInstance()).GetWorldPosition())) {
       RNNotify(this.GetGameInstance(), "Tracking " + rec.Nick() + ". Nobody knows where the " + RNRules.FactionName(rec.gang)
@@ -1529,13 +1538,14 @@ public class NemesisDirector extends ScriptableSystem {
   // The district a lead holes up in, for talk ("" if nobody knows; then their own district, if any).
   public func HideoutDistrict(rec: ref<NemesisRecord>) -> String {
     let h = rec.hideout != 0 ? RNTurfSystem.Get(this.GetGameInstance()).FindHideout(rec.hideout) : null;
-    if IsDefined(h) {
+    if IsDefined(h) && TDBID.IsValid(h.district) {
       return RNStreetSystem.DistrictName(h.district);
     }
     return TDBID.IsValid(rec.district) ? RNStreetSystem.DistrictName(rec.district) : "the city";
   }
 
-  // Where a lead is, for messages and CONTACTS: "a hideout in Kabuki", or "" if nobody knows.
+  // Where a lead is, for messages and CONTACTS: "a Tyger Claws hideout in Kabuki, about 600 m north-east of V", or ""
+  // if nobody knows. The district is left out when the game didn't say (it used to read "in Night City").
   public func HideoutText(rec: ref<NemesisRecord>) -> String {
     if rec.hideout == 0 {
       return "";
@@ -1544,7 +1554,15 @@ public class NemesisDirector extends ScriptableSystem {
     if !IsDefined(h) {
       return "";
     }
-    return "a hideout in " + RNStreetSystem.DistrictName(h.district);
+    let text = "a " + RNRules.FactionName(h.gang) + " hideout";
+    if TDBID.IsValid(h.district) {
+      text += " in " + RNStreetSystem.DistrictName(h.district);
+    }
+    let player = GetPlayer(this.GetGameInstance());
+    if IsDefined(player) {
+      text += ", " + RNWhere.FromV(player.GetWorldPosition(), h.Position());
+    }
+    return text;
   }
 
   // One map pin, on the tracked lead's hideout, while the faction's heat lets them out. Made again after a load.
@@ -1770,7 +1788,9 @@ public class NemesisDirector extends ScriptableSystem {
     if !TDBID.IsValid(lead.district) {
       lead.district = street.CurrentDistrict();
     }
-    this.AssignHideout(core, lead, npc.GetWorldPosition(), true);
+    // Never the spot V is standing on (play test 14:38): one of their known hideouts away from V, or a place a few
+    // hundred metres off.
+    this.HideoutNear(core, lead, npc.GetWorldPosition());
     core.AddEvent(RNEventKind.Interrogated(), gang, n"", lead.id, whoId, lead.rank);
     let where = this.HideoutText(lead);
     RNNotify(game, who + " talks: " + RNRules.Title(gang, lead.rank) + " " + lead.Name() + RNRules.FactionOf(gang)

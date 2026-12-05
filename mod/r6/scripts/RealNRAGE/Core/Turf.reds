@@ -224,13 +224,14 @@ public class RNTurfSystem extends ScriptableSystem {
       if Equals(h.gang, gang) {
         let d = Vector4.Distance(vPos, h.Position());
         let score = d;
+        // Never one on top of V (play test 14:38): a lead there leads nowhere.
         if d < minDist {
-          score += 50000.0;
+          score = 100000000.0;
         }
         if TDBID.IsValid(district) && h.district != district {
           score += 20000.0;
         }
-        if score < bestScore {
+        if score < bestScore && d >= minDist {
           bestScore = score;
           best = h;
         }
