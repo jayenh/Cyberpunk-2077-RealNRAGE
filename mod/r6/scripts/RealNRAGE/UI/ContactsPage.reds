@@ -390,9 +390,9 @@ public class RNContactsPage extends IScriptable {
         + (p.fear > 0 ? "  ·  fear " + ToString(p.fear) : "");
       if p.informant {
         // Leads are bought face to face now (Nemesis/Talk.reds, James 12:35), so this row is just who they are.
-        this.Plain(this.m_left, "Informant " + p.Name(), sub, RNUi.Rgb(255, 220, 90));
+        this.Plain(this.m_left, "Informant " + p.Label(), sub, RNUi.Rgb(255, 220, 90));
       } else {
-        this.Plain(this.m_left, p.Name(), sub, RNUi.White());
+        this.Plain(this.m_left, p.Label(), sub, RNUi.White());
       }
       n += 1;
     }

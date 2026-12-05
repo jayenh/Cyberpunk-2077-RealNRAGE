@@ -38,7 +38,13 @@ public class RNPerson {
   public persistent let lastRefused: Float;
   public persistent let lastSold: Float;
 
+  // Their own name (made from their id); the shop is Role().
   public func Name() -> String {
+    return RNVendorNames.Of(this.id);
+  }
+
+  // What they are: the Vendor record's name ("Clothing Vendor").
+  public func Role() -> String {
     let r = TweakDBInterface.GetVendorRecord(this.vendorID);
     if IsDefined(r) {
       let n = GetLocalizedText(r.LocalizedName());
@@ -46,7 +52,11 @@ public class RNPerson {
         return n;
       }
     }
-    return "A vendor";
+    return "Vendor";
+  }
+
+  public func Label() -> String {
+    return this.Name() + ", " + this.Role();
   }
 }
 

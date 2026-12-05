@@ -1692,7 +1692,7 @@ public class NemesisDirector extends ScriptableSystem {
     if !IsDefined(h) {
       return "";
     }
-    let text = "a " + RNRules.FactionName(h.gang) + " hideout";
+    let text = "a " + RNRules.FactionName(NotEquals(h.gang, n"") ? h.gang : rec.gang) + " hideout";
     if TDBID.IsValid(h.district) {
       text += " in " + RNStreetSystem.DistrictName(h.district);
     }
