@@ -45,7 +45,7 @@ public class RNDownedPrompt extends IScriptable {
   // The fear panel (James 14:01, 15:43): fear of the ganger V is looking at, the word for how likely they are to talk,
   // and what scares them (aiming at them, chrome out, a hit). The game's own hints are the fallback if the panel
   // can't be drawn.
-  private let m_fear: Float;
+  private let m_state: ref<RNFearState>;
   private let m_info: ref<RNFearInfo>;
   private let m_book: ref<RNFearBook>;
   private let m_lastTickAt: Float;
@@ -92,15 +92,35 @@ public class RNDownedPrompt extends IScriptable {
     if !IsDefined(player) || !IsDefined(this.m_info) {
       return;
     }
-    let f = this.m_fear - RNFearRules.DecayPerSecond() * dt;
+    // What V does adds a random amount, scaled by how this person takes it, until that kind of threat has done all it
+    // can to them (James 16:04). Fear otherwise cools back toward where it started.
+    let st = this.m_state;
+    let p = this.m_info.profile;
+    let f = st.fear - RNFearRules.DecayPerSecond() * dt;
     if this.PlayerAiming(player) {
-      f += RNFearRules.AimPerSecond() * dt;
+      let g = MinF(RNFearRules.AimPerSecond() * dt * p.aimK * RandRangeF(0.3, 1.7), p.capAim - st.aimGained);
+      if g > 0.0 {
+        st.aimGained += g;
+        f += g;
+      }
     }
     if this.ChromeOut(player) {
-      f += RNFearRules.ChromePerSecond() * dt;
+      let g = MinF(RNFearRules.ChromePerSecond() * dt * p.chromeK * RandRangeF(0.3, 1.7), p.capChrome - st.chromeGained);
+      if g > 0.0 {
+        st.chromeGained += g;
+        f += g;
+      }
     }
-    f += RNFearRules.HitOnce() * Cast<Float>(this.m_director.TakeHurt(EntityID.GetHash(npc.GetEntityID())));
-    this.m_fear = ClampF(f, 0.0, 100.0);
+    let hits = this.m_director.TakeHurt(EntityID.GetHash(npc.GetEntityID()));
+    while hits > 0 {
+      let g = MinF(RandRangeF(RNFearRules.HitMin(), RNFearRules.HitMax()) * p.hitK, p.capHit - st.hitGained);
+      if g > 0.0 {
+        st.hitGained += g;
+        f += g;
+      }
+      hits -= 1;
+    }
+    st.fear = MaxF(RNFearRules.Start(this.m_info.factionFear, this.m_info.beaten), ClampF(f, 0.0, 100.0));
     this.ShowPanel(npc);
   }
 
@@ -125,11 +145,16 @@ public class RNDownedPrompt extends IScriptable {
   }
 
   private func Chance() -> Int32 {
-    return RNFearRules.Chance(this.m_fear, RNFearRules.Resistance(this.m_info.rank, this.m_info.hate, this.m_info.spared));
+    // One of the few who never talk: no fear is enough.
+    if this.m_info.profile.iron {
+      return 0;
+    }
+    return RNFearRules.Chance(this.m_state.fear, RNFearRules.Resistance(this.m_info.rank, this.m_info.hate, this.m_info.spared, this.m_info.profile.loyalty));
   }
 
   private func ShowPanel(npc: ref<ScriptedPuppet>) -> Void {
-    this.m_canAsk = this.m_director.CanAsk(npc, this.m_fear);
+    let wontTalk = this.m_info.profile.iron && this.m_state.refusals >= 1;
+    this.m_canAsk = this.m_director.CanAsk(npc, this.m_state.fear) && !wontTalk;
     let panel = RNFearPanel.Find(true);
     if !IsDefined(panel) {
       if !this.m_hintsOn {
@@ -138,7 +163,7 @@ public class RNDownedPrompt extends IScriptable {
       }
       return;
     }
-    panel.Update(this.m_info.name, this.m_fear, RNFearRules.Band(this.Chance()), this.m_canAsk, !this.m_canAsk);
+    panel.Update(this.m_info.name, this.m_state.fear, wontTalk ? 3 : RNFearRules.Band(this.Chance()), this.m_canAsk, !this.m_canAsk);
     this.m_panelOn = true;
   }
 
@@ -152,11 +177,6 @@ public class RNDownedPrompt extends IScriptable {
     }
   }
 
-  private func StoreFear() -> Void {
-    if IsDefined(this.m_target) && IsDefined(this.m_book) {
-      this.m_book.Put(EntityID.GetHash(this.m_target.GetEntityID()), this.Now(), this.m_fear);
-    }
-  }
 
   private func FindTarget() -> ref<ScriptedPuppet> {
     let player = GetPlayer(this.m_game);
@@ -182,18 +202,15 @@ public class RNDownedPrompt extends IScriptable {
     if this.m_showing && this.m_target == npc {
       return;
     }
-    if this.m_showing {
-      this.StoreFear();
-    }
     this.m_target = npc;
     this.m_info = this.m_director.FearInfo(npc);
     if !IsDefined(this.m_book) {
       this.m_book = new RNFearBook();
     }
-    this.m_fear = this.m_book.Get(EntityID.GetHash(npc.GetEntityID()), this.Now(),
+    this.m_state = this.m_book.Get(EntityID.GetHash(npc.GetEntityID()), this.Now(),
       RNFearRules.Start(this.m_info.factionFear, this.m_info.beaten));
     this.m_lastTickAt = 0.0;
-    this.m_canAsk = this.m_director.CanAsk(npc, this.m_fear);
+    this.m_canAsk = this.m_director.CanAsk(npc, this.m_state.fear);
     // F asks, holding F jacks in (James 12:59): the fear panel says so, or the game's own hints if it can't be drawn.
     this.m_showing = true;
     if !this.m_listening {
@@ -222,7 +239,6 @@ public class RNDownedPrompt extends IScriptable {
   }
 
   private func Hide() -> Void {
-    this.StoreFear();
     this.HidePanel();
     this.m_target = null;
     if this.m_listening {
@@ -265,15 +281,16 @@ public class RNDownedPrompt extends IScriptable {
 
   private func Act(mode: Int32) -> Void {
     let npc = this.m_target;
-    let fear = this.m_fear;
-    let chance = mode == RNIntelMode.Question() && IsDefined(this.m_info) ? this.Chance() : -1;
-    let hash = IsDefined(npc) ? EntityID.GetHash(npc.GetEntityID()) : 0u;
+    let st = this.m_state;
+    let fear = IsDefined(st) ? st.fear : 0.0;
+    let chance = mode == RNIntelMode.Question() && IsDefined(this.m_info) && IsDefined(st) ? this.Chance() : -1;
     this.Hide();
     if IsDefined(npc) && IsDefined(this.m_director) {
       let lost = this.m_director.GetIntel(npc, mode, chance, fear);
       // A refusal costs the captive some of their fear: V has to scare them again before asking twice.
-      if lost > 0.0 && IsDefined(this.m_book) {
-        this.m_book.Put(hash, this.Now(), MaxF(0.0, fear - lost));
+      if lost > 0.0 && IsDefined(st) {
+        st.fear = MaxF(0.0, fear - lost);
+        st.refusals += 1;
       }
     }
   }

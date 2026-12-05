@@ -10,6 +10,7 @@ public class RNFearPanel extends inkLogicController {
   private let m_fill: wref<inkRectangle>;
   private let m_word: wref<inkText>;
   private let m_hint: wref<inkText>;
+  private let m_hint2: wref<inkText>;
 
   public static func BarWidth() -> Float { return 560.0; }
 
@@ -41,12 +42,12 @@ public class RNFearPanel extends inkLogicController {
     root.SetAnchor(inkEAnchor.BottomLeft);
     root.SetAnchorPoint(new Vector2(0.0, 1.0));
     root.SetMargin(new inkMargin(120.0, 0.0, 0.0, 520.0));
-    root.SetSize(new Vector2(620.0, 230.0));
+    root.SetSize(new Vector2(620.0, 252.0));
     root.SetVisible(false);
     root.Reparent(parent);
-    let back = RNFearPanel.Block(0.0, 0.0, 620.0, 230.0, new Color(Cast<Uint8>(10), Cast<Uint8>(8), Cast<Uint8>(10), Cast<Uint8>(255)), 0.62);
+    let back = RNFearPanel.Block(0.0, 0.0, 620.0, 252.0, new Color(Cast<Uint8>(10), Cast<Uint8>(8), Cast<Uint8>(10), Cast<Uint8>(255)), 0.62);
     back.Reparent(root);
-    let edge = RNFearPanel.Block(0.0, 0.0, 4.0, 230.0, new Color(Cast<Uint8>(94), Cast<Uint8>(246), Cast<Uint8>(255), Cast<Uint8>(255)), 1.0);
+    let edge = RNFearPanel.Block(0.0, 0.0, 4.0, 252.0, new Color(Cast<Uint8>(94), Cast<Uint8>(246), Cast<Uint8>(255), Cast<Uint8>(255)), 1.0);
     edge.Reparent(root);
     let name = RNFearPanel.Label(36, new Color(Cast<Uint8>(236), Cast<Uint8>(236), Cast<Uint8>(236), Cast<Uint8>(255)), 28.0, 16.0);
     name.Reparent(root);
@@ -59,14 +60,17 @@ public class RNFearPanel extends inkLogicController {
     fill.Reparent(root);
     let word = RNFearPanel.Label(40, new Color(Cast<Uint8>(255), Cast<Uint8>(220), Cast<Uint8>(90), Cast<Uint8>(255)), 28.0, 126.0);
     word.Reparent(root);
-    let hint = RNFearPanel.Label(26, new Color(Cast<Uint8>(190), Cast<Uint8>(190), Cast<Uint8>(190), Cast<Uint8>(255)), 28.0, 184.0);
+    let hint = RNFearPanel.Label(26, new Color(Cast<Uint8>(210), Cast<Uint8>(210), Cast<Uint8>(210), Cast<Uint8>(255)), 28.0, 180.0);
     hint.Reparent(root);
+    let hint2 = RNFearPanel.Label(22, new Color(Cast<Uint8>(150), Cast<Uint8>(150), Cast<Uint8>(150), Cast<Uint8>(255)), 28.0, 214.0);
+    hint2.Reparent(root);
     let c = new RNFearPanel();
     c.m_root = root;
     c.m_name = name;
     c.m_fill = fill;
     c.m_word = word;
     c.m_hint = hint;
+    c.m_hint2 = hint2;
     root.AttachController(c);
     return c;
   }
@@ -99,18 +103,26 @@ public class RNFearPanel extends inkLogicController {
     let colour = new Color(Cast<Uint8>(230), Cast<Uint8>(90), Cast<Uint8>(90), Cast<Uint8>(255));
     if band == 1 {
       colour = new Color(Cast<Uint8>(255), Cast<Uint8>(220), Cast<Uint8>(90), Cast<Uint8>(255));
-    } else if band >= 2 {
+    } else if band == 2 {
       colour = new Color(Cast<Uint8>(94), Cast<Uint8>(246), Cast<Uint8>(255), Cast<Uint8>(255));
+    } else if band >= 3 {
+      colour = new Color(Cast<Uint8>(150), Cast<Uint8>(60), Cast<Uint8>(60), Cast<Uint8>(255));
     }
     this.m_fill.SetTintColor(colour);
     this.m_word.SetTintColor(colour);
     this.m_word.SetText(RNFearRules.BandWord(band));
     if canAsk {
-      this.m_hint.SetText("[F] Ask     [Hold F] Jack in     Aim at them or hit them to scare them");
+      this.m_hint.SetText("[F] Ask     [Hold F] Jack in");
+      this.m_hint2.SetText("Aim at them, hit them or show chrome to scare them");
+    } else if band >= 3 {
+      this.m_hint.SetText("[Hold F] Jack in");
+      this.m_hint2.SetText("They will not talk, whatever you do to them");
     } else if askAgain {
-      this.m_hint.SetText("[Hold F] Jack in     They won't talk yet: scare them more to ask again");
+      this.m_hint.SetText("[Hold F] Jack in");
+      this.m_hint2.SetText("They refused: scare them more to ask again");
     } else {
       this.m_hint.SetText("[Hold F] Jack in");
+      this.m_hint2.SetText("");
     }
     this.m_root.SetVisible(true);
   }
@@ -120,37 +132,30 @@ public class RNFearPanel extends inkLogicController {
   }
 }
 
-// Fear of the captive V is dealing with, kept for the ones V has just left (so stepping back and returning doesn't
-// reset it); not saved.
+// What V has done to the captives V has just left, so stepping back and returning doesn't reset it; not saved.
 public class RNFearBook {
   private let m_hashes: array<Uint32>;
-  private let m_fear: array<Float>;
-  private let m_at: array<Float>;
+  private let m_states: array<ref<RNFearState>>;
 
-  public func Get(hash: Uint32, now: Float, start: Float) -> Float {
+  // Their state: kept if V has been dealing with them, cooled for the time V was away, else a fresh one.
+  public func Get(hash: Uint32, now: Float, start: Float) -> ref<RNFearState> {
     let i = ArrayFindFirst(this.m_hashes, hash);
     if i < 0 {
-      return start;
-    }
-    // It cooled while V was away.
-    return MaxF(0.0, this.m_fear[i] - RNFearRules.DecayPerSecond() * (now - this.m_at[i]));
-  }
-
-  public func Put(hash: Uint32, now: Float, fear: Float) -> Void {
-    let i = ArrayFindFirst(this.m_hashes, hash);
-    if i < 0 {
+      let s = new RNFearState();
+      s.fear = start;
+      s.at = now;
       ArrayPush(this.m_hashes, hash);
-      ArrayPush(this.m_fear, fear);
-      ArrayPush(this.m_at, now);
+      ArrayPush(this.m_states, s);
       if ArraySize(this.m_hashes) > 24 {
         ArrayErase(this.m_hashes, 0);
-        ArrayErase(this.m_fear, 0);
-        ArrayErase(this.m_at, 0);
+        ArrayErase(this.m_states, 0);
       }
-      return;
+      return s;
     }
-    this.m_fear[i] = fear;
-    this.m_at[i] = now;
+    let s = this.m_states[i];
+    s.fear = MaxF(start, s.fear - RNFearRules.DecayPerSecond() * (now - s.at));
+    s.at = now;
+    return s;
   }
 }
 
@@ -162,4 +167,5 @@ public class RNFearInfo {
   public let spared: Int32;
   public let beaten: Bool;
   public let factionFear: Int32;
+  public let profile: ref<RNFearProfile>;
 }

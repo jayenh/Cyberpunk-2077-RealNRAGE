@@ -1735,6 +1735,10 @@ public class NemesisDirector extends ScriptableSystem {
     info.beaten = IsDefined(rec) && rec.timesBeatenByV > 0;
     let street = RNStreetSystem.Get(npc.GetGame());
     info.factionFear = street.StandingAt(gang, street.CurrentDistrict()).fear;
+    // Their character: a named member's by id, a plain ganger's by who they are in the world.
+    let seed = IsDefined(rec) ? rec.id : Cast<Int32>(EntityID.GetHash(npc.GetEntityID()) % 100000u) + 1000;
+    info.profile = RNFearProfile.Make(seed, info.rank);
+    info.profile.loyalty = IsDefined(rec) ? rec.Loyalty() : info.profile.loyalty;
     return info;
   }
 
