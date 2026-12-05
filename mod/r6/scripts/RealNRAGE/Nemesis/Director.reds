@@ -68,6 +68,7 @@ public class NemesisDirector extends ScriptableSystem {
   private let m_streetSince: Float;
   private let m_nextHuntAt: Float;
   private let m_loadWaited: Bool;
+  private let m_safeSince: Float;
   private let m_loadAt: Float;
   private let m_wasSafe: Bool;
   private let m_calmUntil: Float;
@@ -1560,6 +1561,25 @@ public class NemesisDirector extends ScriptableSystem {
       }
       if this.m_huntIsTarget {
         return;
+      }
+      // James 22:16: a hunt that began in the corridor followed V into the apartment. Once V has been somewhere safe for
+      // 6 real seconds the hunters give up and leave (they come back later, as after losing V).
+      if RNSpawnSpot.SafeHere(this.GetGameInstance(), player) {
+        if this.m_safeSince <= 0.0 {
+          this.m_safeSince = this.RealNow();
+        }
+        if this.RealNow() - this.m_safeSince > 6.0 {
+          if IsDefined(rec) && rec.alive {
+            rec.state = RNState.Waiting();
+            rec.returnAt = core.Now() + 2.0 * RNRules.Hour();
+          }
+          RNLog("hunt called off: V is somewhere safe");
+          this.m_safeSince = 0.0;
+          this.EndHunt(true);
+          return;
+        }
+      } else {
+        this.m_safeSince = 0.0;
       }
       if !IsDefined(rec) || gone || far {
         if IsDefined(rec) && rec.alive {
