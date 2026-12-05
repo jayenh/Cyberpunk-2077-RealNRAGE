@@ -121,6 +121,16 @@ public class NemesisDirector extends ScriptableSystem {
     }
   }
 
+  // The lead pin's map tooltip text (James 16:42): "LEAD", then who it is for.
+  public func LeadPinTitle() -> String {
+    let rec = RealNRAGESystem.Get(this.GetGameInstance()).FindRecord(this.m_leadPinRec);
+    return IsDefined(rec) ? "Lead: " + rec.Name() : "Lead";
+  }
+  public func LeadPinDetail() -> String {
+    let rec = RealNRAGESystem.Get(this.GetGameInstance()).FindRecord(this.m_leadPinRec);
+    return IsDefined(rec) ? RNRules.Title(rec.gang, rec.rank) + RNRules.FactionOf(rec.gang) + ". Hideout." : "";
+  }
+
   public func IsLeadPin(id: NewMappinID) -> Bool {
     if id.value == 0ul {
       return false;
