@@ -1032,6 +1032,7 @@ public class NemesisDirector extends ScriptableSystem {
         }
         rank -= 1;
       }
+      this.TakeFromQueue(core, gang);
       while core.CountAt(gang, 1) < RNRules.BaseRecruits() {
         if !IsDefined(core.NewMember(gang, 1)) {
           break;
@@ -1041,6 +1042,25 @@ public class NemesisDirector extends ScriptableSystem {
       if made > 0 {
         RNLog("hierarchy: " + RNRules.FactionName(gang) + " +" + ToString(made) + " members");
       }
+    }
+  }
+
+  // Someone V handed over waits in the queue until the bottom rank has room, then joins it, with a message every time.
+  private func TakeFromQueue(core: ref<RealNRAGESystem>, gang: CName) -> Void {
+    while core.CountAt(gang, 1) < RNRules.BaseRecruits() {
+      let next: ref<NemesisRecord>;
+      for r in core.Records() {
+        if r.alive && r.queued && Equals(r.gang, gang) && !r.crew && r.state != RNState.Hunting() && (!IsDefined(next) || r.id < next.id) {
+          next = r;
+        }
+      }
+      if !IsDefined(next) {
+        return;
+      }
+      next.queued = false;
+      core.AddEvent(RNEventKind.StepUp(), gang, n"", next.id, 0, 1);
+      RNNotify(this.GetGameInstance(), next.Nick() + " has a place again: back with the " + RNRules.FactionName(gang) + " as " + RNRules.Title(gang, 1) + ", still hating V.");
+      RNLog("queue: " + next.Name() + " joins the " + RNRules.FactionName(gang) + " bottom rank");
     }
   }
 
@@ -3680,6 +3700,8 @@ public class NemesisDirector extends ScriptableSystem {
     rec.crew = false;
     rec.gang = home;
     rec.rank = 1;
+    // No room at the bottom: they wait their turn, off the ladder (James 19:41).
+    rec.queued = core.CountAt(home, 1) >= RNRules.BaseRecruits();
     rec.hate = 100;
     rec.fear = 0;
     rec.origin = RNOrigin.Fought();
@@ -3697,9 +3719,23 @@ public class NemesisDirector extends ScriptableSystem {
     }
     let street = RNStreetSystem.Get(this.GetGameInstance());
     street.Cool(home, RNHeatRules.SendBackCool(), RNHeatRules.SendBackRespect());
+    // Sometimes the gang just kills them. Permanent: dead, no survival roll, never back (James 19:41).
+    if RandRange(0, 100) < RNHeatRules.SendBackKillPercent() {
+      rec.queued = false;
+      rec.presumedDead = false;
+      this.Remove(core, rec, RNFate.KilledInFeud());
+      RNWorldSim.OnDeath(core, rec, home, this.GetGameInstance());
+      core.AddEvent(RNEventKind.SentBack(), home, n"", rec.id, 0, 1);
+      RNNotify(this.GetGameInstance(), rec.Nick() + " was killed by the " + RNRules.FactionName(home) + " the moment V handed them over.");
+      RNLog("handed over " + rec.Name() + " to the " + RNRules.FactionName(home) + ", who killed them");
+      return true;
+    }
     core.AddEvent(RNEventKind.SentBack(), home, n"", rec.id, 0, 1);
     street.Send(RNTextKind.SentBack(), rec.id, 0, home);
-    RNLog("handed over " + rec.Name() + " to the " + RNRules.FactionName(home));
+    if rec.queued {
+      RNNotify(this.GetGameInstance(), rec.Nick() + " has to wait for a place with the " + RNRules.FactionName(home) + ": the bottom rank is full.");
+    }
+    RNLog("handed over " + rec.Name() + " to the " + RNRules.FactionName(home) + (rec.queued ? " (queued)" : ""));
     return true;
   }
 }

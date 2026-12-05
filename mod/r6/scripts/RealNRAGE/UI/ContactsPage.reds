@@ -134,7 +134,7 @@ public class RNContactsPage extends IScriptable {
       }
       what = "Hand " + rec.Name() + " over to the " + RNRules.FactionName(rec.formerGang) + "?";
       effect = "Betray them to the gang they left: a big drop in the " + RNRules.FactionName(rec.formerGang)
-        + "'s heat. They leave your crew and will hate you for the rest of their life.";
+        + "'s heat. They leave your crew and will hate you for the rest of their life. The gang may simply kill them (about one in four, for good), and if its bottom rank is full they wait in a queue for a place.";
     } else if kind == 7 {
       let rec = core.FindRecord(this.m_ids[row]);
       if !IsDefined(rec) {

@@ -383,3 +383,10 @@ as before (`ResurfaceOffscreen`). Heads who may not hunt still resurface. Ambiti
 - **Heads are never touched by events that don't involve V.** `RandomMember` (arrests, feuds, off-screen deaths) and
   `LoseOffscreen` skip rank 5; betrayal only aims at ranks 2 to 4 (a betrayer is rank 1 to 3); infighting is between members of
   the same rank 1 to 4, so rank 4 never fights the head. A head's seat changes only through V (or his own return).
+
+## Handing over a crew member: queue and kill (2026-12-05, James 19:41)
+
+Nobody is kicked out. If the old gang's bottom rank already has `BaseRecruits` (8) members, the handed-over member is
+`queued` (off the ladder: `Active()` and `HoldsSeat` are false, they still hate V and may hunt) and takes a bottom place when one
+opens (`TakeFromQueue`, run by `EnsureRoster` before new recruits are made), with a message each time. A hand-over also has a 25%
+chance (`SendBackKillPercent`) that the gang kills them: permanent, no survival roll, with a message.

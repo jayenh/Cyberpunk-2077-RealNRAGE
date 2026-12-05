@@ -90,8 +90,12 @@ public class NemesisRecord {
 
   // On the ladder: alive, and not one V thinks is dead (a presumed-dead survivor is out of sight until he returns).
   public func Active() -> Bool {
-    return this.alive && !this.presumedDead;
+    return this.alive && !this.presumedDead && !this.queued;
   }
+
+  // Handed over to their old gang while its bottom rank was full (James 19:41): they wait in a queue, off the ladder, and
+  // take a bottom seat when one opens (NemesisDirector.TakeFromQueue). They still hate V and may hunt.
+  public persistent let queued: Bool;
 
   // Name plus earned title: Kenji "Razorwire" Mori, the Scorched.
   // The title stays secret while V thinks he is dead (it was earned surviving V).
@@ -120,7 +124,7 @@ public class NemesisRecord {
   // Counts against his rank's seats: on the ladder, a presumed-dead survivor (always: the seat waits for him), or
   // a dead member whose seat is still being held.
   public func HoldsSeat(now: Float) -> Bool {
-    return this.Active() || (this.alive && this.presumedDead) || this.seatHeldUntil > now;
+    return this.Active() || (this.alive && this.presumedDead && !this.queued) || (!this.queued && this.seatHeldUntil > now);
   }
 
   // Something about him V may see: a presumed-dead stranger V never knew (a plain ganger who lived) stays unseen
