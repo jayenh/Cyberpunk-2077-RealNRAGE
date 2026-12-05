@@ -73,6 +73,8 @@ spawns, one pass over the hideouts, once per ganger. On load, the log reports re
 - Leads placed at a hideout far from where V questioned them: navmesh snapping within 10 m of the learned spot.
 - How many hideouts a normal session learns, and whether 150 m spacing feels right.
 - Whether wars start at a good pace (dev key `\` runs a turn; `-` forces one).
+- Stories: whether `hitFlag.Headshot` and the dominating damage type read right for every weapon; whether
+  `BaseStatusEffect.Cloaked` plus the Fear state looks like a getaway on a spawned NPC.
 
 ## Full heat: consequences and ways down (James, 04:23 to 04:29)
 
@@ -115,3 +117,40 @@ The limits James agreed: anyone with a grudge still hunts V whatever the heat, a
 6. **Bounty hunters never come from a faction at war with the one paying.**
 7. **Giving up a head is not allowed**: a head still needs V's own lead (James, 22:40).
 8. **All the new CONTACTS actions ask to confirm**, like payments; the box says PAY for payments and DO IT otherwise.
+
+## Stories: survival, comebacks and legacy (James, 04:52 to 05:01)
+
+After Shadow of Mordor: fewer, more memorable enemies whose history with V carries on. Code: `Core/Records.reds`
+(RNStory, RNCause, RNStoryRules), `Core/Epithets.reds` (generated), `Hooks/HitHook.reds` (how V hurt them),
+`Nemesis/Director.reds` (stories section), `UI/Story.reds`, GANGS dossier and WORLD > FALLEN.
+
+| System | How it works |
+| --- | --- |
+| How V hurt them | Every hit V lands records a cause: gun, blade, blunt, fire, shock, toxin, quickhack, explosion, headshot. Damage over time doesn't overwrite it. A lethal takedown, a headshot or an explosion leaves no doubt. |
+| Unconfirmed kills | Any other kill: "X is down". They are presumed dead: off the ladder, seat filled, friends swear revenge, an heir named. V has 45 s to come within 3.5 m of the body (looting counts) to make sure ("You made sure."). Leaving (60 m) or waiting it out rolls the survival chance. A save/load mid-check rolls on the next tick. |
+| Survival odds | Plain ganger 10%. Named: 40% + 5% per rank - 10% per earlier survival, 10..65%. Heads never below 25%, and even a "certain" kill on a head is unconfirmed. |
+| Hidden survival | Nothing on screen. The card says PRESUMED DEAD either way. He gets chrome against the cause (resistances +35, or +15% health for guns and headshots), and maybe a title: 60% on the first survival, certain after. |
+| Titles | 355 original titles, 35 per cause plus 40 general ones, append-only. Never one anyone alive holds, preferably one nobody in the save has had, else one nobody in his faction had. Shown as "Name, the Scorched" once he's back. |
+| Comebacks | When he hunts again: "X is alive: \"You burned me in Kabuki. Your turn.\"" The whole story is revealed, he retakes his rank (the least-hating holder moves down) and climbs if a seat above is open. |
+| Escapes | Below 25% health, once a fight: cloaks, panics, gone after 4 s unless V finishes him. 45% for cold tempers, 10% for hot-heads, 25% otherwise, 20% for heads. +10 hate. |
+| Heirs | A nemesis V kills leaves an heir: whoever took the seat, else kin or a friend in the same faction. Heir hates V (20 + a quarter of the dead one's hate) and, with the same body and rank, wears his chrome. |
+| Off-screen protection | Someone with history with V dies in a feud 10% of the time instead of 40%. Arrests and off-screen deaths take only strangers. |
+| Cap and reasons | At most 8 nemeses hunting. Nobody hunts V without history or a reason (revenge, bounty, contract, heir). |
+| History | GANGS dossier: HISTORY WITH V, newest 6 revealed lines, HEIR TO X. WORLD > FALLEN: V's dead or presumed-dead enemies with their last 4 lines. Feed: LEFT FOR DEAD, HEIR, GOT AWAY; KILLED BY V says when V made sure. |
+
+### Decisions
+
+1. **Order built:** odds and data first, then cause tracking and unconfirmed kills (everything else hangs off them),
+   then survivals, comebacks, escapes, heirs, protection, and the screens last.
+2. **The roll happens after the body check, not at the kill**, so walking up to the body really decides it.
+3. **The gang thinks he's dead too:** the seat fills and revenge is sworn at once. If he lives, both are still true
+   when he returns, which makes for a fight over the seat.
+4. **Survivors V never knew (plain gangers) stay invisible** until they turn up, so nothing hints at the survival.
+5. **Titles are kept secret while presumed dead**, and only the first title sticks (later survivals add a line, not
+   a new name).
+6. **Guns and headshots adapt with health (+15%)**: the game applies no resistance to ranged hits, so a resistance
+   would do nothing.
+7. **A head's "certain" kill is still unconfirmed** (James, 22:31: heads always have a chance).
+8. **Escapes cloak and despawn** rather than pathing away: the game has no reliable flee-to-point for spawned NPCs.
+9. **The fallen with a story are never pruned** from the save (they're small and the FALLEN tab needs them).
+10. **Dev key `rn_dev_lucky` has no default key**: the spare keys are all taken. Bind it to e.g. Shift + `]`.

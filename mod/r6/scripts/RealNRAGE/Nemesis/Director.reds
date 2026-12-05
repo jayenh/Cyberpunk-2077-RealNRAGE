@@ -60,6 +60,9 @@ public class NemesisDirector extends ScriptableSystem {
   private let m_checking: array<Int32>;
   // Named nemeses who already tried to run in this fight (record ids; cleared when the hunt ends).
   private let m_escapeTried: array<Int32>;
+  // Dev key: the next survival roll and the next escape roll succeed (not saved).
+  private let m_devLucky: Bool;
+  private let m_devRun: Bool;
 
   private func FirstAttach(id: EntityID) -> Bool {
     for done in this.m_setUp {
@@ -435,9 +438,10 @@ public class NemesisDirector extends ScriptableSystem {
   // V didn't make sure. Whatever the dice say, V sees nothing now.
   private func RollSurvival(core: ref<RealNRAGESystem>, rec: ref<NemesisRecord>, cause: Int32) -> Void {
     let roll = RandRange(0, 100);
-    let need = RNRules.CheatDeathPercent(rec.rank, rec.scars);
+    let need = this.m_devLucky ? 100 : RNRules.CheatDeathPercent(rec.rank, rec.scars);
     RNLog("unconfirmed kill: survival roll " + ToString(roll) + " < " + ToString(need) + "? " + rec.Describe());
     if roll < need {
+      this.m_devLucky = false;
       rec.scars += 1;
       rec.hate = RNRules.HateAfterCheatDeath(rec.hate);
       rec.state = RNState.Waiting();
@@ -543,7 +547,8 @@ public class NemesisDirector extends ScriptableSystem {
     }
     ArrayPush(this.m_escapeTried, rec.id);
     let roll = RandRange(0, 100);
-    let need = RNStoryRules.EscapePercent(rec.Temper(), rec.rank);
+    let need = this.m_devRun ? 100 : RNStoryRules.EscapePercent(rec.Temper(), rec.rank);
+    this.m_devRun = false;
     RNLog("escape roll " + ToString(roll) + " < " + ToString(need) + "? " + rec.Describe());
     if roll >= need {
       return;
@@ -943,6 +948,13 @@ public class NemesisDirector extends ScriptableSystem {
     let r = RNTurfSystem.Get(this.GetGameInstance()).Relation(gang, rivals[0]);
     r.value = RNTurfRules.WarAt() - 5;
     this.WorldTickNow();
+  }
+
+  // Dev key: the next nemesis V leaves for dead lives, and the next one who can run does.
+  public func DevLucky() -> Void {
+    this.m_devLucky = true;
+    this.m_devRun = true;
+    RNNotify(this.GetGameInstance(), "RealNRAGE (dev): the next survival and the next escape will succeed.");
   }
 
   // Dev key: the head of the gang of the angriest nemesis dies, so the seats open and everyone moves up.

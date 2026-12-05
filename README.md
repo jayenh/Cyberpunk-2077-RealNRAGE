@@ -13,7 +13,18 @@ See [docs/PLAN.md](docs/PLAN.md).
 ## What it does today
 
 - **Nemeses.** Knock out a ganger (or, rarely, kill one who turns out to have lived) and they get a name and a grudge.
-  Some game hours later they come hunting V, with backup, tougher each time.
+  Some game hours later they come hunting V, with backup, tougher each time. At most 8 hunt V at once, and nobody
+  hunts V without a reason (V fought them, or revenge, a bounty or a contract).
+- **Make sure, or they come back.** Kill a named nemesis with anything but an explosion, a headshot or a lethal
+  takedown and V only sees them drop: "X is down". Walk up to the body (or loot it) within 45 seconds to make sure.
+  Walk away and they may have lived (40% plus 5% per rank, 10% less for each earlier escape, 10% to 65%; heads
+  never below 25%). V finds out when they turn up again, with chrome against whatever nearly killed them, maybe an
+  earned title (355 of them, never two alike at once: "Kenji Mori, the Scorched"), and a line about where V left them.
+- **Escapes.** A named nemesis below a quarter health may cloak and run (calculating ones more often than hot-heads).
+- **Heirs.** When V kills a nemesis, whoever takes their seat (or someone close to them) takes up the grudge, and,
+  with the same body, their chrome.
+- **Stories.** Each member's GANGS dossier keeps a HISTORY WITH V: how and where every fight went. A survival stays
+  secret (the card says PRESUMED DEAD) until they come back. WORLD > FALLEN lists V's dead enemies and their stories.
 - **13 factions.** Tyger Claws, Maelstrom, Valentinos, 6th Street, Animals, Voodoo Boys, Scavengers, Mox, Wraiths,
   Barghest, Arasaka, Militech and NCPD, each with its own rank titles, names and chrome.
 - **A pyramid hierarchy for every faction**, created when a save first loads: 1 head, 2, 3 and 5 ranked seats, and at least
@@ -128,7 +139,8 @@ Cyberpunk 2077 **2.5** on PC (Steam, GOG or Epic), with these frameworks:
 - Knock a ganger out (non-lethal weapons or fists) and wait about 3 seconds: "*Gang*: *Nick* will remember you."
 - A nemesis comes for V when their return time is up and V is on foot and out of combat. They spawn about 30 m behind V.
   Moving 250 m away calls the hunt off for 2 game hours.
-- Beat them again and they may climb a rank, if a seat above is empty. Kill them and they may cheat death, less often each time.
+- Beat them again and they may climb a rank, if a seat above is empty. Kill them and walk up to the body to make sure;
+  leave it and they may be back.
 - Grab a ganger (the game's grab) and hold them about 3 seconds to question them.
 - Leave a beaten nemesis alive for about 25 seconds and it counts as sparing them.
 - Open **GANGS** or **WORLD** in the menu to follow every faction (on a pad: **LT** / **RT** from the main menu screen).
@@ -158,6 +170,7 @@ F9 quick load), Steam's F11 and F12, and the navigation keys missing from compac
 | `=` | The faction that hates V most fears V 10 more (heat meter) |
 | `\` | The streets move on: one round of off-screen life now (feuds, arrests, deaths, wars, raids, betrayals) |
 | `-` | The faction that hates V most goes to war with its main rival, then the streets move on once |
+| (none) `rn_dev_lucky` | The next nemesis left for dead survives, and the next one who can run gets away (bind any free key, e.g. Shift + `]`) |
 | F8 | Write every record to the log |
 | F10 | Delete every record in this save (hierarchies are regenerated) |
 | `[` / `'` | Old developer hierarchy window / next faction in it |
@@ -179,12 +192,12 @@ Design notes and play test results: [docs/PHASE1.md](docs/PHASE1.md), [docs/PHAS
 
 ```
 mod/                 mirrors the game folder; copied into the game as-is
-  r6/scripts/RealNRAGE/Core/      saved records, rules (self-tested), names, chrome tables, boss records,
+  r6/scripts/RealNRAGE/Core/      saved records and their stories, rules (self-tested), names, titles, chrome tables, boss records,
                                   the street (standing, people, texts), turf (hideouts, relations, wars)
   r6/scripts/RealNRAGE/Nemesis/   the director (hunts, the hierarchy, hideout camps) and WorldSim (Phase 3 off-screen world)
   r6/scripts/RealNRAGE/Hooks/     game hooks, one per file
   r6/scripts/RealNRAGE/UI/        the GANGS, WORLD and CONTACTS menu screens (MenuScreen, GangPage, WorldPage,
-                                  ContactsPage, Widgets)
+                                  ContactsPage, Widgets, Story: history lines)
   r6/scripts/RealNRAGE/Spikes/    Phase 0 experiments
   bin/x64/plugins/cyber_engine_tweaks/mods/RealNRAGE-dev/   developer keys (CET), not for players
 docs/
@@ -199,7 +212,7 @@ docs/
 tools/deploy.ps1     copy mod/ into the game, optionally launching it
 tools/lint.sh        type-check mod/ against the game's compiled scripts, no game needed; also checks every
                      faction has chrome records and names
-tools/gen/           generators for Core/Names.reds and Core/Chrome.reds
+tools/gen/           generators for Core/Names.reds, Core/Chrome.reds and Core/Epithets.reds (earned titles)
 ```
 
 ## Licence and credits
