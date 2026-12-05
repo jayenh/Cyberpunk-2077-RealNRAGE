@@ -12,3 +12,17 @@ characters (Claire at the Afterlife...) are never renamed by the mod.
   "named character" or "generic vendor" for each first visit so a wrong guess shows up in `gamelog.log`.
 - Opinion = like - fear/2. Shop prices follow it: friends (20+) up to 10% off, wronged or frightened (-20 or below) up to 15% more
   (`RNStreetRules.OpinionPrice`, applied in `Hooks/VendorPriceHook.reds` next to the full-heat markup).
+
+## Step 2: memory, talk, rumours, texts, favours
+
+- `RNPerson.memory` flags (RNMemory: Threatened, Helped), `lastHurt`, `lastHelped`.
+- V hurting a vendor (HitHook): like -25, fear +20 (once a minute); others in the district: like -4, fear +5 (rumour spread).
+- V beating any gang member (Director.KilledByV): people in the district like +2 and remember being helped (once an hour each).
+- Opening lines (Nemesis/Talk.reds `Opening`): before their answer, a line by memory: first meeting, threatened, wary (fear 30+),
+  helped, friend (like 30+), or a rumour of V's latest kill. 170 new lines in tools/gen/dialogue.py (MemFirst/Threatened/Wary/
+  Helped/Friend, RumourV). Never repeat until the pool is used.
+- Texts: informants text thanks after V helps their district (15%, once per 12 h); friends (like 40+) ask a favour on a visit
+  (25%, once per 36 h): hurt a member of a named faction within 18 h; done = 400 eddies and a text. 47 new text lines,
+  chosen by variant index and never the same twice running.
+- Named characters are never renamed (step 1).
+- Not done: romance (last, optional), settings screen, release polish.

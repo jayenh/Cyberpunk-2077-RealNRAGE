@@ -724,3 +724,64 @@ D["RumourV"] = [
     "The way people tell it, you're the new law in {district}.",
     "Sources say you made a name this week. In the wrong places too.",
 ]
+
+# ---- Phase 4: texts from people V knows (variant = line index, never the same twice running) ----
+
+# A friend thanks V for what V did to the gangs near them.
+D["TextThanks"] = [
+    "Heard what you did to the {gang}. {district} sleeps a little easier. Thanks, V.",
+    "Street's quiet today. Wanted you to know why I think that is.",
+    "You cleared out some {gang} trouble. I won't forget it.",
+    "Just a message. Thanks. That's all.",
+    "People here are saying your name. In a good way, for once.",
+    "My shutters stayed up all day. First time in weeks. Thanks, V.",
+    "Drinks are on me next time. For the {gang} thing.",
+    "You did right by {district}. Come by anytime.",
+    "No {gang} knocking at my door this week. You did that.",
+    "I owe you more than a text. Come by and I'll show you.",
+    "Whatever you're doing out there, it's working. Thanks.",
+    "People talk. They talk well of you. Keep it that way.",
+    "Not many do what you do. Thank you, choom.",
+    "I'd still be paying the {gang} if it wasn't for you.",
+    "Customers asked about you today. Good things. Just so you know.",
+    "Folks in {district} look out for you now. Remember that.",
+    "I heard sirens and then nothing. Then I heard it was you. Thanks.",
+    "Business is up since the {gang} backed off. I'll make it up to you.",
+    "You're a good person to have around. Say hi sometime.",
+    "Just checking you're alright. And saying thanks.",
+]
+
+# A friend asks a favour: hit a gang that is squeezing them.
+D["TextFavour"] = [
+    "V, a favour. The {gang} are squeezing me again. Put one of them down and I'll make it worth your while. {cost} eddies.",
+    "Hey. The {gang} keep leaning on {district}. Hurt one of theirs, I'll pay {cost}. Quick, before they collect again.",
+    "I wouldn't ask, but the {gang} are everywhere. A beating for one of them is worth {cost} to me. Today only.",
+    "Need a favour. Someone from the {gang}, down. {cost} eddies from me. You know where to find them.",
+    "The {gang} took my delivery. Take one of theirs. I'll give you {cost}. Tonight.",
+    "They're asking for protection money again. Send the {gang} a message. {cost} eddies, from my pocket.",
+    "If you're round {district}, the {gang} could use a lesson. I'll cover {cost}.",
+    "Can you do me a quiet favour? The {gang}. One of them. {cost} eddies. Before dawn.",
+    "The {gang} cost me a week's takings. Make one of them pay for it. {cost} is yours.",
+    "You're the only one I trust with this. A {gang} man, down. {cost}. Don't tell anyone I asked.",
+    "I put up with the {gang} for months. No more. {cost} if you handle one of them today.",
+    "Favour for a friend: the {gang} need reminding who runs {district}. {cost} from me.",
+    "A small job. A {gang} crew's been hassling my customers. Drop one and I'll pay {cost}.",
+    "I know it's a lot to ask. A {gang} man needs a bad night. {cost}, on the spot.",
+    "Whatever you're doing, do it to the {gang}. I'll add {cost} to your pocket if you do it today.",
+]
+
+# V did it: they pay.
+D["TextFavourDone"] = [
+    "Heard it from three people already. The {gang} won't forget this. Here's your {cost}, as promised.",
+    "You did it. {cost} is in your account. Thanks, V.",
+    "That {gang} thing is settled. {cost}, as agreed. And my thanks.",
+    "No questions. {cost} sent. You're one of the good ones.",
+    "Done and done. {cost} on its way. Come by for a drink on me.",
+    "I watched from the shutters. Wonderful. {cost} sent.",
+    "The {gang} are rattled. My thanks, and {cost}.",
+    "Everyone's talking. {cost} sent. Don't spend it all in one place.",
+    "You came through. {cost}, as promised. I won't forget it.",
+    "Clean work. Here's {cost}. We're even. Almost.",
+    "My takings are safe again. {cost} for you. Thanks, choom.",
+    "The street's different today. {cost} sent, with my respect.",
+]

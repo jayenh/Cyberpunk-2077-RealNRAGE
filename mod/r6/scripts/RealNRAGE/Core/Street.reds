@@ -47,6 +47,11 @@ public class RNPerson {
   public persistent let lastHelped: Float;
   // When this person last spread news of V to the district (rumours), game hours.
   public persistent let lastRumour: Float;
+  // A favour they asked of V: hurt a member of favourGang before favourUntil and they pay.
+  public persistent let favourGang: CName;
+  public persistent let favourUntil: Float;
+  public persistent let lastFavour: Float;
+  public persistent let lastThanks: Float;
 
   // The game's own name for a named character, else a name made from their id; the shop is Role().
   public func Name() -> String {
@@ -142,6 +147,10 @@ public abstract class RNTextKind {
   public static func GaveUp() -> Int32 { return 16; }
   // A faction lifts its contract on V (sent by the faction).
   public static func ContractOff() -> Int32 { return 17; }
+  // A friend thanks V for helping the neighbourhood (Phase 4); asks a favour; pays for it.
+  public static func Thanks() -> Int32 { return 18; }
+  public static func Favour() -> Int32 { return 19; }
+  public static func FavourDone() -> Int32 { return 20; }
 
   // Sent in the faction's name rather than a person's.
   public static func FromFaction(kind: Int32) -> Bool {
@@ -402,6 +411,16 @@ public abstract class RNStreetRules {
 
   public static func MaxTexts() -> Int32 { return 30; }
   public static func MaxPeople() -> Int32 { return 60; }
+  // Favours (Phase 4): friends at like 40+ ask, at most once per 36 game hours each, 25% per visit; pay 400; 18 hours to do it.
+  public static func TextCategory(kind: Int32) -> Int32 {
+    if kind == RNTextKind.Thanks() { return RNLines.TextThanks(); }
+    if kind == RNTextKind.Favour() { return RNLines.TextFavour(); }
+    return RNLines.TextFavourDone();
+  }
+  public static func FavourLike() -> Int32 { return 40; }
+  public static func FavourPay() -> Int32 { return 400; }
+  public static func FavourHours() -> Float { return 18.0; }
+  public static func FavourGapHours() -> Float { return 36.0; }
 
   // Phase 4: a vendor's opinion of V (like minus half their dread of V... a shopkeeper V terrorised hates trading with V)
   // sets the price: up to 10% off for a friend, up to 15% more for someone V wronged. Nobody V has not met changes.
@@ -692,6 +711,7 @@ public class RNStreetSystem extends ScriptableSystem {
       p.lastTip = now;
       this.Send(RNTextKind.Informant(), 0, p.id, n"");
     }
+    this.OfferFavour(p, now);
     RNLog("street: visited " + p.Name() + ", met " + ToString(p.met) + ", like " + ToString(p.like)
       + ", fear " + ToString(p.fear) + (p.informant ? ", informant" : ""));
     return p;
@@ -723,20 +743,76 @@ public class RNStreetSystem extends ScriptableSystem {
     p.memory = RNMemory.With(p.memory, RNMemory.Threatened());
     p.like = RNRules.Clamp(p.like - 25, -100, 100);
     p.fear = RNRules.Clamp(p.fear + 20, 0, 100);
+    // Word travels: others in the same district hear of it and think less of V (rumours).
+    for o in this.m_people {
+      if o.id != p.id && o.district == p.district {
+        o.like = RNRules.Clamp(o.like - 4, -100, 100);
+        o.fear = RNRules.Clamp(o.fear + 5, 0, 100);
+      }
+    }
     RNLog("street: " + p.Name() + " remembers being threatened (like " + ToString(p.like) + ")");
   }
 
   // V beat a gang's member (Phase 4): people in this district are grateful, at most once a game hour each.
-  public func OnHelped() -> Void {
+  public func OnHelped(gang: CName) -> Void {
     let now = this.Now();
     let here = this.CurrentDistrict();
     for p in this.m_people {
+      // A favour asked of V, done.
+      if NotEquals(p.favourGang, n"") && Equals(p.favourGang, gang) {
+        if now <= p.favourUntil {
+          GameInstance.GetTransactionSystem(this.GetGameInstance()).GiveMoney(GetPlayer(this.GetGameInstance()), RNStreetRules.FavourPay(), n"money");
+          p.like = RNRules.Clamp(p.like + 8, -100, 100);
+          this.SendLine(RNTextKind.FavourDone(), p.id, gang);
+        }
+        p.favourGang = n"";
+      }
+      if p.informant && p.district == here && p.like >= 30 && RandRange(0, 100) < 15
+        && (p.lastThanks <= 0.0 || now - p.lastThanks >= 12.0 * RNRules.Hour()) {
+        p.lastThanks = now;
+        this.SendLine(RNTextKind.Thanks(), p.id, gang);
+      }
       if p.district == here && (p.lastHelped <= 0.0 || now - p.lastHelped >= RNRules.Hour()) {
         p.lastHelped = now;
         p.memory = RNMemory.With(p.memory, RNMemory.Helped());
         p.like = RNRules.Clamp(p.like + 2, -100, 100);
       }
     }
+  }
+
+  // A friend with a favour to ask (Phase 4): a text names a faction around here.
+  private func OfferFavour(p: ref<RNPerson>, now: Float) -> Void {
+    if p.like < RNStreetRules.FavourLike() || NotEquals(p.favourGang, n"") || RandRange(0, 100) >= 25 {
+      return;
+    }
+    if p.lastFavour > 0.0 && now - p.lastFavour < RNStreetRules.FavourGapHours() * RNRules.Hour() {
+      return;
+    }
+    let here = this.FactionsHere();
+    if ArraySize(here) == 0 {
+      return;
+    }
+    p.favourGang = here[RandRange(0, ArraySize(here))];
+    p.favourUntil = now + RNStreetRules.FavourHours() * RNRules.Hour();
+    p.lastFavour = now;
+    this.SendLine(RNTextKind.Favour(), p.id, p.favourGang);
+  }
+
+  // A text whose wording is line number variant of its dialogue category; never the line that kind used last.
+  public func SendLine(kind: Int32, personId: Int32, gang: CName) -> Void {
+    let pool = RNDialogue.Lines(RNStreetRules.TextCategory(kind));
+    let n = ArraySize(pool);
+    let last = -1;
+    for t in this.m_texts {
+      if t.kind == kind {
+        last = t.variant;
+      }
+    }
+    let v = RandRange(0, Max(n, 1));
+    if v == last && n > 1 {
+      v = (v + 1) % n;
+    }
+    this.SendVariant(kind, 0, personId, gang, v);
   }
 
   // How they feel about V: like, soured by fear (a frightened shopkeeper does not warm to V). 0 if never met.
@@ -878,6 +954,16 @@ public class RNStreetSystem extends ScriptableSystem {
     let r = core.FindRecord(t.recId);
     let who = IsDefined(r) ? RNRules.Title(r.NameGang(), r.rank) + " " + r.Name() : "someone";
     let faction = RNRules.FactionName(IsDefined(r) ? r.NameGang() : t.gang);
+    if t.kind >= RNTextKind.Thanks() {
+      let lines = RNDialogue.Lines(RNStreetRules.TextCategory(t.kind));
+      if ArraySize(lines) == 0 {
+        return "";
+      }
+      let l = lines[t.variant % ArraySize(lines)];
+      l = StrReplaceAll(l, "{gang}", RNRules.FactionName(t.gang));
+      l = StrReplaceAll(l, "{district}", RNStreetSystem.DistrictName(this.CurrentDistrict()));
+      return StrReplaceAll(l, "{cost}", ToString(RNStreetRules.FavourPay()));
+    }
     switch t.kind {
       case RNTextKind.Taunt():
         if t.variant == 0 { return "Still breathing, V. Bet that keeps you up at night."; }

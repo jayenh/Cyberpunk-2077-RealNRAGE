@@ -516,7 +516,7 @@ public class NemesisDirector extends ScriptableSystem {
     let id = npc.GetEntityID();
     let helpStreet = RNStreetSystem.Get(game);
     if IsDefined(helpStreet) {
-      helpStreet.OnHelped();
+      helpStreet.OnHelped(rec.gang);
     }
     // A burned-out jack-in is never a sure kill (James 16:10): it takes the survival roll straight away, since V
     // is standing right there, and a survivor comes back adapted to how they were down AND to the burnout.
