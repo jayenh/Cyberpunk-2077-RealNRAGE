@@ -69,7 +69,7 @@ spawns, one pass over the hideouts, once per ganger. On load, the log reports re
 
 ## Not checked in the game yet
 
-- `MappinSystem.RegisterMappin` with a position (a pin with no object behind it) on the map and minimap.
+- `MappinSystem.RegisterMappin` with a position (a pin with no object behind it) on the map and minimap. The first try used `Mappins.QuestDynamicMappinDefinition` and drew nothing (play test 12:29); now `Mappins.DefaultStaticMappin`.
 - Leads placed at a hideout far from where V questioned them: navmesh snapping within 10 m of the learned spot.
 - How many hideouts a normal session learns, and whether 150 m spacing feels right.
 - Whether wars start at a good pace (dev key `\` runs a turn; `-` forces one).

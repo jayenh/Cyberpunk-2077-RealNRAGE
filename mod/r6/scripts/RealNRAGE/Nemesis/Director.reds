@@ -1470,7 +1470,9 @@ public class NemesisDirector extends ScriptableSystem {
       return;
     }
     let pin: MappinData;
-    pin.mappinType = t"Mappins.QuestDynamicMappinDefinition";
+    // A pin on a fixed spot needs a static mappin definition: the dynamic one only draws when it follows an object
+    // (play test 12:29: "Marked on the map" but no pin).
+    pin.mappinType = t"Mappins.DefaultStaticMappin";
     pin.variant = gamedataMappinVariant.BountyHuntVariant;
     pin.active = true;
     pin.visibleThroughWalls = true;
@@ -1480,7 +1482,7 @@ public class NemesisDirector extends ScriptableSystem {
     let first = this.m_leadPinRec != lead.id;
     this.m_leadPinRec = lead.id;
     this.m_leadPinHideout = lead.hideout;
-    RNLog("lead pin: " + lead.Name() + " at hideout #" + ToString(h.id));
+    RNLog("lead pin: " + lead.Name() + " at hideout #" + ToString(h.id) + " (mappin " + ToString(this.m_leadPin.value) + ")");
     if first {
       core.AddEvent(RNEventKind.LeadSurfaced(), lead.gang, n"", lead.id, 0, lead.rank, h.id);
       RNNotify(this.GetGameInstance(), RNRules.Title(lead.gang, lead.rank) + " " + lead.Name() + " is holed up at "
@@ -2593,7 +2595,7 @@ public class NemesisDirector extends ScriptableSystem {
     }
     if this.m_rescuePin.value == 0ul {
       let pin: MappinData;
-      pin.mappinType = t"Mappins.QuestDynamicMappinDefinition";
+      pin.mappinType = t"Mappins.DefaultStaticMappin";
       pin.variant = gamedataMappinVariant.BountyHuntVariant;
       pin.active = true;
       pin.visibleThroughWalls = true;
