@@ -2873,7 +2873,6 @@ public class NemesisDirector extends ScriptableSystem {
     }
     if !RNInMenu(this.GetGameInstance()) {
       let d = Vector4.Distance2D(player.GetWorldPosition(), this.m_streetAt);
-      let armed = IsDefined(GameInstance.GetTransactionSystem(this.GetGameInstance()).GetItemInSlot(player, t"AttachmentSlots.WeaponRight"));
       let now = EngineTime.ToFloat(GameInstance.GetEngineTime(this.GetGameInstance()));
       if d <= RNStreetRules.StreetNoticeDistance() {
         if !this.m_streetNoticed || now >= this.m_streetTurnAt {
@@ -2884,11 +2883,6 @@ public class NemesisDirector extends ScriptableSystem {
       } else if this.m_streetNoticed && d > RNStreetRules.StreetForgetDistance() {
         this.m_streetNoticed = false;
         this.TurnStreet(false, player);
-      }
-      this.m_streetCrowded = RNStreetRules.StreetAnger(this.m_streetCrowded, d, armed, RNStreetRules.StreetWatchSeconds());
-      if this.m_streetCrowded >= RNStreetRules.StreetAngerLimit() {
-        this.StreetTurnsHostile(player, d, armed);
-        return;
       }
     }
     this.StartStreetWatch();
@@ -3064,6 +3058,11 @@ public class NemesisDirector extends ScriptableSystem {
       stats.AddModifier(id, RPGManager.CreateStatModifier(gamedataStatType.PowerLevel, gameStatModifierType.Additive, RNRules.LevelBonus(rec.rank)));
       this.ApplyAdaptations(npc, rec);
       RNLog((tags.IsTagged(npc.GetEntityID(), n"RealNRAGE.Street") ? "street member attached: " : "hunter attached: ") + rec.Describe());
+    }
+    // A street group is hostile to V in the game's own sense but unaware of V: the game's detection decides when
+    // they notice, with its own awareness indicator filling and dropping (James 16:23), instead of any timer of ours.
+    if IsDefined(player) && tags.IsTagged(npc.GetEntityID(), n"RealNRAGE.Street") {
+      npc.GetAttitudeAgent().SetAttitudeTowards(player.GetAttitudeAgent(), EAIAttitude.AIA_Hostile);
     }
     // A tracked lead doesn't know V is coming: he fights when V starts it.
     if IsDefined(player) && !tags.IsTagged(npc.GetEntityID(), n"RealNRAGE.Target") && !tags.IsTagged(npc.GetEntityID(), n"RealNRAGE.Street") {
