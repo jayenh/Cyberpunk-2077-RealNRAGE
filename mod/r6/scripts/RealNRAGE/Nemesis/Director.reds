@@ -1091,10 +1091,12 @@ public class NemesisDirector extends ScriptableSystem {
       core.SetLastLossRoll(before + step);
       // Once per SlowHours the slow things turn too.
       let slow = FloorF((before + step) / slowStep) > FloorF(before / slowStep);
+      // Self-correcting pace (James 20:43): few events in the last 6 hours -> chances up by half; a flood -> halved.
+      let slices = this.PacedSlices(core, before + step);
       for f in RNRules.NemesisFactions() {
-        this.FactionTurn(core, f, RNRules.EventSlices());
+        this.FactionTurn(core, f, slices);
       }
-      RNWorldSim.Turn(this, core, this.GetGameInstance(), slow, RNRules.EventSlices());
+      RNWorldSim.Turn(this, core, this.GetGameInstance(), slow, slices);
       if slow {
         this.InformantTips(core);
         this.HeatTurn(core);
@@ -1104,6 +1106,24 @@ public class NemesisDirector extends ScriptableSystem {
     if now - core.LastLossRoll() >= step {
       core.SetLastLossRoll(now);
     }
+  }
+
+  // The slices for this hour: normally EventSlices; a quiet stretch makes events more likely, a busy one less, so the
+  // 6-hour average holds without long droughts or bursts. Events V caused (messages, tips) do not count.
+  private func PacedSlices(core: ref<RealNRAGESystem>, at: Float) -> Int32 {
+    let n = 0;
+    for e in core.Events() {
+      if at - e.time <= RNRules.SlowHours() * RNRules.Hour() && at >= e.time && e.kind != RNEventKind.Message() && e.kind != RNEventKind.Tip() {
+        n += 1;
+      }
+    }
+    let slices = RNRules.EventSlices();
+    if n < RNRules.QuietEvents() {
+      slices = slices * 2 / 3;
+    } else if n >= RNRules.BusyEvents() {
+      slices = slices * 2;
+    }
+    return slices;
   }
 
   private func FactionTurn(core: ref<RealNRAGESystem>, f: CName, slices: Int32) -> Void {

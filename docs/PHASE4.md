@@ -47,3 +47,7 @@ The off-screen world now ticks every game hour (`RNRules.WorldTickHours` 1.0) in
 the average is the same, but events come one or none at a time. Relations drift, resettling, ties, informant tips and the heat
 turn stay on the 6-hour beat (`SlowHours`). A long absence is caught up with up to 24 hourly ticks. The dev key (`WorldTickNow`) still runs
 a whole old turn at full chances.
+
+Pace control: each hourly tick counts the world events of the last 6 hours (not messages or tips). Fewer than 3: chances x1.5. 10 or more: x0.5.
+Otherwise unchanged. This keeps the 6-hour average without long droughts or bursts. Several factions roll each hour, so more than one event
+in an hour can still happen.

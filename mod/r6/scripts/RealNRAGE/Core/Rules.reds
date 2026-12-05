@@ -108,6 +108,9 @@ public abstract class RNRules {
   public static func WorldTickHours() -> Float { return 1.0; }
   public static func SlowHours() -> Float { return 6.0; }
   public static func EventSlices() -> Int32 { return 6; }
+  // Pace control: fewer than QuietEvents events in the last 6 hours -> chances x1.5; BusyEvents or more -> x0.5.
+  public static func QuietEvents() -> Int32 { return 3; }
+  public static func BusyEvents() -> Int32 { return 10; }
   public static func FeudPercent() -> Int32 { return 20; }
   public static func FeudKillPercent() -> Int32 { return 40; }
   // Someone with history with V rarely dies in someone else's fight: V's story keeps its characters.
