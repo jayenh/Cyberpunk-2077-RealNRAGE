@@ -41,6 +41,12 @@ public class RNPerson {
   // charID is their Character record; named is set when its display name is their own rather than a shop's.
   public persistent let charID: TweakDBID;
   public persistent let named: Bool;
+  // What they remember (Phase 4): RNMemory flags, and when V last hurt them or last did the neighbourhood a favour.
+  public persistent let memory: Int32;
+  public persistent let lastHurt: Float;
+  public persistent let lastHelped: Float;
+  // When this person last spread news of V to the district (rumours), game hours.
+  public persistent let lastRumour: Float;
 
   // The game's own name for a named character, else a name made from their id; the shop is Role().
   public func Name() -> String {
@@ -81,6 +87,14 @@ public class RNPerson {
   public func Label() -> String {
     return this.Name() + ", " + this.Role();
   }
+}
+
+// Things a person can remember about V (RNPerson.memory bits).
+public abstract class RNMemory {
+  public static func Threatened() -> Int32 { return 1; }
+  public static func Helped() -> Int32 { return 2; }
+  public static func Has(memory: Int32, flag: Int32) -> Bool { return (memory / flag) % 2 == 1; }
+  public static func With(memory: Int32, flag: Int32) -> Int32 { return RNMemory.Has(memory, flag) ? memory : memory + flag; }
 }
 
 // A text message to V. kind is an RNTextKind; recId a nemesis (or 0), personId a person (or 0).
@@ -695,6 +709,33 @@ public class RNStreetSystem extends ScriptableSystem {
     }
     if worst >= 0 {
       ArrayErase(this.m_people, worst);
+    }
+  }
+
+  // V hurt or threatened a vendor (Phase 4): they remember, like drops, fear rises. At most once a minute.
+  public func OnVendorHurt(vendorID: TweakDBID, charID: TweakDBID, own: String) -> Void {
+    let p = this.Visit(vendorID, charID, own);
+    let now = this.Now();
+    if !IsDefined(p) || (p.lastHurt > 0.0 && now - p.lastHurt < 60.0) {
+      return;
+    }
+    p.lastHurt = now;
+    p.memory = RNMemory.With(p.memory, RNMemory.Threatened());
+    p.like = RNRules.Clamp(p.like - 25, -100, 100);
+    p.fear = RNRules.Clamp(p.fear + 20, 0, 100);
+    RNLog("street: " + p.Name() + " remembers being threatened (like " + ToString(p.like) + ")");
+  }
+
+  // V beat a gang's member (Phase 4): people in this district are grateful, at most once a game hour each.
+  public func OnHelped() -> Void {
+    let now = this.Now();
+    let here = this.CurrentDistrict();
+    for p in this.m_people {
+      if p.district == here && (p.lastHelped <= 0.0 || now - p.lastHelped >= RNRules.Hour()) {
+        p.lastHelped = now;
+        p.memory = RNMemory.With(p.memory, RNMemory.Helped());
+        p.like = RNRules.Clamp(p.like + 2, -100, 100);
+      }
     }
   }
 
