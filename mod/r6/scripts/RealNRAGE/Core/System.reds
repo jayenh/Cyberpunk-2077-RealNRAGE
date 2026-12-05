@@ -496,12 +496,35 @@ public func RNInMenu(game: GameInstance) -> Bool {
   return IsDefined(bb) && bb.GetBool(GetAllBlackboardDefs().UI_System.IsInMenu);
 }
 
+// Breaks a long notice into lines of about 52 characters (at spaces), so it stays a narrow block and never spreads across
+// the screen (James 20:24). Existing line breaks are kept.
+public func RNWrap(msg: String) -> String {
+  let out = "";
+  let rest = msg;
+  while StrLen(rest) > 52 {
+    let chunk = StrLeft(rest, 52);
+    let nl = StrFindFirst(chunk, "\n");
+    if nl >= 0 {
+      out += StrLeft(rest, nl + 1);
+      rest = StrMid(rest, nl + 1);
+    } else {
+      let sp = StrFindLast(chunk, " ");
+      if sp <= 0 {
+        sp = 52;
+      }
+      out += StrLeft(rest, sp) + "\n";
+      rest = StrMid(rest, sp + 1);
+    }
+  }
+  return out + rest;
+}
+
 public func RNShowNotice(game: GameInstance, msg: String) -> Void {
   let m: SimpleScreenMessage;
   m.isShown = true;
   m.isInstant = true;
   m.duration = RNNoticeQueue.SecondsFor(msg);
-  m.message = msg;
+  m.message = RNWrap(msg);
   // A text message from someone (James 20:20): the phone's message sound.
   if StrBeginsWith(msg, "Text from ") {
     GameInstance.GetAudioSystem(game).Play(n"ui_phone_sms");
