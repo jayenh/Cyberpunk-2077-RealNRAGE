@@ -68,6 +68,14 @@ public class NemesisRecord {
   public persistent let tieKind: Int32;
   // Phase 3. Who he blames most besides V: a faction that killed his kin or friend (n"" if none).
   public persistent let vendetta: CName;
+  // Full heat (Core/Heat.reds). A crew member held by a faction until hostageUntil (game time), by captorId.
+  public persistent let hostageOf: CName;
+  public persistent let hostageUntil: Float;
+  public persistent let captorId: Int32;
+
+  public func IsHostage() -> Bool {
+    return NotEquals(this.hostageOf, n"");
+  }
 
   // Phase 3 minds: temper, loyalty and ambition, 0..100, fixed per member and worked out from his id, so they cost
   // nothing in the save.
@@ -286,6 +294,23 @@ public abstract class RNEventKind {
   public static func Revenge() -> Int32 { return 29; }
   // gang moved into an empty hideout (detail the hideout id).
   public static func HideoutSettled() -> Int32 { return 30; }
+  // Full heat (Core/Heat.reds).
+  // gang put a contract on V (detail 1) or lifted it (detail 0).
+  public static func Contract() -> Int32 { return 31; }
+  // A person V knows sold V out to gang (otherRecId the person id).
+  public static func SoldOut() -> Int32 { return 32; }
+  // recId (his own faction) went after the price other put on V.
+  public static func Bounty() -> Int32 { return 33; }
+  // gang took recId (V's crew) hostage; otherRecId the captor; detail 0 taken, 1 rescued, 2 ransomed, 3 killed.
+  public static func Hostage() -> Int32 { return 34; }
+  // V did a job for gang against other (detail: jobs so far).
+  public static func Job() -> Int32 { return 35; }
+  // V gave up recId (other) to gang; detail 1 if they killed him.
+  public static func GaveUp() -> Int32 { return 36; }
+  // V sent recId home to gang.
+  public static func SentBack() -> Int32 { return 37; }
+  // V sat down with gang through a fixer (rank: the heat stage after).
+  public static func SitDown() -> Int32 { return 38; }
 }
 
 // Where a nemesis is in the loop. Int32 constants rather than an enum, so saves stay readable if values are added.

@@ -265,6 +265,7 @@ public abstract class RNRules {
     failed += RNStreetRules.SelfTest();
     failed += RNTurfRules.SelfTest();
     failed += RNMind.SelfTest();
+    failed += RNHeatRules.SelfTest();
     failed += RNRules.Expect("one head per gang", RNRules.Seats(5), 1);
     failed += RNRules.Expect("roster adds up", RNRules.Seats(5) + RNRules.Seats(4) + RNRules.Seats(3) + RNRules.Seats(2) + RNRules.BaseRecruits(), RNRules.FullRoster());
     failed += RNRules.Expect("no climb into a full rank", RNRules.CanRankUp(3, 2) ? 1 : 0, 0);

@@ -11,6 +11,10 @@ public class RNStanding {
   // How much they fear V (0..100) and respect V (-100..100; below zero they want V dead).
   public persistent let fear: Int32;
   public persistent let respect: Int32;
+  // City-wide entry only (Core/Heat.reds): a contract on V is out; when V last hurt them; jobs V did for them.
+  public persistent let contract: Bool;
+  public persistent let lastHurt: Float;
+  public persistent let jobs: Int32;
 }
 
 public class RNTruce {
@@ -70,6 +74,30 @@ public abstract class RNTextKind {
   public static func PaidOff() -> Int32 { return 7; }
   // A crew member died fighting for V (sent by another crew member, or unsigned).
   public static func CrewLost() -> Int32 { return 8; }
+  // Full heat (Core/Heat.reds). The faction puts a contract on V (sent by the faction).
+  public static func Contract() -> Int32 { return 9; }
+  // Someone V knows sold V out to a faction with a contract (sent by the person).
+  public static func SoldOut() -> Int32 { return 10; }
+  // A faction thanks V for hurting its enemy, with a lead on recId (sent by the faction).
+  public static func Job() -> Int32 { return 11; }
+  // recId holds a crew member hostage (variant: the crew member's id).
+  public static func Hostage() -> Int32 { return 12; }
+  // recId killed the hostage (variant: the crew member's id).
+  public static func HostageDead() -> Int32 { return 13; }
+  // recId is after the price another faction (gang) put on V.
+  public static func Bounty() -> Int32 { return 14; }
+  // A faction takes back recId, the defector V sent home (sent by the faction).
+  public static func SentBack() -> Int32 { return 15; }
+  // A faction thanks V for giving up recId (sent by the faction).
+  public static func GaveUp() -> Int32 { return 16; }
+  // A faction lifts its contract on V (sent by the faction).
+  public static func ContractOff() -> Int32 { return 17; }
+
+  // Sent in the faction's name rather than a person's.
+  public static func FromFaction(kind: Int32) -> Bool {
+    return kind == RNTextKind.Truce() || kind == RNTextKind.Contract() || kind == RNTextKind.Job()
+      || kind == RNTextKind.SentBack() || kind == RNTextKind.GaveUp() || kind == RNTextKind.ContractOff();
+  }
 }
 
 // The rules for all of the above, pure (no game calls), checked by RNStreetRules.SelfTest at startup.
@@ -388,6 +416,9 @@ public class RNStreetSystem extends ScriptableSystem {
     let city = this.StandingAt(gang, TDBID.None());
     city.fear = RNRules.Clamp(city.fear + dFear, 0, 100);
     city.respect = RNRules.Clamp(city.respect + dRespect, -100, 100);
+    if dFear > 0 || dRespect < 0 {
+      city.lastHurt = RealNRAGESystem.Get(this.GetGameInstance()).Now();
+    }
     // Phase 3 rumours: word of what V did gets around the other factions on these streets (a quarter of the fear).
     let heard = RNTurfRules.RumourShare(dFear);
     if heard > 0 {
@@ -578,10 +609,59 @@ public class RNStreetSystem extends ScriptableSystem {
       return IsDefined(p) ? p.Name() : "Unknown";
     }
     let r = core.FindRecord(t.recId);
-    if t.kind == RNTextKind.Truce() || !IsDefined(r) {
+    if RNTextKind.FromFaction(t.kind) || !IsDefined(r) {
       return RNRules.FactionName(t.gang);
     }
     return r.Nick();
+  }
+
+  private func CrewName(id: Int32) -> String {
+    let r = RealNRAGESystem.Get(this.GetGameInstance()).FindRecord(id);
+    return IsDefined(r) ? r.Name() : "your friend";
+  }
+
+  // ---- full heat (Core/Heat.reds) ----
+
+  public func Heat(gang: CName) -> Int32 {
+    let city = this.CityStanding(gang);
+    return RNStreetRules.Notoriety(city.fear, city.respect);
+  }
+
+  public func HasContract(gang: CName) -> Bool {
+    return this.CityStanding(gang).contract;
+  }
+
+  // Brings the city-wide heat down to at most target (fear down, hatred toward zero).
+  public func CapHeat(gang: CName, target: Int32) -> Void {
+    let city = this.CityStanding(gang);
+    city.fear = Min(city.fear, target);
+    if city.respect < -target {
+      city.respect = -target;
+    }
+  }
+
+  public func Cool(gang: CName, n: Int32, respect: Int32) -> Void {
+    let city = this.CityStanding(gang);
+    city.fear = RNHeatRules.CoolFear(city.fear, n);
+    city.respect = RNRules.Clamp(RNHeatRules.CoolRespect(city.respect, n) + respect, -100, 100);
+  }
+
+  // A faction with a contract on V that holds a hideout in V's district (n"" if none).
+  public func ContractTurfHere() -> CName {
+    let here = this.CurrentDistrict();
+    let turf = RNTurfSystem.Get(this.GetGameInstance());
+    if !IsDefined(turf) || !TDBID.IsValid(here) {
+      return n"";
+    }
+    for f in RNRules.NemesisFactions() {
+      if this.HasContract(f) {
+        let ds = turf.Districts(f);
+        if ArrayContains(ds, here) {
+          return f;
+        }
+      }
+    }
+    return n"";
   }
 
   // The message itself, written fresh for this mod. Built when shown, so nothing but numbers is saved.
@@ -618,6 +698,26 @@ public class RNStreetSystem extends ScriptableSystem {
         return "Didn't think you'd pay. Guess we're done, V.";
       case RNTextKind.CrewLost():
         return who + " didn't make it. Went down fighting for you.";
+      case RNTextKind.Contract():
+        if t.variant == 0 { return "There's a price on your head, V. Every one of us on the street wants to collect."; }
+        return "You pushed too far. The contract's out. Sleep light.";
+      case RNTextKind.ContractOff():
+        return "Contract's off. Don't make us put it back.";
+      case RNTextKind.SoldOut():
+        if t.variant == 0 { return "I'm sorry, V. They came to the shop. I told them where you'd be."; }
+        return "They'd have killed me. I gave them your route. Get out of there.";
+      case RNTextKind.Job():
+        return "You're hurting the " + faction + ". We noticed. One of theirs, on us: " + who + ". Check your contacts.";
+      case RNTextKind.Hostage():
+        return "We've got " + this.CrewName(t.variant) + ". Our place. Come and get them, or pay. You've got till morning.";
+      case RNTextKind.HostageDead():
+        return "You took too long. " + this.CrewName(t.variant) + " is gone.";
+      case RNTextKind.Bounty():
+        return "The " + RNRules.FactionName(t.gang) + " are paying good money for you. Nothing personal.";
+      case RNTextKind.SentBack():
+        return "We'll take " + who + " back. Didn't expect that from you. We'll remember it.";
+      case RNTextKind.GaveUp():
+        return "Good doing business. " + who + " won't be a problem much longer.";
     }
     return "";
   }

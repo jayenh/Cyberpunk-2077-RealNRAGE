@@ -1,0 +1,14 @@
+import RealNRAGE.Core.*
+
+// Full heat (Core/Heat.reds): on the turf of a faction with a contract on V, vendors are scared and charge V more.
+// The game prices every purchase through the vendor's multiplier (MarketSystem.GetBuyPrice), so the shop screen and
+// the eddies taken agree. One hook per file: delete this file alone if it breaks.
+@wrapMethod(Vendor)
+public final const func GetPriceMultiplier() -> Float {
+  let m = wrappedMethod();
+  let street = RNStreetSystem.Get(this.m_gameInstance);
+  if IsDefined(street) && NotEquals(street.ContractTurfHere(), n"") {
+    return m * RNHeatRules.VendorMarkup();
+  }
+  return m;
+}

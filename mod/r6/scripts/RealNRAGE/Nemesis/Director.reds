@@ -49,6 +49,12 @@ public class NemesisDirector extends ScriptableSystem {
   private let m_leadPinHideout: Int32;
   // The hideout the tracked lead in the world now was placed at (0 if none).
   private let m_campHideout: Int32;
+  // Full heat: other ranked members out with the current hunt (a contract hit squad, a hostage's guards).
+  private let m_squadRecIds: array<Int32>;
+  // A crew member held hostage: the pin on where they are held, and the rescue under way (crew record id).
+  private let m_rescuePin: NewMappinID;
+  private let m_rescuePinRec: Int32;
+  private let m_rescueCrewId: Int32;
 
   private func FirstAttach(id: EntityID) -> Bool {
     for done in this.m_setUp {
@@ -106,6 +112,13 @@ public class NemesisDirector extends ScriptableSystem {
         turf.Learn(gang, npc.GetWorldPosition(), street.CurrentDistrict(), core.Now());
       }
     }
+    // A contract on V: on their own turf their people attack on sight (never quest characters).
+    if IsDefined(street) && street.HasContract(gang) && !npc.IsQuest() && Equals(street.ContractTurfHere(), gang) {
+      let player = GetPlayer(npc.GetGame());
+      if IsDefined(player) {
+        npc.GetAttitudeAgent().SetAttitudeTowards(player.GetAttitudeAgent(), EAIAttitude.AIA_Hostile);
+      }
+    }
     let stage = IsDefined(street) ? street.FactionStage(gang) : 1;
     if stage <= 1 {
       return;
@@ -151,6 +164,12 @@ public class NemesisDirector extends ScriptableSystem {
     }
     let byV = core.WasHitByV(npc.GetEntityID());
     let rec = core.RecordForEntity(npc.GetEntityID());
+    if byV && (!IsDefined(rec) || (!rec.crew && !rec.IsSpike())) {
+      let downed = IsDefined(rec) ? rec.gang : TweakDBInterface.GetCharacterRecord(npc.GetRecordID()).Affiliation().EnumName();
+      if RNRules.IsNemesisFaction(downed) {
+        this.WorkedFor(core, downed, killed);
+      }
+    }
 
     if IsDefined(rec) && !rec.IsSpike() {
       this.OnNemesisDown(core, npc, rec, killed, byV);
@@ -306,6 +325,7 @@ public class NemesisDirector extends ScriptableSystem {
     }
     // A beaten nemesis stays linked while he lies there, so finishing him off counts as killing him.
     if wasHunting {
+      this.FreeHostagesOf(core, rec, 1);
       this.EndHunt(false);
     }
   }
@@ -424,6 +444,7 @@ public class NemesisDirector extends ScriptableSystem {
       }
       this.InformantTips(core);
       RNWorldSim.Turn(this, core, this.GetGameInstance());
+      this.HeatTurn(core);
       ticks += 1;
     }
     if now - core.LastLossRoll() >= step {
@@ -698,6 +719,7 @@ public class NemesisDirector extends ScriptableSystem {
     if IsDefined(player) && IsDefined(core) {
       this.EnsureRoster(core);
       this.WorldTick(core);
+      this.CheckContracts(core);
       this.TickHunt(core, player);
     }
     this.ScheduleTick();
@@ -787,6 +809,10 @@ public class NemesisDirector extends ScriptableSystem {
       RNLog("cleaned up hunt leftovers");
     }
 
+    // A crew member held hostage: pinned where they are held; V going there starts the rescue.
+    if this.TickHostage(core, player, vPos) {
+      return;
+    }
     // A tracked lead waits at their hideout, pinned on the map (James, 00:16): they are placed there when V comes
     // near, whether V walks, drives or fights their way in.
     let lead = this.TrackedLead(core);
@@ -862,7 +888,8 @@ public class NemesisDirector extends ScriptableSystem {
       RNLog("hunt put off (" + RNStreetRules.StandingLabel(RNStreetRules.Standing(here.fear, here.respect)) + " here): " + due.Name());
       return true;
     }
-    let informant = street.AnyInformant();
+    // Under a contract, people V knows are too scared to warn V.
+    let informant = street.HasContract(due.gang) ? null : street.AnyInformant();
     if IsDefined(informant) && RandRange(0, 100) < RNStreetRules.WarnPercent() {
       this.m_warnedRecId = due.id;
       due.returnAt = now + 0.25 * RNRules.Hour();
@@ -1268,7 +1295,7 @@ public class NemesisDirector extends ScriptableSystem {
     }
     let pool: array<ref<NemesisRecord>>;
     for r in core.Records() {
-      if r.alive && r.crew && !ArrayContains(out, r.id) {
+      if r.alive && r.crew && !r.IsHostage() && !ArrayContains(out, r.id) {
         ArrayPush(pool, r);
       }
     }
@@ -1440,8 +1467,10 @@ public class NemesisDirector extends ScriptableSystem {
     return ts.RemoveItem(player, MarketSystem.Money(), cost);
   }
 
+  // A sit-down through a fixer: tribute, plus more the hotter the faction is (Core/Heat.reds).
   public func TributeCost(gang: CName) -> Int32 {
-    return RNStreetRules.TributeCost(this.FactionHate(RealNRAGESystem.Get(this.GetGameInstance()), gang));
+    let heat = RNStreetSystem.Get(this.GetGameInstance()).Heat(gang);
+    return RNStreetRules.TributeCost(this.FactionHate(RealNRAGESystem.Get(this.GetGameInstance()), gang)) + RNHeatRules.SitDownExtra(heat);
   }
 
   // V pays a faction off: a truce for a day, every grudge cools, and the faction respects V a little more.
@@ -1463,6 +1492,10 @@ public class NemesisDirector extends ScriptableSystem {
       }
     }
     street.SetTruce(gang, RNStreetRules.TruceHours());
+    // The sit-down knocks the heat down a stage.
+    let before = street.Heat(gang);
+    street.CapHeat(gang, RNHeatRules.SitDownTarget(before));
+    core.AddEvent(RNEventKind.SitDown(), gang, n"", 0, 0, RNStreetRules.Stage(street.Heat(gang)));
     let city = street.CityStanding(gang);
     city.respect = RNRules.Clamp(city.respect + RNStreetRules.RespectForTribute(), -100, 100);
     for s in street.StandingsFor(gang) {
@@ -1668,7 +1701,73 @@ public class NemesisDirector extends ScriptableSystem {
 
     this.m_huntRecId = rec.id;
     rec.state = RNState.Hunting();
+    ArrayClear(this.m_squadRecIds);
+    if hunting && RNStreetSystem.Get(this.GetGameInstance()).HasContract(rec.gang) {
+      this.SpawnSquad(core, rec, spot, spec.orientation);
+    }
     RNLog((hunting ? "hunt started: " : "tracked lead placed: ") + rec.Describe() + " with " + ToString(backup) + " backup");
+  }
+
+  // A contract hit squad (Core/Heat.reds): a second ranked member, and the faction's specialists (a netrunner hangs
+  // back out of sight), or an extra elite member if it has none.
+  private func SpawnSquad(core: ref<RealNRAGESystem>, rec: ref<NemesisRecord>, spot: Vector4, facing: Quaternion) -> Void {
+    let des = GameInstance.GetDynamicEntitySystem();
+    let mate: ref<NemesisRecord>;
+    for r in core.Records() {
+      if r.alive && !r.IsSpike() && !r.crew && Equals(r.gang, rec.gang) && r.id != rec.id && r.rank >= 2 && r.rank <= 4
+        && r.state != RNState.Hunting() && !r.IsHostage() && (!IsDefined(mate) || r.rank > mate.rank) {
+        mate = r;
+      }
+    }
+    if IsDefined(mate) {
+      let m = new DynamicEntitySpec();
+      m.recordID = mate.recordID;
+      if NotEquals(mate.appearance, n"") {
+        m.appearanceName = mate.appearance;
+      }
+      m.position = spot;
+      m.position.X += 4.0;
+      m.orientation = facing;
+      m.persistState = false;
+      m.persistSpawn = false;
+      m.tags = [n"RealNRAGE", n"RealNRAGE.Hunt", n"RealNRAGE.Nemesis"];
+      let id = des.CreateEntity(m);
+      ArrayPush(this.m_huntIds, id);
+      core.LinkEntity(id, mate.id);
+      mate.state = RNState.Hunting();
+      mate.hate = Max(mate.hate, 10);
+      ArrayPush(this.m_squadRecIds, mate.id);
+    }
+    let specials: array<TweakDBID>;
+    for s in RNHeatRules.Specials(rec.gang) {
+      if IsDefined(TweakDBInterface.GetCharacterRecord(s)) {
+        ArrayPush(specials, s);
+      }
+    }
+    if ArraySize(specials) == 0 {
+      let elite = RNChrome.ForRank(rec.gang, 3, RandRange(0, 2) == 0);
+      for e in elite {
+        if ArraySize(specials) == 0 && IsDefined(TweakDBInterface.GetCharacterRecord(e)) {
+          ArrayPush(specials, e);
+        }
+      }
+    }
+    let i = 0;
+    for s in specials {
+      let b = new DynamicEntitySpec();
+      b.recordID = s;
+      b.position = spot;
+      // Netrunners and snipers hang back.
+      b.position.X -= 10.0 + 4.0 * Cast<Float>(i);
+      b.position.Y -= 6.0;
+      b.orientation = facing;
+      b.persistState = false;
+      b.persistSpawn = false;
+      b.tags = [n"RealNRAGE", n"RealNRAGE.Hunt", n"RealNRAGE.Backup"];
+      ArrayPush(this.m_huntIds, des.CreateEntity(b));
+      i += 1;
+    }
+    RNLog("contract: hit squad for " + rec.Name() + ": " + (IsDefined(mate) ? mate.Name() + " and " : "") + ToString(ArraySize(specials)) + " specialists");
   }
 
   // Plain gangers of his own gang for backup, either body; his own record if the gang has none listed.
@@ -1712,6 +1811,15 @@ public class NemesisDirector extends ScriptableSystem {
     }
     this.m_huntIsTarget = false;
     this.m_campHideout = 0;
+    let core = RealNRAGESystem.Get(this.GetGameInstance());
+    for sid in this.m_squadRecIds {
+      let r = core.FindRecord(sid);
+      if IsDefined(r) && r.alive && r.state == RNState.Hunting() {
+        r.state = RNState.Waiting();
+        r.returnAt = core.Now() + 2.0 * RNRules.Hour();
+      }
+    }
+    ArrayClear(this.m_squadRecIds);
     if despawnNow {
       GameInstance.GetDynamicEntitySystem().DeleteTagged(n"RealNRAGE.Hunt");
       this.m_hasLeftovers = false;
@@ -1790,6 +1898,379 @@ public class NemesisDirector extends ScriptableSystem {
         BossHealthBarGameController.ReevaluateBossHealthBar(asNpc, player);
       }
     }
+  }
+
+  // ---- full heat: contracts, consequences and ways down (Core/Heat.reds, James 04:29) ----
+
+  // Every tick: a contract goes out when a faction's heat is full, and is lifted once it has fallen back.
+  private func CheckContracts(core: ref<RealNRAGESystem>) -> Void {
+    let street = RNStreetSystem.Get(this.GetGameInstance());
+    for f in RNRules.NemesisFactions() {
+      let city = street.CityStanding(f);
+      let on = RNHeatRules.HasContract(street.Heat(f), city.contract);
+      if on && !city.contract {
+        city.contract = true;
+        core.AddEvent(RNEventKind.Contract(), f, n"", 0, 0, 0, 1);
+        street.Send(RNTextKind.Contract(), 0, 0, f);
+        RNLog("contract: the " + RNRules.FactionName(f) + " put a contract on V");
+      } else if !on && city.contract {
+        city.contract = false;
+        core.AddEvent(RNEventKind.Contract(), f, n"", 0, 0, 0, 0);
+        street.Send(RNTextKind.ContractOff(), 0, 0, f);
+        RNLog("contract: the " + RNRules.FactionName(f) + " lifted the contract");
+      }
+    }
+  }
+
+  // Every world turn: laying low cools each faction V has left alone; under a contract, someone may sell V out,
+  // other factions may send bounty hunters, and V's crew may be jumped.
+  private func HeatTurn(core: ref<RealNRAGESystem>) -> Void {
+    let street = RNStreetSystem.Get(this.GetGameInstance());
+    let turf = RNTurfSystem.Get(this.GetGameInstance());
+    let here = street.CurrentDistrict();
+    for f in RNRules.NemesisFactions() {
+      let city = street.CityStanding(f);
+      if core.Now() - city.lastHurt >= RNHeatRules.QuietHours() * RNRules.Hour() && street.Heat(f) > 0 {
+        let ds = turf.Districts(f);
+        street.Cool(f, RNHeatRules.CoolPerTurn(ArrayContains(ds, here)), 0);
+      }
+      if city.contract {
+        this.SellOut(core, street, f);
+        this.SendBountyHunter(core, f);
+        this.JumpCrew(core, f);
+      }
+    }
+  }
+
+  // Someone V knows on the faction's turf talks: the faction's next hunter comes now, and knows where V will be.
+  private func SellOut(core: ref<RealNRAGESystem>, street: ref<RNStreetSystem>, f: CName) -> Void {
+    if RandRange(0, 100) >= RNHeatRules.SellOutPercent() {
+      return;
+    }
+    let turf = RNTurfSystem.Get(this.GetGameInstance());
+    let ds = turf.Districts(f);
+    let who: ref<RNPerson>;
+    for p in street.People() {
+      if ArrayContains(ds, p.district) && (!IsDefined(who) || p.like < who.like) {
+        who = p;
+      }
+    }
+    if !IsDefined(who) {
+      return;
+    }
+    let hunter: ref<NemesisRecord>;
+    for r in core.Records() {
+      if r.alive && Equals(r.gang, f) && r.hate > 0 && !r.crew && r.state == RNState.Waiting() && this.MayHunt(r)
+        && (!IsDefined(hunter) || r.hate > hunter.hate) {
+        hunter = r;
+      }
+    }
+    if !IsDefined(hunter) {
+      return;
+    }
+    hunter.returnAt = core.Now();
+    if who.informant {
+      who.informant = false;
+    }
+    core.AddEvent(RNEventKind.SoldOut(), f, n"", hunter.id, who.id, hunter.rank);
+    street.Send(RNTextKind.SoldOut(), hunter.id, who.id, f);
+    RNLog("contract: " + who.Name() + " sold V out to the " + RNRules.FactionName(f));
+  }
+
+  // Another faction, not at war with the one that put out the contract, sends someone after the money.
+  private func SendBountyHunter(core: ref<RealNRAGESystem>, f: CName) -> Void {
+    if RandRange(0, 100) >= RNHeatRules.BountyPercent() {
+      return;
+    }
+    let turf = RNTurfSystem.Get(this.GetGameInstance());
+    let pool: array<ref<NemesisRecord>>;
+    for r in core.Records() {
+      if r.alive && !r.IsSpike() && !r.crew && NotEquals(r.gang, f) && r.hate == 0 && r.rank >= 2 && r.rank <= 3
+        && r.state == RNState.Waiting() && !r.exposed && !turf.AtWar(r.gang, f) {
+        ArrayPush(pool, r);
+      }
+    }
+    if ArraySize(pool) == 0 {
+      return;
+    }
+    let b = pool[RandRange(0, ArraySize(pool))];
+    b.hate = RNHeatRules.BountyHate();
+    b.returnAt = core.Now() + 2.0 * RNRules.Hour();
+    core.AddEvent(RNEventKind.Bounty(), b.gang, f, b.id, 0, b.rank);
+    RNStreetSystem.Get(this.GetGameInstance()).Send(RNTextKind.Bounty(), b.id, 0, f);
+    RNLog("contract: bounty hunter " + b.Describe());
+  }
+
+  // The faction jumps one of V's crew and holds them at one of its hideouts until morning.
+  private func JumpCrew(core: ref<RealNRAGESystem>, f: CName) -> Void {
+    if RandRange(0, 100) >= RNHeatRules.JumpPercent() {
+      return;
+    }
+    let crew: array<ref<NemesisRecord>>;
+    for r in core.Records() {
+      if r.alive && r.crew {
+        if r.IsHostage() {
+          return; // one at a time
+        }
+        ArrayPush(crew, r);
+      }
+    }
+    if ArraySize(crew) == 0 {
+      return;
+    }
+    let captor: ref<NemesisRecord>;
+    for r in core.Records() {
+      if r.alive && !r.IsSpike() && !r.crew && Equals(r.gang, f) && r.rank >= 2 && r.rank <= 3 && r.state == RNState.Waiting()
+        && (!IsDefined(captor) || r.Temper() > captor.Temper()) {
+        captor = r;
+      }
+    }
+    if !IsDefined(captor) || !this.AssignHideout(core, captor, new Vector4(0.0, 0.0, 0.0, 1.0), false) {
+      return;
+    }
+    let c = crew[RandRange(0, ArraySize(crew))];
+    c.hostageOf = f;
+    c.captorId = captor.id;
+    c.hostageUntil = core.Now() + RNHeatRules.HostageHours() * RNRules.Hour();
+    captor.hate = Max(captor.hate, 10);
+    core.AddEvent(RNEventKind.Hostage(), f, n"", c.id, captor.id, captor.rank, 0);
+    RNStreetSystem.Get(this.GetGameInstance()).Send(RNTextKind.Hostage(), captor.id, 0, f);
+    let texts = RNStreetSystem.Get(this.GetGameInstance()).Texts();
+    if ArraySize(texts) > 0 {
+      texts[ArraySize(texts) - 1].variant = c.id;
+    }
+    RNLog("contract: the " + RNRules.FactionName(f) + " jumped " + c.Name() + ", held by " + captor.Name());
+  }
+
+  public func Hostage(core: ref<RealNRAGESystem>) -> ref<NemesisRecord> {
+    for r in core.Records() {
+      if r.alive && r.crew && r.IsHostage() {
+        return r;
+      }
+    }
+    return null;
+  }
+
+  // A hostage: out of time, they die; otherwise their hideout is pinned, and V coming near starts the rescue.
+  // True if this tick started something.
+  private func TickHostage(core: ref<RealNRAGESystem>, player: ref<PlayerPuppet>, vPos: Vector4) -> Bool {
+    let c = this.Hostage(core);
+    let mappins = GameInstance.GetMappinSystem(this.GetGameInstance());
+    let captor = IsDefined(c) ? core.FindRecord(c.captorId) : null;
+    if IsDefined(c) && core.Now() >= c.hostageUntil {
+      this.KillHostage(core, c, captor);
+      c = null;
+    }
+    if IsDefined(c) && (!IsDefined(captor) || !captor.alive) {
+      // Whoever held them is gone: they walk free.
+      this.FreeHostagesOf(core, captor, 1);
+      c = null;
+    }
+    let h = IsDefined(captor) && IsDefined(c) ? RNTurfSystem.Get(this.GetGameInstance()).FindHideout(captor.hideout) : null;
+    let want = IsDefined(h);
+    if this.m_rescuePin.value != 0ul && (!want || this.m_rescuePinRec != c.id) {
+      mappins.UnregisterMappin(this.m_rescuePin);
+      this.m_rescuePin.value = 0ul;
+    }
+    if !want {
+      return false;
+    }
+    if this.m_rescuePin.value == 0ul {
+      let pin: MappinData;
+      pin.mappinType = t"Mappins.QuestDynamicMappinDefinition";
+      pin.variant = gamedataMappinVariant.BountyHuntVariant;
+      pin.active = true;
+      pin.visibleThroughWalls = true;
+      let pos = h.Position();
+      pos.Z += 2.0;
+      this.m_rescuePin = mappins.RegisterMappin(pin, pos);
+      this.m_rescuePinRec = c.id;
+    }
+    if Vector4.Distance(vPos, h.Position()) >= RNTurfRules.CampSpawnDistance() || captor.state == RNState.Hunting() {
+      return false;
+    }
+    // The rescue: the captor and their people are there and ready for V; the hostage is with them.
+    let nav = GameInstance.GetNavigationSystem(this.GetGameInstance());
+    let spot = h.Position();
+    let r = nav.FindPointInSphereOnlyHumanNavmesh(spot, 10.0, NavGenAgentSize.Human, false);
+    if Equals(r.status, worldNavigationRequestStatus.OK) {
+      spot = r.point;
+    }
+    mappins.UnregisterMappin(this.m_rescuePin);
+    this.m_rescuePin.value = 0ul;
+    this.m_rescueCrewId = c.id;
+    this.SpawnHunt(core, player, captor, spot, true);
+    let spec = new DynamicEntitySpec();
+    spec.recordID = c.recordID;
+    if NotEquals(c.appearance, n"") {
+      spec.appearanceName = c.appearance;
+    }
+    spec.position = spot;
+    spec.position.Y += 3.0;
+    spec.orientation = player.GetWorldOrientation();
+    spec.persistState = false;
+    spec.persistSpawn = false;
+    spec.tags = [n"RealNRAGE", n"RealNRAGE.Hunt", n"RealNRAGE.Crew"];
+    let id = GameInstance.GetDynamicEntitySystem().CreateEntity(spec);
+    ArrayPush(this.m_huntIds, id);
+    ArrayPush(this.m_crewRecIds, c.id);
+    ArrayPush(this.m_crewEntIds, id);
+    core.LinkEntity(id, c.id);
+    RNLog("hostage: rescue started for " + c.Name() + " at hideout #" + ToString(h.id));
+    return true;
+  }
+
+  // The one holding V's crew member is down (how: 1 rescued, 2 ransomed): the hostage goes free.
+  public func FreeHostagesOf(core: ref<RealNRAGESystem>, captor: ref<NemesisRecord>, how: Int32) -> Void {
+    for r in core.Records() {
+      if r.alive && r.crew && r.IsHostage() && (!IsDefined(captor) || r.captorId == captor.id) {
+        core.AddEvent(RNEventKind.Hostage(), r.hostageOf, n"", r.id, r.captorId, IsDefined(captor) ? captor.rank : 0, how);
+        RNNotify(this.GetGameInstance(), how == 2 ? r.Name() + " is free. The money did the talking." : "You got " + r.Name() + " out.");
+        r.hostageOf = n"";
+        r.captorId = 0;
+        r.hostageUntil = 0.0;
+      }
+    }
+    this.m_rescueCrewId = 0;
+  }
+
+  private func KillHostage(core: ref<RealNRAGESystem>, c: ref<NemesisRecord>, captor: ref<NemesisRecord>) -> Void {
+    core.AddEvent(RNEventKind.Hostage(), c.hostageOf, n"", c.id, c.captorId, IsDefined(captor) ? captor.rank : 0, 3);
+    let street = RNStreetSystem.Get(this.GetGameInstance());
+    street.Send(RNTextKind.HostageDead(), c.captorId, 0, c.hostageOf);
+    let texts = street.Texts();
+    if ArraySize(texts) > 0 {
+      texts[ArraySize(texts) - 1].variant = c.id;
+    }
+    c.hostageOf = n"";
+    c.captorId = 0;
+    c.alive = false;
+    c.state = RNState.Dead();
+    c.fate = RNFate.KilledInFeud();
+    RNLog("hostage: " + c.Name() + " killed, V ran out of time");
+  }
+
+  public func RansomCost(c: ref<NemesisRecord>) -> Int32 {
+    return RNHeatRules.RansomCost(c.rank);
+  }
+
+  // CONTACTS, after confirmation.
+  public func PayRansom(crewId: Int32) -> Bool {
+    let core = RealNRAGESystem.Get(this.GetGameInstance());
+    let c = core.FindRecord(crewId);
+    if !IsDefined(c) || !c.IsHostage() {
+      return false;
+    }
+    let cost = this.RansomCost(c);
+    if !this.Pay(cost) {
+      RNNotify(this.GetGameInstance(), "Not enough eddies: the " + RNRules.FactionName(c.hostageOf) + " want " + ToString(cost) + ".");
+      return false;
+    }
+    this.FreeHostagesOf(core, core.FindRecord(c.captorId), 2);
+    return true;
+  }
+
+  // V downed a member of a faction: whoever is at war with that faction is grateful, and now and then sends a lead.
+  private func WorkedFor(core: ref<RealNRAGESystem>, downed: CName, killed: Bool) -> Void {
+    let turf = RNTurfSystem.Get(this.GetGameInstance());
+    let street = RNStreetSystem.Get(this.GetGameInstance());
+    for e in turf.Enemies(downed) {
+      street.Cool(e, RNHeatRules.WorkFearDrop(killed), RNHeatRules.WorkRespect(killed));
+      let city = street.CityStanding(e);
+      city.jobs += 1;
+      core.AddEvent(RNEventKind.Job(), e, downed, 0, 0, 0, city.jobs);
+      if city.jobs % RNHeatRules.JobsPerLead() == 0 {
+        let lead = this.InformantLead(core, downed);
+        if IsDefined(lead) {
+          lead.exposed = true;
+          this.AssignHideout(core, lead, new Vector4(0.0, 0.0, 0.0, 1.0), false);
+          street.Send(RNTextKind.Job(), lead.id, 0, e);
+        }
+      }
+    }
+  }
+
+  // Who would take a lead on rec off V's hands: an enemy at war with his faction, else his faction's worst rival.
+  public func GiveUpTo(rec: ref<NemesisRecord>) -> CName {
+    let turf = RNTurfSystem.Get(this.GetGameInstance());
+    let enemies = turf.Enemies(rec.gang);
+    if ArraySize(enemies) > 0 {
+      return enemies[0];
+    }
+    let best = n"";
+    let worst = 0;
+    for f in RNRules.NemesisFactions() {
+      if NotEquals(f, rec.gang) {
+        let v = turf.Relation(rec.gang, f).value;
+        if v < worst {
+          worst = v;
+          best = f;
+        }
+      }
+    }
+    return best;
+  }
+
+  // CONTACTS, after confirmation: V hands a lead to his faction's enemy. They cool toward V; his own faction finds
+  // out; half the time he doesn't survive it. Heads can't be given up: they still need V's own lead (James, 22:40).
+  public func GiveUp(recId: Int32) -> Bool {
+    let core = RealNRAGESystem.Get(this.GetGameInstance());
+    let rec = core.FindRecord(recId);
+    if !IsDefined(rec) || !rec.alive || !rec.exposed || rec.crew || RNRules.IsBossRank(rec.rank) || rec.state == RNState.Hunting() {
+      return false;
+    }
+    let to = this.GiveUpTo(rec);
+    if Equals(to, n"") {
+      return false;
+    }
+    let street = RNStreetSystem.Get(this.GetGameInstance());
+    street.Cool(to, RNHeatRules.GiveUpCool(), RNHeatRules.GiveUpRespect());
+    let own = street.CityStanding(rec.gang);
+    own.fear = RNRules.Clamp(own.fear + RNHeatRules.GiveUpBurn(), 0, 100);
+    rec.exposed = false;
+    rec.tracked = false;
+    rec.hideout = 0;
+    let killed = RandRange(0, 100) < RNHeatRules.GiveUpKillPercent();
+    core.AddEvent(RNEventKind.GaveUp(), to, rec.gang, rec.id, 0, rec.rank, killed ? 1 : 0);
+    street.Send(RNTextKind.GaveUp(), rec.id, 0, to);
+    if killed {
+      this.Remove(core, rec, RNFate.KilledInFeud());
+      RNWorldSim.OnDeath(core, rec, to, this.GetGameInstance());
+    } else {
+      rec.vendetta = to;
+    }
+    RNLog("gave up " + rec.Name() + " to the " + RNRules.FactionName(to) + (killed ? ", who killed him" : ""));
+    return true;
+  }
+
+  // CONTACTS, after confirmation: a crew member goes home to the faction they left. That faction cools a lot.
+  public func SendBack(recId: Int32) -> Bool {
+    let core = RealNRAGESystem.Get(this.GetGameInstance());
+    let rec = core.FindRecord(recId);
+    if !IsDefined(rec) || !rec.alive || !rec.crew || rec.IsHostage() || Equals(rec.formerGang, n"") {
+      return false;
+    }
+    let home = rec.formerGang;
+    rec.crew = false;
+    rec.gang = home;
+    rec.rank = 1;
+    rec.hate = 0;
+    rec.fate = RNFate.Alive();
+    rec.state = RNState.Waiting();
+    let i = ArraySize(this.m_crewRecIds) - 1;
+    while i >= 0 {
+      if this.m_crewRecIds[i] == rec.id {
+        ArrayErase(this.m_crewRecIds, i);
+        ArrayErase(this.m_crewEntIds, i);
+      }
+      i -= 1;
+    }
+    let street = RNStreetSystem.Get(this.GetGameInstance());
+    street.Cool(home, RNHeatRules.SendBackCool(), RNHeatRules.SendBackRespect());
+    core.AddEvent(RNEventKind.SentBack(), home, n"", rec.id, 0, 1);
+    street.Send(RNTextKind.SentBack(), rec.id, 0, home);
+    RNLog("sent back " + rec.Name() + " to the " + RNRules.FactionName(home));
+    return true;
   }
 }
 
