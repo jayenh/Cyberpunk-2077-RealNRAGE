@@ -1,3 +1,0 @@
-# Phase 5 spike (TweakXL): proves a data edit is loaded. Adds one new flat; the mod reads it back at start and logs it.
-# Harmless: nothing in the game uses it. Delete this file (and the log line in Core/System.reds) once the spike is done.
-RealNRAGE.SpikeValue: 42

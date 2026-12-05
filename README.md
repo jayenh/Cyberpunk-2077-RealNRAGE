@@ -14,6 +14,13 @@ See [docs/PLAN.md](docs/PLAN.md).
 
 The newest builds, newest first. Every build since the start is in [CHANGELOG.md](CHANGELOG.md).
 
+### Build 18 (2026-12-05): spikes removed
+
+| Feature | State |
+| --- | --- |
+| **Phase 0 spike code removed** (spawn spike, downed-NPC reports, F2 / F7 dev keys) | Testing |
+| **Phase 5 TweakXL spike file removed**: the mod does not need TweakXL | Testing |
+
 ### Build 17 (2026-12-05): safe-space fixes
 
 | Feature | State |
@@ -21,7 +28,6 @@ The newest builds, newest first. Every build since the start is in [CHANGELOG.md
 | **Hunts hold until the game reports V's zone** (it reads "unset" right after a load, which let a hunt start in an apartment) | Testing |
 | **Hunters give up in a safe place**: 6 seconds in a safe zone (apartment, Lizzie's, the Afterlife) calls an active hunt off | Testing |
 | **Hunt log shows V's zone** at start (2 = safe) | Working |
-| **Phase 5 spike**: a TweakXL data file is read back at start to prove the data layer (harmless without TweakXL) | Working in game |
 
 ### Build 16 (2026-12-05): Phase 4 start, spawn safety, pacing
 
@@ -260,12 +266,11 @@ F9 quick load), Steam's F11 and F12, and the navigation keys missing from compac
 | F8 | Write every record to the log |
 | F10 | Delete every record in this save (hierarchies are regenerated) |
 | `[` / `'` | Old developer hierarchy window / next faction in it |
-| F2 / F7 | Phase 0 spike: spawn a named ganger / despawn everything the mod spawned |
 
 ## Status
 
 | Phase | What | State |
-| 0 | Repo, dev setup, spikes (spawn, save, downed NPCs) | Done |
+| 0 | Repo, dev setup, early experiments (spawn, save, downed NPCs; code since removed) | Done |
 | 1 | The nemesis loop, nameplates, chrome per rank, names | Done (Tyger Claws first, now all factions) |
 | 2 | Every faction and its hierarchy, boss heads, interrogation and leads, informants, mercy and V's crew, people V knows, district standing, diplomacy, messages; GANGS, WORLD and CONTACTS screens | Tested in game |
 | 3 | A city that moves without V: wars, hideouts and turf, ties and revenge, betrayal, minds, rumours, news; full heat; stories; downed interrogation; talking to vendors; heat decides who is about | In game test now (see the Changelog); fear and intimidation built; long-save performance check still to do |
@@ -285,7 +290,6 @@ mod/                 mirrors the game folder; copied into the game as-is
   r6/scripts/RealNRAGE/Hooks/     game hooks, one per file (map pin colour, vendor choices, hub buttons, nameplates...)
   r6/scripts/RealNRAGE/UI/        the GANGS, WORLD and CONTACTS menu screens (MenuScreen, GangPage, WorldPage,
                                   ContactsPage, Widgets, Story: history lines)
-  r6/scripts/RealNRAGE/Spikes/    Phase 0 experiments
   bin/x64/plugins/cyber_engine_tweaks/mods/RealNRAGE-dev/   developer keys (CET), not for players
 docs/
   images/            screenshots used in this README
@@ -294,7 +298,7 @@ docs/
   PHASE2.md          Phase 2: interrogation, crew, standing, informants, diplomacy, and the decisions behind them
   PHASE3.md          Phase 3: hideouts, wars, ties, betrayal, minds, rumours, budgets, and the decisions behind them
   SETUP.md           setting up a dev PC from nothing
-  spikes/PHASE0.md   Phase 0 spikes and results
+  spikes/PHASE0.md   Phase 0 experiments and results (history; the code is gone)
   decisions/         decisions and why
 tools/deploy.ps1     copy mod/ into the game, optionally launching it
 tools/lint.sh        type-check mod/ against the game's compiled scripts, no game needed; also checks every

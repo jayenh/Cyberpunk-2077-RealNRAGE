@@ -19,7 +19,6 @@ local function system(name)
 end
 
 local function core() return system("RealNRAGE.Core.RealNRAGESystem") end
-local function spawner() return system("RealNRAGE.Spikes.SpawnSpike") end
 local function director() return system("RealNRAGE.Nemesis.NemesisDirector") end
 
 -- ---- hierarchy window ----
@@ -182,18 +181,6 @@ end)
 
 registerForEvent("onInit", function()
     print("[RealNRAGE-dev] loaded")
-end)
-
-registerHotkey("rn_spawn_new", "Spike: spawn a new named ganger", function()
-    local s = spawner(); if s then s:SpawnNew() end
-end)
-
-registerHotkey("rn_respawn_last", "Spike: respawn the newest saved nemesis", function()
-    local s = spawner(); if s then s:RespawnLast() end
-end)
-
-registerHotkey("rn_despawn_all", "Spike: despawn everything RealNRAGE spawned", function()
-    local s = spawner(); if s then s:DespawnAll() end
 end)
 
 registerHotkey("rn_dump", "Log every nemesis record in this save", function()

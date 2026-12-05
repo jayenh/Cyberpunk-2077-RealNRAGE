@@ -81,4 +81,4 @@ It also fails if any faction in `RNRules.NemesisFactions()` has no chrome record
 ## 6. A test save
 
 Make a dedicated save for testing, ideally standing in a quiet street in Japantown, Westbrook (Tyger Claws territory), outside any
-mission. Spikes spawn hostile NPCs; never test on a save you care about without a backup.
+mission. The dev keys and the mod spawn hostile NPCs; never test on a save you care about without a backup.
