@@ -42,6 +42,15 @@ public class RNDownedPrompt extends IScriptable {
   private let m_running: Bool;
   // Whether [F] Interrogate is offered: not after a refusal, when only [Hold F] Jack in is left (James 14:36).
   private let m_canAsk: Bool;
+  // The fear panel (James 14:01, 15:43): fear of the ganger V is looking at, the word for how likely they are to talk,
+  // and what scares them (aiming at them, chrome out, a hit). The game's own hints are the fallback if the panel
+  // can't be drawn.
+  private let m_fear: Float;
+  private let m_info: ref<RNFearInfo>;
+  private let m_book: ref<RNFearBook>;
+  private let m_lastTickAt: Float;
+  private let m_panelOn: Bool;
+  private let m_hintsOn: Bool;
 
   public func Start(director: ref<NemesisDirector>, game: GameInstance) -> Void {
     if this.m_running {
@@ -67,10 +76,86 @@ public class RNDownedPrompt extends IScriptable {
     let target = this.FindTarget();
     if IsDefined(target) {
       this.Show(target);
+      this.TickFear(target);
     } else {
       this.Hide();
     }
     this.Schedule();
+  }
+
+  // Fear of this ganger now, from what V is doing: standing over them with a weapon aimed, chrome out, a hit.
+  private func TickFear(npc: ref<ScriptedPuppet>) -> Void {
+    let now = this.Now();
+    let dt = this.m_lastTickAt > 0.0 ? MinF(now - this.m_lastTickAt, 1.0) : 0.25;
+    this.m_lastTickAt = now;
+    let player = GetPlayer(this.m_game);
+    if !IsDefined(player) || !IsDefined(this.m_info) {
+      return;
+    }
+    let f = this.m_fear - RNFearRules.DecayPerSecond() * dt;
+    if this.PlayerAiming(player) {
+      f += RNFearRules.AimPerSecond() * dt;
+    }
+    if this.ChromeOut(player) {
+      f += RNFearRules.ChromePerSecond() * dt;
+    }
+    f += RNFearRules.HitOnce() * Cast<Float>(this.m_director.TakeHurt(EntityID.GetHash(npc.GetEntityID())));
+    this.m_fear = ClampF(f, 0.0, 100.0);
+    this.ShowPanel(npc);
+  }
+
+  private func PlayerAiming(player: ref<PlayerPuppet>) -> Bool {
+    let bb = GameInstance.GetBlackboardSystem(this.m_game).GetLocalInstanced(player.GetEntityID(), GetAllBlackboardDefs().PlayerStateMachine);
+    return IsDefined(bb) && bb.GetInt(GetAllBlackboardDefs().PlayerStateMachine.UpperBody) == EnumInt(gamePSMUpperBodyStates.Aim);
+  }
+
+  // A cyberarm (Mantis Blades, Gorilla Arms, Nanowires, Projectile Launcher) in V's hand.
+  private func ChromeOut(player: ref<PlayerPuppet>) -> Bool {
+    let item = GameInstance.GetTransactionSystem(this.m_game).GetItemInSlot(player, t"AttachmentSlots.WeaponRight");
+    if !IsDefined(item) {
+      return false;
+    }
+    let data = item.GetItemData();
+    if !IsDefined(data) {
+      return false;
+    }
+    let kind = data.GetItemType();
+    return Equals(kind, gamedataItemType.Cyb_MantisBlades) || Equals(kind, gamedataItemType.Cyb_StrongArms)
+      || Equals(kind, gamedataItemType.Cyb_NanoWires) || Equals(kind, gamedataItemType.Cyb_Launcher);
+  }
+
+  private func Chance() -> Int32 {
+    return RNFearRules.Chance(this.m_fear, RNFearRules.Resistance(this.m_info.rank, this.m_info.hate, this.m_info.spared));
+  }
+
+  private func ShowPanel(npc: ref<ScriptedPuppet>) -> Void {
+    this.m_canAsk = this.m_director.CanAsk(npc, this.m_fear);
+    let panel = RNFearPanel.Find(true);
+    if !IsDefined(panel) {
+      if !this.m_hintsOn {
+        this.m_hintsOn = true;
+        this.Hint(true);
+      }
+      return;
+    }
+    panel.Update(this.m_info.name, this.m_fear, RNFearRules.Band(this.Chance()), this.m_canAsk, !this.m_canAsk);
+    this.m_panelOn = true;
+  }
+
+  private func HidePanel() -> Void {
+    if this.m_panelOn {
+      this.m_panelOn = false;
+      let panel = RNFearPanel.Find(false);
+      if IsDefined(panel) {
+        panel.Hide();
+      }
+    }
+  }
+
+  private func StoreFear() -> Void {
+    if IsDefined(this.m_target) && IsDefined(this.m_book) {
+      this.m_book.Put(EntityID.GetHash(this.m_target.GetEntityID()), this.Now(), this.m_fear);
+    }
   }
 
   private func FindTarget() -> ref<ScriptedPuppet> {
@@ -94,18 +179,22 @@ public class RNDownedPrompt extends IScriptable {
   }
 
   private func Show(npc: ref<ScriptedPuppet>) -> Void {
-    let canAsk = this.m_director.CanAsk(npc);
-    if this.m_showing && this.m_target == npc && Equals(this.m_canAsk, canAsk) {
+    if this.m_showing && this.m_target == npc {
       return;
     }
     if this.m_showing {
-      this.Hint(false);
+      this.StoreFear();
     }
     this.m_target = npc;
-    this.m_canAsk = canAsk;
-    // Two prompts in the game's own control hints on the right (James 12:59): F interrogates, holding F jacks in.
-    // F does nothing else on a body (R picks it up), and it is the grab key elsewhere.
-    this.Hint(true);
+    this.m_info = this.m_director.FearInfo(npc);
+    if !IsDefined(this.m_book) {
+      this.m_book = new RNFearBook();
+    }
+    this.m_fear = this.m_book.Get(EntityID.GetHash(npc.GetEntityID()), this.Now(),
+      RNFearRules.Start(this.m_info.factionFear, this.m_info.beaten));
+    this.m_lastTickAt = 0.0;
+    this.m_canAsk = this.m_director.CanAsk(npc, this.m_fear);
+    // F asks, holding F jacks in (James 12:59): the fear panel says so, or the game's own hints if it can't be drawn.
     this.m_showing = true;
     if !this.m_listening {
       this.m_pressed = false;
@@ -133,6 +222,8 @@ public class RNDownedPrompt extends IScriptable {
   }
 
   private func Hide() -> Void {
+    this.StoreFear();
+    this.HidePanel();
     this.m_target = null;
     if this.m_listening {
       let player = GetPlayer(this.m_game);
@@ -146,6 +237,7 @@ public class RNDownedPrompt extends IScriptable {
       return;
     }
     this.m_showing = false;
+    this.m_hintsOn = false;
     this.Hint(false);
   }
 
@@ -173,9 +265,16 @@ public class RNDownedPrompt extends IScriptable {
 
   private func Act(mode: Int32) -> Void {
     let npc = this.m_target;
+    let fear = this.m_fear;
+    let chance = mode == RNIntelMode.Question() && IsDefined(this.m_info) ? this.Chance() : -1;
+    let hash = IsDefined(npc) ? EntityID.GetHash(npc.GetEntityID()) : 0u;
     this.Hide();
     if IsDefined(npc) && IsDefined(this.m_director) {
-      this.m_director.GetIntel(npc, mode);
+      let lost = this.m_director.GetIntel(npc, mode, chance, fear);
+      // A refusal costs the captive some of their fear: V has to scare them again before asking twice.
+      if lost > 0.0 && IsDefined(this.m_book) {
+        this.m_book.Put(hash, this.Now(), MaxF(0.0, fear - lost));
+      }
     }
   }
 }

@@ -246,3 +246,23 @@ Decisions:
 3. **Jack-in keeps its certainty** but obeys the heat cap, so it is no shortcut either.
 4. **Grudges still hunt whatever the heat** (James, 22:44).
 5. **Dev key Del** (`rn_dev_street`) brings a group now, for testing.
+
+## Fear and intimidation (James 14:01, 15:43)
+
+Looking at a downed ganger in reach shows a panel at the bottom left (`Nemesis/Fear.reds`, rules in `Core/Fear.reds`):
+the ganger's name, a fear meter (0 to 100) and one word for how likely they are to talk. The chance is shown as words,
+not a number: **HOLDING OUT** (chance under 35%), **WAVERING** (35 to 64%), **BREAKING** (65% or more).
+
+| Part | Rule |
+| --- | --- |
+| Starting fear | Half the faction's fear of V in that district, +15 if V has beaten them before, never above 60. Remembered for the ones V has just left (not saved). |
+| Resistance | 10 per rank, up to 20 for how much they hate V, +20 for a deep grudge (hate 60 or more), -10 if V once spared them. A plain ganger has none of the rank part. |
+| Chance | fear - resistance + 30, between 5% and 95%. |
+| What scares them | V aiming a weapon at them (+6 a second), a cyberarm out (Mantis Blades, Gorilla Arms, Nanowires, Projectile Launcher: +4 a second), each hit V lands on them (+12). Fear cools 1.5 a second. |
+| [F] Ask | One roll at the chance shown. A refusal costs 10 fear and shuts the ask until fear has risen 20 above where it was; [Hold F] Jack in is always there. |
+| [Hold F] Jack in | Unchanged: always talks, the burnout risk applies. |
+| Breaking | A captive in the BREAKING band who talks also gives one extra: their eddies (100 a rank + 0-99), the place the faction keeps its cash (350 a rank + up to 297, paid at once), or the number of guards at the lead's hideout (the camp really has that many). |
+
+Not built yet (the first version leaves them out): a spoken threat key, shots fired near them, a non-lethal quickhack,
+surrender, and the reaction of nearby gangers. The threat key clashes with the game's own [R] Pick Up Body on a body.
+
