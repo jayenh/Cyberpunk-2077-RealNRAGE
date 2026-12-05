@@ -4,7 +4,8 @@ module RealNRAGE.Core
 // Tuning lives here. Phase 1 later moves the knobs into Mod Settings.
 public abstract class RNRules {
   public static func MaxRank() -> Int32 { return 5; }
-  public static func MaxLivingNemeses() -> Int32 { return 12; }
+  // Fewer, more memorable hunters (James, 05:01).
+  public static func MaxLivingNemeses() -> Int32 { return 8; }
 
   // One game hour in game-time seconds.
   public static func Hour() -> Float { return 3600.0; }
@@ -15,6 +16,10 @@ public abstract class RNRules {
       n"TheMox", n"Wraiths", n"Barghest", n"Arasaka", n"Militech", n"NCPD"];
   }
 
+  // The faction a nemesis moves to when he joins V's crew. Not a nemesis faction: the world tick, hunts and the
+  // hierarchies all skip it.
+  public static func CrewGang() -> CName { return n"VCrew"; }
+
   public static func IsNemesisFaction(gang: CName) -> Bool {
     for f in RNRules.NemesisFactions() {
       if Equals(f, gang) {
@@ -24,12 +29,21 @@ public abstract class RNRules {
     return false;
   }
 
+  // " of the Tyger Claws", " of Arasaka".
+  public static func FactionOf(gang: CName) -> String {
+    if Equals(gang, n"Arasaka") || Equals(gang, n"Militech") {
+      return " of " + RNRules.FactionName(gang);
+    }
+    return " of the " + RNRules.FactionName(gang);
+  }
+
   public static func FactionName(gang: CName) -> String {
     switch gang {
       case n"TygerClaws": return "Tyger Claws";
       case n"SixthStreet": return "6th Street";
       case n"VoodooBoys": return "Voodoo Boys";
       case n"TheMox": return "Mox";
+      case n"VCrew": return "V's crew";
     }
     return NameToString(gang);
   }
@@ -49,6 +63,7 @@ public abstract class RNRules {
       case n"Arasaka": return ["Guard", "Operative", "Shadow Agent", "Section Chief", "Director"];
       case n"Militech": return ["Rifleman", "Ranger", "Specialist", "Field Commander", "General"];
       case n"NCPD": return ["Patrol Officer", "Corporal", "Sergeant", "Lieutenant", "Precinct Captain"];
+      case n"VCrew": return ["Crew", "Crew", "Crew", "Crew", "Crew"];
     }
     return ["Street Soldier", "Enforcer", "Lieutenant", "Captain", "Blade of the Clan"];
   }
@@ -90,9 +105,11 @@ public abstract class RNRules {
   public static func WorldTickHours() -> Float { return 6.0; }
   public static func FeudPercent() -> Int32 { return 20; }
   public static func FeudKillPercent() -> Int32 { return 40; }
+  // Someone with history with V rarely dies in someone else's fight: V's story keeps its characters.
+  public static func FeudKillPercentStory() -> Int32 { return 10; }
   public static func ArrestPercent() -> Int32 { return 5; }
   public static func OtherDeathPercent() -> Int32 { return 3; }
-  public static func MaxEvents() -> Int32 { return 60; }
+  public static func MaxEvents() -> Int32 { return 150; }
 
   // Each faction's sworn enemies, written for this mod. Feuds are only fought between rivals.
   public static func Rivals(f: CName) -> array<CName> {
@@ -164,9 +181,23 @@ public abstract class RNRules {
 
   // Percent chance that a killed nemesis turns out to have survived. Higher ranks have better ripperdocs; every
   // scar makes the next miracle less likely. A plain ganger (not yet a nemesis) uses rank 0, scars 0.
+  // Survival when V didn't make sure of the kill (James, 05:01, after Shadow of Mordor: stories need people who come
+  // back). A plain ganger 10%; a named nemesis 40% + 5 per rank - 10 per earlier survival, 10..65%; a head never
+  // below 25%. Each comeback costs them, so every story still ends.
   public static func CheatDeathPercent(rank: Int32, scars: Int32) -> Int32 {
-    return RNRules.Clamp(10 + 8 * rank - 12 * scars, 3, 50);
+    if rank <= 0 {
+      return 10;
+    }
+    let p = RNRules.Clamp(40 + 5 * rank - 10 * scars, 10, 65);
+    // A faction head always has a real chance to survive, however often he has cheated death before, and whoever
+    // killed him (James, 22:31: "Bosses should always have a chance to survive").
+    if RNRules.IsBossRank(rank) {
+      return Max(p, RNRules.BossSurvivePercent());
+    }
+    return p;
   }
+
+  public static func BossSurvivePercent() -> Int32 { return 25; }
 
   // Hours until he comes after V again: the more he hates V, the sooner.
   public static func ReturnDelayHours(hate: Int32) -> Int32 {
@@ -178,10 +209,24 @@ public abstract class RNRules {
     return RNRules.Clamp(rank - 1, 0, 4);
   }
 
-  // Health multiplier applied when he spawns (1.0 = unchanged). Small, because promotion also swaps him to a
-  // tougher character record (see ChromeForRank).
+  // Health multiplier applied when he spawns (1.0 = unchanged). It climbs steeply towards the top of the ladder:
+  // a recruit is a ganger, a captain is tough, and the head is a boss fight. A head fighting in a borrowed boss
+  // record (see RNBosses) already has that boss's large health pool, so he gets BossRecordHealthMultiplier instead.
   public static func HealthMultiplier(rank: Int32) -> Float {
-    return 1.0 + 0.15 * Cast<Float>(RNRules.Clamp(rank, 1, RNRules.MaxRank()) - 1);
+    switch RNRules.Clamp(rank, 1, RNRules.MaxRank()) {
+      case 1: return 1.0;
+      case 2: return 1.25;
+      case 3: return 1.6;
+      case 4: return 2.5;
+    }
+    return 4.0;
+  }
+
+  public static func BossRecordHealthMultiplier() -> Float { return 1.5; }
+
+  // Only the head of a faction fights as a boss (boss body, boss health bar, boss rules).
+  public static func IsBossRank(rank: Int32) -> Bool {
+    return rank >= RNRules.MaxRank();
   }
 
   // Level added to his record's level when he spawns.
@@ -202,13 +247,18 @@ public abstract class RNRules {
     failed += RNRules.Expect("rank goes up", RNRules.RankAfterSurviving(1), 2);
     failed += RNRules.Expect("rank caps", RNRules.RankAfterSurviving(5), 5);
     failed += RNRules.Expect("cheat death, plain ganger", RNRules.CheatDeathPercent(0, 0), 10);
-    failed += RNRules.Expect("cheat death, rank 3", RNRules.CheatDeathPercent(3, 0), 34);
-    failed += RNRules.Expect("cheat death floor", RNRules.CheatDeathPercent(1, 5), 3);
-    failed += RNRules.Expect("cheat death cap", RNRules.CheatDeathPercent(9, 0), 50);
+    failed += RNRules.Expect("cheat death, rank 3", RNRules.CheatDeathPercent(3, 0), 55);
+    failed += RNRules.Expect("cheat death, rank 1", RNRules.CheatDeathPercent(1, 0), 45);
+    failed += RNRules.Expect("cheat death floor", RNRules.CheatDeathPercent(1, 5), 10);
+    failed += RNRules.Expect("cheat death cap", RNRules.CheatDeathPercent(9, 0), 65);
+    failed += RNRules.Expect("a head always may survive", RNRules.CheatDeathPercent(5, 10), 25);
     failed += RNRules.Expect("return delay, no hate", RNRules.ReturnDelayHours(0), 12);
     failed += RNRules.Expect("return delay, max hate", RNRules.ReturnDelayHours(100), 2);
     failed += RNRules.Expect("backup rank 1", RNRules.BackupCount(1), 0);
     failed += RNRules.Expect("backup rank 5", RNRules.BackupCount(5), 4);
+    failed += RNRules.Expect("recruit health unchanged", RNRules.HealthMultiplier(1) == 1.0 ? 1 : 0, 1);
+    failed += RNRules.Expect("health climbs with rank", RNRules.HealthMultiplier(4) > RNRules.HealthMultiplier(3) && RNRules.HealthMultiplier(5) > RNRules.HealthMultiplier(4) ? 1 : 0, 1);
+    failed += RNRules.Expect("only the head is a boss", (RNRules.IsBossRank(5) ? 1 : 0) + (RNRules.IsBossRank(4) ? 1 : 0), 1);
     failed += RNRules.Expect("female record", RNRules.IsFemaleRecordName("Character.jpn_tyger_claws_kunoichi_fmelee3_katana_wa_elite") ? 1 : 0, 1);
     failed += RNRules.Expect("male record", RNRules.IsFemaleRecordName("Character.lch_tyger_claws_biker1_ranged1_saratoga_ma") ? 1 : 0, 0);
     let r2 = RNChrome.ForRank(n"TygerClaws", 2, false);
@@ -222,6 +272,42 @@ public abstract class RNRules {
       let topM = RNChrome.ForRank(g, 5, false);
       failed += RNRules.Expect("some chrome for " + NameToString(g), ArraySize(top) + ArraySize(topM) > 0 ? 1 : 0, 1);
     }
+    failed += RNStreetRules.SelfTest();
+    failed += RNTurfRules.SelfTest();
+    failed += RNMind.SelfTest();
+    failed += RNHeatRules.SelfTest();
+    // Stories (05:01): titles, adaptation bits, escapes.
+    let titles = RNEpithets.All();
+    let tCauses = RNEpithets.Causes();
+    failed += RNRules.Expect("title list size", ArraySize(titles), RNEpithets.Count());
+    failed += RNRules.Expect("a cause per title", ArraySize(tCauses), ArraySize(titles));
+    failed += RNRules.Expect("lots of titles", ArraySize(titles) >= 300 ? 1 : 0, 1);
+    failed += RNRules.Expect("title text", Equals(RNEpithets.Text(1), titles[0]) ? 1 : 0, 1);
+    failed += RNRules.Expect("no title", StrLen(RNEpithets.Text(0)), 0);
+    let c = 1;
+    while c < RNCause.Count() {
+      let n = 0;
+      for tc in tCauses {
+        if tc == c {
+          n += 1;
+        }
+      }
+      failed += RNRules.Expect("titles for cause " + ToString(c), n >= 30 ? 1 : 0, 1);
+      c += 1;
+    }
+    failed += RNRules.Expect("bit 3", RNStoryRules.Bit(3), 8);
+    let probe = new NemesisRecord();
+    probe.Adapt(RNCause.Fire());
+    probe.Adapt(RNCause.Fire());
+    probe.Adapt(RNCause.Hack());
+    failed += RNRules.Expect("adapted fire", probe.Adapted(RNCause.Fire()) ? 1 : 0, 1);
+    failed += RNRules.Expect("adapted hack", probe.Adapted(RNCause.Hack()) ? 1 : 0, 1);
+    failed += RNRules.Expect("not adapted gun", probe.Adapted(RNCause.Gun()) ? 1 : 0, 0);
+    failed += RNRules.Expect("adapt bits", probe.adapted, 16 + 128);
+    failed += RNRules.Expect("cold ones run", RNStoryRules.EscapePercent(20, 2), 45);
+    failed += RNRules.Expect("hot-heads fight", RNStoryRules.EscapePercent(80, 2), 10);
+    failed += RNRules.Expect("headshots are certain", RNCause.IsCertain(RNCause.Headshot()) ? 1 : 0, 1);
+    failed += RNRules.Expect("guns are not", RNCause.IsCertain(RNCause.Gun()) ? 1 : 0, 0);
     failed += RNRules.Expect("one head per gang", RNRules.Seats(5), 1);
     failed += RNRules.Expect("roster adds up", RNRules.Seats(5) + RNRules.Seats(4) + RNRules.Seats(3) + RNRules.Seats(2) + RNRules.BaseRecruits(), RNRules.FullRoster());
     failed += RNRules.Expect("no climb into a full rank", RNRules.CanRankUp(3, 2) ? 1 : 0, 0);

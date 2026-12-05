@@ -6,8 +6,16 @@
   writes `chrome.json` (records per faction, tier and body). To add a faction, add it to `F` in `chrome.py`. `genchrome.py` turns `chrome.json` plus the hand-picked
   Tyger Claws tiers into `Core/Chrome.reds`, for every faction in `chrome.json`.
 
+- `epithets.py` + `genepithets.py` write `Core/Epithets.reds`: titles survivors earn, grouped by how they nearly died
+  (append-only too: saves store index + 1). The generator refuses duplicates.
+- `dialogue.py` + `gendialogue.py` write `Core/Dialogue.reds`: what V and vendors say when V asks for news or a lead
+  (`Nemesis/Talk.reds`). Nothing saves an index into these, so they can be edited freely. The generator refuses
+  duplicates and unknown placeholders.
+
 ```bash
 python3 tools/gen/gen.py
 RN_RECORDS=/path/to/records.txt python3 tools/gen/chrome.py   # only when the game's records change
 python3 tools/gen/genchrome.py
+python3 tools/gen/genepithets.py
+python3 tools/gen/gendialogue.py
 ```

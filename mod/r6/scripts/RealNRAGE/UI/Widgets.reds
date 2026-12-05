@@ -94,6 +94,77 @@ public abstract class RNUi {
   }
 }
 
+// The heat meter for one faction (RNStreetRules stages): one segment per stage, from its threshold to the next,
+// each in the rank colour of the rank that stage lets out into the world (grey recruits, then green, blue, purple,
+// gold for the head; the nameplate frame colours, James 23:47). Reached segments are filled bright, the rest dim.
+public abstract class RNMeter {
+  public static func StageColor(stage: Int32) -> Color {
+    return RNRules.RankColor(stage);
+  }
+
+  public static func Create(parent: ref<inkCompoundWidget>, notoriety: Int32, width: Float, height: Float) -> ref<inkCanvas> {
+    // The canvas is taller than the bar so the heat marker can stick out above and below it.
+    let pad = MaxF(4.0, height * 0.4);
+    let c = new inkCanvas();
+    c.SetSize(new Vector2(width, height + 2.0 * pad));
+    c.Reparent(parent);
+    let bg = new inkRectangle();
+    bg.SetAnchor(inkEAnchor.TopLeft);
+    bg.SetMargin(new inkMargin(0.0, pad, 0.0, 0.0));
+    bg.SetSize(new Vector2(width, height));
+    bg.SetTintColor(RNUi.Dark());
+    bg.SetOpacity(0.8);
+    bg.Reparent(c);
+    let v = Clamp(notoriety, 0, 100);
+    let s = 1;
+    while s <= 5 {
+      let from = RNStreetRules.StageThreshold(s);
+      let to = s < 5 ? RNStreetRules.StageThreshold(s + 1) : 100;
+      let x = width * Cast<Float>(from) / 100.0;
+      let w = width * Cast<Float>(to - from) / 100.0;
+      // The whole segment, dim.
+      let seg = new inkRectangle();
+      seg.SetAnchor(inkEAnchor.TopLeft);
+      seg.SetMargin(new inkMargin(x, pad, 0.0, 0.0));
+      seg.SetSize(new Vector2(MaxF(0.0, w - 3.0), height));
+      seg.SetTintColor(RNRules.RankColor(s));
+      seg.SetOpacity(0.18);
+      seg.Reparent(c);
+      // The reached part, bright.
+      if v > from {
+        let fill = new inkRectangle();
+        fill.SetAnchor(inkEAnchor.TopLeft);
+        fill.SetMargin(new inkMargin(x, pad, 0.0, 0.0));
+        fill.SetSize(new Vector2(MaxF(0.0, MinF(w - 3.0, width * Cast<Float>(Min(v, to) - from) / 100.0)), height));
+        fill.SetTintColor(RNRules.RankColor(s));
+        fill.Reparent(c);
+      }
+      s += 1;
+    }
+    // The marker: a thick yellow bar at the current heat, with a dark edge so it reads on any segment colour.
+    let mw = MaxF(5.0, height * 0.36);
+    let mx = MinF(width - mw, MaxF(0.0, width * Cast<Float>(v) / 100.0 - mw / 2.0));
+    let edge = new inkRectangle();
+    edge.SetAnchor(inkEAnchor.TopLeft);
+    edge.SetMargin(new inkMargin(mx - 2.0, 0.0, 0.0, 0.0));
+    edge.SetSize(new Vector2(mw + 4.0, height + 2.0 * pad));
+    edge.SetTintColor(RNUi.Dark());
+    edge.Reparent(c);
+    let mark = new inkRectangle();
+    mark.SetName(n"heat_marker");
+    mark.SetAnchor(inkEAnchor.TopLeft);
+    mark.SetMargin(new inkMargin(mx, 2.0, 0.0, 0.0));
+    mark.SetSize(new Vector2(mw, height + 2.0 * pad - 4.0));
+    mark.SetTintColor(RNMeter.MarkerColor());
+    mark.Reparent(c);
+    return c;
+  }
+
+  public static func MarkerColor() -> Color {
+    return RNUi.Rgb(255, 225, 0);
+  }
+}
+
 // A clickable text tab like the game's menu tabs: red when idle, brighter on hover, cyan with an underline when
 // selected. The owner listens to the canvas (OnRelease / OnHoverOver / OnHoverOut) and finds the tab by name.
 public class RNTab extends IScriptable {

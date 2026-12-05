@@ -3,7 +3,8 @@
 -- Free in the game's r6\config\inputUserMappings.xml (2.5): F2, F6, F7, F8, F10, F11 and [ ] ; ' , . / \. Steam uses F11 (clip) and F12 (screenshot). Used: F1, F3, F4, F5, F9, Home.
 -- James's PC: F2 spawn, F6 promote the next nemesis, F7 despawn, F8 log records, F10 clear, ] send the next nemesis now (not F11: Steam's clip key),
 --   [ hierarchy window, ' next gang in the window, ; kill the head of a gang (opens seats down the ladder),
---   \ the streets move on (an off-screen world tick now).
+--   \ the streets move on (an off-screen world tick now), - start a war, = more fear, . boss test, , informants, / crew,
+--   Pause: the next survival and escape succeed. Free for later: Del, PgUp, PgDn, End, Insert (Home is the CET overlay).
 -- (rn_respawn_last is a Phase 0 spike key, now unbound.)
 -- Output goes to bin\x64\plugins\cyber_engine_tweaks\gamelog.log (lines start with [RealNRAGE]).
 
@@ -145,6 +146,30 @@ end)
 
 registerHotkey("rn_open_seat", "Dev: the head of the angriest nemesis's gang dies (seats open down the ladder)", function()
     local d = director(); if d then d:OpenSeat() end
+end)
+
+registerHotkey("rn_boss_test", "Dev: the head of the next faction comes after V now, as a boss (one faction per press)", function()
+    local d = director(); if d then d:BossTest() end
+end)
+
+registerHotkey("rn_dev_informants", "Dev: every vendor you know becomes an informant on your next visit", function()
+    local d = director(); if d then d:DevInformants() end
+end)
+
+registerHotkey("rn_dev_crew", "Dev: the angriest waiting nemesis (below rank 4) joins V's crew", function()
+    local d = director(); if d then d:DevJoinCrew() end
+end)
+
+registerHotkey("rn_dev_standing", "Dev: the faction that hates V most fears V 10 more (lets the next rank out)", function()
+    local d = director(); if d then d:DevStanding() end
+end)
+
+registerHotkey("rn_dev_war", "Dev: the faction that hates V most goes to war with its main rival, then a world turn", function()
+    local d = director(); if d then d:DevWar() end
+end)
+
+registerHotkey("rn_dev_lucky", "Dev: the next nemesis left for dead survives, and the next one who can run gets away", function()
+    local d = director(); if d then d:DevLucky() end
 end)
 
 registerForEvent("onInit", function()

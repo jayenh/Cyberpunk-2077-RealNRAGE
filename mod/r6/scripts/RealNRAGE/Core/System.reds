@@ -24,6 +24,76 @@ public class RealNRAGESystem extends ScriptableSystem {
 
   // Entities V hit recently, newest last, so a death or defeat can be put down to V.
   private let m_hitByV: array<Uint32>;
+  // How V last hit each of them (RNCause, +100 when the hit leaves no doubt), beside m_hitByV.
+  private let m_hitCause: array<Int32>;
+
+  // GANGS / WORLD / CONTACTS screen state for the back key (Hooks/InGameMenuBackHook.reds). Not saved.
+  private let m_menuScreenOpen: Bool;
+  private let m_lastMenuBack: wref<inkPointerEvent>;
+  private let m_lastMenuBackTime: Float;
+
+  public func SetMenuScreenOpen(open: Bool) -> Void {
+    this.m_menuScreenOpen = open;
+  }
+
+  // The screen used this back press to close itself.
+  public func MarkMenuBack(evt: ref<inkPointerEvent>) -> Void {
+    this.m_lastMenuBack = evt;
+    this.m_lastMenuBackTime = EngineTime.ToFloat(GameInstance.GetEngineTime(this.GetGameInstance()));
+  }
+
+  // True if a back press belongs to the screen: it is open, or this very press just closed it. The game's own
+  // handlers then leave it alone, so Esc / B steps back to the main menu instead of closing the whole menu.
+  public func MenuScreenOwnsBack(evt: ref<inkPointerEvent>) -> Bool {
+    if this.m_menuScreenOpen {
+      return true;
+    }
+    // Same press only: the game may re-use one event object for every press, so the match also has to be fresh.
+    let now = EngineTime.ToFloat(GameInstance.GetEngineTime(this.GetGameInstance()));
+    return IsDefined(this.m_lastMenuBack) && this.m_lastMenuBack == evt && now - this.m_lastMenuBackTime < 0.2;
+  }
+
+  // Messages waiting for V to leave the menus (RNNotify). Not saved.
+  private let m_notices: array<String>;
+  private let m_noticePending: Bool;
+
+  public func HasQueuedNotices() -> Bool {
+    return ArraySize(this.m_notices) > 0;
+  }
+
+  public func QueueNotice(msg: String) -> Void {
+    ArrayPush(this.m_notices, msg);
+    while ArraySize(this.m_notices) > RNNoticeQueue.MaxQueued() {
+      ArrayErase(this.m_notices, 0);
+    }
+    this.ScheduleNotices(RNNoticeQueue.PollSeconds());
+  }
+
+  private func ScheduleNotices(delay: Float) -> Void {
+    if this.m_noticePending {
+      return;
+    }
+    this.m_noticePending = true;
+    let cb = new RNNoticeQueue();
+    cb.core = this;
+    GameInstance.GetDelaySystem(this.GetGameInstance()).DelayCallback(cb, delay, false);
+  }
+
+  public func FlushNotices() -> Void {
+    this.m_noticePending = false;
+    if ArraySize(this.m_notices) == 0 {
+      return;
+    }
+    if RNInMenu(this.GetGameInstance()) {
+      this.ScheduleNotices(RNNoticeQueue.PollSeconds());
+      return;
+    }
+    RNShowNotice(this.GetGameInstance(), this.m_notices[0]);
+    ArrayErase(this.m_notices, 0);
+    if ArraySize(this.m_notices) > 0 {
+      this.ScheduleNotices(RNNoticeQueue.ShowSeconds() + 0.5);
+    }
+  }
 
   public static func Get(game: GameInstance) -> ref<RealNRAGESystem> {
     return GameInstance.GetScriptableSystemsContainer(game).Get(n"RealNRAGE.Core.RealNRAGESystem") as RealNRAGESystem;
@@ -147,6 +217,56 @@ public class RealNRAGESystem extends ScriptableSystem {
     }
   }
 
+  // A title for a survivor (RNEpithets, index + 1). Mostly one about how he nearly died, sometimes (and after more
+  // than one survival, usually) a general one. Never a title anyone alive holds; if possible one nobody in this save
+  // has ever had; failing that one no dead member of his own faction had.
+  public func PickEpithet(rec: ref<NemesisRecord>, cause: Int32) -> Int32 {
+    let causes = RNEpithets.Causes();
+    let general = cause <= 0 || RandRange(0, 100) < (rec.Survivals() >= 2 ? 70 : 20);
+    let want = general ? 0 : cause;
+    let held: array<Int32>;
+    let used: array<Int32>;
+    let usedHere: array<Int32>;
+    for r in this.m_records {
+      if r.epithet > 0 {
+        ArrayPush(used, r.epithet);
+        if r.alive {
+          ArrayPush(held, r.epithet);
+        }
+        if Equals(r.gang, rec.gang) {
+          ArrayPush(usedHere, r.epithet);
+        }
+      }
+    }
+    let fresh: array<Int32>;
+    let free: array<Int32>;
+    let any: array<Int32>;
+    let i = 0;
+    while i < ArraySize(causes) {
+      let e = i + 1;
+      if causes[i] == want && !ArrayContains(held, e) {
+        if !ArrayContains(used, e) {
+          ArrayPush(fresh, e);
+        } else if !ArrayContains(usedHere, e) {
+          ArrayPush(free, e);
+        } else {
+          ArrayPush(any, e);
+        }
+      }
+      i += 1;
+    }
+    if ArraySize(fresh) > 0 {
+      return fresh[RandRange(0, ArraySize(fresh))];
+    }
+    if ArraySize(free) > 0 {
+      return free[RandRange(0, ArraySize(free))];
+    }
+    if ArraySize(any) > 0 {
+      return any[RandRange(0, ArraySize(any))];
+    }
+    return want == 0 ? 0 : this.PickEpithet(rec, 0);
+  }
+
   // Living members with a grudge against V (hate > 0): the ones who hunt V. The rest of each gang's hierarchy
   // (generated up front) has never met V.
   public func LivingNemeses() -> Int32 {
@@ -162,8 +282,9 @@ public class RealNRAGESystem extends ScriptableSystem {
   // Living members of a gang at a rank.
   public func CountAt(gang: CName, rank: Int32) -> Int32 {
     let n = 0;
+    let now = this.Now();
     for rec in this.m_records {
-      if rec.alive && !rec.IsSpike() && Equals(rec.gang, gang) && rec.rank == rank {
+      if rec.HoldsSeat(now) && !rec.IsSpike() && Equals(rec.gang, gang) && rec.rank == rank {
         n += 1;
       }
     }
@@ -187,7 +308,7 @@ public class RealNRAGESystem extends ScriptableSystem {
     return rec;
   }
 
-  public func AddEvent(kind: Int32, gang: CName, other: CName, recId: Int32, otherRecId: Int32, rank: Int32) -> Void {
+  public func AddEvent(kind: Int32, gang: CName, other: CName, recId: Int32, otherRecId: Int32, rank: Int32, opt detail: Int32) -> Void {
     let e = new RNEvent();
     e.kind = kind;
     e.time = this.Now();
@@ -196,6 +317,7 @@ public class RealNRAGESystem extends ScriptableSystem {
     e.recId = recId;
     e.otherRecId = otherRecId;
     e.rank = rank;
+    e.detail = detail;
     ArrayPush(this.m_events, e);
     while ArraySize(this.m_events) > RNRules.MaxEvents() {
       ArrayErase(this.m_events, 0);
@@ -212,7 +334,8 @@ public class RealNRAGESystem extends ScriptableSystem {
     let removed = 0;
     while i >= 0 {
       let r = this.m_records[i];
-      if !r.alive && !r.IsSpike() && r.hate == 0 && !this.InNews(r.id) {
+      // A story with V (the FALLEN list, heirs) keeps them too.
+      if !r.alive && !r.IsSpike() && r.hate == 0 && ArraySize(r.story) == 0 && !this.InNews(r.id) {
         ArrayErase(this.m_records, i);
         removed += 1;
       }
@@ -313,15 +436,41 @@ public class RealNRAGESystem extends ScriptableSystem {
 
   // ---- what V did ----
 
-  public func NoteHitByV(target: EntityID) -> Void {
+  public func NoteHitByV(target: EntityID, opt cause: Int32, opt certain: Bool) -> Void {
     let hash = EntityID.GetHash(target);
-    if ArrayContains(this.m_hitByV, hash) {
+    let code = cause + (certain ? 100 : 0);
+    let i = ArrayFindFirst(this.m_hitByV, hash);
+    if i >= 0 {
+      // Damage over time and the like (cause 0) doesn't overwrite how V actually hurt him.
+      if cause > 0 || certain {
+        this.m_hitCause[i] = code;
+      }
       return;
     }
     ArrayPush(this.m_hitByV, hash);
+    ArrayPush(this.m_hitCause, code);
     if ArraySize(this.m_hitByV) > 64 {
       ArrayErase(this.m_hitByV, 0);
+      ArrayErase(this.m_hitCause, 0);
     }
+  }
+
+  // How V last hurt him (RNCause), 0 if unknown.
+  public func HitCause(target: EntityID) -> Int32 {
+    let hash = EntityID.GetHash(target);
+    let i = ArrayFindFirst(this.m_hitByV, hash);
+    return i >= 0 ? this.m_hitCause[i] % 100 : 0;
+  }
+
+  // V's last hit left no doubt (a takedown kill, a headshot, an explosion): no need to check the body.
+  public func HitCertain(target: EntityID) -> Bool {
+    let hash = EntityID.GetHash(target);
+    let i = ArrayFindFirst(this.m_hitByV, hash);
+    if i < 0 {
+      return false;
+    }
+    let code = this.m_hitCause[i];
+    return code >= 100 || RNCause.IsCertain(code % 100);
   }
 
   public func WasHitByV(target: EntityID) -> Bool {
@@ -329,16 +478,46 @@ public class RealNRAGESystem extends ScriptableSystem {
   }
 }
 
-// A short message in the middle-top of the screen (the game's own on-screen message widget).
+// A short message in the middle-top of the screen (the game's own on-screen message widget). While any menu is open
+// the message waits and is shown once V is back in the world (play test 00:08: messages played behind the menu).
 public func RNNotify(game: GameInstance, msg: String) -> Void {
+  RNLog("notify: " + msg);
+  let core = RealNRAGESystem.Get(game);
+  if IsDefined(core) && (RNInMenu(game) || core.HasQueuedNotices()) {
+    core.QueueNotice(msg);
+    return;
+  }
+  RNShowNotice(game, msg);
+}
+
+public func RNInMenu(game: GameInstance) -> Bool {
+  let bb = GameInstance.GetBlackboardSystem(game).Get(GetAllBlackboardDefs().UI_System);
+  return IsDefined(bb) && bb.GetBool(GetAllBlackboardDefs().UI_System.IsInMenu);
+}
+
+public func RNShowNotice(game: GameInstance, msg: String) -> Void {
   let m: SimpleScreenMessage;
   m.isShown = true;
   m.isInstant = true;
-  m.duration = 6.0;
+  m.duration = RNNoticeQueue.ShowSeconds();
   m.message = msg;
   m.type = SimpleMessageType.Undefined;
   GameInstance.GetBlackboardSystem(game)
     .Get(GetAllBlackboardDefs().UI_Notifications)
     .SetVariant(GetAllBlackboardDefs().UI_Notifications.OnscreenMessage, ToVariant(m), true);
-  RNLog("notify: " + msg);
+}
+
+// Polls until no menu is open, then shows the queued messages one after another.
+public class RNNoticeQueue extends DelayCallback {
+  public let core: wref<RealNRAGESystem>;
+
+  public static func ShowSeconds() -> Float { return 5.0; }
+  public static func PollSeconds() -> Float { return 0.5; }
+  public static func MaxQueued() -> Int32 { return 8; }
+
+  public func Call() -> Void {
+    if IsDefined(this.core) {
+      this.core.FlushNotices();
+    }
+  }
 }

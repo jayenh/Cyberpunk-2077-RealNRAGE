@@ -19,6 +19,8 @@ public class RNWorldPage extends IScriptable {
   private let m_pageCount: Int32;
   private let m_rows: array<wref<inkWidget>>;
   private let m_gangs: array<CName>;
+  // The FALLEN tab: V's dead (or presumed dead) enemies and their stories, instead of the feed.
+  private let m_fallen: Bool;
 
   public static func PerPage() -> Int32 { return 15; }
 
@@ -74,12 +76,67 @@ public class RNWorldPage extends IScriptable {
 
   // gang n"" = every faction.
   public func Fill(gang: CName) -> Void {
-    if NotEquals(gang, this.m_gang) {
+    if NotEquals(gang, this.m_gang) || this.m_fallen {
       this.m_pageIndex = 0;
     }
+    this.m_fallen = false;
     this.m_gang = gang;
     this.FillFeed();
     this.FillStandings();
+  }
+
+  // The FALLEN tab (James, 05:01): everyone V has put down for good, or thinks so, with how it went.
+  public func FillFallen() -> Void {
+    if !this.m_fallen {
+      this.m_pageIndex = 0;
+    }
+    this.m_fallen = true;
+    this.m_gang = n"";
+    this.FillFeed();
+    this.FillStandings();
+  }
+
+  public static func FallenPerPage() -> Int32 { return 8; }
+
+  private func FillFallenList(core: ref<RealNRAGESystem>) -> Void {
+    let fallen: array<ref<NemesisRecord>>;
+    let records = core.Records();
+    let i = ArraySize(records) - 1;
+    while i >= 0 {
+      if RNStoryText.IsFallenEnemy(records[i]) {
+        ArrayPush(fallen, records[i]);
+      }
+      i -= 1;
+    }
+    let total = ArraySize(fallen);
+    let per = RNWorldPage.FallenPerPage();
+    this.m_pageCount = Max(1, (total + per - 1) / per);
+    this.m_pageIndex = Clamp(this.m_pageIndex, 0, this.m_pageCount - 1);
+    this.m_pageText.SetText("PAGE " + ToString(this.m_pageIndex + 1) + " / " + ToString(this.m_pageCount));
+    this.m_newer.root.SetVisible(this.m_pageIndex > 0);
+    this.m_older.root.SetVisible(this.m_pageIndex < this.m_pageCount - 1);
+    if total == 0 {
+      RNUi.Text("No fallen enemies yet. Everyone V has a story with is still out there.", 34, n"Regular", RNUi.Grey()).Reparent(this.m_feed);
+      return;
+    }
+    let n = this.m_pageIndex * per;
+    let last = Min(total, n + per);
+    while n < last {
+      let r = fallen[n];
+      let row = new inkHorizontalPanel();
+      row.SetSize(new Vector2(2500.0, 160.0));
+      row.Reparent(this.m_feed);
+      let label = r.presumedDead ? "PRESUMED DEAD" : (r.fate == RNFate.KilledByV() ? "KILLED BY V" : StrUpper(RNFate.Label(r.fate)));
+      RNWorldPage.Cell(row, RNUi.Text(label, 28, n"Semi-Bold", r.presumedDead ? RNUi.Rgb(190, 90, 255) : RNUi.Cyan()), 470.0);
+      let lines = new inkVerticalPanel();
+      lines.SetVAlign(inkEVerticalAlign.Center);
+      lines.Reparent(row);
+      RNUi.Text(r.Known() + "  ·  " + RNRules.Title(r.gang, r.rank) + RNWorldPage.Of(r.gang), 32, n"Medium", RNUi.White()).Reparent(lines);
+      let t = RNUi.Text(RNStoryText.Summary(core, r, 4), 26, n"Regular", RNUi.Grey());
+      t.SetWrapping(true, 1980.0);
+      t.Reparent(lines);
+      n += 1;
+    }
   }
 
   private func Matches(e: ref<RNEvent>) -> Bool {
@@ -90,6 +147,10 @@ public class RNWorldPage extends IScriptable {
     this.m_feed.RemoveAllChildren();
     let core = RealNRAGESystem.Get(this.m_game);
     if !IsDefined(core) {
+      return;
+    }
+    if this.m_fallen {
+      this.FillFallenList(core);
       return;
     }
     let lines: array<ref<RNEvent>>;
@@ -158,7 +219,7 @@ public class RNWorldPage extends IScriptable {
       let living = 0;
       let enemies = 0;
       for r in core.Records() {
-        if r.alive && !r.IsSpike() && Equals(r.gang, gang) {
+        if r.Active() && !r.IsSpike() && Equals(r.gang, gang) {
           living += 1;
           if r.hate > 0 { enemies += 1; }
         }
@@ -172,7 +233,7 @@ public class RNWorldPage extends IScriptable {
       let selected = Equals(gang, this.m_gang);
       let row = new inkCanvas();
       row.SetName(StringToName("rn_stand_" + ToString(i)));
-      row.SetSize(new Vector2(820.0, 110.0));
+      row.SetSize(new Vector2(820.0, 116.0));
       row.SetInteractive(true);
       row.Reparent(this.m_standings);
       row.RegisterToCallback(n"OnRelease", this, n"OnStandRelease");
@@ -190,7 +251,25 @@ public class RNWorldPage extends IScriptable {
       if enemies > 0 {
         sub += "   ·   " + ToString(enemies) + " after V";
       }
+      let turf = RNTurfSystem.Get(this.m_game);
+      if IsDefined(turf) {
+        let wars = turf.Enemies(gang);
+        if ArraySize(wars) > 0 {
+          sub += "   ·   at war";
+        }
+      }
+      let streetNow = RNStreetSystem.Get(this.m_game);
+      if IsDefined(streetNow) && streetNow.HasContract(gang) {
+        sub += "   ·   CONTRACT ON V";
+      }
       RNUi.Text(sub, 26, n"Regular", enemies > 0 ? RNUi.Rgb(230, 140, 130) : RNUi.Grey()).Reparent(lines);
+      let street = RNStreetSystem.Get(this.m_game);
+      if IsDefined(street) {
+        let city = street.CityStanding(gang);
+        let heat = RNStreetRules.Notoriety(city.fear, city.respect);
+        let m = RNMeter.Create(lines, heat, 560.0, 10.0);
+        m.SetMargin(new inkMargin(0.0, 2.0, 0.0, 0.0));
+      }
       i += 1;
     }
   }
@@ -222,6 +301,16 @@ public class RNWorldPage extends IScriptable {
     let i = StringToInt(StrAfterFirst(NameToString(row.GetName()), "rn_stand_"));
     row.GetWidgetByIndex(0).SetOpacity(Equals(this.m_gangs[i], this.m_gang) ? 0.5 : 0.0);
     return false;
+  }
+
+  // Pad / keyboard paging: +1 older, -1 newer.
+  public func Page(step: Int32) -> Void {
+    let next = Clamp(this.m_pageIndex + step, 0, this.m_pageCount - 1);
+    if next != this.m_pageIndex {
+      this.m_pageIndex = next;
+      this.FillFeed();
+      GameInstance.GetAudioSystem(this.m_game).Play(n"ui_menu_hover");
+    }
   }
 
   protected cb func OnPagerRelease(evt: ref<inkPointerEvent>) -> Bool {
@@ -258,6 +347,41 @@ public class RNWorldPage extends IScriptable {
       case RNEventKind.Recruit(): return "JOINED";
       case RNEventKind.KilledByV(): return "V STRUCK";
       case RNEventKind.CheatedDeath(): return "SURVIVED V";
+      case RNEventKind.Interrogated(): return "TALKED";
+      case RNEventKind.JoinedCrew(): return "DEFECTED";
+      case RNEventKind.Truce(): return "TRUCE";
+      case RNEventKind.PaidOff(): return "PAID OFF";
+      case RNEventKind.Tip(): return "TIP-OFF";
+      case RNEventKind.CrewFought(): return "CREW LOST";
+      case RNEventKind.Swore(): return "NEW GRUDGE";
+      case RNEventKind.BeatenByV(): return "V WON";
+      case RNEventKind.Tracked(): return "TRACKING";
+      case RNEventKind.LeadSurfaced(): return "LEAD FOUND";
+      case RNEventKind.Sighting(): return "SIGHTING";
+      case RNEventKind.NoTalk(): return "KEPT QUIET";
+      case RNEventKind.Message(): return "MESSAGE";
+      case RNEventKind.Hunting(): return "HUNTING V";
+      case RNEventKind.WarDeclared(): return "WAR";
+      case RNEventKind.Peace(): return "PEACE";
+      case RNEventKind.HideoutTaken(): return "TURF TAKEN";
+      case RNEventKind.HideoutCleared(): return "V CLEARED";
+      case RNEventKind.Betrayal(): return "BETRAYAL";
+      case RNEventKind.Defection(): return "TURNCOAT";
+      case RNEventKind.Revenge(): return "REVENGE";
+      case RNEventKind.HideoutSettled(): return "MOVED IN";
+      case RNEventKind.Contract(): return "CONTRACT";
+      case RNEventKind.SoldOut(): return "SOLD OUT";
+      case RNEventKind.Bounty(): return "BOUNTY";
+      case RNEventKind.Hostage(): return "HOSTAGE";
+      case RNEventKind.Job(): return "JOB";
+      case RNEventKind.GaveUp(): return "GAVE UP";
+      case RNEventKind.SentBack(): return "HANDED OVER";
+      case RNEventKind.SitDown(): return "SIT-DOWN";
+      case RNEventKind.LeftForDead(): return "LEFT FOR DEAD";
+      case RNEventKind.Inherited(): return "HEIR";
+      case RNEventKind.Escaped(): return "GOT AWAY";
+      case RNEventKind.Resurfaced(): return "ALIVE";
+      case RNEventKind.Buried(): return "BURIED";
     }
     return "";
   }
@@ -271,8 +395,51 @@ public class RNWorldPage extends IScriptable {
       case RNEventKind.Recruit(): return RNRules.RankColor(2);
       case RNEventKind.KilledByV(): return RNUi.Cyan();
       case RNEventKind.CheatedDeath(): return RNUi.Rgb(190, 90, 255);
+      case RNEventKind.Interrogated(): return RNUi.Rgb(255, 220, 90);
+      case RNEventKind.Tip(): return RNUi.Rgb(255, 220, 90);
+      case RNEventKind.JoinedCrew(): return RNUi.Rgb(120, 230, 140);
+      case RNEventKind.Truce(): return RNUi.Rgb(120, 230, 140);
+      case RNEventKind.PaidOff(): return RNUi.Rgb(120, 230, 140);
+      case RNEventKind.CrewFought(): return RNUi.Red();
+      case RNEventKind.Swore(): return RNUi.Rgb(255, 160, 70);
+      case RNEventKind.BeatenByV(): return RNUi.Cyan();
+      case RNEventKind.Tracked(): return RNUi.Rgb(255, 220, 90);
+      case RNEventKind.LeadSurfaced(): return RNUi.Rgb(255, 220, 90);
+      case RNEventKind.Sighting(): return RNUi.Rgb(255, 220, 90);
+      case RNEventKind.Message(): return RNUi.Rgb(120, 200, 255);
+      case RNEventKind.Hunting(): return RNUi.Red();
+      case RNEventKind.WarDeclared(): return RNUi.Red();
+      case RNEventKind.Peace(): return RNUi.Rgb(120, 230, 140);
+      case RNEventKind.HideoutTaken(): return RNUi.Rgb(255, 160, 70);
+      case RNEventKind.HideoutCleared(): return RNUi.Cyan();
+      case RNEventKind.Betrayal(): return RNRules.RankColor(4);
+      case RNEventKind.Defection(): return RNRules.RankColor(4);
+      case RNEventKind.Revenge(): return RNUi.Red();
+      case RNEventKind.Contract(): return RNUi.Red();
+      case RNEventKind.SoldOut(): return RNUi.Red();
+      case RNEventKind.Bounty(): return RNUi.Red();
+      case RNEventKind.Hostage(): return RNUi.Rgb(255, 160, 70);
+      case RNEventKind.Job(): return RNUi.Rgb(120, 230, 140);
+      case RNEventKind.GaveUp(): return RNRules.RankColor(4);
+      case RNEventKind.SentBack(): return RNUi.Rgb(120, 230, 140);
+      case RNEventKind.SitDown(): return RNUi.Rgb(120, 230, 140);
+      case RNEventKind.LeftForDead(): return RNUi.Cyan();
+      case RNEventKind.Inherited(): return RNUi.Rgb(255, 160, 70);
+      case RNEventKind.Escaped(): return RNUi.Rgb(255, 160, 70);
+      case RNEventKind.Resurfaced(): return RNUi.Rgb(190, 90, 255);
+      case RNEventKind.Buried(): return RNUi.Grey();
     }
     return RNUi.Grey();
+  }
+
+  // " in Kabuki" for a hideout id, or "" if it is not known.
+  public static func HideoutIn(id: Int32) -> String {
+    if id == 0 {
+      return "";
+    }
+    let turf = RNTurfSystem.Get(GetGameInstance());
+    let h = IsDefined(turf) ? turf.FindHideout(id) : null;
+    return IsDefined(h) && TDBID.IsValid(h.district) ? " in " + RNStreetSystem.DistrictName(h.district) : "";
   }
 
   // " of the Tyger Claws", " of Arasaka".
@@ -286,10 +453,58 @@ public class RNWorldPage extends IScriptable {
   public static func EventText(core: ref<RealNRAGESystem>, e: ref<RNEvent>) -> String {
     let a = core.FindRecord(e.recId);
     let b = core.FindRecord(e.otherRecId);
+    let title = RNRules.Title(e.gang, e.rank);
+    // Kinds that may have no record behind them.
+    switch e.kind {
+      case RNEventKind.WarDeclared():
+        return "War broke out between the " + RNRules.FactionName(e.gang) + " and the " + RNRules.FactionName(e.other) + ".";
+      case RNEventKind.Peace():
+        return "The " + RNRules.FactionName(e.gang) + " and the " + RNRules.FactionName(e.other) + " stopped fighting, for now.";
+      case RNEventKind.HideoutTaken():
+        return (IsDefined(a) ? a.Name() + " led the " : "The ") + RNRules.FactionName(e.gang) + " in taking a "
+          + RNRules.FactionName(e.other) + " hideout" + RNWorldPage.HideoutIn(e.detail) + ".";
+      case RNEventKind.Contract():
+        return e.detail == 1 ? "The " + RNRules.FactionName(e.gang) + " put a contract on V. Every one of them wants to collect."
+          : "The " + RNRules.FactionName(e.gang) + " lifted their contract on V.";
+      case RNEventKind.Job():
+        return "V hurt the " + RNRules.FactionName(e.other) + ", and the " + RNRules.FactionName(e.gang) + " noticed (" + ToString(e.detail) + (e.detail == 1 ? " job)." : " jobs).");
+      case RNEventKind.SitDown():
+        return "V sat down with the " + RNRules.FactionName(e.gang) + " through a fixer. The heat is down to stage " + ToString(e.rank) + ".";
+      case RNEventKind.SoldOut():
+        let street = RNStreetSystem.Get(GetGameInstance());
+        let p = IsDefined(street) ? street.FindPerson(e.otherRecId) : null;
+        return (IsDefined(p) ? p.Name() : "Someone V knows") + " sold V out to the " + RNRules.FactionName(e.gang) + (IsDefined(a) ? ": " + a.Name() + " knows where V will be." : ".");
+      case RNEventKind.HideoutSettled():
+        return "The " + RNRules.FactionName(e.gang) + " moved into an empty hideout" + RNWorldPage.HideoutIn(e.detail) + ".";
+      case RNEventKind.CheatedDeath():
+        // Hidden survival: V finds out when they come hunting (the HUNTING V entry says so).
+        return "";
+      case RNEventKind.NoTalk():
+        let who = IsDefined(b) ? b.Name() : "A ganger";
+        if e.detail == 2 {
+          return who + RNWorldPage.Of(e.gang) + " talked, but told V nothing new.";
+        }
+        if e.detail == 3 {
+          return who + RNWorldPage.Of(e.gang) + " would not give up the " + title + ". Not yet.";
+        }
+        return who + RNWorldPage.Of(e.gang) + " would not talk.";
+      case RNEventKind.Message():
+        let street = RNStreetSystem.Get(GetGameInstance());
+        if !IsDefined(street) {
+          return "";
+        }
+        let t = new RNText();
+        t.kind = e.detail;
+        t.recId = e.recId;
+        t.personId = e.otherRecId;
+        t.gang = e.gang;
+        t.variant = e.rank;
+        let line = street.TextLine(t);
+        return Equals(line, "") ? "" : street.Sender(t) + ": \"" + line + "\"";
+    }
     if !IsDefined(a) {
       return "";
     }
-    let title = RNRules.Title(e.gang, e.rank);
     switch e.kind {
       case RNEventKind.FeudKill():
         return IsDefined(b) ? a.Name() + " (" + RNRules.FactionName(a.gang) + ") killed " + b.Name() + ", " + RNRules.Title(b.gang, e.rank) + RNWorldPage.Of(b.gang) + "." : "";
@@ -304,9 +519,81 @@ public class RNWorldPage extends IScriptable {
       case RNEventKind.Recruit():
         return a.Name() + " joined the " + RNRules.FactionName(e.gang) + ".";
       case RNEventKind.KilledByV():
-        return "V killed " + a.Name() + ", " + title + RNWorldPage.Of(e.gang) + ".";
+        return e.detail == 1 ? "V made sure " + a.Name() + ", " + title + RNWorldPage.Of(e.gang) + ", was dead."
+          : "V killed " + a.Name() + ", " + title + RNWorldPage.Of(e.gang) + ".";
+      case RNEventKind.LeftForDead():
+        return "V " + RNCause.Verb(e.detail) + " " + a.Name() + ", " + title + RNWorldPage.Of(e.gang) + ", and left them for dead.";
+      case RNEventKind.Inherited():
+        return IsDefined(b) ? a.Name() + ", kin of " + b.Name() + ", joined the " + RNRules.FactionName(e.gang) + " to finish what they started with V"
+          + (e.detail > 0 ? ", with " + RNCause.Adaptation(e.detail) + "." : ".") : "";
+      case RNEventKind.Buried():
+        return a.Name() + ", " + title + RNWorldPage.Of(e.gang) + ", never came back. The gang buried them and moved on.";
+      case RNEventKind.Resurfaced():
+        return a.Known() + RNWorldPage.Of(e.gang) + " is alive after all, and took their place as " + title + " back"
+          + (IsDefined(b) ? " from " + b.Name() + "." : ".");
+      case RNEventKind.Escaped():
+        return a.Name() + ", " + title + RNWorldPage.Of(e.gang) + ", ran from V badly hurt, and got away.";
       case RNEventKind.CheatedDeath():
         return a.Name() + " (" + RNRules.FactionName(e.gang) + ") lived through V's attack, and wants revenge.";
+      case RNEventKind.Interrogated():
+        return (IsDefined(b) ? b.Name() : "A ganger") + RNWorldPage.Of(e.gang) + " talked: V learned about " + a.Name() + ", " + title + ".";
+      case RNEventKind.JoinedCrew():
+        return a.Name() + " left the " + RNRules.FactionName(e.gang) + " to run with V.";
+      case RNEventKind.Truce():
+        return "V paid tribute to the " + RNRules.FactionName(e.gang) + ". " + a.Name() + " called a truce for a day.";
+      case RNEventKind.PaidOff():
+        return "V paid off " + a.Name() + ", " + title + RNWorldPage.Of(e.gang) + ". The grudge is over.";
+      case RNEventKind.Tip():
+        if e.detail == 1 {
+          return "V bought a lead on " + a.Name() + ", " + title + RNWorldPage.Of(e.gang) + ", from a vendor.";
+        }
+        return "An informant tipped V off about " + a.Name() + ", " + title + RNWorldPage.Of(e.gang) + ".";
+      case RNEventKind.CrewFought():
+        return a.Name() + ", once" + RNWorldPage.Of(e.gang) + ", died fighting for V.";
+      case RNEventKind.Swore():
+        return a.Name() + RNWorldPage.Of(e.gang) + " walked away from V, and will remember.";
+      case RNEventKind.BeatenByV():
+        return "V beat " + a.Name() + ", " + title + RNWorldPage.Of(e.gang) + ". Down, not out" + (e.detail == 1 ? ": stepped up since, with new chrome." : ".");
+      case RNEventKind.Tracked():
+        return "V is tracking " + a.Name() + ", " + title + RNWorldPage.Of(e.gang) + ". They surface at heat stage " + ToString(e.rank) + ".";
+      case RNEventKind.LeadSurfaced():
+        return a.Name() + ", " + title + RNWorldPage.Of(e.gang) + ", is holed up at a hideout" + RNWorldPage.HideoutIn(e.detail) + ". Marked on the map.";
+      case RNEventKind.Sighting():
+        return "Word on the street: " + a.Name() + ", " + title + RNWorldPage.Of(e.gang) + ", uses a hideout" + RNWorldPage.HideoutIn(e.detail) + ".";
+      case RNEventKind.HideoutCleared():
+        return "V cleared the " + RNRules.FactionName(e.gang) + " hideout" + RNWorldPage.HideoutIn(e.detail) + ", held by " + a.Name() + ".";
+      case RNEventKind.Betrayal():
+        if !IsDefined(b) {
+          return "";
+        }
+        return e.detail == 1
+          ? a.Name() + RNWorldPage.Of(e.gang) + " turned on " + b.Name() + ", " + title + ", and did not live to brag."
+          : a.Name() + RNWorldPage.Of(e.gang) + " betrayed " + b.Name() + " and took their seat as " + title + ".";
+      case RNEventKind.Defection():
+        return a.Name() + " walked out on the " + RNRules.FactionName(e.gang) + " and went over to the " + RNRules.FactionName(e.other) + ".";
+      case RNEventKind.Revenge():
+        if !IsDefined(b) {
+          return "";
+        }
+        return Equals(e.other, n"")
+          ? a.Name() + RNWorldPage.Of(e.gang) + " swore revenge on V for " + b.Name() + ", their " + RNTie.Label(e.detail) + "."
+          : a.Name() + RNWorldPage.Of(e.gang) + " blames the " + RNRules.FactionName(e.other) + " for " + b.Name() + ", their " + RNTie.Label(e.detail) + ".";
+      case RNEventKind.Bounty():
+        return a.Name() + RNWorldPage.Of(e.gang) + " went after the price the " + RNRules.FactionName(e.other) + " put on V.";
+      case RNEventKind.Hostage():
+        let captor = IsDefined(b) ? b.Name() : "someone";
+        if e.detail == 1 { return "V got " + a.Name() + " out of the " + RNRules.FactionName(e.gang) + "'s hands."; }
+        if e.detail == 2 { return "V paid the " + RNRules.FactionName(e.gang) + " a ransom for " + a.Name() + "."; }
+        if e.detail == 3 { return "The " + RNRules.FactionName(e.gang) + " killed " + a.Name() + ", V's crew. V ran out of time."; }
+        return "The " + RNRules.FactionName(e.gang) + " jumped " + a.Name() + ", V's crew. " + captor + " is holding them.";
+      case RNEventKind.GaveUp():
+        return "V gave " + a.Name() + RNWorldPage.Of(e.other) + " up to the " + RNRules.FactionName(e.gang) + (e.detail == 1 ? ". They killed him." : ".");
+      case RNEventKind.SentBack():
+        return "V handed " + a.Name() + ", V's own crew, back to the " + RNRules.FactionName(e.gang) + ". They will never forgive it.";
+      case RNEventKind.Hunting():
+        return e.detail == 1
+          ? a.Known() + RNWorldPage.Of(e.gang) + " survived V, and came hunting."
+          : a.Name() + ", " + title + RNWorldPage.Of(e.gang) + ", came hunting V.";
     }
     return "";
   }
