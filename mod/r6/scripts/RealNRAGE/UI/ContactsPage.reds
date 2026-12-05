@@ -417,12 +417,8 @@ public class RNContactsPage extends IScriptable {
         let place = director.HideoutText(r);
         let where = NotEquals(place, "") ? "Holed up at " + place + ". "
           : (TDBID.IsValid(r.district) ? "Last seen around " + RNStreetSystem.DistrictName(r.district) + ", hideout unknown. " : "Hideout unknown. ");
-        let street = RNStreetSystem.Get(this.m_game);
-        let stage = street.FactionStage(r.gang);
-        let waits = r.hate > 0 ? !director.MayHunt(r) : !director.MayComeOut(r);
-        let need = waits ? "There from heat stage " + ToString(r.rank) + " (now " + ToString(stage) + "). " : "";
-        let marked = waits ? "TRACKING: not on the map until they're out. Select to stop."
-          : "TRACKING: cyan marker on the map. Select to stop.";
+        let need = "";
+        let marked = "TRACKING: cyan marker on the map. Select to stop.";
         let sub = r.tracked ? where + need + marked : where + need + "Select to track.";
         this.Action(this.m_middle, (r.tracked ? "TRACKING  " : "") + RNRules.Title(r.gang, r.rank) + " " + r.Name() + RNWorldPage.Of(r.gang), sub, 1, r.id, r.gang, r.tracked);
         n += 1;

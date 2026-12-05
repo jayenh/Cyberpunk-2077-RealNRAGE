@@ -181,9 +181,51 @@ public abstract class RNStreetRules {
     return 1.0 + 0.1 * Cast<Float>(RNRules.Clamp(stage, 1, 5) - 1);
   }
 
-  // Each director tick (10 s) while V is on foot and nothing else is going on: chance a ranked member of a faction
-  // present in V's district turns up nearby (a sighting), in hundredths of a percent.
-  public static func SightingChance() -> Int32 { return 80; }
+  // ---- Who is about, and who can be revealed (James, 13:59) ----
+  // The heat stage is a colour, the same as the rank frames: grey 1, green 2, blue 3, purple 4, gold 5.
+
+  // Questioning someone of rank questioned (a plain ganger counts as 1) can only give up the next rank up if the
+  // faction's heat has reached the questioned rank's colour: a grey at grey heat can give up a green, a green
+  // questioned before green heat has no chance of giving up a blue. Never a shortcut up the ladder.
+  public static func MayRevealAbove(questionedRank: Int32, stage: Int32) -> Bool {
+    return Max(questionedRank, 1) <= stage;
+  }
+
+  // The highest rank a vendor or informant can sell a lead on: one above the heat colour, never the head.
+  public static func LeadRankCap(stage: Int32) -> Int32 {
+    return Min(RNRules.Clamp(stage, 1, 5) + 1, RNRules.MaxRank() - 1);
+  }
+
+  // Street groups: ordinary gangers hanging out with one or two named members. Chance each director tick (10 s)
+  // while V is on foot, out of combat and nothing else is going on, in hundredths of a percent.
+  public static func StreetGroupChance() -> Int32 { return 1200; }
+  // Game hours before the next group after one is gone.
+  public static func StreetGroupCooldownHours() -> Float { return 0.5; }
+  // V this far away: the group goes.
+  public static func StreetGroupLeaveDistance() -> Float { return 250.0; }
+  // How far from V a group turns up.
+  public static func StreetGroupMinDistance() -> Float { return 45.0; }
+  public static func StreetGroupMaxDistance() -> Float { return 80.0; }
+  // Ordinary gangers with them.
+  public static func StreetGroupGangers(roll: Int32) -> Int32 { return 2 + roll % 2; }
+  // Named members in a group: one, sometimes two.
+  public static func StreetGroupNamed(roll: Int32) -> Int32 { return roll < 35 ? 2 : 1; }
+
+  // The rank of a named member on the street: the heat colour most of the time, now and then a lower one. Never
+  // the head (heads are only met at their hideout, once revealed). roll is 0..99.
+  public static func StreetRank(stage: Int32, roll: Int32) -> Int32 {
+    let top = RNRules.Clamp(stage, 1, RNRules.MaxRank() - 1);
+    if top == 1 || roll < 65 {
+      return top;
+    }
+    return 1 + roll % (top - 1);
+  }
+
+  // Hurting a revealed member (one V has a lead on) stirs their faction far more than an ordinary fight: fear added
+  // to the faction's heat on the first hit, on beating them, and on killing them.
+  public static func FearForHurtingRevealed(rank: Int32) -> Int32 { return 2 + Max(rank, 1); }
+  public static func FearForBeatingRevealed(rank: Int32) -> Int32 { return 6 + 3 * Max(rank, 1); }
+  public static func FearForKillingRevealed(rank: Int32) -> Int32 { return 10 + 5 * Max(rank, 1); }
 
   public static func RankMayComeOut(rank: Int32, cityFear: Int32, cityRespect: Int32) -> Bool {
     return RNStreetRules.Notoriety(cityFear, cityRespect) >= RNStreetRules.StandingForRank(rank);
@@ -297,6 +339,16 @@ public abstract class RNStreetRules {
     failed += RNRules.Expect("head stays in at stage 4", RNStreetRules.HeadStandingMet(69, 0) ? 1 : 0, 0);
     failed += RNRules.Expect("recruits always come out", RNStreetRules.RankMayComeOut(1, 0, 50) ? 1 : 0, 1);
     failed += RNRules.Expect("rank 3 needs 25", (RNStreetRules.RankMayComeOut(3, 24, 0) ? 1 : 0) + (RNStreetRules.RankMayComeOut(3, 25, 0) ? 2 : 0), 2);
+    failed += RNRules.Expect("grey at grey heat gives up a green", RNStreetRules.MayRevealAbove(1, 1) ? 1 : 0, 1);
+    failed += RNRules.Expect("green before green heat gives nothing", RNStreetRules.MayRevealAbove(2, 1) ? 1 : 0, 0);
+    failed += RNRules.Expect("plain ganger counts as grey", RNStreetRules.MayRevealAbove(0, 1) ? 1 : 0, 1);
+    failed += RNRules.Expect("purple at purple heat can name the head", RNStreetRules.MayRevealAbove(4, 4) ? 1 : 0, 1);
+    failed += RNRules.Expect("lead cap", RNStreetRules.LeadRankCap(1) * 100 + RNStreetRules.LeadRankCap(3) * 10 + RNStreetRules.LeadRankCap(5), 244);
+    failed += RNRules.Expect("street rank at grey", RNStreetRules.StreetRank(1, 99), 1);
+    failed += RNRules.Expect("street rank top", RNStreetRules.StreetRank(3, 10), 3);
+    failed += RNRules.Expect("street rank lower", RNStreetRules.StreetRank(3, 99), 2);
+    failed += RNRules.Expect("no head on the street", RNStreetRules.StreetRank(5, 0), 4);
+    failed += RNRules.Expect("revealed kill heat", RNStreetRules.FearForKillingRevealed(2), 20);
     failed += RNRules.Expect("stages", RNStreetRules.Stage(0) * 10000 + RNStreetRules.Stage(10) * 1000 + RNStreetRules.Stage(44) * 100 + RNStreetRules.Stage(45) * 10 + RNStreetRules.Stage(100), 12345);
     return failed;
   }
