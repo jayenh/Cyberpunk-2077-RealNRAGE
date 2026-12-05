@@ -27,8 +27,9 @@ loop: hurt a ganger, he survives, gets promoted and chromed, and hunts V.
 Phases 0, 1 and 2 done and tested in game: all 13 factions with pyramid hierarchies and boss heads, interrogation and
 leads, informants, mercy and V's crew, people V knows, district standing, diplomacy, messages, and the GANGS / WORLD /
 CONTACTS screens. Phase 3 is in its in-game test: wars, hideouts and turf, ties and revenge, betrayal, minds, rumours,
-full heat, stories (survivals, comebacks, heirs), interrogating downed gangers and talking to vendors (the informant
-rework). Romance moved to Phase 4. Details: [PHASE1.md](PHASE1.md), [PHASE2.md](PHASE2.md), [PHASE3.md](PHASE3.md)
+full heat, stories (survivals, comebacks, heirs), interrogating downed gangers, talking to vendors (the informant
+rework) and heat deciding who is about (street groups, capped reveals). Next: fear and intimidation when questioning
+a captive. Romance moved to Phase 4. Details: [PHASE1.md](PHASE1.md), [PHASE2.md](PHASE2.md), [PHASE3.md](PHASE3.md)
 and the README's Latest changes and status table.
 
 ## Phases and gates

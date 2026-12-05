@@ -17,15 +17,16 @@ New since the last update here, and what is being tested in game now
 
 | Feature | State |
 | --- | --- |
-| **Talking to vendors** (the informant rework): ask any vendor about the news (100 eddies) or buy information, a lead on a ranked gang member (750, 600 from an informant). They may refuse when the gangs around them are hot. Over 400 lines that don't repeat, shown as a subtitle line | Works in game (Afterlife, 13:18). Subtitle line just rebuilt: testing |
-| **Heat decides who is about** (James 13:59): street groups with named members up to the heat colour; questioning only reveals the next rank up, and only once the heat has reached the questioned one's colour; anyone revealed can always be tracked; beating or killing them raises the heat a lot. Vendor leads are capped one rank above the heat | Built, testing |
+| **Talking to vendors** (the informant rework): ask any vendor about the news (100 eddies) or buy information, a lead on a ranked gang member (750, 600 from an informant). They may refuse when the gangs around them are hot. Over 400 lines that don't repeat, shown as a subtitle line under the choices with the person's own name | Working in game; subtitle position and name fix: testing |
+| **Heat decides who is about**: street groups with named members up to the heat colour; questioning only reveals the next rank up, and only once the heat has reached the questioned one's colour; anyone revealed can always be tracked; beating or killing them raises the heat a lot. Vendor leads are capped one rank above the heat. Dev key **Del** brings a street group | Built, testing |
 | **Interrogating downed gangers**: look at a knocked-out ganger, **[F] Interrogate** (they may refuse) or **[Hold F] Jack in** (always talks, may burn out and die), shown with the game's control hints on the right | Working in game |
-| **Tracked leads**: track a lead in CONTACTS (it turns cyan, marked TRACKING); their hideout gets a **cyan "!" marker** on the map and minimap. Select it on the map and **Track Waypoint** for a route. They are waiting there with their people when V arrives | Cyan marker and arrival rule: testing |
+| **Tracked leads**: track a lead in CONTACTS (it turns cyan, marked TRACKING); their hideout gets a **cyan "!" marker** on the map and minimap. Select it on the map and **Track Waypoint** for a route. Pinned as soon as V tracks them; a lead with no known hideout gets one a few hundred metres away. They are waiting there with their people when V arrives | Pin placement fixed; whether the map draws it: testing (the log now says which map widgets draw it) |
 | **Hand over a crew member** to the faction they left (CONTACTS): cools that faction's heat, but they live on at the bottom rank and hate V | Working in game |
 | **Stories**: unconfirmed kills, hidden survivals (PRESUMED DEAD), comebacks with adaptations and earned titles, escapes, vacant seats, heirs who start at the bottom | Working in game |
 | **Full heat**: contracts, hit squads, bounty hunters, hostages, vendors charging more, and the ways to bring heat down | Built; parts tested |
 | Payment confirm boxes are solid and readable; one click on a lead tracks it once; GANGS / WORLD buttons only on the main menu screen, not over MAP or other menus | Testing |
 | Notices that came while a menu was open are shown once V is back in the world, and every notice goes into the WORLD feed | Working in game |
+| **Next: fear and intimidation.** Question a captive through a panel with a fear meter and a live chance to talk; aim at them, shoot beside them, hit them, draw chrome or threaten them to break them | Designed, not built |
 
 ## What it does today
 
@@ -220,7 +221,7 @@ F9 quick load), Steam's F11 and F12, and the navigation keys missing from compac
 | 0 | Repo, dev setup, spikes (spawn, save, downed NPCs) | Done |
 | 1 | The nemesis loop, nameplates, chrome per rank, names | Done (Tyger Claws first, now all factions) |
 | 2 | Every faction and its hierarchy, boss heads, interrogation and leads, informants, mercy and V's crew, people V knows, district standing, diplomacy, messages; GANGS, WORLD and CONTACTS screens | Tested in game |
-| 3 | A city that moves without V: wars, hideouts and turf, ties and revenge, betrayal, minds, rumours, news; full heat; stories; downed interrogation; talking to vendors | In game test now (see Latest changes; romance moved to Phase 4) |
+| 3 | A city that moves without V: wars, hideouts and turf, ties and revenge, betrayal, minds, rumours, news; full heat; stories; downed interrogation; talking to vendors; heat decides who is about | In game test now (see Latest changes); fear and intimidation next; romance moved to Phase 4 |
 | 4 | Extras and release | Not started |
 
 Design notes and play test results: [docs/PHASE1.md](docs/PHASE1.md), [docs/PHASE2.md](docs/PHASE2.md), [docs/PHASE3.md](docs/PHASE3.md). Dev PC setup: [docs/SETUP.md](docs/SETUP.md).
