@@ -38,35 +38,41 @@ function Test-GameDir([string]$dir) {
     return ($dir -and (Test-Path (Join-Path $dir 'bin\x64\Cyberpunk2077.exe')))
 }
 
-function Find-GameDir {
-    $found = @()
-    $steamRoots = @()
-    foreach ($key in 'HKLM:\SOFTWARE\WOW6432Node\Valve\Steam', 'HKLM:\SOFTWARE\Valve\Steam', 'HKCU:\Software\Valve\Steam') {
-        try {
-            $p = (Get-ItemProperty $key -ErrorAction Stop)
-            if ($p.InstallPath) { $steamRoots += $p.InstallPath }
-            if ($p.SteamPath)   { $steamRoots += $p.SteamPath }
-        } catch {}
+function Ask-GameDir {
+    Write-Host ''
+    Write-Host 'Where is Cyberpunk 2077 installed?' -ForegroundColor Cyan
+    Write-Host 'You need the game folder: the one that contains the folders "bin" and "r6".'
+    Write-Host 'How to get its address:'
+    Write-Host '  1. Open File Explorer and browse to that folder (in Steam: right-click the game >'
+    Write-Host '     Manage > Browse local files).'
+    Write-Host '  2. Click once in the address bar at the top so the path turns into text.'
+    Write-Host '  3. Right-click it and choose "Copy address as text" (or press Ctrl+C).'
+    Write-Host '  4. Come back here, right-click in this window to paste, and press Enter.'
+    Write-Host ''
+    while ($true) {
+        $answer = (Read-Host 'Game folder').Trim().Trim('"').TrimEnd('\')
+        if (-not $answer) { Write-Host 'Nothing entered. Try again, or close this window to cancel.'; continue }
+        if (Test-GameDir $answer) { return $answer }
+        Write-Host "That folder doesn't look right: '$answer' has no bin\x64\Cyberpunk2077.exe in it." -ForegroundColor Yellow
+        Write-Host 'Make sure you copied the folder that holds "bin" and "r6", not a folder inside it.'
     }
-    foreach ($root in ($steamRoots | Select-Object -Unique)) {
-        $found += (Join-Path $root 'steamapps\common\Cyberpunk 2077')
-        $vdf = Join-Path $root 'steamapps\libraryfolders.vdf'
-        if (Test-Path $vdf) {
-            foreach ($line in Get-Content $vdf) {
-                if ($line -match '"path"\s+"([^"]+)"') {
-                    $found += (Join-Path ($Matches[1] -replace '\\\\', '\') 'steamapps\common\Cyberpunk 2077')
-                }
-            }
-        }
-    }
-    foreach ($letter in 'C', 'D', 'E', 'F', 'G') {
-        $found += "${letter}:\Program Files (x86)\Steam\steamapps\common\Cyberpunk 2077"
-        $found += "${letter}:\SteamLibrary\steamapps\common\Cyberpunk 2077"
-        $found += "${letter}:\Program Files (x86)\GOG Galaxy\Games\Cyberpunk 2077"
-        $found += "${letter}:\GOG Games\Cyberpunk 2077"
-        $found += "${letter}:\Program Files\Epic Games\Cyberpunk2077"
-    }
-    return ($found | Where-Object { Test-GameDir $_ } | Select-Object -Unique)
+}
+
+function Check-Requirements([string]$dir) {
+    $checks = @(
+        @{ Name = 'RED4ext';   Path = 'bin\x64\winmm.dll' },
+        @{ Name = 'redscript'; Path = 'engine\tools\scc.exe' },
+        @{ Name = 'Codeware';  Path = 'red4ext\plugins\Codeware' },
+        @{ Name = 'TweakXL';   Path = 'red4ext\plugins\TweakXL' }
+    )
+    $missing = @($checks | Where-Object { -not (Test-Path (Join-Path $dir $_.Path)) })
+    if ($missing.Count -eq 0) { Write-Host 'Requirements look installed (RED4ext, redscript, Codeware, TweakXL).'; return $true }
+    Write-Host ''
+    Write-Host 'These requirements were not found in that game folder:' -ForegroundColor Yellow
+    foreach ($m in $missing) { Write-Host "  - $($m.Name)" }
+    Write-Host 'Without them the mod will not work (this check can be wrong if you installed them elsewhere).'
+    Write-Host "Requirements list: $repoUrl#requirements"
+    return (Ask 'Install anyway?')
 }
 
 function Save-State($dir, $sha) {
@@ -90,21 +96,13 @@ function Wait-AndExit($code) {
 try {
     $state = Read-State
 
-    # 1. Find the game folder
-    if (-not $GameDir -and $state -and (Test-GameDir $state.GameDir)) { $GameDir = $state.GameDir }
-    if (-not $GameDir) {
-        $candidates = @(Find-GameDir)
-        if ($candidates.Count -eq 1) {
-            $GameDir = $candidates[0]
-        } elseif ($candidates.Count -gt 1) {
-            Write-Host 'More than one Cyberpunk 2077 folder found:'
-            for ($i = 0; $i -lt $candidates.Count; $i++) { Write-Host "  [$($i + 1)] $($candidates[$i])" }
-            $n = [int](Read-Host 'Which number?')
-            $GameDir = $candidates[$n - 1]
-        } else {
-            $GameDir = Read-Host 'Could not find the game. Paste the folder that contains "bin" and "r6"'
-        }
+    # 1. Ask for the game folder (nothing is assumed; a folder you gave before is only offered back)
+    Write-Host 'RealNRAGE installer'
+    if (-not $GameDir -and $state -and (Test-GameDir $state.GameDir)) {
+        Write-Host "Last time you installed to: $($state.GameDir)"
+        if (Ask 'Use the same game folder again?') { $GameDir = $state.GameDir }
     }
+    if (-not $GameDir) { $GameDir = Ask-GameDir }
     $GameDir = $GameDir.Trim('"').TrimEnd('\')
     if (-not (Test-GameDir $GameDir)) { throw "No bin\x64\Cyberpunk2077.exe under '$GameDir'." }
     Write-Host "Game folder: $GameDir"
@@ -153,7 +151,8 @@ try {
         Write-Host "This installs RealNRAGE (version $short) into the game folder above."
         Write-Host 'The code you are about to install is public, you can read it here:'
         Write-Host "  $repoUrl/tree/$newSha"
-        Write-Host 'Requirements (RED4ext, redscript 0.5.32, Codeware, TweakXL) must already be installed.'
+        Write-Host 'Requirements: RED4ext, redscript 0.5.32 (not 1.0.x), Codeware, TweakXL.'
+        if (-not (Check-Requirements $GameDir)) { Write-Host 'Skipped. Nothing was changed.'; Wait-AndExit 0 }
         if (-not (Ask 'Install now?')) { Write-Host 'Skipped. Nothing was changed.'; Wait-AndExit 0 }
     }
 
