@@ -4,6 +4,10 @@ Every update that reached GitHub, newest at the top, oldest at the bottom. Each 
 (or the first commit), with the date it went out. The README shows only the latest builds; this file has them all.
 Details of how each system works are in `docs/` (PLAN, PHASE1, PHASE2, PHASE3).
 
+## Build 29 (2026-12-06): hunts stay out of apartments
+
+- Log 17:27 (James): Thor's hunt spawned outside V's default apartment (Megabuilding H10) and walked in, because the game reports that flat as zone 1 and plain "LittleChina". `RNSpawnSpot.SafeHere` now also counts the game's own safe interior area (`SafeAreaManager.IsPointInSafeArea` together with `IsEntityInInteriorArea`, the check its crowd AI uses). The area and safe-place log lines print the new flag (`safe interior true/false`) so it can be confirmed.
+
 ## Build 28 (2026-12-06): fixers pass on gang jobs, heat speed, vendor voices
 
 - Fixer layer: when V hurts a gang's enemy, the gang's job (the lead and its reward) now reaches V as a text from the fixer of the district V is in, not from the gang. Regina Jones Watson, Wakako Okada Westbrook, Padre Heywood, Dino Dinovic City Center, El Capitan Santo Domingo, Mr. Hands Pacifica and Dogtown, Dakota Smith the Badlands, Rogue anywhere else. Each has 8 lines in their own voice (`FixerRegina` etc. in tools/gen/dialogue.py). New text kind 23; the old gang-sent kind 11 still reads for old saves.

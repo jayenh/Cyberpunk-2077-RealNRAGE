@@ -2149,7 +2149,8 @@ public class NemesisDirector extends ScriptableSystem {
     let place = RNSpawnSpot.Place(this.GetGameInstance());
     if NotEquals(place, this.m_lastPlace) {
       this.m_lastPlace = place;
-      RNLog("area: " + place + ", zone " + ToString(RNSpawnSpot.Zone(this.GetGameInstance(), player)) + (RNSpawnSpot.SafePlace(place) ? " (counts as safe)" : ""));
+      RNLog("area: " + place + ", zone " + ToString(RNSpawnSpot.Zone(this.GetGameInstance(), player)) + (RNSpawnSpot.SafePlace(place) ? " (counts as safe)" : "")
+        + ", safe interior " + ToString(RNSpawnSpot.InSafeInterior(this.GetGameInstance(), player)));
     }
     if RNSpawnSpot.Zone(this.GetGameInstance(), player) == 0 && this.RealNow() - this.m_loadAt < 90.0 {
       return;
@@ -2159,7 +2160,7 @@ public class NemesisDirector extends ScriptableSystem {
       if !this.m_wasSafe || this.RealNow() - this.m_heldLogAt > 120.0 {
         this.m_heldLogAt = this.RealNow();
         RNLog("safe place: spawns held (zone " + ToString(RNSpawnSpot.Zone(this.GetGameInstance(), player)) + ", area "
-          + RNSpawnSpot.Place(this.GetGameInstance()) + ")");
+          + RNSpawnSpot.Place(this.GetGameInstance()) + ", safe interior " + ToString(RNSpawnSpot.InSafeInterior(this.GetGameInstance(), player)) + ")");
       }
       this.m_wasSafe = true;
       return;
