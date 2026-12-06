@@ -4074,7 +4074,8 @@ public class NemesisDirector extends ScriptableSystem {
       let city = street.CityStanding(e);
       city.jobs += 1;
       core.AddEvent(RNEventKind.Job(), e, downed, 0, 0, 0, city.jobs);
-      if city.jobs % RNHeatRules.JobsPerLead() == 0 {
+      // Every few jobs, and a small chance each time, from any faction at war with the one V downed (James 14:02).
+      if city.jobs % RNHeatRules.JobsPerLead() == 0 || RandRange(0, 100) < RNData.Int("Street.JobLeadPercent", 8) {
         let lead = this.InformantLead(core, downed);
         if IsDefined(lead) {
           lead.exposed = true;
