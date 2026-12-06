@@ -4,6 +4,11 @@ Every update that reached GitHub, newest at the top, oldest at the bottom. Each 
 (or the first commit), with the date it went out. The README shows only the latest builds; this file has them all.
 Details of how each system works are in `docs/` (PLAN, PHASE1, PHASE2, PHASE3).
 
+## Build 22 (2026-12-06): camps on open ground
+
+- A lead's camp is placed on open ground at about V's level (no roof above, within 6 m of V's height), searched on rings round the hideout, and the hideout moves there. Found from a friend's log: the camp stood inside or on top of a building and nobody was visible.
+- The log line `camp spot:` shows the hideout, the snapped point, the chosen point and whether each is street level.
+
 ## Build 21 (2026-12-06): headers, sent leads, war presence
 
 - Notices about a gang start with its name as a header line; faction texts too.

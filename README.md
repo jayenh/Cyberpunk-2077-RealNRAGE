@@ -14,6 +14,12 @@ See [docs/PLAN.md](docs/PLAN.md).
 
 The newest builds, newest first. Every build since the start is in [CHANGELOG.md](CHANGELOG.md).
 
+### Build 22 (2026-12-06): camps on open ground
+
+| Feature | State |
+| --- | --- |
+| **Lead camps stand on open ground**: the spot is checked for open sky and V's level, searched round the hideout, and the hideout moves there (a friend's test found the camp inside or on top of a building) | Needs testing |
+
 ### Build 21 (2026-12-06): headers, sent leads, war presence
 
 | Feature | State |
