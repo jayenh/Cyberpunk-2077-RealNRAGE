@@ -1355,10 +1355,10 @@ public class NemesisDirector extends ScriptableSystem {
   // (log 14:10: "no road point near V" while V stood on a road), so this probes the game's traffic lanes instead:
   // short paths in a ring around the centre, and the nearest place one of them crosses a lane is on a road.
   // Unverified in game: every outcome is logged ("road:").
-  private func RoadNear(centre: Vector4, out pt: Vector4) -> Bool {
+  private func RoadNear(centre: Vector4, minR: Float, out pt: Vector4) -> Bool {
     let sys = GameInstance.GetPreventionSpawnSystem(this.GetGameInstance());
     let player = GetPlayer(this.GetGameInstance());
-    if IsDefined(sys) && IsDefined(player) && Vector4.Distance(centre, player.GetWorldPosition()) < 5.0 {
+    if minR <= 0.0 && IsDefined(sys) && IsDefined(player) && Vector4.Distance(centre, player.GetWorldPosition()) < 5.0 {
       let road: NearestRoadFromPlayerInfo;
       sys.GetNearestRoadFromPlayerInfo(road);
       if !Vector4.IsXYZZero(road.point) && road.pathLength >= 0.0 {
@@ -1374,14 +1374,18 @@ public class NemesisDirector extends ScriptableSystem {
     }
     let best = 9999.0;
     let found = false;
-    let radii = [10.0, 20.0, 35.0, 55.0];
+    // Each probe is a 25 m path starting minR from the centre, so nothing is found nearer than that (log 14:30: with
+    // V standing on the road the car was put on top of V and sank into the ground).
+    let radii = [0.0, 25.0, 50.0];
     for r in radii {
       let k = 0;
       while k < 12 {
         let ang = Cast<Float>(k) * 30.0;
-        let far = new Vector4(centre.X + r * CosF(Deg2Rad(ang)), centre.Y + r * SinF(Deg2Rad(ang)), centre.Z, 1.0);
+        let near = minR + r;
+        let far = new Vector4(centre.X + (near + 25.0) * CosF(Deg2Rad(ang)), centre.Y + (near + 25.0) * SinF(Deg2Rad(ang)), centre.Z, 1.0);
+        let from = new Vector4(centre.X + near * CosF(Deg2Rad(ang)), centre.Y + near * SinF(Deg2Rad(ang)), centre.Z, 1.0);
         let path: array<Vector4>;
-        ArrayPush(path, centre);
+        ArrayPush(path, from);
         ArrayPush(path, far);
         let hit: Vector4;
         if traffic.IsPathIntersectingWithTraffic(path, 1.0, hit) && !Vector4.IsXYZZero(hit) {
@@ -1399,7 +1403,7 @@ public class NemesisDirector extends ScriptableSystem {
         return true;
       }
     }
-    RNLog("road: none found within 55 m of the probe point");
+    RNLog("road: none found within " + FloatToStringPrec(minR + 75.0, 0) + " m of the probe point");
     return false;
   }
 
@@ -1411,7 +1415,7 @@ public class NemesisDirector extends ScriptableSystem {
     }
     let road: NearestRoadFromPlayerInfo;
     let found: Vector4;
-    if !this.RoadNear(player.GetWorldPosition(), found) {
+    if !this.RoadNear(player.GetWorldPosition(), 45.0, found) {
       RNNotify(this.GetGameInstance(), "RealNRAGE dev: no road near enough.");
       RNLog("drive test: no road point near V");
       return;
@@ -1422,7 +1426,7 @@ public class NemesisDirector extends ScriptableSystem {
     let b = new DynamicEntitySpec();
     let cars = RNData.Cars(n"TygerClaws");
     b.recordID = bike ? t"Vehicle.v_sportbike2_arch_tyger" : cars[0];
-    b.position = new Vector4(road.point.X, road.point.Y, road.point.Z + 0.4, 1.0);
+    b.position = new Vector4(road.point.X, road.point.Y, road.point.Z + 0.9, 1.0);
     b.orientation = Quaternion.BuildFromDirectionVector(Vector4.Normalize(v - road.point), new Vector4(0.0, 0.0, 1.0, 0.0));
     b.persistState = false;
     b.persistSpawn = false;
@@ -1498,7 +1502,7 @@ public class NemesisDirector extends ScriptableSystem {
       return;
     }
     if this.m_driveStage == 2 {
-      if t < 4.0 {
+      if t < 3.0 {
         return;
       }
       if !IsDefined(car) {
@@ -1506,6 +1510,19 @@ public class NemesisDirector extends ScriptableSystem {
         this.DriveClean();
         return;
       }
+      // Riders who have not got in yet are told again, every second, for up to 15 s (log 14:30: some stood beside it).
+      let driver2 = GameInstance.FindEntityByID(game, this.m_driveMen[0]) as ScriptedPuppet;
+      if t < 15.0 && IsDefined(driver2) && !VehicleComponent.IsMountedToVehicle(game, driver2) {
+        this.DriveMount(driver2, car, VehicleComponent.GetDriverSlotName());
+        if ArraySize(this.m_driveMen) > 1 {
+          let pass2 = GameInstance.FindEntityByID(game, this.m_driveMen[1]) as ScriptedPuppet;
+          if IsDefined(pass2) {
+            this.DriveMount(pass2, car, n"seat_front_right");
+          }
+        }
+        return;
+      }
+      RNLog("drive test: driver " + (IsDefined(driver2) && VehicleComponent.IsMountedToVehicle(game, driver2) ? "is in" : "never got in") + " after " + FloatToStringPrec(t, 0) + " s");
       let cmd = new AIVehicleDriveToPointAutonomousCommand();
       cmd.targetPosition = Vector4.Vector4To3(this.m_driveDest);
       cmd.minimumDistanceToTarget = 15.0;
@@ -3490,7 +3507,7 @@ public class NemesisDirector extends ScriptableSystem {
     }
     let road: NearestRoadFromPlayerInfo;
     let found: Vector4;
-    if !this.RoadNear(spot, found) {
+    if !this.RoadNear(spot, 0.0, found) {
       RNLog("street car: no road near the group");
       return;
     }
@@ -3504,7 +3521,7 @@ public class NemesisDirector extends ScriptableSystem {
     let cars = RNData.Cars(this.m_streetFaction);
     let b = new DynamicEntitySpec();
     b.recordID = cars[RandRange(0, ArraySize(cars))];
-    b.position = new Vector4(road.point.X, road.point.Y, road.point.Z + 0.4, 1.0);
+    b.position = new Vector4(road.point.X, road.point.Y, road.point.Z + 0.9, 1.0);
     b.orientation = Quaternion.BuildFromDirectionVector(Vector4.Normalize(spot - road.point), new Vector4(0.0, 0.0, 1.0, 0.0));
     b.persistState = false;
     b.persistSpawn = false;
