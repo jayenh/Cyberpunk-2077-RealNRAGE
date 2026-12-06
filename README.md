@@ -21,6 +21,9 @@ The newest builds, newest first. Every build since the start is in [CHANGELOG.md
 | **Gang header on notices**: hierarchy changes, deaths, escapes, revenge, wars and faction texts start with the gang's name (for example "Tyger Claws:") | Built, not yet in game |
 | **Leads sent by a faction**: a faction that thanks you for hurting its enemy now puts the lead in LEADS ("The Valentinos sent you this") with a reward in eddies, paid once when you take the target down | Built, not yet in game |
 | **War shows on the street**: where a gang at war has a presence, street groups come about 60% more often, war gangs are picked first, and the wait between groups is 40% shorter (data: `rules.yaml`) | Built, not yet in game |
+| **CONTACTS in five paged boxes**: crew and people on the left, leads in the middle, deals and messages on the right, each with its own pages | Built, not yet in game |
+| **Respec V** in Settings: refunds every attribute point and perk (asks first) | Built, not yet in game |
+| **Roads found through the traffic lanes**: the police "nearest road" was empty in normal play, so the driving test and parked cars never ran | Built, not yet in game |
 | **Driving test keys moved**: F2 (car) and F7 (bike) instead of End and Insert | Built |
 
 ### Build 20 (2026-12-05): Phase 5, data layer plus script

@@ -4153,6 +4153,24 @@ public class NemesisDirector extends ScriptableSystem {
     RNNotifyGang(this.GetGameInstance(), from, "Paid " + ToString(pay) + " eddies for " + rec.Nick() + ".");
   }
 
+  // Settings > Respec V (James 14:21): the game's own free respec (every perk off, points back), plus every attribute
+  // sold back. Unverified in game; logged.
+  public func Respec() -> Bool {
+    let game = this.GetGameInstance();
+    let player = GetPlayer(game);
+    let sys = GameInstance.GetScriptableSystemsContainer(game).Get(n"PlayerDevelopmentSystem") as PlayerDevelopmentSystem;
+    if !IsDefined(player) || !IsDefined(sys) {
+      return false;
+    }
+    let req = new RemoveAllPerks();
+    req.Set(player, true, true);
+    sys.QueueRequest(req);
+    PlayerDevelopmentSystem.GetData(player).SellAllAttributes();
+    RNLog("respec: perks removed and attributes sold back");
+    RNNotify(game, "V's attributes and perks are refunded. Spend them again.");
+    return true;
+  }
+
   // Who would take a lead on rec off V's hands: an enemy at war with his faction, else his faction's worst rival.
   public func GiveUpTo(rec: ref<NemesisRecord>) -> CName {
     let turf = RNTurfSystem.Get(this.GetGameInstance());

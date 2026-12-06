@@ -140,6 +140,10 @@ public class RNMenuScreen extends IScriptable {
       this.m_hints.AddButtonHint(n"next_sub_menu", "Next faction");
     } else {
       this.m_hints.AddButtonHint(n"select", GetLocalizedText("UI-ScriptExports-Select0"));
+      if this.m_page == 2 {
+        this.m_hints.AddButtonHint(n"prior_sub_menu", "Previous box");
+        this.m_hints.AddButtonHint(n"next_sub_menu", "Next box");
+      }
     }
     this.m_hints.AddButtonHint(n"back", GetLocalizedText("Common-Access-Close"));
   }
@@ -171,6 +175,10 @@ public class RNMenuScreen extends IScriptable {
       return this.m_contactsPage.PadSelect();
     }
     if evt.IsAction(n"prior_sub_menu") || evt.IsAction(n"next_sub_menu") {
+      if this.m_page == 2 {
+        this.m_contactsPage.StepFocus(evt.IsAction(n"prior_sub_menu") ? -1 : 1);
+        return true;
+      }
       if this.m_page >= 2 {
         return true;
       }
@@ -183,7 +191,11 @@ public class RNMenuScreen extends IScriptable {
       if this.m_page == 0 {
         this.m_gangPage.Move(dx, dy);
       } else if this.m_page >= 2 {
-        this.m_contactsPage.Move(dy);
+        if dx != 0 && this.m_page == 2 {
+          this.m_contactsPage.PageFocus(dx);
+        } else {
+          this.m_contactsPage.Move(dy);
+        }
       } else if dy != 0 {
         this.m_worldPage.Page(dy);
       } else {

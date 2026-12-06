@@ -9,7 +9,9 @@ Details of how each system works are in `docs/` (PLAN, PHASE1, PHASE2, PHASE3).
 - Notices about a gang start with its name as a header line; faction texts too.
 - A lead a faction sends (a job for hurting its enemy) now shows in LEADS with the sender and a reward, paid once when the target is beaten or killed.
 - Street groups are more frequent where a gang at war has a presence (Street.WarBoostPercent 160, WarPickPercent 65, WarCooldownPercent 60 in rules.yaml).
-- Driving test keys are F2 and F7.
+- Driving test keys are F2 and F7. Roads are found by probing the game's traffic lanes (the police road info is empty unless police are active).
+- CONTACTS is five paged boxes: crew, people, leads, deals, messages. Left and right pairs are equal; pad: left/right pages, LT/RT changes box.
+- Settings > Respec V: refunds every perk and attribute point (asks first).
 
 ## Build 20 (2026-12-05): Phase 5, data layer plus script
 
