@@ -18,14 +18,14 @@ The newest builds, newest first. Every build since the start is in [CHANGELOG.md
 
 | Feature | State |
 | --- | --- |
-| **Gang header on notices**: hierarchy changes, deaths, escapes, revenge, wars and faction texts start with the gang's name (for example "Tyger Claws:") | Built, awaiting your check |
+| **Gang header on notices**: hierarchy changes, deaths, escapes, revenge, wars and faction texts start with the gang's name (for example "Tyger Claws:") | Needs testing |
 | **Leads sent by a faction**: a faction that thanks you for hurting its enemy now puts the lead in LEADS ("The Valentinos sent you this") with a reward in eddies, paid once when you take the target down | Working: shows in LEADS; the payout is not yet checked |
-| **War shows on the street**: where a gang at war has a presence, street groups come about 60% more often, war gangs are picked first, and the wait between groups is 40% shorter (data: `rules.yaml`) | Built, awaiting your check |
+| **War shows on the street**: where a gang at war has a presence, street groups come about 60% more often, war gangs are picked first, and the wait between groups is 40% shorter (data: `rules.yaml`) | Needs testing |
 | **CONTACTS in five paged boxes**: crew and people on the left, leads in the middle, deals and messages on the right, each with its own pages | Working |
 | **Respec V** in Settings: refunds every attribute point and perk (asks first) | Working |
 | **Roads found through the traffic lanes**: the police "nearest road" was empty in normal play, so the driving test and parked cars never ran | Working: F2 and F7 vehicles arrive and the driver gets in |
-| **Hunters, clash rivals and gang traffic by vehicle** (Settings > Gang vehicles ON): hunts sometimes arrive by car or bike from a lane you can't see; street clashes (more at war) bring the rivals by vehicle; gang cars drive the roads near you | Built, awaiting your test |
-| **Traffic census**: the log lists every vehicle record the game puts in civilian traffic, the first step to keeping gang-specific vehicles away from civilians | Built, awaiting your test |
+| **Hunters, clash rivals and gang traffic by vehicle** (Settings > Gang vehicles ON): hunts sometimes arrive by car or bike from a lane you can't see; street clashes (more at war) bring the rivals by vehicle; gang cars drive the roads near you | Needs testing |
+| **Traffic census**: the log lists every vehicle record the game puts in civilian traffic, the first step to keeping gang-specific vehicles away from civilians | Needs testing |
 | **Driving test keys moved**: F2 (car) and F7 (bike) instead of End and Insert | Working |
 
 ### Build 20 (2026-12-05): Phase 5, data layer plus script
@@ -35,25 +35,25 @@ The newest builds, newest first. Every build since the start is in [CHANGELOG.md
 | **Data layer (TweakXL)**: war bands per gang, hostile rival pairs, police neutral to them, car lists, density and clash numbers, all editable in `r6/tweaks/RealNRAGE/*.yaml` | Working: the war-band records load |
 | **War shows on the street**: clashes follow the war state (65% at war, 30% otherwise) and both sides join their war bands so the game's own AI fights | Working: a Maelstrom and Tyger Claws fight was logged; how police react is not checked |
 | **Gang cars at the kerb** (Settings > Gang vehicles, off by default, experimental, per-faction lists from data) | Not working until Build 21 (the road lookup was empty); retest |
-| **TweakXL is optional**: without it the mod uses the same numbers built in | Built |
+| **TweakXL is recommended**: without it the mod uses the same numbers built in, but war bands (gangs fighting each other) need it | Needs testing |
 | **Not built**: cars driving in to arrive, cars in traffic (need driving AI that cannot be tested without the game) | Future |
 
 ### Build 19 (2026-12-05): Phase 4 complete: people, settings, fondness
 
 | Feature | State |
 | --- | --- |
-| **Opinions fade**: every 6 game hours like and fear drift toward neutral (informants keep theirs); a well-liked person passes goodwill to a neighbour in their district | Built, awaiting your check (slow to see) |
+| **Opinions fade**: every 6 game hours like and fear drift toward neutral (informants keep theirs); a well-liked person passes goodwill to a neighbour in their district | Needs testing (slow to see) |
 | **SETTINGS button** under the row of three on the hub, opening a Settings tab | Working |
-| **Event density** (normal / low / high): stretches the gaps between hunts, events and street groups 1x / 2x / 0.6x; saved | Built, awaiting your check |
-| **Text pop-ups** ON/OFF (texts stay in CONTACTS) | Built, awaiting your check |
-| **Light fondness**: close vendors (like 70+, 6+ visits) send warm texts, miss V after 5 days and greet V warmly; switch off in Settings; texts and greetings only, 60 new lines | Built, awaiting your check |
+| **Event density** (normal / low / high): stretches the gaps between hunts, events and street groups 1x / 2x / 0.6x; saved | Needs testing |
+| **Text pop-ups** ON/OFF (texts stay in CONTACTS) | Needs testing |
+| **Light fondness**: close vendors (like 70+, 6+ visits) send warm texts, miss V after 5 days and greet V warmly; switch off in Settings; texts and greetings only, 60 new lines | Needs testing |
 
 ### Build 18 (2026-12-05): spikes removed
 
 | Feature | State |
 | --- | --- |
 | **Phase 0 spike code removed** (spawn spike, downed-NPC reports, F2 / F7 dev keys) | Testing |
-| **Phase 5 TweakXL spike file removed**: the mod does not need TweakXL | Testing |
+| **Phase 5 TweakXL spike file removed** (the real data files stay; TweakXL is now listed under Requirements) | Needs testing |
 
 ### Build 17 (2026-12-05): safe-space fixes
 
@@ -215,6 +215,7 @@ Cyberpunk 2077 **2.5** on PC (Steam, GOG or Epic), with these frameworks:
 | [RED4ext](https://www.nexusmods.com/cyberpunk2077/mods/2380) | 1.31.1 | Loads native plugins |
 | [redscript](https://github.com/jac3km4/redscript/releases/tag/v0.5.32) | **0.5.32**. Not 1.0.x yet: 1.0.4 rejects Codeware 1.21.6 at launch | The language the mod is written in |
 | [Codeware](https://www.nexusmods.com/cyberpunk2077/mods/7780) | 1.21.6 | Spawning, game callbacks, UI |
+| [TweakXL](https://www.nexusmods.com/cyberpunk2077/mods/4197) | 1.12.2 | Loads the mod's data files (`r6/tweaks/RealNRAGE/*.yaml`): war bands, gang car lists and tuning numbers. Without it the mod runs on built-in numbers, but gangs at war will not fight each other |
 | [Cyber Engine Tweaks](https://www.nexusmods.com/cyberpunk2077/mods/107) | 1.38.1 | Optional: only for the developer keys and the mod's log |
 
 ## Installation
