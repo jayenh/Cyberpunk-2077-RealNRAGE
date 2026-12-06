@@ -3320,16 +3320,26 @@ public class NemesisDirector extends ScriptableSystem {
       return false;
     }
     if this.m_huntFireAt <= 0.0 {
-      let window = Cast<Float>(RNData.Int("Hunts.WindowRealMinutes", 10)) * 60.0 * core.GapFactor();
+      let window = Cast<Float>(core.HuntMinutes()) * 60.0;
       this.m_huntFireAt = this.RealNow() + RandRangeF(0.0, window);
       RNLog("hunt window: the next hunt may start in " + FloatToStringPrec(this.m_huntFireAt - this.RealNow(), 0) + " s");
     }
     return this.RealNow() >= this.m_huntFireAt;
   }
 
+  // Game seconds before the same member may hunt again: RealNRAGE.Hunts.MemberGapGameMinutes (60) at normal, scaled
+  // with the hunt frequency (half at frequent, double at infrequent).
+  private func MemberGap(core: ref<RealNRAGESystem>) -> Float {
+    return Cast<Float>(RNData.Int("Hunts.MemberGapGameMinutes", 60)) * RNRules.Hour() / 60.0 * Cast<Float>(core.HuntMinutes()) / 10.0;
+  }
+
   // Waiting, with a reason, time up, and not already on the map (a street group member or an active hunter would be
   // duplicated or despawned and respawned: James 17:06).
   private func IsDue(rec: ref<NemesisRecord>, now: Float) -> Bool {
+    // The same member does not hunt again until a while after their last hunt began (a multiple of the hunt timing).
+    if rec.huntedAt > 0.0 && now - rec.huntedAt < this.MemberGap(RealNRAGESystem.Get(this.GetGameInstance())) {
+      return false;
+    }
     return rec.alive && !rec.IsSpike() && rec.hate > 0 && rec.state == RNState.Waiting() && rec.returnAt <= now
       && !rec.Pending() && this.HasReason(rec) && this.MayHunt(rec) && !ArrayContains(this.m_streetRecIds, rec.id);
   }
@@ -3433,9 +3443,10 @@ public class NemesisDirector extends ScriptableSystem {
       return;
     }
     RNLog("hunt: V's area is " + RNSpawnSpot.Place(this.GetGameInstance()) + ", zone is " + ToString(RNSpawnSpot.Zone(this.GetGameInstance(), player)) + " (2 = safe)");
-    this.m_huntCooldownUntil = core.Now() + Cast<Float>(RNData.Int("Hunts.CooldownGameMinutes", 10)) * RNRules.Hour() / 60.0 * core.GapFactor();
+    this.m_huntCooldownUntil = core.Now() + Cast<Float>(core.HuntMinutes()) * RNRules.Hour() / 60.0;
     this.m_huntFireAt = -1.0;
     rec.queuedAt = 0.0;
+    rec.huntedAt = core.Now();
     this.m_nextEventAt = this.RealNow() + 180.0 * core.GapFactor();
     // Back from the dead: the story comes out, and he takes his place in the hierarchy again (whoever has the least
     // quarrel with V at his rank moves down, see EnsureRoster).

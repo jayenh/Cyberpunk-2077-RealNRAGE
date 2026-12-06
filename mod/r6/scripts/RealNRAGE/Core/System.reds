@@ -14,6 +14,8 @@ public class RealNRAGESystem extends ScriptableSystem {
   private persistent let m_lastLossRoll: Float;
   // Settings (Phase 4b, CONTACTS page): density 0 normal, 1 low, 2 high; popups off hides text popups (texts stay in CONTACTS).
   private persistent let m_density: Int32;
+  // Hunt frequency (James 17:09, 2026-12-06): 0 normal (10 min), 1 frequent (5), 2 infrequent (20).
+  private persistent let m_huntFreq: Int32;
   private persistent let m_popupsOff: Bool;
   private persistent let m_romanceOff: Bool;
   private persistent let m_vehiclesOn: Bool;
@@ -377,6 +379,19 @@ public class RealNRAGESystem extends ScriptableSystem {
     if this.m_density == 1 { return "LOW"; }
     if this.m_density == 2 { return "HIGH"; }
     return "NORMAL";
+  }
+  public func HuntFreq() -> Int32 { return this.m_huntFreq; }
+  public func CycleHuntFreq() -> Void { this.m_huntFreq = (this.m_huntFreq + 1) % 3; }
+  public func HuntFreqName() -> String {
+    if this.m_huntFreq == 1 { return "FREQUENT"; }
+    if this.m_huntFreq == 2 { return "INFREQUENT"; }
+    return "NORMAL";
+  }
+  // The one number behind hunt timing: the cooldown in game minutes and the random window in real minutes.
+  public func HuntMinutes() -> Int32 {
+    if this.m_huntFreq == 1 { return RNData.Int("Hunts.MinutesFrequent", 5); }
+    if this.m_huntFreq == 2 { return RNData.Int("Hunts.MinutesInfrequent", 20); }
+    return RNData.Int("Hunts.MinutesNormal", 10);
   }
   public func VehiclesOn() -> Bool { return this.m_vehiclesOn; }
   public func ToggleVehicles() -> Void { this.m_vehiclesOn = !this.m_vehiclesOn; }

@@ -6,7 +6,8 @@ Details of how each system works are in `docs/` (PLAN, PHASE1, PHASE2, PHASE3).
 
 ## Build 24 (2026-12-06): hunt timing and a pool of two per gang
 
-- After a hunt starts: a 10 game minute cooldown (Hunts.CooldownGameMinutes), then the next hunt starts at a random moment within the next 10 real minutes (Hunts.WindowRealMinutes), then repeat. The event density setting stretches both.
+- After a hunt starts: a cooldown in game minutes, then the next hunt starts at a random moment within the next window of real minutes, then repeat. New Settings > Hunt frequency: frequent 5, normal 10, infrequent 20 (Hunts.MinutesFrequent / Normal / Infrequent) for both. Event density no longer changes hunts.
+- The same member cannot hunt again until Hunts.MemberGapGameMinutes (60 at normal, half at frequent, double at infrequent) after their last hunt began.
 - Each gang lets two members hunt at once (Hunts.PoolPerGang); the rest queue, oldest first (`queuedAt` on the record), and go to the back after a hunt. Hunters already out count against the two.
 - A member standing in a street group is never sent as a hunter. Seats, returns and street presence are unchanged.
 

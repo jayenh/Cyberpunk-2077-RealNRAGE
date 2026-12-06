@@ -41,9 +41,13 @@ RealNRAGE.Cars.Wraiths: [ Vehicle.v_standard2_archer_quartz, Vehicle.v_sport2_qu
 # versions, so civilian traffic never drives gang cars and bikes. 0 switches it off (restart the game).
 RealNRAGE.Traffic.CleanGangLivery: 1
 
-# Hunts (James 17:06, 2026-12-06): after a hunt starts there is a cooldown in game minutes; when it ends the next hunt
-# starts at a random moment within the next window of real minutes. Each gang lets this many members hunt at once; the
-# rest queue. The density setting stretches the cooldown and the window.
-RealNRAGE.Hunts.CooldownGameMinutes: 10
-RealNRAGE.Hunts.WindowRealMinutes: 10
+# Hunts (James 17:06, 17:09, 2026-12-06): after a hunt starts there is a cooldown in game minutes; when it ends the next
+# hunt starts at a random moment within the next window of real minutes. Both use the Settings > Hunt frequency number
+# below (5, 10 or 20). Each gang lets PoolPerGang members hunt at once; the rest queue.
+RealNRAGE.Hunts.MinutesFrequent: 5
+RealNRAGE.Hunts.MinutesNormal: 10
+RealNRAGE.Hunts.MinutesInfrequent: 20
 RealNRAGE.Hunts.PoolPerGang: 2
+# The same member does not hunt again for this many game minutes after their last hunt began (at normal; half at
+# frequent, double at infrequent).
+RealNRAGE.Hunts.MemberGapGameMinutes: 60

@@ -24,7 +24,8 @@ The newest builds, newest first. **Needs testing** means built and checked by th
 
 | Feature | State |
 | --- | --- |
-| **Hunts come at a random moment**: after a hunt starts there is a 10 game minute cooldown, then the next one starts at a random moment in the next 10 real minutes, then the cycle repeats (stretched or shortened by the event density setting; numbers in `rules.yaml`) | Needs testing |
+| **Hunts come at a random moment**: after a hunt starts there is a cooldown (game minutes), then the next one starts at a random moment in the next window (real minutes), then the cycle repeats. New setting **Hunt frequency**: frequent 5, normal 10, infrequent 20 minutes for both (numbers in `rules.yaml`) | Needs testing |
+| **The same member does not loop**: after a hunt begins they cannot hunt again for an hour of game time at normal (half at frequent, double at infrequent), and go to the back of their gang's queue | Needs testing |
 | **At most two hunters per gang at a time**: other members queue (oldest first) and wait their turn; a member who has hunted, however it ended, goes to the back of the queue. It does not stop them returning to their seat or appearing on the map | Needs testing |
 | **Nobody already on the map hunts**: a gang member standing in a street group is never sent as a hunter (no duplicate, no despawn and respawn) | Needs testing |
 
@@ -89,7 +90,7 @@ confirmed in game; **Needs testing** means built but not yet confirmed.
 | Feature | What it does | State |
 | --- | --- | --- |
 | Nemeses | Knock out a ganger (or, rarely, kill one who turns out to have lived) and they get a name and a grudge. Some game hours later they hunt V with backup, tougher each time. At most 8 hunt at once, and nobody hunts V without a reason (V fought them, revenge, a bounty or a contract). | Working |
-| Hunts | Hunters appear out of sight, from a random direction, on V's level with a walkable route, never in a safe place (apartment, Lizzie's, the Afterlife) and not straight after a load. A hunt waits while a street group is about. After a hunt there is a 10 game minute cooldown, then the next starts at a random moment within 10 real minutes. Each gang lets two members hunt at once; the rest queue. Moving 250 m away calls a hunt off for 2 game hours. | Needs testing |
+| Hunts | Hunters appear out of sight, from a random direction, on V's level with a walkable route, never in a safe place (apartment, Lizzie's, the Afterlife) and not straight after a load. A hunt waits while a street group is about. After a hunt there is a cooldown (10 game minutes at normal), then the next starts at a random moment within the next 10 real minutes (Settings > Hunt frequency: 5 / 10 / 20). Each gang lets two members hunt at once; the rest queue, and the same member waits an hour of game time before hunting again. Moving 250 m away calls a hunt off for 2 game hours. | Needs testing |
 | Make sure, or they come back | Anything but an explosion, a headshot or a lethal takedown only looks like a kill. Stand over the body (or loot it) to make sure; walk away and they may have lived (40% plus 5% per rank, 10% less per earlier escape, 10-65%, heads never below 25%). V finds out when they return, with chrome against whatever nearly killed them, maybe an earned title (355 of them) and a line about where V left them. Nobody is certain to be dead. | Working |
 | Escapes | A named nemesis below a quarter health may cloak and run. | Working |
 | New chrome per rank | A nemesis who climbs swaps to a tougher character record. | Working |
@@ -156,7 +157,7 @@ confirmed in game; **Needs testing** means built but not yet confirmed.
 | GANGS | Every faction's pyramid, each member a card framed in their rank colour, a dossier on the member under the mouse, the latest fallen. | Working |
 | WORLD | A paged feed of everything that happened, filtered by faction, and a standings list. | Working |
 | CONTACTS | Five paged boxes: crew and people V knows (left), leads (middle), deals and messages (right). | Working |
-| SETTINGS | Event density (normal / low / high), Fondness, Text pop-ups, Gang vehicles, and **Respec V** (refunds every attribute point and perk; asks first). | Working |
+| SETTINGS | Event density (normal / low / high), Hunt frequency (frequent / normal / infrequent), Fondness, Text pop-ups, Gang vehicles, and **Respec V** (refunds every attribute point and perk; asks first). | Working |
 | Pad support | LB / RB switch screens, LT / RT factions, d-pad to move, A to act, B back. Esc returns to the hub. | Working |
 | Data files | War bands, car lists and tuning numbers live in `r6/tweaks/RealNRAGE/*.yaml` and load through TweakXL. | Working |
 
@@ -269,7 +270,8 @@ Open **SETTINGS** from the main menu screen (the button under GANGS / WORLD / CO
 
 | Setting | Does |
 | --- | --- |
-| Event density | Normal, low or high: stretches the gaps between hunts, events and street groups (1x / 2x / 0.6x). |
+| Event density | Normal, low or high: stretches the gaps between world events and street groups (1x / 2x / 0.6x). |
+| Hunt frequency | Frequent, normal or infrequent: the hunt cooldown and the random window are 5, 10 or 20 minutes. |
 | Fondness | ON/OFF: warm texts and greetings from close vendors. |
 | Text pop-ups | ON/OFF: whether texts pop up on screen (they always stay in CONTACTS). |
 | Gang vehicles | ON/OFF: hunts, clashes and gang traffic by car or bike, and parked gang cars. |
