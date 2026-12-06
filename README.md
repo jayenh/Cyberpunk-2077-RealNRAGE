@@ -226,7 +226,10 @@ Cyberpunk 2077 **2.5** on PC (Steam, GOG or Epic), with these frameworks:
    - Steam: `C:\Program Files (x86)\Steam\steamapps\common\Cyberpunk 2077`
    - GOG: `C:\Program Files (x86)\GOG Galaxy\Games\Cyberpunk 2077`
    - Epic: `C:\Program Files\Epic Games\Cyberpunk2077`
-3. **Install the mod.** Choose one of these:
+3. **Install the mod.** Easiest: **Code > Download ZIP** on this page, extract it, and double-click **`install.bat`**.
+   It finds your game folder, shows a link to the code it is about to install, asks, then installs. Run it again
+   any time: if there is a newer version it shows a link to what changed and asks before updating. No Git needed.
+   (`install.bat` runs `tools\install.ps1`; `-Uninstall` removes the mod.) Or choose one of these:
    - **By hand:** download this repository (Code > Download ZIP), open its `mod\` folder, and copy everything inside
      it into the game folder, merging folders. The scripts end up in `<game>\r6\scripts\RealNRAGE\`.
    - **With the script** (needs Git and PowerShell):
@@ -249,8 +252,8 @@ Cyberpunk 2077 **2.5** on PC (Steam, GOG or Epic), with these frameworks:
 
 ### Updating and uninstalling
 
-- **Update:** close the game and copy the new `mod\` contents over the old ones (or run `deploy.ps1` again).
-- **Uninstall:** delete `<game>\r6\scripts\RealNRAGE\` and, if present,
+- **Update:** run `install.bat` again (it asks first), or close the game and copy the new `mod\` contents over the old ones (or run `deploy.ps1` again).
+- **Uninstall:** run `tools\install.ps1 -Uninstall`, or delete `<game>\r6\scripts\RealNRAGE\`, `<game>\r6\tweaks\RealNRAGE\` and, if present,
   `<game>\bin\x64\plugins\cyber_engine_tweaks\mods\RealNRAGE-dev\`. Saves made with the mod are expected to
   load without it (the mod's saved data is left unused), but this hasn't been tested yet: keep your backup.
 
