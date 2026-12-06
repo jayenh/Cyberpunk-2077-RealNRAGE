@@ -862,7 +862,7 @@ D["MemFond"] = [
 # Lines for the first meeting and for a refusal, in the voice of the people V actually knows. Added at the end so the
 # generic pools are untouched. {gang} is the hottest faction around.
 
-D["FirstViktor"] = [
+D["MemFirstViktor"] = [
     "Doctor's rule: I patch people up, I don't take sides. Ask me about the {gang} and I know nothing.",
     "You came in bleeding once, V, that's all I know of you, and that's how I like it.",
     "I run a clinic, not a news stand. If it isn't a wound, I haven't seen it.",
@@ -870,7 +870,7 @@ D["FirstViktor"] = [
     "I listen to chests, not rumours. Take a number.",
     "Whatever you hear in this room stays in this room, because I choose not to hear it.",
 ]
-D["RefuseViktor"] = [
+D["RefuseHeatViktor"] = [
     "No. The {gang} send people here with bullet holes, and I forget their faces. I'll forget yours too.",
     "My patients on both sides trust me for one reason: I keep quiet. Out.",
     "Not today, V. I've got stitches to finish and a neutral reputation to keep.",
@@ -878,7 +878,7 @@ D["RefuseViktor"] = [
     "I won't be the voice that puts the {gang} on my doorstep.",
     "Walk it off, V. I don't talk and I don't take sides.",
 ]
-D["FirstClaire"] = [
+D["MemFirstClaire"] = [
     "Look, V, you pay your tab and I pour the drinks. Gossip costs extra and I do not do it.",
     "I know your face, not your business. This is a bar, not a confessional.",
     "Fixers talk about jobs, not about who hates whom. I just run the place.",
@@ -886,7 +886,7 @@ D["FirstClaire"] = [
     "Ask me for a drink, ask me for a name at the bar, but do not ask me to whisper.",
     "Keep your voice down. Walls here listen better than I do.",
 ]
-D["RefuseClaire"] = [
+D["RefuseHeatClaire"] = [
     "No. The {gang} drink here too, and they tip well enough that I never heard a word.",
     "Drink up and drop it. I run a neutral house.",
     "Not tonight, V. I like this bar, and I like it standing.",
@@ -894,7 +894,7 @@ D["RefuseClaire"] = [
     "Ask Wakako if you want to hear the {gang} stories. I'm just the bartender.",
     "Hard no, kid. Order something.",
 ]
-D["FirstMisty"] = [
+D["MemFirstMisty"] = [
     "Ooh, spirits are quiet about that, V. Come, sit, let me read what the cards want to say.",
     "I read the cards, not the street, sweetheart. But the cards love a curious one.",
     "The world whispers lots of things. Mostly to those who light a candle first.",
@@ -902,7 +902,7 @@ D["FirstMisty"] = [
     "News? I only hear what the incense tells me, and today it smells of trouble.",
     "Sit down, V. I do not trade in gossip, but I do trade in signs.",
 ]
-D["RefuseMisty"] = [
+D["RefuseHeatMisty"] = [
     "The cards turned shy, V. The {gang} cast a very dark shadow over this block today.",
     "Not now, honey. My shop is a safe place, and I want it to stay that way.",
     "The spirits do not want to speak of the {gang}. Neither do I.",
@@ -910,7 +910,7 @@ D["RefuseMisty"] = [
     "I only see good things for those who do not ask this question.",
     "No, sweet V. Some answers get shops burned down.",
 ]
-D["FirstYoko"] = [
+D["MemFirstYoko"] = [
     "Info is data and data costs. I know who you are, but not what the {gang} are up to.",
     "I sell chrome and I sell silence. Which one do you want?",
     "Edge Net does not do gossip, V. Maybe the shards you buy do.",
@@ -918,7 +918,7 @@ D["FirstYoko"] = [
     "My customers pay for hardware. I make a point of not caring who they hurt with it.",
     "I fix cyberware, not reputations. Ask me about firmware instead.",
 ]
-D["RefuseYoko"] = [
+D["RefuseHeatYoko"] = [
     "No can do. The {gang} buy upgrades here, and I mean to keep my regulars alive.",
     "That is not in the warranty. Try the next stall.",
     "I'd lose customers and a few fingers. Hard pass.",
@@ -927,3 +927,414 @@ D["RefuseYoko"] = [
     "Your rep is hot, V. Put a credit chip on the counter and a lid on the questions.",
 ]
 
+
+# ---- named shop owners: every reply, in their own voice (James 20:37) ----
+# Naming: <generic category><Who>. Used ONLY when talking to that person (Talk.reds Named); gendialogue.py builds
+# RNLines.Voice(who, genericCat) from these names. Viktor: weary, warm, dry-humoured doctor who keeps the clinic neutral.
+# Claire: blunt, brisk Afterlife boss behind the bar. Misty: gentle, mystic, "honey", cards and incense.
+# Yoko: curt, transactional chrome dealer.
+
+D["RefuseAgainViktor"] = [
+    "I said no, kid, and my answer hasn't aged any better.",
+    "Still no. Sit down, I'll check that wound instead.",
+    "Asked and answered, V. Let me work.",
+    "My oath didn't change overnight. Neither did my answer.",
+    "Go home, V. Eat something. Stop asking me this.",
+]
+D["RefuseAgainClaire"] = [
+    "Already told you, kid. Not at my bar.",
+    "Same answer as before. Drink or move.",
+    "You deaf, V? I said no.",
+    "Ask me again and the tab doubles.",
+    "Nope. Take it up with Wakako.",
+]
+D["RefuseAgainMisty"] = [
+    "The cards haven't changed their mind, honey.",
+    "Ask me again after the next moon, sweetheart.",
+    "Hush now. I already told you no.",
+    "The smoke hasn't turned. Neither have I.",
+    "Be gentle with yourself, V. And drop it.",
+]
+D["RefuseAgainYoko"] = [
+    "Still no. Get out of the queue.",
+    "Asked and denied. Your credit is not that good.",
+    "Same quote as before. Zero.",
+    "Repeat customers get the same answer. No.",
+    "Buy something or leave.",
+]
+
+D["BrokeViktor"] = [
+    "That's {cost} eddies, V. I don't turn anyone away from a bed, but this is information.",
+    "{cost}. Come back when your account has stitched itself up.",
+    "You're short, kid. Even doctors have rent to pay. {cost}.",
+    "Don't make that face. {cost} and you get your answer.",
+    "I'd waive it if I could. {cost}, V.",
+]
+D["BrokeClaire"] = [
+    "{cost} eddies, kid. You're short, so no.",
+    "Cash on the bar. {cost}. Don't make me ask twice.",
+    "I don't run a tab for news. {cost}.",
+    "Empty pockets, closed mouth. {cost}.",
+    "{cost}, V. Find it or find another bar.",
+]
+D["BrokeMisty"] = [
+    "Oh honey, the cards say {cost} eddies, and your pockets say no.",
+    "Energy is fair, sweetheart. {cost} for the reading.",
+    "Come back when the money flows again. {cost}.",
+    "I wouldn't ask, but my rent is the universe's idea. {cost}.",
+    "{cost}, V. A small offering for the spirits.",
+]
+D["BrokeYoko"] = [
+    "{cost} eddies. Your balance says no.",
+    "Insufficient funds, V. {cost} or walk.",
+    "Not a charity stall. {cost}.",
+    "{cost}. Pay first, talk later.",
+    "Chip empty? Then so is my patience. {cost}.",
+]
+
+D["NothingNewViktor"] = [
+    "Nothing since last time, V. Quiet is good for a clinic.",
+    "No new patients with new stories. I'd tell you.",
+    "I've heard nothing worth your money. Rest, kid.",
+    "Same noise as before. Nothing I'd call news.",
+    "The waiting room has been dull. For once, that's a blessing.",
+]
+D["NothingNewClaire"] = [
+    "Nothing new at the bar, kid. Order a drink.",
+    "Same chatter as before. Nobody's paying for it.",
+    "Quiet night. Mercs just drink and lie.",
+    "I'd tell you if anything changed. It hasn't.",
+    "Zip. Nada. Save your eddies.",
+]
+D["NothingNewMisty"] = [
+    "The cards are the same as before, honey. Patience.",
+    "The incense hasn't carried anything new. Not today.",
+    "Quiet spirits, sweetheart. I'd tell you.",
+    "Nothing has changed in the smoke. Breathe.",
+    "The tower card stays put. No news.",
+]
+D["NothingNewYoko"] = [
+    "Nothing new on my feed. Refresh later.",
+    "No new data, V. Not billing you.",
+    "Nobody's talking at my stall. Quiet shift.",
+    "Same packets as before. Nothing.",
+    "Zero updates. Buy a mod instead.",
+]
+
+D["QuietViktor"] = [
+    "Quiet in the clinic, V. I'm not complaining.",
+    "Nobody's come in bleeding with a story today.",
+    "Nothing I've heard. Tea?",
+    "Slow day. Good for everyone's health.",
+    "Not a whisper, kid. Go easy.",
+]
+D["QuietClaire"] = [
+    "Quiet one tonight, kid. Don't jinx it.",
+    "Nobody's talking. Everybody's drinking.",
+    "Nothing at the Afterlife. Weird, right?",
+    "Dead night. Order something.",
+    "Not a peep from the booths.",
+]
+D["QuietMisty"] = [
+    "Peaceful smoke today, honey. No signs.",
+    "The cards are sleeping, sweetheart.",
+    "Nothing stirs. Enjoy the quiet while it lasts.",
+    "No whispers today, V. Stay for tea.",
+    "A calm tide in the city. Rare. Enjoy it.",
+]
+D["QuietYoko"] = [
+    "Slow day. No data.",
+    "Nothing from my sources, V.",
+    "The street's gone quiet. No complaints.",
+    "No rumours, no sales. Buy something.",
+    "Zero chatter at the stall.",
+]
+
+D["NoLeadViktor"] = [
+    "No one comes to mind, V. And I wouldn't point at them anyway.",
+    "I hear no one's names. That's how I stay open.",
+    "Nobody I could name. Come back with a bandage if you need one.",
+    "Not a lead, kid. I only know pulse rates.",
+    "I've nobody to give you, and I'd keep it quiet if I did.",
+]
+D["NoLeadClaire"] = [
+    "Nobody to point you at, kid. Ask Wakako.",
+    "No names tonight. Mercs keep it close.",
+    "I don't have a name for the {gang}. Try again later.",
+    "Nothing to sell. Drink up.",
+    "Nobody talked. That's rare.",
+]
+D["NoLeadMisty"] = [
+    "No name comes to me, honey. The spirits are quiet about the {gang}.",
+    "The cards show no face for you, sweetheart.",
+    "Nothing in the smoke. Try later.",
+    "No one is calling to me today, V.",
+    "The veil is thick on this one. Come back.",
+]
+D["NoLeadYoko"] = [
+    "No names in my cache for the {gang}. Check back.",
+    "Nothing to sell on them. Sorry, V.",
+    "No fresh info on the {gang}. No charge.",
+    "Data's empty. Come later.",
+    "I've got nothing, V. Buy a charger.",
+]
+
+D["InfoWaitViktor"] = [
+    "I gave you what I had today, V. Give a doctor a rest.",
+    "That's all I can say today, kid. Come tomorrow.",
+    "One answer a day. Doctor's orders.",
+    "I've said too much already. Tomorrow.",
+    "No more today, V. My head hurts.",
+]
+D["InfoWaitClaire"] = [
+    "You've had your info today, kid. Come back tomorrow.",
+    "One a day. Drink up.",
+    "Done for today. I'm not a newsfeed.",
+    "Already told you plenty. Scram.",
+    "You're cut off, V. For the day.",
+]
+D["InfoWaitMisty"] = [
+    "The cards need to rest, honey. Tomorrow.",
+    "I gave you what the smoke gave me today.",
+    "One reading a day, sweetheart.",
+    "The spirits are tired. Come back later.",
+    "Too many questions today, V. Breathe.",
+]
+D["InfoWaitYoko"] = [
+    "Daily limit, V. Come back tomorrow.",
+    "You already bought your share today.",
+    "One lead a day. That's policy.",
+    "Quota reached. Try tomorrow.",
+    "Out of stock until tomorrow.",
+]
+
+D["LeadViktor"] = [
+    "A {title} of the {gang}, called {nick}. Stitched one of theirs once. They sleep in {district}.",
+    "{name}. {title}, {gang}. {district}. I never told you that.",
+    "Look for {nick} in {district}. {title} with the {gang}. Be careful, kid.",
+    "{nick} of the {gang}. {title}. They come through {district}. You didn't hear it from me.",
+    "{name} is your {title}. {gang}. {district}. Don't get yourself killed, V.",
+]
+D["LeadClaire"] = [
+    "{name}. {title} of the {gang}. {district}. You didn't hear it from me.",
+    "{nick} runs the {gang} in {district}. {title}. Watch your back, kid.",
+    "A {title}, {nick}. {gang}. Sleeps in {district}. That's it.",
+    "{name}, {gang}. {title}. Try {district}.",
+    "You want {nick}. {district}. {gang}. Don't say I sold it.",
+]
+D["LeadMisty"] = [
+    "The cards show a {title}, honey. {nick} of the {gang}. Look to {district}.",
+    "I see {name}. {gang}. {title}. The smoke says {district}.",
+    "{nick}. The {gang}. A heavy aura in {district}. Be careful, sweetheart.",
+    "A {title} walks {district}. {name}, {gang}. Go gently.",
+    "The spirits name {nick}, {title} of the {gang}. {district}.",
+]
+D["LeadYoko"] = [
+    "{name}. {title}. {gang}. Active in {district}. Chip sent.",
+    "{nick} of the {gang}. {title}. Location: {district}.",
+    "Target: {name}. {gang}, {title}. Last seen {district}.",
+    "{title} {nick}. {gang}. {district}. We're done.",
+    "{name}. {gang}. {district}. {title}. Payment received.",
+]
+
+D["MemThreatenedViktor"] = [
+    "You frightened me last time, V. I won't hold it against you, but I'll watch your hands.",
+    "That wasn't kind, kid. Still, I treat everyone. Speak.",
+    "I remember the gun. I'm still here to patch you.",
+    "Keep your voice down. This is a clinic.",
+    "I forgive. I don't forget. Go on.",
+]
+D["MemThreatenedClaire"] = [
+    "You threatened me once, V. Try it again and you're barred.",
+    "Hands on the counter, kid. Where I can see them.",
+    "I remember what you did. Order or leave.",
+    "Keep the iron holstered in my bar.",
+    "I haven't forgotten. Make it quick.",
+]
+D["MemThreatenedMisty"] = [
+    "You frightened me last time, honey. The incense is still shaking.",
+    "Be gentle, V. My aura hasn't recovered.",
+    "I remember the shadow you cast. Speak softly.",
+    "The cards warned me about you. Ask.",
+    "Don't scare me again, sweetheart. Please.",
+]
+D["MemThreatenedYoko"] = [
+    "You pulled a gun on me. I logged it, V.",
+    "Keep your hands on the counter and your mouth civil.",
+    "I remember the threat. Make it short.",
+    "My cameras remember you. Be quick.",
+    "One more scare and you're banned.",
+]
+
+D["MemWaryViktor"] = [
+    "Easy, kid. You've got everyone on edge. Sit and breathe.",
+    "I hear whispers about you, V. Be careful who you scare.",
+    "The streets are afraid of you. I'm just tired.",
+    "Everyone talks about you in my waiting room. Not kindly.",
+    "Whatever they say about you, I'll treat the wounds. Speak.",
+]
+D["MemWaryClaire"] = [
+    "People watch you walk in, V. Make it quick.",
+    "The whole bar went quiet when you came in. Ask.",
+    "You've got the room nervous, kid. Be brief.",
+    "Heads turned when you walked in. I'll answer fast.",
+    "Careful what you say. Everyone's listening.",
+]
+D["MemWaryMisty"] = [
+    "Your aura is heavy, honey. People are afraid. I'm only a little.",
+    "The smoke trembles when you come near, V.",
+    "People whisper your name, sweetheart. Ask softly.",
+    "I feel you before I see you. Go on.",
+    "You've scared quite a few, V. I'll still listen.",
+]
+D["MemWaryYoko"] = [
+    "Customers talk about you, V. Make it quick.",
+    "I'm told you're trouble. Pay first.",
+    "Everyone's nervous. Be brief.",
+    "Your rep is loud. Ask and leave.",
+    "I'll answer. Don't touch the merchandise.",
+]
+
+D["MemHelpedViktor"] = [
+    "I haven't forgotten what you did for me, V. Ask away.",
+    "You helped me when no one would. That counts.",
+    "For you, the clinic's door is open. Always.",
+    "You did right by me, kid. Ask.",
+    "Thanks again for last time, V. Sit down.",
+]
+D["MemHelpedClaire"] = [
+    "You did me a favour once, kid. I don't forget. Ask.",
+    "For you, V, the first one's on me.",
+    "I owe you, kid. Don't make me regret it.",
+    "You helped. I remember. What do you need?",
+    "Good to see you. Drink's on the house.",
+]
+D["MemHelpedMisty"] = [
+    "You were kind to me, honey. The cards remember.",
+    "Dear V. The universe returns what you give. Ask.",
+    "I see a warm light around you. Sit.",
+    "You helped me. I'll help you. Ask, sweetheart.",
+    "Bless you for last time. What do you need?",
+]
+D["MemHelpedYoko"] = [
+    "You helped me. I log favours, V. Ask.",
+    "Customer goodwill: high. Speak.",
+    "I remember the favour. Fast service for you.",
+    "You came through once. I'll answer straight.",
+    "Preferred client. Ask.",
+]
+
+D["MemFriendViktor"] = [
+    "Good to see you, V. Come in, I'll put the kettle on.",
+    "A friendly face, kid. How are you holding up?",
+    "You look tired. Sit, ask, I'm listening.",
+    "V. Always a pleasure. What's on your mind?",
+    "You're welcome here anytime. Ask.",
+]
+D["MemFriendClaire"] = [
+    "V. Good to see you, kid. What's the word?",
+    "Pull up a stool. What do you need?",
+    "Back again, V. Glad you're still breathing.",
+    "You're one of the good ones. Ask.",
+    "Hey, kid. Quiet night. Speak.",
+]
+D["MemFriendMisty"] = [
+    "V, sweetheart! Sit, sit. Ask whatever you like.",
+    "My favourite visitor. What do the cards say today?",
+    "Good to see you, honey. Take some tea.",
+    "A warm aura walks in. Welcome back.",
+    "Come in, V. What can I read for you?",
+]
+D["MemFriendYoko"] = [
+    "V. Welcome back. What do you need?",
+    "A regular. Good. Ask.",
+    "Good to see you, V. Priority service.",
+    "Back again. Speak.",
+    "Friendly face. Let's talk.",
+]
+
+D["MemFondViktor"] = [
+    "V. I hoped you'd stop by. Sit with me a moment.",
+    "You always make the clinic feel less empty, kid.",
+    "I worry about you, V. Come in. Ask.",
+    "I'm always glad to see you. What do you need?",
+    "Come in, V. For you, I always have time.",
+]
+D["MemFondClaire"] = [
+    "V. I was hoping you'd come by. Drink?",
+    "You make this place more bearable, kid. What do you need?",
+    "I'll always make time for you, V.",
+    "There you are. I was starting to worry.",
+    "Pull a stool. Tonight, I'm all ears.",
+]
+D["MemFondMisty"] = [
+    "Oh, V, my heart brightens. Come in, honey.",
+    "The cards said you'd come. I'm so glad.",
+    "Sit close, sweetheart. I've missed you.",
+    "You make the incense smell sweeter. Ask.",
+    "For you, I'd read the stars all night.",
+]
+D["MemFondYoko"] = [
+    "V. I wondered when you'd drop by. Ask.",
+    "You're the best part of my day. Speak.",
+    "I'll make time for you. Always.",
+    "Glad you came. What do you need?",
+    "For you, a discount on talk. Go.",
+]
+
+D["NewsIntroViktor"] = [
+    "I don't gossip, but patients talk on the table. ",
+    "Between stitches, here's what I heard. ",
+    "Off the record, kid. ",
+    "I shouldn't say, but you're a friend. ",
+    "Listen, and then forget I said it. ",
+]
+D["NewsIntroClaire"] = [
+    "Here's what the booths are saying. ",
+    "I hear everything, kid. Here you go. ",
+    "Straight from the bar. ",
+    "Mercs talk loud when they drink. ",
+    "Don't repeat it. ",
+]
+D["NewsIntroMisty"] = [
+    "The smoke whispered this to me, honey. ",
+    "Listen, sweetheart, the cards say this. ",
+    "The spirits have news. ",
+    "A little bird, or maybe the incense, told me. ",
+    "Hush and listen. ",
+]
+D["NewsIntroYoko"] = [
+    "Data's in. ",
+    "From my sources. ",
+    "Here's the feed. ",
+    "Packet received. ",
+    "Clean info, V. ",
+]
+D["RumourVViktor"] = [
+    "They're talking about what you did to the {gang}. I only stitch the aftermath.",
+    "Word came in with a patient, V: you gave the {gang} a bad week.",
+    "I'm told you hurt the {gang}. Please be careful, kid.",
+    "The {gang} are sore about you. I heard it from a bleeding ganger.",
+    "People say you're what's wrong with the {gang} lately.",
+]
+D["RumourVClaire"] = [
+    "The {gang} are all over the Afterlife with your name in their mouths, kid.",
+    "Word is you wrecked the {gang}. Nice work, but watch your back.",
+    "The booths say you hit the {gang} hard.",
+    "Everyone's whispering about you and the {gang}.",
+    "You bruised the {gang}. They'll drink to forget it.",
+]
+D["RumourVMisty"] = [
+    "The cards say you troubled the {gang}, honey. Their shadows are angry.",
+    "A dark ripple around the {gang}. It points at you, V.",
+    "The spirits tell me you've been busy with the {gang}.",
+    "The {gang} feel pain. It has your name on it.",
+    "You wounded the {gang}, sweetheart. Their auras are heavy.",
+]
+D["RumourVYoko"] = [
+    "Chatter says you ruined the {gang}. Good for my sales.",
+    "The {gang} are buying armour because of you, V.",
+    "Feed says you hurt the {gang}. Be careful.",
+    "The {gang} traffic is angry. About you.",
+    "Rumour logged: V hit the {gang}.",
+]
