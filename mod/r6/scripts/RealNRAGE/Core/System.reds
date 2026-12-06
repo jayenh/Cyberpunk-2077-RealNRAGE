@@ -577,13 +577,14 @@ public class RNNoticeQueue extends DelayCallback {
   public let core: wref<RealNRAGESystem>;
 
   public static func ShowSeconds() -> Float { return 5.0; }
-  // Long enough to read: 5 s for a short notice, more for a long one (text messages up to 14 s). James 20:20.
+  // Long enough to read: 7 s for a short notice, more for a long one (text messages up to 16 s). James 20:20; two
+  // more seconds for the long lead texts (James 16:54, 2026-12-06).
   public static func SecondsFor(msg: String) -> Float {
-    let s = 4.0 + Cast<Float>(StrLen(msg)) / 11.0;
+    let s = 6.0 + Cast<Float>(StrLen(msg)) / 11.0;
     if RNIsText(msg) {
       s += 3.0;
     }
-    return ClampF(s, 5.0, 14.0);
+    return ClampF(s, 7.0, 16.0);
   }
   public static func PollSeconds() -> Float { return 0.5; }
   public static func MaxQueued() -> Int32 { return 8; }

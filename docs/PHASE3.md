@@ -305,8 +305,8 @@ Burnout rolls first (25%+5%/rank, max 50): a burnout gives NO intel. Otherwise i
 ### Lead pin tooltip (James 16:42)
 `Hooks/LeadPinTooltipHook.reds` wraps `WorldMapTooltipController.SetData`: the lead pin's tooltip reads "Lead: <name>" with "<rank> of the <faction>. Hideout." (replaces "Gun for hire").
 
-### Backlog: jack-in and the Netrunner skill (James 17:23)
-Revisit later: the jack-in's burnout risk and intel chance should depend on V's Netrunner ability (and maybe Breach Protocol / cyberdeck), not only on the target's rank. Odds were lowered now (intel 55%-8%/rank).
+### Phase 6 idea: jack-in and the Netrunner skill (James 17:23; moved to Phase 6 on 2026-12-06)
+Revisit in Phase 6: the jack-in's burnout risk and intel chance should depend on V's Netrunner ability (and maybe Breach Protocol / cyberdeck), not only on the target's rank. Odds were lowered now (intel 55%-8%/rank).
 
 ### CONTACTS button on the hub (James 17:28)
 The hub's own row now holds GANGS, WORLD, CONTACTS in that order at the same place (buttons 440 wide, gap 30, from x 1450 so the row ends before DATABASE). CONTACTS opens the screen on its page directly. Pad: LT / RT still open GANGS / WORLD on the hub; CONTACTS is one tab right of WORLD (RB).

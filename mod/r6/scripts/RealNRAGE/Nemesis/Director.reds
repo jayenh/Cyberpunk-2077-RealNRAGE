@@ -211,7 +211,10 @@ public class NemesisDirector extends ScriptableSystem {
     let id = v.GetRecordID();
     if ArraySize(this.m_seenVehicles) < 120 && !ArrayContains(this.m_seenVehicles, id) {
       ArrayPush(this.m_seenVehicles, id);
-      RNLog("traffic census: " + TDBID.ToStringDEBUG(id) + (v.IsPlayerVehicle() ? " (V's)" : ""));
+      // The vehicle record's own affiliation says who it is liveried for (gang cars in civilian traffic, James 14:46).
+      let vrec = TweakDBInterface.GetVehicleRecord(id);
+      let affil = IsDefined(vrec) && IsDefined(vrec.Affiliation()) ? NameToString(vrec.Affiliation().EnumName()) : "?";
+      RNLog("traffic census: " + TDBID.ToStringDEBUG(id) + " affiliation " + affil + (v.IsPlayerVehicle() ? " (V's)" : ""));
     }
   }
 

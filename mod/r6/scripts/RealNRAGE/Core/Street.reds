@@ -514,6 +514,7 @@ public class RNStreetSystem extends ScriptableSystem {
   public func OnAttach() -> Void {
     let failed = RNStreetRules.SelfTest();
     RNLog("street rules self-test: " + (failed == 0 ? "all passed" : ToString(failed) + " FAILED"));
+    RNLog("traffic rules self-test: " + (RNTrafficRules.SelfTest() ? "all passed" : "FAILED"));
   }
 
   private func Now() -> Float {
