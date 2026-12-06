@@ -2490,6 +2490,18 @@ public class NemesisDirector extends ScriptableSystem {
     if Equals(r.status, worldNavigationRequestStatus.OK) {
       spot = r.point;
     }
+    // The hideout may lie inside or on top of a building (a made-up one most of all). Now that V is close and the
+    // ground is loaded, look for a street-level spot with open sky nearby and move the hideout (and so the pin) there.
+    let street = this.CampSpot(player, h.Position(), spot);
+    RNLog("camp spot: hideout at " + FloatToStringPrec(h.x, 0) + "," + FloatToStringPrec(h.y, 0) + "," + FloatToStringPrec(h.z, 0)
+      + ", snapped " + FloatToStringPrec(spot.X, 0) + "," + FloatToStringPrec(spot.Y, 0) + "," + FloatToStringPrec(spot.Z, 0)
+      + (RNSpawnSpot.StreetLevel(this.GetGameInstance(), player, spot, RNSpawnSpot.CampHeightDifference()) ? " (street level)" : " (INSIDE or off level)")
+      + ", using " + FloatToStringPrec(street.X, 0) + "," + FloatToStringPrec(street.Y, 0) + "," + FloatToStringPrec(street.Z, 0)
+      + (RNSpawnSpot.StreetLevel(this.GetGameInstance(), player, street, RNSpawnSpot.CampHeightDifference()) ? " (street level)" : " (no street spot found)"));
+    spot = street;
+    h.x = spot.X;
+    h.y = spot.Y;
+    h.z = spot.Z;
     this.m_huntIsTarget = true;
     this.m_pinTarget = true;
     this.m_campHideout = h.id;
@@ -2499,6 +2511,35 @@ public class NemesisDirector extends ScriptableSystem {
     }
     this.SpawnHunt(core, player, rec, spot, false);
     RNLog("camp: " + rec.Name() + " placed at hideout #" + ToString(h.id));
+  }
+
+  // The spot nearest the hideout that is on open ground at about V's level. Tries the snapped point first, then
+  // points on rings round the hideout; if the ground check never passes, the snapped point is used as before.
+  private func CampSpot(player: ref<PlayerPuppet>, centre: Vector4, snapped: Vector4) -> Vector4 {
+    let game = this.GetGameInstance();
+    let maxDz = RNSpawnSpot.CampHeightDifference();
+    if RNSpawnSpot.StreetLevel(game, player, snapped, maxDz) {
+      return snapped;
+    }
+    let nav = GameInstance.GetNavigationSystem(game);
+    let vpos = player.GetWorldPosition();
+    let vz = vpos.Z;
+    let ring = 0;
+    while ring < 5 {
+      let dist = 8.0 + Cast<Float>(ring) * 12.0;
+      let tries = 0;
+      while tries < 8 {
+        let angle = RandRangeF(0.0, 6.2831);
+        let c = new Vector4(centre.X + CosF(angle) * dist, centre.Y + SinF(angle) * dist, vz, 1.0);
+        let r = nav.FindPointInSphereOnlyHumanNavmesh(c, 6.0, NavGenAgentSize.Human, false);
+        if Equals(r.status, worldNavigationRequestStatus.OK) && RNSpawnSpot.StreetLevel(game, player, r.point, maxDz) {
+          return r.point;
+        }
+        tries += 1;
+      }
+      ring += 1;
+    }
+    return snapped;
   }
 
   // V cleared a hideout by beating or killing the one who held it: it lies empty for a while.

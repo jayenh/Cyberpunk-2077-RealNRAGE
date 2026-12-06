@@ -8,6 +8,8 @@ public abstract class RNSpawnSpot {
   // Highest it may be above or below V's feet (metres): a street, not a rooftop or a building's upper floor.
   public static func MaxHeightDifference() -> Float { return 2.5; }
   // Behind V: the angle between V's facing and the spot is wider than this (cosine, about 72 degrees).
+  // How far above or below V a camp may stand (a street, not a rooftop; a little more than for hunters, as the hideout lies far off).
+  public static func CampHeightDifference() -> Float { return 6.0; }
   public static func BehindCos() -> Float { return 0.3; }
   // How high a roof check looks (metres).
   public static func RoofCheckHeight() -> Float { return 14.0; }
@@ -69,6 +71,14 @@ public abstract class RNSpawnSpot {
       return false;
     }
     return (dx * f.X + dy * f.Y) / len < RNSpawnSpot.BehindCos();
+  }
+
+  // A place a camp can stand: open sky above (not inside a building or under a roof) and no more than maxDz above or
+  // below V's feet (not a rooftop or an upper floor). Log 16:54 (a friend's test): a camp snapped to the nearest walkable
+  // point of a made-up hideout stood inside or on top of a building and V found nobody there.
+  public static func StreetLevel(game: GameInstance, player: ref<PlayerPuppet>, p: Vector4, maxDz: Float) -> Bool {
+    let v = player.GetWorldPosition();
+    return AbsF(p.Z - v.Z) <= maxDz && !RNSpawnSpot.Covered(game, p);
   }
 
   // On V's level, under the same cover as V.
