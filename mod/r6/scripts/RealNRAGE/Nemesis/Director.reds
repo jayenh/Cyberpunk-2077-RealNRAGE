@@ -66,6 +66,7 @@ public class NemesisDirector extends ScriptableSystem {
   private let m_clashWar: Bool;
   private let m_warDone: array<EntityID>;
   // Phase 5 driving test (dev key): one vehicle, its gangers, and the step it is on. Not saved.
+  private let m_heldLogAt: Float;
   private let m_driveCar: EntityID;
   private let m_driveMen: array<EntityID>;
   private let m_driveStage: Int32;
@@ -1777,6 +1778,12 @@ public class NemesisDirector extends ScriptableSystem {
       return;
     }
     if RNSpawnSpot.SafeHere(this.GetGameInstance(), player) {
+      // James 13:10 asked to see denied spawns in the log: the first tick in a safe place, then every 2 minutes.
+      if !this.m_wasSafe || this.RealNow() - this.m_heldLogAt > 120.0 {
+        this.m_heldLogAt = this.RealNow();
+        RNLog("safe place: spawns held (zone " + ToString(RNSpawnSpot.Zone(this.GetGameInstance(), player)) + ", indoors "
+          + ToString(RNSpawnSpot.Indoors(this.GetGameInstance(), player)) + ")");
+      }
       this.m_wasSafe = true;
       return;
     }
