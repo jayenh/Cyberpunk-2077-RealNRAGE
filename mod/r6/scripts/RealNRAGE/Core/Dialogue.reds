@@ -322,87 +322,104 @@ public abstract class RNDialogue {
 
   private static func LRefuseHeat() -> array<String> {
     return [
-      "Not here. The {gang} have eyes on this whole block.", "You know who runs this street? The {gang}. Walk away.",
-      "Can't. {gang} would hear about it before you got to your car.", "Buy something or move on. I'm not talking.",
-      "Keep your voice down. The {gang} pay people to listen.",
-      "I've got a family, choom. The {gang} know where they live.",
-      "Not a chance. Last guy who talked about the {gang} is still missing.",
-      "Do I look stupid? Not with the {gang} this wound up.", "Wrong shop, wrong day. Try your luck elsewhere.",
-      "You're bad for business. Everyone knows the {gang} want you.", "I didn't see you, you didn't ask. Got it?",
-      "The {gang} came by this morning asking about you. So no.", "Talking to you is how people end up in the bay.",
-      "Eddies don't spend when you're dead. Pass.", "Not with the {gang} parked across the street. Look.",
-      "Whatever you're selling, I'm not buying. Go.", "My lips are sealed. Doctor's orders. {gang} doctor.",
-      "I like my kneecaps where they are.", "No. And stop coming by. People notice.",
-      "The {gang} pay better than you, and they hit harder.", "Shop's open, mouth's closed.",
-      "I've got nothing to say about the {gang}. Ever.", "Too hot. Come back when the {gang} calm down.",
-      "You hear that? That's me not talking.", "Nope. Not today, not to you.",
-      "Every word I say to you costs me twice. Forget it.", "Somebody's watching us right now. Bet on it.",
-      "I'd love to help. I'd love to keep breathing more.", "Ask me again and I'll call the {gang} myself.",
-      "Not worth it. Not for any price.", "Hey, I sell stuff. That's all I do. Understand?",
-      "You're a walking target, merc. I'm stepping out of the way.", "Read the room. The {gang} own it.",
-      "Go away before somebody snaps a holo of us.", "Nothing to say. Have a nice day."
+      "Not here, choom. The {gang} have eyes on this whole block.",
+      "You know who runs this street? The {gang}. Walk away.",
+      "Can't. The {gang} would know before you hit your ride's door.",
+      "Buy chrome or move your boots. I'm not talking.", "Keep your voice down. The {gang} pay people to listen.",
+      "I've got family, choom. The {gang} know their address. Know their blood type, too.",
+      "No way. Last gonk who talked about the {gang} is still missing. Still.",
+      "Do I look like a gonk? Not with the {gang} this wired.",
+      "Wrong stall, wrong day. Take your luck to the next block.",
+      "You're bad for business, V. The whole street knows the {gang} want you flatlined.",
+      "I didn't see you, you didn't ask. Got it?", "The {gang} came by this morning asking about you. So no.",
+      "Talking to you is how people end up in the bay with their chrome stripped.",
+      "Eddies don't spend when you're flatlined. Pass.",
+      "Not with the {gang} parked across the street. Look. No, don't look.",
+      "Whatever you're slinging, I'm not buying. Scram, merc.", "Lips sealed. Ripperdoc's orders. {gang} ripperdoc.",
+      "I like my kneecaps organic and unbroken.", "No. And stop coming by. Cams notice. People notice.",
+      "The {gang} pay better than you, and they hit harder. Preem people skills.", "Stall's open, mouth's closed.",
+      "I've got nothing to say about the {gang}. Ever.",
+      "Too hot. Come back when the {gang} come down off their stims.",
+      "You hear that? Static. That's me not talking.", "Nova no. Not today, not to you.",
+      "Every word I say to you costs me twice, once in eddies, once in blood. Forget it.",
+      "Somebody's watching us right now. Camera, drone, or just a gonk with a grudge. Bet on it.",
+      "I'd love to help. I'd love to keep my heart organic more.", "Ask me again and I'll ping the {gang} myself.",
+      "Not worth it. Not for all the eddies in Night City.", "Hey, I sell product. That's all I do. Copy?",
+      "You're a walking target, merc. I'm clearing the line of fire.", "Read the street, choom. The {gang} own it.",
+      "Scram before someone snaps a holo of us talking.", "Nothing to say. Have a preem day."
     ];
   }
 
   private static func LRefuseAgain() -> array<String> {
     return [
-      "Asked and answered. Still no.", "Didn't hear me the first time?", "Same answer as before. Walk.",
-      "You again? Nothing's changed.", "Still no. Give it a rest.", "Not now. Maybe not ever.",
-      "I told you already. Drop it.", "Stop asking. It's getting noticed.", "Persistent. Still no.",
-      "What part of no was unclear?", "Come back when the street cools off. Not before.", "Nope. Try again never.",
-      "My answer didn't expire, choom.", "Asking twice won't make me braver.", "Again? Seriously?"
+      "Asked and answered, choom. Still no.", "Didn't hear me the first time?",
+      "Same answer as before. Walk it off.", "You again? Same street, same no.", "Still no. Give it a rest.",
+      "Not now. Maybe not ever.", "I told you already. Drop it.", "Stop asking. It's getting noticed.",
+      "Persistent, aren't you? Still no.", "What part of no didn't compute?",
+      "Come back when the street cools off. Not before.", "Nope. Try again never. That's a timestamp.",
+      "My answer didn't expire, choom.", "Asking twice won't make me braver.",
+      "Again? Seriously? Reboot your brain, V."
     ];
   }
 
   private static func LBroke() -> array<String> {
     return [
-      "That's {cost} eddies. You're short.", "No eddies, no talk. {cost}, and it's not negotiable.",
-      "Come back when your account isn't crying. {cost}.", "I don't run a charity. {cost} or nothing.",
-      "Words cost money, merc. {cost}. You don't have it.", "Nice try. Pay up first. {cost}.",
-      "That kind of talk is {cost}. Check your balance.", "Broke? Then so's this conversation.",
-      "{cost} eddies. I'll wait. Actually, no I won't.", "Eddies first. You're light.",
-      "Get some cash, then get some answers.", "Information isn't free and you aren't flush.",
-      "Short again? Sell a gun, come back.", "Talk is cheap. Mine's {cost}.", "Not on credit. Never on credit."
+      "That's {cost} eddies. Your chip's running on fumes.",
+      "No eddies, no talk. {cost}, and the price doesn't flicker.",
+      "Come back when your account stops flatlining. {cost}.", "I don't run a charity clinic. {cost} or nothing.",
+      "Words cost eddies, merc. {cost}. You're broke as a gonk.", "Nice try, choom. Pay up first. {cost}.",
+      "That kind of talk is {cost}. Check your chip.", "Broke? Then so's this conversation. Flatlined.",
+      "{cost} eddies. I'll wait. Actually, no. I won't.", "Eddies first. Your chip's light.",
+      "Scrape up some eddies, then we'll talk.", "Data isn't free and you aren't flush.",
+      "Short again? Fence a gun, come back.", "Talk is cheap. Mine's {cost}. Don't look at me like that.",
+      "No credit. Never credit. I've seen what Arasaka does to debtors."
     ];
   }
 
   private static func LNothingNew() -> array<String> {
     return [
-      "Nothing you haven't heard already.", "Same old, same old. Keep your eddies.",
-      "Quiet since last time. Save your money.", "I've got nothing new. Honest.",
-      "Street's dry today. Come back later.", "You already know what I know.", "Nothing worth charging you for.",
-      "Dead air, choom. Try tomorrow.", "Nobody's said anything new. Weird, right?",
-      "Slow news week. Keep your cash.", "Ask me again in a day or two.", "I'm tapped out. Nothing fresh.",
-      "Zilch. Even the rumours are reruns.", "If I hear something, you'll be the first. Well. Second.",
-      "Nothing. And I wouldn't charge you for nothing.", "All quiet. Too quiet, if you ask me.",
-      "No news is good news. Right?", "Everybody's keeping their heads down. Me too.",
-      "Got nothing. Check back soon.", "Not a whisper since you last asked."
+      "Nothing you haven't already heard on the feeds.", "Same old static. Keep your eddies.",
+      "Dead quiet since last time. Save your eddies.", "I've got nothing new. Straight up, choom.",
+      "Street's dry today. Come back when the neon flickers.",
+      "You already know everything I know. Which is nothing.", "Nothing worth charging you for.",
+      "Dead air, choom. Try tomorrow, after the next blackout.",
+      "Nobody's said anything new. Weird, right? Smells like a deadline.",
+      "Slow week on the wire. Keep your eddies.", "Ask me again in a day or two.", "I'm tapped out. Nothing fresh.",
+      "Zilch. Even the rumours are reruns of old braindances.",
+      "If I hear something, you'll be first. Well. Second. Maybe third.",
+      "Nothing. And I wouldn't charge you for nothing.", "All quiet. Too quiet, if you ask me. Smells like a setup.",
+      "No news is good news. Right? Right?",
+      "Everybody's keeping their heads down. Me too. Mine's chromed, I want it attached.",
+      "Got nothing. Check back soon.", "Not a whisper on the wire since you last asked."
     ];
   }
 
   private static func LNoLead() -> array<String> {
     return [
-      "The {gang}? Nothing you don't already know.", "I'm dry on the {gang}. Keep your money.",
-      "Can't help you there. The {gang} keep it tight.", "Whoever you're after, nobody's talking about them.",
-      "Nothing on the {gang} I'd stake my name on.", "You know more about the {gang} than I do by now.",
-      "The {gang} aren't saying anything worth selling.", "I've got nothing that'd be worth the eddies.",
-      "Ask around. I'm out on the {gang}.", "Not a name, not a place. Sorry, choom.",
+      "The {gang}? Nothing you don't already know, chummer.", "I'm dry on the {gang}. Keep your money.",
+      "Can't help you there. The {gang} keep their ICE tight.", "Whoever you're after, nobody's talking about them.",
+      "Nothing on the {gang} I'd stake my name on.",
+      "You know more about the {gang} than my whole data shard by now.",
+      "The {gang} aren't saying anything worth the data.", "I've got nothing that'd be worth the eddies.",
+      "Ask around. I'm out on the {gang}.", "Not a name, not a place. Sorry, choom. Totally dry.",
       "Haven't seen any {gang} with weight come through lately.", "Nothing new on them. Try again later.",
-      "Even the {gang}'s runners don't know that one.", "I'd be guessing. You don't pay for guesses.",
-      "Blank. The {gang} have gone quiet.", "No leads. Not today.", "That's above what I hear. Way above.",
-      "Nobody's selling that. Not even me.", "Come back in a few days. Maybe.",
-      "I know who sells the {gang} their guns. That's it."
+      "Even the {gang}'s runners don't know that one. And they know everything.",
+      "I'd be guessing. You don't pay good eddies for guesses.",
+      "Blank. The {gang} went dark, like a street after a blackout.",
+      "No leads. Not today. Maybe after the next cycle.", "That's above my bandwidth. Way above.",
+      "Nobody's selling that. Not even a fixer.", "Come back in a few days. Maybe.",
+      "I know who sells the {gang} their iron. That's it."
     ];
   }
 
   private static func LInfoWait() -> array<String> {
     return [
-      "I already gave you what I had today.", "One name a day. Rules are rules.",
-      "Come back tomorrow. Let me listen around.", "Tapped out for today. Give me time.",
-      "I need a day to hear something new.", "Already sold you one. Don't get greedy.",
-      "Tomorrow. Maybe I'll have more.", "Let the dust settle on the last one first.",
-      "Nothing until I hear more. Give it a day.", "I'm not a vending machine, choom.", "Patience. Tomorrow.",
-      "You cleaned me out already."
+      "I already gave you what I had today. Buffer's empty.", "One name a day. Rules are rules, even in Night City.",
+      "Come back tomorrow. Let me tap a few lines.", "Tapped out for today. Let my sources recharge.",
+      "I need a day to hear something new.", "Already sold you one. Don't get greedy, choom.",
+      "Tomorrow. Maybe I'll have more.", "Let the smoke clear on the last one first.",
+      "Nothing until I hear more. Give it a day.", "I'm not a vending machine, choom. Not even a Chimichanga one.",
+      "Patience, choom. Tomorrow.", "You already cleaned me out. Wiped the drive."
     ];
   }
 
@@ -415,53 +432,54 @@ public abstract class RNDialogue {
       "Try {name}. {gang}, {title}. They're in {district} most nights.",
       "{nick}'s your guy. {title} with the {gang}. {district}, last I heard.",
       "Name's {name}. Runs as {title} for the {gang}. Hideout's in {district}.",
-      "Go to {district}. Ask for {nick}. Actually, don't ask. Just look.",
+      "Go to {district}. Ask for {nick}. Actually, don't. Just look. Preem advice.",
       "The {gang} have a {title} named {nick}. Hiding out in {district}.",
       "{name}, {title}. The {gang} keep them tucked away in {district}.",
-      "You didn't hear it from me: {nick}, {gang}, {district}.",
+      "You didn't hear it from me, choom: {nick}, {gang}, {district}.",
       "{title} {nick}. {gang}. They've got a spot in {district}.",
       "Somebody saw {nick} going in and out of a place in {district}. {title} for the {gang}.",
-      "{nick}. Moves product for the {gang} as {title}. {district}.",
+      "{nick}. Moves product for the {gang} as {title}. Chrome all over. {district}.",
       "Want weight in the {gang}? {name}, {title}. {district}.",
       "Heard {nick} took over a hideout in {district}. {title} now.",
-      "{name}. {gang} {title}. Holed up in {district}. Bring friends.",
+      "{name}. {gang} {title}. Holed up in {district}. Bring friends. Bring flatline-grade friends.",
       "I sold a crate to {nick} last week. {gang} {title}. Delivered to {district}.",
       "{nick} runs things in {district} for the {gang}. {title}.",
       "There's a {gang} {title}, {name}. Hangs around {district}.",
       "You'll find {nick} in {district}. {title}. Watch yourself.",
       "{title} {name}. The {gang} think nobody knows about the place in {district}.",
-      "Delivery driver says {nick} gets their food sent to {district}. {gang}, {title}.",
-      "{nick}. Don't let the name fool you. {title}, {gang}. {district}.",
+      "Delivery drone says {nick} gets noodles sent to {district}. {gang}, {title}.",
+      "{nick}. Don't let the handle fool you. {title}, {gang}. {district}.",
       "Try {district}. {gang} {title} called {nick} keeps a crew there.",
       "The {gang} answer to {name} around {district}. {title}.",
       "{nick} owes half the block. {title} in the {gang}. {district}.",
       "Got a name for you. {name}. {title}, {gang}. {district}. We're square.",
-      "Ripperdoc I know patched up {nick} in {district}. {title}, {gang}.",
+      "Ripperdoc I know patched up {nick} in {district}. New chrome, old grudge. {title}, {gang}.",
       "{name}, the {gang}'s {title}. They don't leave {district} much.",
       "My cousin runs numbers near {nick}'s spot in {district}. {gang} {title}.",
-      "The {gang} {title}? {nick}. {district}. Forget my face.",
+      "The {gang} {title}? {nick}. {district}. Delete my face from your memory.",
       "{nick}. Comes and goes from {district} with a crew. {title}.",
       "Go knock in {district}. {name} answers. {gang}, {title}.",
-      "{title} named {nick}. {gang}. Last seen in {district}, armed and grumpy."
+      "{title} named {nick}. {gang}. Last seen in {district}, jacked on stims and grumpy."
     ];
   }
 
   private static func LNewsHunter() -> array<String> {
     return [
-      "{nick} from the {gang} is asking about you. Loudly.", "Word is {nick} wants you flatlined. Personally.",
+      "{nick} from the {gang} is asking about you. Loudly.",
+      "Word is {nick} wants you flatlined. Personally. With a side of chrome.",
       "The {gang}'s {nick} has been showing your picture around.",
       "Somebody called {nick} paid a kid to follow you. Watch your back.",
-      "{nick}'s telling anyone who'll listen they're coming for you.",
-      "Heard {nick} cleaned their guns last night. Said your name twice.",
+      "{nick}'s telling anyone with a feed they're coming for you.",
+      "Heard {nick} cleaned their iron last night. Said your name twice. Slowly.",
       "{gang} are restless. {nick} most of all. They want you.",
       "Be careful. {nick} is hunting, and you're the game.",
       "{nick} put the word out: they're the one who gets you.",
       "If you see {nick}, run or shoot. They won't talk first.",
       "The {gang} say {nick} hasn't slept since you two met.",
-      "{nick} was in here buying ammo. Lots of it. Your kind of trouble.",
+      "{nick} was in here buying ammo. Crates of it. Your kind of trouble, V.",
       "There's a {gang} named {nick} keeping score. You're top of the list.",
-      "{nick}'s got a grudge, a car, and your address. Probably.",
-      "Don't take the usual way home. {nick}'s out looking.",
+      "{nick}'s got a grudge, a ride and your address. Probably. Maybe a drone.",
+      "Don't take the usual route home. {nick}'s out hunting.",
       "{nick} drinks to your funeral every night. Early, I'd say.",
       "Some {gang} called {nick} swears they'll finish what you started.",
       "{nick} asked me if you'd been by. I said no. You owe me.",
@@ -469,7 +487,7 @@ public abstract class RNDialogue {
       "{nick} from the {gang} is coming. Soon, from the sound of it.",
       "Your name's on {nick}'s lips. That's never good.",
       "Somebody's been bragging about taking you down. {nick}, {gang}.",
-      "{nick} doesn't forgive. And they really don't forget.", "{nick}'s been seen near your places. Twice.",
+      "{nick} doesn't forgive. Doesn't reboot. Doesn't forget.", "{nick}'s been seen near your places. Twice.",
       "The {gang} are letting {nick} off the leash. For you."
     ];
   }
@@ -477,12 +495,13 @@ public abstract class RNDialogue {
   private static func LNewsHot() -> array<String> {
     return [
       "The {gang} are wound tight around here. Your name keeps coming up.",
-      "Every {gang} on this street knows your face now.", "{gang} doubled the guys on the corners. Guess why.",
-      "You've got the {gang} spooked and angry. Bad mix.",
-      "The {gang} are talking about you like you're a weather warning.",
-      "Saw {gang} checking IDs at the noodle stand. Looking for you.",
+      "Every {gang} on this street has your face in their feed now.",
+      "{gang} doubled the guys on the corners. Guess why.",
+      "You've got the {gang} spooked and angry. Bad cocktail, choom.",
+      "The {gang} talk about you like you're a braindance horror, choom.",
+      "Saw {gang} scanning IDs at the noodle stand. Looking for you.",
       "If I were you, I'd stay out of {gang} turf for a while.",
-      "The {gang} put a picture of you on their wall. Darts included.",
+      "The {gang} pinned your holo to their wall. Knives included.",
       "{gang} runners are out all night. They're hunting for something. You.",
       "Half the block's afraid of you. The {gang} half wants you dead.",
       "The {gang} are pulling in favours. You're the reason.",
@@ -494,7 +513,8 @@ public abstract class RNDialogue {
       "{gang} are scared of you. Scared people shoot first.", "You're bad news for the {gang} and they know it.",
       "Somebody painted over a {gang} tag last night. They blamed you.",
       "The {gang} are hiring muscle. Not hard to guess the job.",
-      "Tension's high with the {gang}. One spark, choom.", "Everyone's waiting to see what the {gang} do about you.",
+      "Tension's high with the {gang}. One spark and the block goes nova.",
+      "Everyone's waiting to see what the {gang} do about you.",
       "The {gang} don't sleep much since you started on them.", "Your face is a hot topic with the {gang}.",
       "The {gang} are counting their dead and adding your name to the bill."
     ];
@@ -509,10 +529,11 @@ public abstract class RNDialogue {
       "You're a nobody to the {gang} right now. Best place to be.",
       "The {gang} haven't said your name. Not to me, anyway.",
       "Business as usual with the {gang}. Protection, product, the works.",
-      "The {gang} are lazy today. Nobody's looking for anybody.",
+      "The {gang} are lazy today. Everybody's pinging, nobody's hunting.",
       "You could walk through {gang} turf and they'd shrug. For now.",
       "The {gang} have their eyes on their rivals, not you.",
-      "No heat between you and the {gang}. Don't change that.", "The {gang} think you're some other merc's problem.",
+      "No heat between you and the {gang}. Don't change that.",
+      "The {gang} think you're some other merc's problem. Lucky, choom.",
       "Nobody in the {gang} is talking about you. Count your blessings.",
       "The {gang} are collecting dues and minding their own.", "Calm. The {gang} want it that way, and so do I."
     ];
@@ -525,7 +546,7 @@ public abstract class RNDialogue {
       "{gang} versus {other}. Ugly one. Bodies in the street.",
       "Somebody from the {other} hit a {gang} spot. Now it's war.",
       "The {gang} want the {other} gone. Whole city's holding its breath.",
-      "War's on: {gang} and {other}. Bad for business, good for ripperdocs.",
+      "War's on: {gang} and {other}. Bad for business, preem for ripperdocs.",
       "The {other} and the {gang} are trading hits. Don't get caught in it.",
       "{gang} are pulling everyone off the street to fight the {other}.",
       "Heard the {gang} lost a crew to the {other} last night.",
@@ -533,8 +554,8 @@ public abstract class RNDialogue {
       "Every {gang} with a gun is out looking for the {other}.",
       "War between the {gang} and the {other}. NCPD's staying out of it.",
       "Watch the corners. The {gang} and {other} are at it again.",
-      "The {gang} put a price on {other} heads. Anyone's.",
-      "{other} torched a {gang} car outside. Smell's still here.",
+      "The {gang} put eddies on {other} heads. Any head will do.",
+      "{other} torched a {gang} ride outside. Smell of burnt synth-leather's still here.",
       "If you're hitting the {gang}, now's the time. They're busy with the {other}.",
       "Funerals every day. {gang} and {other}, both sides.",
       "The {gang} and the {other} were never friends. Now they're worse.",
@@ -555,9 +576,9 @@ public abstract class RNDialogue {
       "{nick}'s dead and the {gang} are counting who's next.",
       "You made a statement with {nick}. The {gang} got the message.",
       "Kids on the corner are acting out how you got {nick}.",
-      "Somebody's selling {nick}'s chrome already. Fast, huh?", "{nick} talked big. Didn't help them much.",
-      "The {gang} lost {nick}. Morale's low. Tempers aren't.", "Heard about {nick}. Messy. The {gang} are furious.",
-      "Nobody thought anyone could take {nick}. Then you did.",
+      "Somebody's selling {nick}'s chrome already. Fast. Night City recycles.",
+      "{nick} talked big. Flatlined all the same.", "The {gang} lost {nick}. Morale's low. Tempers aren't.",
+      "Heard about {nick}. Messy. The {gang} are furious.", "Nobody thought anyone could take {nick}. Then you did.",
       "{nick}'s gone. The {gang} are shuffling their ranks.", "You put {nick} down. The street noticed.",
       "{nick}'s crew is scattering. Some say for good.", "People are scared of you since {nick}. Some are angry."
     ];
@@ -679,8 +700,9 @@ public abstract class RNDialogue {
   private static func LQuiet() -> array<String> {
     return [
       "Nothing on the gangs. The city just keeps grinding.",
-      "Rent's up, prices are up, nobody's shooting anybody. Weird week.", "Corpo traffic's bad. That's my big news.",
-      "No gang news. The cops are bored and so am I.", "Quiet on the street. Even the rats are taking a break.",
+      "Rent's up, prices are up, nobody's shooting anybody. Weird week in Night City.",
+      "Corpo traffic's jammed again. That's my big news.", "No gang news. The cops are bored and so am I.",
+      "Quiet on the street. Even the rats are taking a break.",
       "Somebody saw a Trauma Team AV land on a roof. That's all I got.",
       "Gang stuff? Nah. People are too busy working double shifts.",
       "Heard a braindance rig blew up in somebody's face. Not gang related.",
@@ -691,7 +713,7 @@ public abstract class RNDialogue {
       "Gangs are lying low. Maybe they're scared of somebody.", "Nothing big. Just the usual sirens.",
       "No word on anybody. Ask me tomorrow.",
       "MaxTac rolled through last night. Gangs are keeping their heads down.",
-      "Some suit got mugged downtown. Not our kind of news.",
+      "Some corpo suit got mugged downtown. Not our kind of news.",
       "Gangs? Nope. Price of synth-meat went up again, though."
     ];
   }
@@ -700,8 +722,9 @@ public abstract class RNDialogue {
     return [
       "You again. Keep your hands where I can see them.", "I haven't forgotten what you did. Make it quick.",
       "Don't try anything. I'm watching you.", "Last time you scared me half to death. Say what you want.",
-      "My hands are still shaking from the last time. Talk.", "You're not welcome here, but your money is. Barely.",
-      "I remember your face. And the gun. Mostly the gun.", "Don't point anything at me. Please. Just ask.",
+      "My hands are still shaking from the last time. Talk.",
+      "You're not welcome here, but your eddies are. Barely.",
+      "I remember your face. And the iron. Mostly the iron.", "Don't point anything at me. Please. Just ask.",
       "I'll serve you. I won't like it.", "You hit me once. I'm not going to forget it.",
       "Stay on that side of the counter, V.", "Everyone warned me about you. They were right.",
       "I kept my mouth shut about what you did. Don't make me regret it.", "Keep it civil this time, alright?",
@@ -710,7 +733,7 @@ public abstract class RNDialogue {
       "Not one wrong move. I mean it.", "Funny, I thought you'd gone for good.",
       "I'd throw you out if I thought it'd work.", "I pay for my trouble. Seems you have been the whole bill.",
       "Don't be that person again. Please.", "One more scare like that and I'm closing up for good.",
-      "Oh, it's you. Great. Wonderful.", "You put me on the floor once. I remember the floor.",
+      "Oh, it's you. Great. Preem. Wonderful.", "You put me on the floor once. I remember the floor.",
       "Talk. Pay. Leave. That's how this works now.", "I've got a bat under here. Just saying.",
       "I told my family about you. They said stay away from you.",
       "Careful. Everyone's watching what you do in here."
@@ -720,13 +743,13 @@ public abstract class RNDialogue {
   private static func LMemFriend() -> array<String> {
     return [
       "Good to see you, V. Come on in.", "Ah, my favourite customer. What do you need?",
-      "Hey, choom. It's been too long.", "V! Perfect timing. I was just thinking about you.",
-      "There's the face I like seeing. Go ahead.", "You know you're always welcome here.",
-      "For you, the good stuff. What can I do?", "Pull up a crate. What's on your mind?",
-      "Look who it is. Business or just a chat?", "V, you're a lifesaver. Ask me anything.",
-      "I was hoping you'd stop by.", "Always a pleasure. Go on, what's the question?",
-      "Back again! Good. I like regulars.", "You're one of the good ones, you know that?",
-      "Hey, V. I kept something back for you. Later. Ask first.",
+      "Hey, choom. It's been too long. Where's my favourite merc?",
+      "V! Perfect timing. I was just thinking about you.", "There's the face I like seeing. Go ahead.",
+      "You know you're always welcome here.", "For you, the good stuff. What can I do?",
+      "Pull up a crate. What's on your mind?", "Look who it is. Business or just a chat?",
+      "V, you're a lifesaver. Ask me anything. On the house, almost.", "I was hoping you'd stop by.",
+      "Always a pleasure. Go on, what's the question?", "Back again! Good. I like regulars.",
+      "You're one of the good ones, you know that?", "Hey, V. I kept something back for you. Later. Ask first.",
       "Welcome back. The street's been asking after you.", "My day just got better. What do you need?",
       "Friend of the house. Talk to me.", "If everyone were like you, I'd sleep better.",
       "Come in, come in. Don't let the draft in.", "Ha! Knew I'd see you today.",
@@ -734,7 +757,7 @@ public abstract class RNDialogue {
       "You're good for the neighbourhood. Ask away.", "I'd tell you anything. Well. Almost anything.",
       "Hey, V. Tough day? Sit a second.", "Always glad when it's you at the door.",
       "Hey, you. I vouched for you the other day.", "Look who's here. Like old times.",
-      "Easy day now that you're here. Go on."
+      "Easy day now that you're here. Go on, choom."
     ];
   }
 
@@ -765,8 +788,8 @@ public abstract class RNDialogue {
   private static func LMemWary() -> array<String> {
     return [
       "Look, I don't want trouble, V. Just ask.", "I'll tell you whatever you want. Just don't hurt me.",
-      "Everyone says you're dangerous. I believe them.", "Please, keep your voice down. People are watching.",
-      "I'll help. I'm not looking for a fight.",
+      "Everyone says you're a walking flatline. I believe them.",
+      "Please, keep your voice down. People are watching.", "I'll help. I'm not looking for a fight.",
       "I heard what you did to the {gang}. You can have my full cooperation.",
       "Whatever you need. Quickly, if you can.", "I don't want to be on your list, V.",
       "Don't take it personally if my hands shake.", "You've got a reputation. I'd like to keep my teeth.",
@@ -774,47 +797,51 @@ public abstract class RNDialogue {
       "Right. Yes. How can I help? Please.", "I never said a thing about you. Never.",
       "I'm a small man with a small shop. Be gentle.", "Tell me what you need. Fast.",
       "I'm on your side. Obviously. Always was.", "The way people look at you... I'd rather they didn't look here.",
-      "Say the word. Anything. Anything at all.", "I don't want my name on anyone's mouth. Especially yours.",
-      "Easy, easy. I'm all yours.", "I keep hearing your name. In whispers.", "Please. Whatever it is, I'll do it.",
+      "Say the word. Anything. I'll even rig the scanner.",
+      "I don't want my name on anyone's mouth. Especially yours.", "Easy, easy. I'm all yours.",
+      "I keep hearing your name. In whispers.", "Please. Whatever it is, I'll do it.",
       "You're terrifying, and I mean that respectfully.", "I'd tell you my mother's secrets. Just ask."
     ];
   }
 
   private static func LMemFirst() -> array<String> {
     return [
-      "New face. What do you need?", "Haven't seen you before. Make it quick.", "Do I know you? No? Alright.",
-      "Another customer. Go ahead.", "You're new around here. Be careful who you ask.",
-      "Never met you. Let's keep it that way until you pay.", "Strangers get the standard rates. What do you want?",
+      "New face. Fresh chrome? What do you need?", "Haven't seen you before. Make it quick, choom.",
+      "Do I know you? No? Alright.", "Another customer. Another day in Night City. Go ahead.",
+      "You're new around here. Be careful who you ask.", "Never met you. Let's keep it that way until you pay.",
+      "Strangers get the standard rates. What do you want?",
       "I don't know you. Introduce yourself with a few eddies.", "Well, hello. First time? Alright.",
-      "Hello, stranger. Speak up.", "I don't talk to people I don't know. Unless they pay.",
+      "Hello, stranger. Speak up, the AC's loud.", "I don't talk to people I don't know. Unless they pay.",
       "Fresh face. Welcome to {district}. Don't make a mess.",
-      "I like new people. Newcomers pay more. Joking. Mostly.", "You're not from round here, are you?",
-      "First time I've seen you. Say your piece.", "Alright, new customer. What'll it be?",
-      "I've got no history with you. Let's keep it clean.", "Never seen you. You look like trouble. Ask anyway.",
-      "Strangers talk to me for a price. What's yours?", "You look like you've got questions.",
-      "Welcome. Don't touch anything you won't buy.", "New in the neighbourhood? Word travels fast here.",
-      "Hello there. What can I tell you?", "Introductions are free. Information isn't.",
-      "Don't think we've met. Go ahead."
+      "I like new people. Newcomers pay more. Joking. Mostly. Eddies don't smell.",
+      "You're not from round here, are you?", "First time I've seen you. Say your piece.",
+      "Alright, new customer. What'll it be?", "I've got no history with you. Let's keep it clean.",
+      "Never seen you. You look like trouble. Ask anyway.", "Strangers talk to me for a price. What's yours?",
+      "You look like you've got questions.", "Welcome. Don't touch anything you won't buy.",
+      "New in the neighbourhood? Word travels fast here.", "Hello there. What can I tell you?",
+      "Introductions are free. Information isn't.", "Don't think we've met. Go ahead."
     ];
   }
 
   private static func LRumourV() -> array<String> {
     return [
       "They say someone matching your description took down a {gang} crew in {district}.",
-      "Word is you've been busy with the {gang}.", "Half of {district} is talking about you and the {gang}.",
+      "Word is you've been busy with the {gang}.", "Half of {district} is feeding on you and the {gang}.",
       "I heard you went after a {gang} boss and walked away.",
       "Somebody's telling stories about you and the {gang}. Good ones.",
-      "The {gang} are cursing your name. Out loud, even.", "Rumour in {district}: you dropped a {gang} lieutenant.",
+      "The {gang} are cursing your name. Out loud, in three languages.",
+      "Rumour in {district}: you dropped a {gang} lieutenant.",
       "A kid told me you beat a {gang} man with your bare hands. True?",
       "People swear you're the one hunting the {gang}.", "They say the {gang} are scared to walk alone now.",
       "There's talk. {gang} talk. Your name's in it.", "A man came in last night. Said the {gang} want you bad.",
       "Heard you spared a {gang} man. Some call that smart, some call it soft.",
       "The street says you can't be killed. The {gang} aren't convinced.",
-      "I heard you tore through {district} last night.", "Everybody knows what you did to the {gang}. Everybody.",
+      "I heard you tore through {district} last night.",
+      "Everybody knows what you did to the {gang}. Even the drones.",
       "Some say you're a hero. Some say you're bad for business.",
       "The {gang} put the word out. About you. Not friendly.",
       "My cousin in {district} swears he saw you with the {gang}. Fighting, not drinking.",
-      "People keep telling me stories about you. I just nod.", "They say you make the {gang} look small.",
+      "People keep telling me stories about you. I just nod and sell.", "They say you make the {gang} look small.",
       "Rumour says there's a price on you. Rumour usually knows.",
       "Don't know if it's true, but they say you took on the {gang} alone.",
       "You've become a story in {district}. Might be good, might be bad.",

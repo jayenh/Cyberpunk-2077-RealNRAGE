@@ -29,6 +29,7 @@ The newest builds, newest first. **Needs testing** means built and checked by th
 | **Spawns must be reachable on foot**: a spawned person is placed only where a short walk leads to the spawn spot (no overhangs beside bridges); street clashes check the walk to V too | Needs testing |
 | **Leads**: at most 8 open leads (the oldest unfollowed one drops), an unfollowed lead goes cold after 24 game hours, and a faction offers at most one lead per game hour (`Leads.Max`, `Leads.ExpireGameHours`) | Needs testing |
 | **Viktor, Claire, Misty and Yoko speak in their own voices for everything**: first meeting, refusals, prices, news, leads, memories of V. Their lines are used only by them (about 300 lines) | Needs testing |
+| **Vendor talk has Night City flavour**: street vendors and every other line pool use slang (choom, preem, gonk, eddies, flatline) | Needs testing |
 | **Hub buttons sit a little lower** so the Inventory and Character dropdowns no longer cover them | Needs testing |
 
 ### Build 26 (2026-12-06): crew recruiting, Arasaka and Barghest cars

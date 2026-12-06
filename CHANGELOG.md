@@ -10,6 +10,7 @@ Details of how each system works are in `docs/` (PLAN, PHASE1, PHASE2, PHASE3).
 - Interrogation: hits and shots no longer add fear (a downed ganger dies to anything); aiming and chrome do. The panel hint says so.
 - Snap (backup and squad placement) needs the point to be level with the spot, under the same cover and a short walk away; street clash points must be reachable from V.
 - Named vendors (Viktor, Claire, Misty, Yoko) have 16 private pools each (refusals, price, news intro, leads, memories, rumours); `RNLines.Voice(who, generic)` swaps pools, so nobody else uses them and they use no generic lines.
+- Generic vendor lines (about 137) rewritten with Night City slang (choom, preem, gonk, eddies, flatline, chrome); placeholders and meanings unchanged.
 - Leads: `Leads.Max` 8, `Leads.ExpireGameHours` 24, one faction-sent lead per faction per game hour; new persistent field `leadAt` on records.
 - Named shop owners Viktor, Claire, Misty and Yoko: first-meeting and refusal pools (generated, `tools/gen/dialogue.py`).
 - Hub row top 1370 to 1450.
