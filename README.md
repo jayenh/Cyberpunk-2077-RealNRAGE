@@ -19,12 +19,12 @@ The newest builds, newest first. Every build since the start is in [CHANGELOG.md
 | Feature | State |
 | --- | --- |
 | **Gang header on notices**: hierarchy changes, deaths, escapes, revenge, wars and faction texts start with the gang's name (for example "Tyger Claws:") | Needs testing |
-| **Leads sent by a faction**: a faction that thanks you for hurting its enemy now puts the lead in LEADS ("The Valentinos sent you this") with a reward in eddies, paid once when you take the target down | Working: shows in LEADS; the payout is not yet checked |
+| **Leads sent by a faction**: a faction that thanks you for hurting its enemy now puts the lead in LEADS ("The Valentinos sent you this") with a reward in eddies, paid once when you take the target down | Working: shows in LEADS and the faction paid the reward |
 | **War shows on the street**: where a gang at war has a presence, street groups come about 60% more often, war gangs are picked first, and the wait between groups is 40% shorter (data: `rules.yaml`) | Needs testing |
 | **CONTACTS in five paged boxes**: crew and people on the left, leads in the middle, deals and messages on the right, each with its own pages | Working |
 | **Respec V** in Settings: refunds every attribute point and perk (asks first) | Working |
 | **Roads found through the traffic lanes**: the police "nearest road" was empty in normal play, so the driving test and parked cars never ran | Working: F2 and F7 vehicles arrive and the driver gets in |
-| **Hunters, clash rivals and gang traffic by vehicle** (Settings > Gang vehicles ON): hunts sometimes arrive by car or bike from a lane you can't see; street clashes (more at war) bring the rivals by vehicle; gang cars drive the roads near you | Needs testing |
+| **Hunters, clash rivals and gang traffic by vehicle** (Settings > Gang vehicles ON): hunts sometimes arrive by car or bike from a lane you can't see; street clashes (more at war) bring the rivals by vehicle; gang cars drive the roads near you | Working: a hunt arrived by car from out of sight. Clashes by vehicle and gang cars in traffic need testing |
 | **Traffic census**: the log lists every vehicle record the game puts in civilian traffic, the first step to keeping gang-specific vehicles away from civilians | Needs testing |
 | **Driving test keys moved**: F2 (car) and F7 (bike) instead of End and Insert | Working |
 
@@ -52,68 +52,68 @@ The newest builds, newest first. Every build since the start is in [CHANGELOG.md
 
 | Feature | State |
 | --- | --- |
-| **Phase 0 spike code removed** (spawn spike, downed-NPC reports, F2 / F7 dev keys) | Testing |
+| **Phase 0 spike code removed** (spawn spike, downed-NPC reports, F2 / F7 dev keys) | Needs testing |
 | **Phase 5 TweakXL spike file removed** (the real data files stay; TweakXL is now listed under Requirements) | Needs testing |
 
 ### Build 17 (2026-12-05): safe-space fixes
 
 | Feature | State |
 | --- | --- |
-| **Hunts hold until the game reports V's zone** (it reads "unset" right after a load, which let a hunt start in an apartment) | Testing |
-| **Hunters give up in a safe place**: 6 seconds in a safe zone (apartment, Lizzie's, the Afterlife) calls an active hunt off | Testing |
+| **Hunts hold until the game reports V's zone** (it reads "unset" right after a load, which let a hunt start in an apartment) | Needs testing |
+| **Hunters give up in a safe place**: 6 seconds in a safe zone (apartment, Lizzie's, the Afterlife) calls an active hunt off | Needs testing |
 | **Hunt log shows V's zone** at start (2 = safe) | Working |
 
 ### Build 16 (2026-12-05): Phase 4 start, spawn safety, pacing
 
 | Feature | State |
 | --- | --- |
-| **People remember V**: named characters (Claire and others) keep the game's name; unnamed vendors get generated names; vendors remember being hurt or helped, and word spreads through the district | Testing |
-| **Opinion sets prices**: friends up to 10% off, wronged up to 15% more; vendors open with a line that fits what they remember (170 non-repeating lines) | Testing |
-| **Texts and favours**: informants text thanks, friends ask a favour (hurt a faction within 18 hours, 400 eddies); "Text from NAME" notice, wrapped, 5 to 14 s, phone sound | Testing |
-| **Spawn distances**: street groups 32-55 m, camps 110 m; members snapped onto the navmesh (no floating) | Testing |
-| **No spawns in safe zones**, for 2 s after a load, or 15-75 s after leaving a safe place | Testing |
-| **Pacing**: one hunt per 5 minutes, 3 minute gap after any event, calm street groups leave after 8 minutes; the world ticks hourly with the same 6-hour average | Testing |
+| **People remember V**: named characters (Claire and others) keep the game's name; unnamed vendors get generated names; vendors remember being hurt or helped, and word spreads through the district | Needs testing |
+| **Opinion sets prices**: friends up to 10% off, wronged up to 15% more; vendors open with a line that fits what they remember (170 non-repeating lines) | Needs testing |
+| **Texts and favours**: informants text thanks, friends ask a favour (hurt a faction within 18 hours, 400 eddies); "Text from NAME" notice, wrapped, 5 to 14 s, phone sound | Needs testing |
+| **Spawn distances**: street groups 32-55 m, camps 110 m; members snapped onto the navmesh (no floating) | Needs testing |
+| **No spawns in safe zones**, for 2 s after a load, or 15-75 s after leaving a safe place | Needs testing |
+| **Pacing**: one hunt per 5 minutes, 3 minute gap after any event, calm street groups leave after 8 minutes; the world ticks hourly with the same 6-hour average | Needs testing |
 | **Dev key** PgUp (`rn_dev_text`): a test text from a vendor | Working |
 
 ### Build 14 (2026-12-05): characters, infighting, queues, vendor names
 
 | Feature | State |
 | --- | --- |
-| **Hub buttons** no longer touch (placed one by one, centred between SKIP TIME and DATABASE) | Testing |
-| **Vendors have personal names** in CONTACTS ("Hana Mori, Clothing Vendor") | Testing |
-| **Characters change**: temper, loyalty and ambition shift with beatings, cheated deaths, infights, feuds and grief | Testing |
-| **Infighting** inside gangs (off-screen, mostly the lower ranks): the loser drops a rank, someone below steps up, nobody dies; heads are never touched by world events without V | Testing |
-| **Returning survivors act in character**: hunt at once or take their seat back by temper and loyalty; the ambitious return a rank higher | Testing |
-| **An emptied gang draws its head out** to hunt V | Testing |
-| **Handing over a crew member**: 25% killed for good, otherwise back at the bottom rank or queued for a place, with messages | Testing |
+| **Hub buttons** no longer touch (placed one by one, centred between SKIP TIME and DATABASE) | Needs testing |
+| **Vendors have personal names** in CONTACTS ("Hana Mori, Clothing Vendor") | Needs testing |
+| **Characters change**: temper, loyalty and ambition shift with beatings, cheated deaths, infights, feuds and grief | Needs testing |
+| **Infighting** inside gangs (off-screen, mostly the lower ranks): the loser drops a rank, someone below steps up, nobody dies; heads are never touched by world events without V | Needs testing |
+| **Returning survivors act in character**: hunt at once or take their seat back by temper and loyalty; the ambitious return a rank higher | Needs testing |
+| **An emptied gang draws its head out** to hunt V | Needs testing |
+| **Handing over a crew member**: 25% killed for good, otherwise back at the bottom rank or queued for a place, with messages | Needs testing |
 
 ### Build 13 (2026-12-05): spacing, hunts and street groups, no sure deaths
 
 | Feature | State |
 | --- | --- |
-| **Hub buttons** GANGS / WORLD / CONTACTS spaced and centred between SKIP TIME and DATABASE; menu content centred | Testing |
-| **A hunt waits for a street group** the mod spawned, so hunters and a street group don't fight on arrival | Testing |
-| **Nobody is sure to be dead**: standing over a body rolls survival silently too, with no "is dead" message | Testing |
+| **Hub buttons** GANGS / WORLD / CONTACTS spaced and centred between SKIP TIME and DATABASE; menu content centred | Needs testing |
+| **A hunt waits for a street group** the mod spawned, so hunters and a street group don't fight on arrival | Needs testing |
+| **Nobody is sure to be dead**: standing over a body rolls survival silently too, with no "is dead" message | Needs testing |
 
 ### Build 12 (2026-12-05): spawn spots, CONTACTS button, jack-in odds
 
 | Feature | State |
 | --- | --- |
-| **Spawn rework**: hunters, street groups and clashes appear on V's level under the same cover, out of sight, with a walkable route to V, never in a building above or below; random direction all round V | Testing |
-| **CONTACTS button** on the main menu hub beside GANGS and WORLD | Built, testing |
-| **Jack-in is harder**: intel 55% minus 8% per rank (min 15%) | Testing |
-| No "is down, not out" message after a beating; loot stays hidden while the panel still offers a question | Testing |
+| **Spawn rework**: hunters, street groups and clashes appear on V's level under the same cover, out of sight, with a walkable route to V, never in a building above or below; random direction all round V | Needs testing |
+| **CONTACTS button** on the main menu hub beside GANGS and WORLD | Needs testing |
+| **Jack-in is harder**: intel 55% minus 8% per rank (min 15%) | Needs testing |
+| No "is down, not out" message after a beating; loot stays hidden while the panel still offers a question | Needs testing |
 
 ### Build 9 and 8 (2026-12-05): heat decides who is about, stories, vendors
 
 | Feature | State |
 | --- | --- |
-| **Heat decides who is about**: street groups with named members up to the heat colour; questioning reveals only the next rank up; anyone revealed can always be tracked | Testing |
+| **Heat decides who is about**: street groups with named members up to the heat colour; questioning reveals only the next rank up; anyone revealed can always be tracked | Needs testing |
 | **Talking to vendors**: news (100 eddies) or a lead on a ranked gang member (750, 600 from an informant); they may refuse when the gangs around them are hot; 400+ lines that don't repeat | Working in game |
 | **Interrogating downed gangers**: [F] Interrogate or [Hold F] Jack in, shown as the game's control hints | Working in game |
 | **Tracked leads**: cyan "!" marker on the map and minimap, route from the map; CONTACTS gives distance and direction | Working in game |
 | **Stories**: unconfirmed kills, hidden survivals (PRESUMED DEAD), comebacks with titles, vacant seats, heirs at the bottom | Working in game |
-| **Full heat**: contracts, hit squads, bounty hunters, hostages, dearer vendors, ways to cool down | Built; parts tested |
+| **Full heat**: contracts, hit squads, bounty hunters, hostages, dearer vendors, ways to cool down | Working in game, except parts that Need testing |
 | Hand over a crew member to the faction they left | Working in game |
 
 ## What it does today
@@ -148,7 +148,8 @@ The newest builds, newest first. Every build since the start is in [CHANGELOG.md
   colour (at green heat: greens, maybe a grey). They are the game's own street gangers and only fight if V starts it.
   The heat also toughens the faction's ordinary gangers. Anyone with a grudge hunts V whatever the heat.
 - **Interrogation.** Grab a ganger and hold them for a few seconds, or look at one who is knocked out and press
-  **F** (they may refuse) or hold **F** to jack in (always works, but may burn them out). They can only give up the
+  **F** (they may refuse) or hold **F** to jack in (a gamble: intel 55% minus 8% per rank, at least 15%, and the burn-out can
+  kill them or leave them back with a new scar). They can only give up the
   next rank up, and only once the faction's heat has reached their own colour: a grey at grey heat can name a green,
   but a green questioned before green heat knows nobody V can use. Only a purple knows the head, and almost never tells.
   Beating or killing someone V has a lead on raises their faction's heat a lot; that is how V climbs the colours.
@@ -192,8 +193,8 @@ The newest builds, newest first. Every build since the start is in [CHANGELOG.md
     deaths, step-ups, V's own fights, every on-screen message), newest first, a page at a time, filtered by faction.
     A standings list shows every faction's members, open seats, how many are after V, its heat and whether it is at
     war; click one to filter the feed.
-  - **CONTACTS** has V's crew, the people V knows, leads (select to track), deals (tribute and pay-offs, priced in
-    eddies) and the latest messages.
+  - **CONTACTS** is five boxes, each with its own pages (PREV / NEXT): crew and people V knows on the left, leads in the
+    middle, deals (tribute and pay-offs, priced in eddies) and messages on the right. **SETTINGS** is a button under the row of three.
 
   ![The GANGS screen: the Tyger Claws pyramid, head at the top, with the dossier on the right](docs/images/gang-screen-tyger-claws.jpg)
 - **Off-screen life.** Every 6 game hours factions feud with their rivals, gang members get arrested by NCPD, and
@@ -204,6 +205,29 @@ The newest builds, newest first. Every build since the start is in [CHANGELOG.md
   faction that did it. Ambitious, disloyal members betray the one above them or go over to the enemy. Word of what V
   does gets around the other factions on the same streets. GANGS shows each faction's wars and hideouts, and each
   member's character, ties and what they remember.
+- **People remember V.** Vendors and other people V deals with keep the game's own name for named characters and get a
+  generated name otherwise. They remember being hurt or helped, word spreads through their district, and it fades over
+  days. Friends give up to 10% off and the wronged charge up to 15% more, and vendors open with a line that fits what
+  they remember (170 lines that don't repeat). Close vendors send warm texts, miss V after a few days away, and greet V
+  warmly (switch off in Settings).
+- **Texts and favours.** Informants text thanks, friends ask a favour (hurt a faction within 18 hours for 400 eddies).
+  Texts arrive as "Text from NAME" with a phone sound, stay in CONTACTS, and can be turned off as pop-ups.
+- **Gang headers and leads sent by factions.** Every notice about a gang (step-ups, deaths, escapes, wars, revenge, texts)
+  starts with the gang's name. Any faction may thank V for hurting an enemy with a lead of its own in LEADS ("The
+  Valentinos sent you this") and pays eddies once V takes the target down.
+- **War is visible on the street.** Gangs at war get more street presence in their districts (about 60% more groups, war
+  gangs picked first) and both sides fight each other: the game's own AI, driven by war bands from the data files.
+- **Street groups and spawns.** Hunters, street groups and clash rivals appear out of sight, at a random direction round
+  V on V's own level with a walkable route, never in a safe place and never straight after a load or leaving one.
+  Street groups stand in a circle or two knots facing in and watch V when V comes near; they only turn hostile if V
+  provokes them. A hunt waits while a street group is about.
+- **Vehicles (Settings > Gang vehicles).** With it ON, hunts and some street clashes arrive by car or bike from a lane
+  V can't see, war clashes use vehicles more, gang cars drive the roads near V, and gang cars park near street groups.
+- **Settings.** Event density (normal / low / high), Fondness, Text pop-ups, Gang vehicles, and **Respec V** (refunds
+  every attribute point and perk, asks first). Saved with the game.
+- **Characters change.** Temper, loyalty and ambition shift with beatings, escapes, infights, feuds and grief. Inside a
+  gang the lower ranks infight (the loser drops a rank, nobody dies; heads are never touched without V), returning
+  survivors act in character, and an emptied gang draws out its head.
 - Everything is saved **inside the game save**, so loading an older save rolls the world back with it.
 
 ## Requirements
@@ -259,20 +283,36 @@ Cyberpunk 2077 **2.5** on PC (Steam, GOG or Epic), with these frameworks:
 
 ## Playing
 
-- Knock a ganger out (non-lethal weapons or fists) and wait about 3 seconds: "*Gang*: *Nick* will remember you."
-- A nemesis comes for V when their return time is up and V is on foot and out of combat. They spawn about 30 m behind V.
-  Moving 250 m away calls the hunt off for 2 game hours.
-- Beat them again and they may climb a rank, if a seat above is empty. Kill them and walk up to the body to make sure;
-  leave it and they may be back.
-- Grab a ganger (the game's grab) and hold them about 3 seconds to question them. Or knock them out and look at them up
-  close: **F** questions them (they may refuse), **hold F** jacks in and takes the intel by force (it always works,
-  but their synapses may burn out and kill them).
-- At a vendor: **Ask about the news** / **Buy information** in their choices, or **R** / **hold R** where the
-  control hints show them.
-- Track a lead in CONTACTS, open the map, select the cyan "!" and Track Waypoint for a route. Leave the area and come
-  back if you were already standing at the hideout.
-- Leave a beaten nemesis alive for about 25 seconds and it counts as sparing them.
-- Open **GANGS** or **WORLD** in the menu to follow every faction (on a pad: **LT** / **RT** from the main menu screen).
+You play the game as normal. The mod reacts to what you do to gangers; there are no quests and nothing tells you where to go.
+
+**The loop**
+1. Knock a ganger out or kill one. After about 3 seconds: "*Gang*: *Nick* will remember you." That person now has a name and a grudge.
+2. Later (game hours, when you are on foot, out of combat and not in a safe place like an apartment, Lizzie's or the Afterlife) they come for you with
+   backup, from out of sight. Moving 250 m away calls the hunt off for 2 game hours. With Gang vehicles ON they sometimes
+   arrive by car or bike.
+3. Beat them again and they may climb a rank if a seat above is empty. Stand over a kill for a moment (or loot it) to make sure: some
+   survive, and V only finds out when they return, with new chrome and maybe a title.
+4. Leave a beaten nemesis alive for about 25 seconds and it counts as sparing them: one who fears V more than they hate V may switch sides
+   and join your crew.
+
+**Getting information**
+- Grab a ganger (the game's grab) and hold them about 3 seconds to question them. Or knock them out and look at them close:
+  **F** questions them (they may refuse), **hold F** jacks in (a gamble; a burn-out may kill them).
+- At a vendor, pick **Ask about the news** (100 eddies) or **Buy information** (a lead, 750 eddies, 600 from an informant,
+  once a day each) from their choices, or **R** / **hold R** where the control hints show them. The more heat the gangs
+  around them have, the likelier they won't talk.
+- Leads appear in CONTACTS. Track one and a cyan "!" appears on the map; select it and Track Waypoint for a route. Go there and the
+  person is waiting with their people. Factions may also send you leads themselves, with a reward.
+
+**Heat and the street**
+- Each faction has a heat meter (grey, green, blue, purple, gold). Hurting people V has a lead on raises it a lot; it decides
+  which ranks are about, how tough their ordinary gangers are, and who can be questioned. At 90 the faction puts a contract on V.
+- Cool a faction down by laying low, a sit-down through a fixer, working against their enemies, giving them a lead on a rival, or
+  sending a defector home.
+- Wars are visible: gangs at war turn up more often in their districts, and you may see them fight each other.
+
+**Menus**
+- Open **GANGS**, **WORLD**, **CONTACTS** or **SETTINGS** from the main menu screen (on a pad: **LT** / **RT**).
   Inside, the game's own keys work, with hints at the bottom right for keyboard or pad:
 
   | Does | Pad | Keyboard / mouse |
@@ -280,6 +320,7 @@ Cyberpunk 2077 **2.5** on PC (Steam, GOG or Epic), with these frameworks:
   | Switch GANGS / WORLD / CONTACTS | LB / RB | 1 / 3, or click the tab |
   | Previous / next faction | LT / RT | 8 / 9, or click the tab |
   | Move between members (GANGS), pages (WORLD), rows (CONTACTS) | D-pad | Arrow keys, or point |
+  | Previous / next box (CONTACTS) | | Arrow keys on the highlighted box, or click PREV / NEXT |
   | Track a lead, pay a deal (CONTACTS; payments ask to confirm) | A | Click the row |
   | Back to the menu | B | Esc or right click |
 
@@ -313,8 +354,9 @@ F9 quick load), Steam's F11 and F12, and the navigation keys missing from compac
 | 0 | Repo, dev setup, early experiments (spawn, save, downed NPCs; code since removed) | Done |
 | 1 | The nemesis loop, nameplates, chrome per rank, names | Done (Tyger Claws first, now all factions) |
 | 2 | Every faction and its hierarchy, boss heads, interrogation and leads, informants, mercy and V's crew, people V knows, district standing, diplomacy, messages; GANGS, WORLD and CONTACTS screens | Tested in game |
-| 3 | A city that moves without V: wars, hideouts and turf, ties and revenge, betrayal, minds, rumours, news; full heat; stories; downed interrogation; talking to vendors; heat decides who is about | In game test now (see the Changelog); fear and intimidation built; long-save performance check still to do |
-| 4 | NPC consistency (named-role NPCs keep an identity, remember V, hold opinions, talk and spread rumours; romance is one part), then polish and the Nexus release. Local AI and voice are out of scope | Built (see Build 19), in game test next |
+| 3 | A city that moves without V: wars, hideouts and turf, ties and revenge, betrayal, minds, rumours, news; full heat; stories; downed interrogation; talking to vendors; heat decides who is about | Mostly working in game; long-save performance check still to do |
+| 4 | NPC consistency (named-role NPCs keep an identity, remember V, hold opinions, talk and spread rumours; romance is one part), then polish and the Nexus release. Local AI and voice are out of scope | Built; people, texts and settings working, rest needs testing; Nexus release polish still to do |
+| 5 | Data layer (TweakXL files for wars, car lists and tuning) plus vehicles: hunts, clashes and gang traffic by car or bike; civilian traffic clean-up still to do | Hunts by car working, rest needs testing |
 
 Design notes and play test results: [docs/PHASE1.md](docs/PHASE1.md), [docs/PHASE2.md](docs/PHASE2.md), [docs/PHASE3.md](docs/PHASE3.md). Dev PC setup: [docs/SETUP.md](docs/SETUP.md).
 
