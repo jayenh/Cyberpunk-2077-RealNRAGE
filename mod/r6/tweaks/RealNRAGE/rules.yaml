@@ -38,7 +38,7 @@ RealNRAGE.Cars.Scavengers: [ Vehicle.v_standard2_thorton_colby, Vehicle.v_standa
 RealNRAGE.Cars.Wraiths: [ Vehicle.v_standard2_archer_quartz, Vehicle.v_sport2_quadra_type66 ]
 RealNRAGE.Cars.Arasaka: [ Vehicle.v_standard25_villefort_columbus_arasaka, Vehicle.v_standard2_villefort_cortes_arasaka ]
 # Barghest has no verified livery record yet (James 19:54): plain cars until the census shows the real names.
-RealNRAGE.Cars.Barghest: [ Vehicle.v_standard2_thorton_colby, Vehicle.v_standard25_mahir_supron ]
+RealNRAGE.Cars.Barghest: [ Vehicle.v_standard2_thorton_colby, Vehicle.v_standard25_mahir_supron, Vehicle.v_standard2_archer_quartz ]
 RealNRAGE.Cars.Militech: [ Vehicle.v_utility4_militech_behemoth ]
 RealNRAGE.Cars.Mox: [ Vehicle.v_standard25_mahir_mox ]
 RealNRAGE.Cars.NCPD: [ Vehicle.v_standard3_chevalier_emperor_police, Vehicle.v_standard2_archer_hella_police_prevention ]
