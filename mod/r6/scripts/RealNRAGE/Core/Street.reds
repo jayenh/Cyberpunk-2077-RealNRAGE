@@ -163,11 +163,48 @@ public abstract class RNTextKind {
   // Light romance: a fond person's warm text, and one when V has stayed away for days.
   public static func Fond() -> Int32 { return 21; }
   public static func Miss() -> Int32 { return 22; }
+  // A district fixer passes on a gang's job: the gang wants a rival of theirs gone (James 20:55). The variant holds
+  // the fixer (1000s) and the wording (below 1000); see RNFixer.
+  public static func FixerJob() -> Int32 { return 23; }
 
   // Sent in the faction's name rather than a person's.
   public static func FromFaction(kind: Int32) -> Bool {
     return kind == RNTextKind.Truce() || kind == RNTextKind.Contract() || kind == RNTextKind.Job()
       || kind == RNTextKind.SentBack() || kind == RNTextKind.GaveUp() || kind == RNTextKind.ContractOff();
+  }
+}
+
+// The fixers who pass on a gang's lead (James 20:55). One per district, as in the game's own gig lists: Regina Jones
+// Watson, Wakako Okada Westbrook, Padre Heywood, Dino Dinovic City Center, El Capitan Santo Domingo, Mr. Hands
+// Pacifica and Dogtown, Dakota Smith the Badlands; Rogue anywhere else (and in the Afterlife).
+public abstract class RNFixer {
+  public static func Name(who: Int32) -> String {
+    switch who {
+      case 1: return "Regina Jones";
+      case 2: return "Wakako Okada";
+      case 3: return "Padre";
+      case 4: return "Dino Dinovic";
+      case 5: return "El Capitan";
+      case 6: return "Mr. Hands";
+      case 7: return "Dakota Smith";
+    }
+    return "Rogue";
+  }
+
+  // The fixer for a district's name (the game's own text; sub-districts and their parents both match).
+  public static func For(district: String) -> Int32 {
+    if StrContains(district, "Watson") || StrContains(district, "Kabuki") || StrContains(district, "Little China")
+      || StrContains(district, "Northside") || StrContains(district, "Arasaka Waterfront") { return 1; }
+    if StrContains(district, "Westbrook") || StrContains(district, "Japantown") || StrContains(district, "Charter Hill")
+      || StrContains(district, "North Oak") { return 2; }
+    if StrContains(district, "Heywood") || StrContains(district, "Wellsprings") || StrContains(district, "The Glen")
+      || StrContains(district, "Vista Del Rey") || StrContains(district, "Vista del Rey") { return 3; }
+    if StrContains(district, "City Center") || StrContains(district, "Downtown") || StrContains(district, "Corpo") { return 4; }
+    if StrContains(district, "Santo Domingo") || StrContains(district, "Arroyo") || StrContains(district, "Rancho Coronado") { return 5; }
+    if StrContains(district, "Pacifica") || StrContains(district, "Coastview") || StrContains(district, "West Wind")
+      || StrContains(district, "Dogtown") { return 6; }
+    if StrContains(district, "Badlands") { return 7; }
+    return 8;
   }
 }
 
@@ -966,6 +1003,12 @@ public class RNStreetSystem extends ScriptableSystem {
 
   // ---- texts ----
 
+  // A gang's job for V, passed on by the fixer of the district V is in.
+  public func SendFixerJob(recId: Int32, gang: CName) -> Void {
+    let who = RNFixer.For(RNStreetSystem.DistrictName(this.CurrentDistrict()));
+    this.SendVariant(RNTextKind.FixerJob(), recId, 0, gang, who * 1000 + RandRange(0, 1000));
+  }
+
   public func Send(kind: Int32, recId: Int32, personId: Int32, gang: CName) -> Void {
     this.SendVariant(kind, recId, personId, gang, RandRange(0, 3));
   }
@@ -1003,6 +1046,9 @@ public class RNStreetSystem extends ScriptableSystem {
     if t.personId != 0 {
       let p = this.FindPerson(t.personId);
       return IsDefined(p) ? p.Name() : "Unknown";
+    }
+    if t.kind == RNTextKind.FixerJob() {
+      return RNFixer.Name(t.variant / 1000);
     }
     let r = core.FindRecord(t.recId);
     if RNTextKind.FromFaction(t.kind) || !IsDefined(r) {
@@ -1066,6 +1112,19 @@ public class RNStreetSystem extends ScriptableSystem {
     let r = core.FindRecord(t.recId);
     let who = IsDefined(r) ? RNRules.Title(r.NameGang(), r.rank) + " " + r.Name() : "someone";
     let faction = RNRules.FactionName(IsDefined(r) ? r.NameGang() : t.gang);
+    if t.kind == RNTextKind.FixerJob() {
+      let pool = RNDialogue.Lines(RNLines.Fixer(t.variant / 1000));
+      if ArraySize(pool) == 0 || !IsDefined(r) {
+        return "";
+      }
+      let l = pool[(t.variant % 1000) % ArraySize(pool)];
+      l = StrReplaceAll(l, "{nick}", r.Nick());
+      l = StrReplaceAll(l, "{name}", r.Name());
+      l = StrReplaceAll(l, "{title}", RNRules.Title(r.NameGang(), r.rank));
+      l = StrReplaceAll(l, "{gang}", RNRules.FactionName(t.gang));
+      l = StrReplaceAll(l, "{other}", RNRules.FactionName(r.NameGang()));
+      return StrReplaceAll(l, "{cost}", ToString(300 + 150 * r.rank));
+    }
     if t.kind >= RNTextKind.Thanks() {
       let lines = RNDialogue.Lines(RNStreetRules.TextCategory(t.kind));
       if ArraySize(lines) == 0 {

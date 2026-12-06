@@ -1338,3 +1338,89 @@ D["RumourVYoko"] = [
     "The {gang} traffic is angry. About you.",
     "Rumour logged: V hit the {gang}.",
 ]
+
+# ---- fixers (James 20:55): when V hurts a gang's enemy, the gang goes to the fixer of V's district and the fixer texts the lead ----
+# {gang} the faction that wants the job done, {other} the faction the target belongs to, {title} {nick} {name} the target,
+# {cost} the reward for taking them down. The lead itself is always in V's Leads (CONTACTS). One pool per fixer; the fixer is
+# picked from the district V is in (Core/Street.reds RNFixer): Regina Watson, Wakako Westbrook, Padre Heywood, Dino City
+# Center, El Capitan Santo Domingo, Mr. Hands Pacifica and Dogtown, Dakota the Badlands, Rogue anywhere else.
+D["FixerRegina"] = [
+    "V, Regina. The {gang} came to me about the {other}. {title} {nick}, ready for you in your Leads. {cost} eddies when it's done.",
+    "Got a quiet job off the {gang}. Their problem is {name} of the {other}. {cost} eddies on delivery. Don't make me regret the intro.",
+    "Short version: the {gang} want {nick} gone. {cost} eddies, details in your Leads. You're good at this, V.",
+    "Regina here. You've been thinning out the {other}, and the {gang} noticed. {title} {nick} is yours if you want it. {cost} eddies.",
+    "Don't thank me, thank the {gang}. {nick} of the {other}, {cost} eddies, and it's in your Leads. Be careful, choom.",
+    "A client wants {name} off the board. {gang}, polite and well funded. {cost}. I took my cut already.",
+    "I vouched for you to the {gang}, V. Don't make a liar out of me. Target: {nick}, {other}. {cost} eddies.",
+    "Watson runs on favours. The {gang} owe me, now you're owed. {title} {nick}, {cost} eddies, Leads tab.",
+]
+D["FixerWakako"] = [
+    "V. The {gang} visited me at the parlour and spoke softly. They wish {nick} of the {other} removed. {cost} eddies, by your Leads.",
+    "Business is patience, V. The {gang} asked politely about {name}, a {title} of the {other}. {cost} eddies. Do not shame me.",
+    "I have a favour from the {gang}, and they have a problem: {nick}. The reward is {cost}. Details in your Leads.",
+    "You have impressed the {gang}, and impressing the right people is a skill. {title} {nick}, {cost} eddies.",
+    "Tea was served and a request was made. {name} of the {other} is the subject. {cost} eddies for your trouble.",
+    "The {gang} spoke well of you. I will say the same, provided you finish this. {nick}, {other}, {cost} eddies.",
+    "Honour among thieves is a short list, V. The {gang} are on it today. {title} {nick}, in your Leads, {cost} eddies.",
+    "A small matter between the {gang} and the {other}. {nick} is the matter. {cost} eddies on completion.",
+]
+D["FixerPadre"] = [
+    "Hijo, the {gang} came to confession and left a request: {title} {nick} of the {other}. {cost} eddies, and a clean conscience for me.",
+    "Bless you, V. The {gang} have a cross to bear called {nick}. {cost} eddies if you lift it. Details in your Leads.",
+    "The Lord works in mysterious ways, and today through the {gang}. {name}, {other}. {cost} eddies. Don't be late.",
+    "Heywood remembers its friends. The {gang} want {nick} gone, and I told them you could do it. {cost} eddies.",
+    "I don't judge, V. I broker. The {gang} would like {title} {nick} put to rest. {cost} eddies, your Leads.",
+    "A prayer and a payment, my friend: {cost} eddies for {name} of the {other}. The {gang} insist.",
+    "The {gang} asked for a miracle. I offered you instead. {nick}, {other}, {cost} eddies, in your Leads.",
+    "Go with God, V. And go to {nick}. The {gang} pay {cost} eddies for the trouble.",
+]
+D["FixerDino"] = [
+    "V, friend. The {gang} have a little problem called {nick}. Discreet, profitable: {cost} eddies. It's in your Leads.",
+    "Pleasure doing business, as ever. A client from the {gang} needs {title} {name} of the {other} removed. {cost} eddies, no fuss.",
+    "Between us, the {gang} are generous this week. {nick} of the {other}, {cost} eddies. Do keep it classy.",
+    "I said you were the best, V. The {gang} agreed. {title} {nick}, {cost} eddies, details in your Leads.",
+    "A word to the wise: the {gang} pay well and quickly. {nick}, {other}, {cost}. Drinks are on me after.",
+    "Downtown has its quiet requests, V. This one is {name} of the {other}. The {gang} offer {cost} eddies.",
+    "The {gang} came to my bar and asked for the right hands. I gave them yours. {nick}, {cost} eddies.",
+    "Tidy work, tidy pay. {title} {nick} of the {other} for {cost} eddies. The {gang} thank you in advance.",
+]
+D["FixerCapitan"] = [
+    "Soldado, the {gang} came to my table. They want {title} {nick} of the {other} gone. {cost} eddies. It's in your Leads.",
+    "Santo Domingo looks after its friends. The {gang} want {name} removed, and I said you would. {cost} eddies.",
+    "A job from the {gang}, V. The target is {nick}, {other}. Do it clean, do it quick. {cost} eddies.",
+    "You fight well. The {gang} noticed, and so did I. {title} {nick}. Pay: {cost} eddies. Don't disappoint me.",
+    "The barrio runs on honour. The {gang} ask, you deliver: {nick} of the {other}, {cost} eddies.",
+    "I led soldiers once. I know a good one. The {gang} need {name} gone. {cost} eddies, Leads tab.",
+    "No speeches, V. {gang} want {nick} of the {other} down. {cost} eddies. Come back alive.",
+    "A favour for the {gang}, a payment for you. {title} {nick}. {cost} eddies. Santo Domingo remembers.",
+]
+D["FixerHands"] = [
+    "Hands. The {gang} want {nick} of the {other} gone. {cost} eddies. In your Leads. Don't talk about it.",
+    "Job. {title} {name}, {other}. Client: {gang}. Pay: {cost} eddies. No questions.",
+    "You hurt the {other}. The {gang} approve. {nick} is next. {cost}. Done by morning, if possible.",
+    "Short message. {nick}, {other}. {gang} pay {cost} eddies. Leads tab. That's all.",
+    "Clean work, V. {title} {nick} of the {other}. {cost} eddies from the {gang}. Move.",
+    "The {gang} asked. I said yes. {name}. {cost}. Don't make me chase you.",
+    "I don't do chatter. {nick} of the {other}. {cost} eddies. Check your Leads.",
+    "Pacifica has no time for long messages. Target: {title} {nick}. Pay: {cost}. Client: {gang}.",
+]
+D["FixerDakota"] = [
+    "Hey kid. The {gang} wandered into my garage asking about {nick} of the {other}. {cost} eddies. Your Leads has the rest.",
+    "Got a job off the {gang}. Target: {title} {name}, {other}. Pay's {cost}. Drive safe, V.",
+    "Badlands doesn't gossip, but the {gang} do. They want {nick} gone. {cost} eddies, details in your Leads.",
+    "You've been rough on the {other} lately. The {gang} like that. {title} {nick}. {cost} eddies. Run fast.",
+    "Heard the engine of your reputation from here, V. The {gang} have a job: {nick}, {other}. {cost}.",
+    "Out in the dust we pay in eddies and favours. This is both: {name} of the {other}, {cost} for the {gang}.",
+    "No frills, V. {gang} want {nick} of the {other} down. {cost} eddies. Don't kill the tyre.",
+    "The {gang} left a message. I'm just the garage. {title} {nick}, {cost} eddies, in your Leads.",
+]
+D["FixerRogue"] = [
+    "V. Rogue. The {gang} asked for you by name. {title} {nick} of the {other}. {cost} eddies. Leads tab. Don't screw it up.",
+    "I don't hand out favours, V. The {gang} want {name} gone, and you're good. {cost} eddies.",
+    "You're making noise, kid. The {gang} liked it. Target: {nick}, {other}. {cost} eddies.",
+    "Take this one, V. {title} {nick}, {other}. {gang} pay {cost}. I'll know if you talk.",
+    "Rogue here. The {gang} are paying {cost} eddies for {name} of the {other}. Your Leads has the rest.",
+    "Night City bleeds, V. The {gang} want it to bleed {other}. {nick}. {cost} eddies.",
+    "Don't thank me. The {gang} wanted a professional. {title} {nick}, {cost} eddies.",
+    "A client, a target, a price: {gang}, {nick} of the {other}, {cost} eddies. Check your Leads and keep your mouth shut.",
+]

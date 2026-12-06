@@ -6,6 +6,7 @@ Details of how each system works are in `docs/` (PLAN, PHASE1, PHASE2, PHASE3).
 
 ## Build 28 (2026-12-06): heat bar 0 to 500
 
+- Fixer layer: when V hurts a gang's enemy, the gang's job (the lead and its reward) now reaches V as a text from the fixer of the district V is in, not from the gang. Regina Jones Watson, Wakako Okada Westbrook, Padre Heywood, Dino Dinovic City Center, El Capitan Santo Domingo, Mr. Hands Pacifica and Dogtown, Dakota Smith the Badlands, Rogue anywhere else. Each has 8 lines in their own voice (`FixerRegina` etc. in tools/gen/dialogue.py). New text kind 23; the old gang-sent kind 11 still reads for old saves.
 - Heat speed setting (CONTACTS > Settings): the bar is 100 (fast), 500 (normal) or 1000 (slow) points. Gains and cooling are unchanged, so a bigger bar is slower. Stages at 10/25/45/70 percent, contract at 90 percent, lifted below 70. The size is a TweakDB flat (`Heat.Bar`, set from the save's setting on load and on change). Only the city-wide standing is rescaled; district standing stays 0 to 100. Saves keep their raw numbers.
 - Named vendors have private line pools (Viktor, Claire, Misty, Yoko) and the generic vendor lines got Night City slang.
 

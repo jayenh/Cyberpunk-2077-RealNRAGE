@@ -4698,7 +4698,7 @@ public class NemesisDirector extends ScriptableSystem {
           lead.sentBy = e;
           lead.bounty = 300 + 150 * lead.rank;
           this.AssignHideout(core, lead, new Vector4(0.0, 0.0, 0.0, 1.0), false);
-          street.Send(RNTextKind.Job(), lead.id, 0, e);
+          street.SendFixerJob(lead.id, e);
           this.NoteLeadSent(e, core.Now());
         }
       }
