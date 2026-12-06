@@ -959,7 +959,11 @@ public class RNStreetSystem extends ScriptableSystem {
     let line = this.TextLine(t);
     if NotEquals(line, "") {
       RealNRAGESystem.Get(this.GetGameInstance()).AddEvent(RNEventKind.Message(), gang, n"", recId, personId, t.variant, kind);
-      RNNotify(this.GetGameInstance(), "Text from " + this.Sender(t) + "\n" + line);
+      if RNTextKind.FromFaction(kind) && NotEquals(gang, n"") {
+        RNNotify(this.GetGameInstance(), RNRules.FactionName(gang) + ":\nText: " + line);
+      } else {
+        RNNotify(this.GetGameInstance(), "Text from " + this.Sender(t) + "\n" + line);
+      }
     }
   }
 
@@ -1082,7 +1086,7 @@ public class RNStreetSystem extends ScriptableSystem {
         if t.variant == 0 { return "I'm sorry, V. They came to the shop. I told them where you'd be."; }
         return "They'd have killed me. I gave them your route. Get out of there.";
       case RNTextKind.Job():
-        return "You're hurting the " + faction + ". We noticed. One of theirs, on us: " + who + ". Check your contacts.";
+        return "You're hurting the " + faction + ". We noticed. One of theirs, on us: " + who + ". It's in your Leads, and we pay " + (IsDefined(r) ? ToString(r.bounty) : "well") + " eddies when you get them.";
       case RNTextKind.Hostage():
         return "We've got " + this.CrewName(t.variant) + ". Our place. Come and get them, or pay. You've got till morning.";
       case RNTextKind.HostageDead():

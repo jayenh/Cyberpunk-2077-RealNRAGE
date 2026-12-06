@@ -441,7 +441,7 @@ public class RNContactsPage extends IScriptable {
     this.Header(this.m_middle, "LEADS");
     let n = 0;
     for r in core.Records() {
-      if r.Active() && r.exposed && !r.crew && n < RNContactsPage.MaxLeads() {
+      if r.Active() && r.exposed && !r.crew && (NotEquals(r.sentBy, n"") || n < RNContactsPage.MaxLeads()) {
         let director = NemesisDirector.Get(this.m_game);
         let place = director.HideoutText(r);
         // Say plainly where they are and what selecting does (James 14:38: "a hideout in Night City" confused).
@@ -455,6 +455,9 @@ public class RNContactsPage extends IScriptable {
         } else {
           sub = (TDBID.IsValid(r.district) ? "Last seen around " + RNStreetSystem.DistrictName(r.district) + ". " : "")
             + "Select to track them and mark where they hole up.";
+        }
+        if NotEquals(r.sentBy, n"") {
+          sub = "The " + RNRules.FactionName(r.sentBy) + " sent you this. They pay " + ToString(r.bounty) + " eddies when you take " + r.Nick() + " down. " + sub;
         }
         this.Action(this.m_middle, (r.tracked ? "TRACKING  " : "") + RNRules.Title(r.gang, r.rank) + " " + r.Name() + RNWorldPage.Of(r.gang), sub, 1, r.id, r.gang, r.tracked);
         n += 1;

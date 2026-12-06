@@ -14,6 +14,15 @@ See [docs/PLAN.md](docs/PLAN.md).
 
 The newest builds, newest first. Every build since the start is in [CHANGELOG.md](CHANGELOG.md).
 
+### Build 21 (2026-12-06): headers, sent leads, war presence
+
+| Feature | State |
+| --- | --- |
+| **Gang header on notices**: hierarchy changes, deaths, escapes, revenge, wars and faction texts start with the gang's name (for example "Tyger Claws:") | Built, not yet in game |
+| **Leads sent by a faction**: a faction that thanks you for hurting its enemy now puts the lead in LEADS ("The Valentinos sent you this") with a reward in eddies, paid once when you take the target down | Built, not yet in game |
+| **War shows on the street**: where a gang at war has a presence, street groups come about 60% more often, war gangs are picked first, and the wait between groups is 40% shorter (data: `rules.yaml`) | Built, not yet in game |
+| **Driving test keys moved**: F2 (car) and F6 (bike) instead of End and Insert | Built |
+
 ### Build 20 (2026-12-05): Phase 5, data layer plus script
 
 | Feature | State |
@@ -281,8 +290,8 @@ F9 quick load), Steam's F11 and F12, and the navigation keys missing from compac
 | `\` | The streets move on: one round of off-screen life now (feuds, arrests, deaths, wars, raids, betrayals) |
 | `-` | The faction that hates V most goes to war with its main rival, then the streets move on once |
 | PgUp | A text from a vendor V knows, longest wording (`rn_dev_text`; visit a vendor first) |
-| End | A gang car with riders drives to V; read the log for `drive test:` (`rn_dev_drive`)  |
-| Insert | The same with a gang bike (`rn_dev_drive_bike`) |
+| F2 | A gang car with riders drives to V; read the log for `drive test:` (`rn_dev_drive`)  |
+| F6 | The same with a gang bike (`rn_dev_drive_bike`) |
 | Del | A street group of a local faction turns up near V now (`rn_dev_street`) |
 | Pause | The next nemesis left for dead survives, and the next one who can run gets away (`rn_dev_lucky`) |
 | F8 | Write every record to the log |

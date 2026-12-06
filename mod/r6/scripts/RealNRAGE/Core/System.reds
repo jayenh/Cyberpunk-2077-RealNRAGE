@@ -505,10 +505,20 @@ public class RealNRAGESystem extends ScriptableSystem {
 
 // A short message in the middle-top of the screen (the game's own on-screen message widget). While any menu is open
 // the message waits and is shown once V is back in the world (play test 00:08: messages played behind the menu).
+// A text message notice: "Text from X" first, or under a faction header ("Valentinos:" then the text).
+public func RNIsText(msg: String) -> Bool {
+  return StrBeginsWith(msg, "Text from ") || StrContains(msg, ":\nText from ") || StrContains(msg, ":\nText: ");
+}
+
+// A notice that starts with the gang it is about as a header line (James 13:58): "Tyger Claws:" then the news.
+public func RNNotifyGang(game: GameInstance, gang: CName, msg: String) -> Void {
+  RNNotify(game, RNRules.FactionName(gang) + ":\n" + msg);
+}
+
 public func RNNotify(game: GameInstance, msg: String) -> Void {
   RNLog("notify: " + msg);
   let core = RealNRAGESystem.Get(game);
-  if IsDefined(core) && core.PopupsOff() && StrBeginsWith(msg, "Text from ") {
+  if IsDefined(core) && core.PopupsOff() && RNIsText(msg) {
     return;
   }
   if IsDefined(core) && (RNInMenu(game) || core.HasQueuedNotices()) {
@@ -553,7 +563,7 @@ public func RNShowNotice(game: GameInstance, msg: String) -> Void {
   m.duration = RNNoticeQueue.SecondsFor(msg);
   m.message = RNWrap(msg);
   // A text message from someone (James 20:20): the phone's message sound.
-  if StrBeginsWith(msg, "Text from ") {
+  if RNIsText(msg) {
     GameInstance.GetAudioSystem(game).Play(n"ui_phone_sms");
   }
   m.type = SimpleMessageType.Undefined;
@@ -570,7 +580,7 @@ public class RNNoticeQueue extends DelayCallback {
   // Long enough to read: 5 s for a short notice, more for a long one (text messages up to 14 s). James 20:20.
   public static func SecondsFor(msg: String) -> Float {
     let s = 4.0 + Cast<Float>(StrLen(msg)) / 11.0;
-    if StrBeginsWith(msg, "Text from ") {
+    if RNIsText(msg) {
       s += 3.0;
     }
     return ClampF(s, 5.0, 14.0);

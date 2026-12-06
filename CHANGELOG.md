@@ -4,6 +4,13 @@ Every update that reached GitHub, newest at the top, oldest at the bottom. Each 
 (or the first commit), with the date it went out. The README shows only the latest builds; this file has them all.
 Details of how each system works are in `docs/` (PLAN, PHASE1, PHASE2, PHASE3).
 
+## Build 21 (2026-12-06): headers, sent leads, war presence
+
+- Notices about a gang start with its name as a header line; faction texts too.
+- A lead a faction sends (a job for hurting its enemy) now shows in LEADS with the sender and a reward, paid once when the target is beaten or killed.
+- Street groups are more frequent where a gang at war has a presence (Street.WarBoostPercent 160, WarPickPercent 65, WarCooldownPercent 60 in rules.yaml).
+- Driving test keys are F2 and F6.
+
 ## Build 20 (2026-12-05): Phase 5, data layer plus script
 
 - TweakXL data layer (r6/tweaks/RealNRAGE): war bands per gang, hostile rival pairs, police neutral to them, per-faction car lists and the density and clash numbers. TweakXL is optional: the script has the same numbers built in.

@@ -383,11 +383,11 @@ public class NemesisDirector extends ScriptableSystem {
     RNLog("brawl seen: " + NameToString(winner) + " beat " + NameToString(loser) + (IsDefined(lead) ? ", lead " + lead.Name() : ""));
     if IsDefined(lead) {
       let where = this.HideoutText(lead);
-      RNNotify(npc.GetGame(), "V saw the " + RNRules.FactionName(winner) + " beat the " + RNRules.FactionName(loser) + ". "
+      RNNotifyGang(npc.GetGame(), winner, "V saw the " + RNRules.FactionName(winner) + " beat the " + RNRules.FactionName(loser) + ". "
         + RNRules.Title(winner, lead.rank) + " " + lead.Name() + " runs that crew" + (NotEquals(where, "") ? " and holes up at " + where : "")
         + ". Track them from CONTACTS.");
     } else if this.m_brawlCount == 1 {
-      RNNotify(npc.GetGame(), "The " + RNRules.FactionName(winner) + " and the " + RNRules.FactionName(loser) + " are at each other's throats.");
+      RNNotify(npc.GetGame(), RNRules.FactionName(winner) + " and " + RNRules.FactionName(loser) + ":\nAt each other's throats.");
     }
   }
 
@@ -436,7 +436,7 @@ public class NemesisDirector extends ScriptableSystem {
     if !cheatedDeath {
       // If V killed him, V shouldn't know yet: the surprise is when he turns up.
       core.AddEvent(RNEventKind.Swore(), rec.gang, n"", rec.id, 0, rec.rank);
-      RNNotify(npc.GetGame(), RNRules.FactionName(rec.gang) + ": " + rec.Nick() + " will remember you.");
+      RNNotifyGang(npc.GetGame(), rec.gang, rec.Nick() + " will remember you.");
     }
   }
 
@@ -478,6 +478,7 @@ public class NemesisDirector extends ScriptableSystem {
         return; // knocked down by someone else: he'll get up
       }
       street.Shift(rec.gang, RNStreetRules.FearForBeating(), RNStreetRules.RespectForBeating());
+      this.PayBounty(rec);
       rec.fear = RNRules.Clamp(rec.fear + RNStreetRules.FearFromBeating(), 0, 100);
       this.WatchForMercy(npc, rec);
       rec.timesBeatenByV += 1;
@@ -542,6 +543,7 @@ public class NemesisDirector extends ScriptableSystem {
     if IsDefined(helpStreet) {
       helpStreet.OnHelped(rec.gang);
     }
+    this.PayBounty(rec);
     // A burned-out jack-in is never a sure kill (James 16:10): it takes the survival roll straight away, since V
     // is standing right there, and a survivor comes back adapted to how they were down AND to the burnout.
     let burn = this.TakeBurn(id);
@@ -774,7 +776,7 @@ public class NemesisDirector extends ScriptableSystem {
     // Friends swear revenge now; the seat stays empty a while, then the ladder moves up and an heir is named.
     RNWorldSim.OnDeath(core, rec, n"", game);
     rec.seatHeldUntil = core.Now() + RNStoryRules.VacancyHours() * RNRules.Hour();
-    RNNotify(game, rec.Known() + " is dead.");
+    RNNotifyGang(game, rec.gang, rec.Known() + " is dead.");
   }
 
   // A nemesis V killed leaves an heir (James, 05:41): kin who joins the gang at the bottom, after the ladder has moved
@@ -808,7 +810,7 @@ public class NemesisDirector extends ScriptableSystem {
     heir.AddStory(RNStoryKind.Inherited(), cause, dead.district, core.Now(), true, dead.id);
     core.AddEvent(RNEventKind.Inherited(), heir.gang, n"", heir.id, dead.id, heir.rank, cause);
     RNLog("legacy: " + heir.Name() + " joins as heir to " + dead.Name() + (cause > 0 ? ", with " + RNCause.Adaptation(cause) : ""));
-    RNNotify(this.GetGameInstance(), heir.Name() + ", " + dead.Nick() + "'s kin, joined the " + RNRules.FactionName(heir.gang)
+    RNNotifyGang(this.GetGameInstance(), heir.gang, heir.Name() + ", " + dead.Nick() + "'s kin, joined the " + RNRules.FactionName(heir.gang)
       + " to finish what they started" + (cause > 0 ? ", with " + RNCause.Adaptation(cause) + "." : "."));
   }
 
@@ -881,7 +883,7 @@ public class NemesisDirector extends ScriptableSystem {
     rec.AddStory(RNStoryKind.Escaped(), e.cause, district, core.Now(), true, 0);
     core.AddEvent(RNEventKind.Escaped(), rec.gang, n"", rec.id, 0, rec.rank, e.cause);
     RNLog("escaped: " + rec.Describe());
-    RNNotify(game, rec.Known() + " got away.");
+    RNNotifyGang(game, rec.gang, rec.Known() + " got away.");
     if RandRange(0, 100) < 60 {
       RNStreetSystem.Get(game).Send(RNTextKind.Taunt(), rec.id, 0, rec.gang);
     }
@@ -1019,7 +1021,7 @@ public class NemesisDirector extends ScriptableSystem {
       RNLog("hierarchy: " + up.Name() + " steps up to " + RNRules.Title(gang, r));
       core.AddEvent(RNEventKind.StepUp(), gang, n"", up.id, 0, r);
       if up.hate > 0 {
-        RNNotify(this.GetGameInstance(), up.Nick() + " takes the empty seat: now " + RNRules.Title(gang, r) + ".");
+        RNNotifyGang(this.GetGameInstance(), gang, up.Nick() + " takes the empty seat: now " + RNRules.Title(gang, r) + ".");
       }
       if up.HasHistory() {
         up.AddStory(RNStoryKind.Promoted(), 0, up.district, core.Now(), true, r);
@@ -1087,7 +1089,7 @@ public class NemesisDirector extends ScriptableSystem {
       }
       next.queued = false;
       core.AddEvent(RNEventKind.StepUp(), gang, n"", next.id, 0, 1);
-      RNNotify(this.GetGameInstance(), next.Nick() + " has a place again: back with the " + RNRules.FactionName(gang) + " as " + RNRules.Title(gang, 1) + ", still hating V.");
+      RNNotifyGang(this.GetGameInstance(), gang, next.Nick() + " has a place again: back with the " + RNRules.FactionName(gang) + " as " + RNRules.Title(gang, 1) + ", still hating V.");
       RNLog("queue: " + next.Name() + " joins the " + RNRules.FactionName(gang) + " bottom rank");
     }
   }
@@ -1210,9 +1212,9 @@ public class NemesisDirector extends ScriptableSystem {
     RNLog("feud: " + winner.Name() + " (" + RNRules.FactionName(winner.gang) + ") beat " + loser.Name()
       + " (" + RNRules.FactionName(loser.gang) + ")" + (loser.alive ? "" : ", who died"));
     if winner.hate > 0 {
-      RNNotify(this.GetGameInstance(), winner.Nick() + " is making a name: beat " + loser.Nick() + " of the " + RNRules.FactionName(loser.gang) + ".");
+      RNNotifyGang(this.GetGameInstance(), winner.gang, winner.Nick() + " is making a name: beat " + loser.Nick() + " of the " + RNRules.FactionName(loser.gang) + ".");
     } else if !loser.alive && loser.hate > 0 {
-      RNNotify(this.GetGameInstance(), loser.Nick() + " is dead, killed by the " + RNRules.FactionName(winner.gang) + ".");
+      RNNotifyGang(this.GetGameInstance(), loser.gang, loser.Nick() + " is dead, killed by the " + RNRules.FactionName(winner.gang) + ".");
     }
   }
 
@@ -1842,7 +1844,7 @@ public class NemesisDirector extends ScriptableSystem {
       this.StartHunt(core, player, due);
       return;
     }
-    if !this.m_hasStreet && core.Now() >= this.m_nextStreetAt && RandRange(0, 10000) < RNStreetRules.StreetGroupChance() {
+    if !this.m_hasStreet && core.Now() >= this.m_nextStreetAt && RandRange(0, 10000) < this.StreetChanceHere() {
       this.SpawnStreetGroup(core, player);
     }
   }
@@ -3202,6 +3204,32 @@ public class NemesisDirector extends ScriptableSystem {
   // A few of a local faction's ordinary gangers hanging out, with one or two named members no higher than the
   // faction's heat colour. They are the game's own street gangers: they only fight if V starts it, and they go when
   // V moves away. No head is ever among them.
+  // Factions here that are at war with someone (James 13:58: a district at war should show more of it).
+  private func WarFactionsHere() -> array<CName> {
+    let out: array<CName>;
+    let turf = RNTurfSystem.Get(this.GetGameInstance());
+    if !IsDefined(turf) {
+      return out;
+    }
+    for f in RNStreetSystem.Get(this.GetGameInstance()).FactionsHere() {
+      let enemies = turf.Enemies(f);
+      if ArraySize(enemies) > 0 {
+        ArrayPush(out, f);
+      }
+    }
+    return out;
+  }
+
+  // Street group chance per tick: raised where a gang at war has a presence (data: Street.WarBoostPercent, 160 = +60%).
+  private func StreetChanceHere() -> Int32 {
+    let base = RNStreetRules.StreetGroupChance();
+    let war = this.WarFactionsHere();
+    if ArraySize(war) > 0 {
+      return base * RNData.Int("Street.WarBoostPercent", 160) / 100;
+    }
+    return base;
+  }
+
   private func SpawnStreetGroup(core: ref<RealNRAGESystem>, player: ref<PlayerPuppet>) -> Void {
     this.m_nextEventAt = this.RealNow() + 180.0 * core.GapFactor();
     let street = RNStreetSystem.Get(this.GetGameInstance());
@@ -3210,6 +3238,11 @@ public class NemesisDirector extends ScriptableSystem {
       return;
     }
     let gang = here[RandRange(0, ArraySize(here))];
+    // Gangs at war turn up more often than the rest here.
+    let warHere = this.WarFactionsHere();
+    if ArraySize(warHere) > 0 && RandRange(0, 100) < RNData.Int("Street.WarPickPercent", 65) {
+      gang = warHere[RandRange(0, ArraySize(warHere))];
+    }
     let stage = street.FactionStage(gang);
     let named: array<ref<NemesisRecord>>;
     let want = RNStreetRules.StreetGroupNamed(RandRange(0, 100));
@@ -3644,7 +3677,9 @@ public class NemesisDirector extends ScriptableSystem {
     this.m_streetHostile = false;
     this.m_streetNoticed = false;
     this.m_hasStreet = false;
-    this.m_nextStreetAt = core.Now() + RNStreetRules.StreetGroupCooldownHours() * RNRules.Hour() * core.GapFactor();
+    let warNow = this.WarFactionsHere();
+    let coolK = ArraySize(warNow) > 0 ? Cast<Float>(RNData.Int("Street.WarCooldownPercent", 60)) / 100.0 : 1.0;
+    this.m_nextStreetAt = core.Now() + RNStreetRules.StreetGroupCooldownHours() * RNRules.Hour() * core.GapFactor() * coolK;
     RNLog(stale ? "street group gone: it had been there a while" : "street group gone: V moved away");
   }
 
@@ -4043,11 +4078,27 @@ public class NemesisDirector extends ScriptableSystem {
         let lead = this.InformantLead(core, downed);
         if IsDefined(lead) {
           lead.exposed = true;
+          lead.sentBy = e;
+          lead.bounty = 300 + 150 * lead.rank;
           this.AssignHideout(core, lead, new Vector4(0.0, 0.0, 0.0, 1.0), false);
           street.Send(RNTextKind.Job(), lead.id, 0, e);
         }
       }
     }
+  }
+
+  // A faction that sent V this lead pays when V takes him down (beaten or killed), once.
+  private func PayBounty(rec: ref<NemesisRecord>) -> Void {
+    if Equals(rec.sentBy, n"") {
+      return;
+    }
+    let pay = rec.bounty;
+    let from = rec.sentBy;
+    rec.sentBy = n"";
+    rec.bounty = 0;
+    GameInstance.GetTransactionSystem(this.GetGameInstance()).GiveMoney(GetPlayer(this.GetGameInstance()), pay, n"money");
+    RNLog("bounty: " + RNRules.FactionName(from) + " pay " + ToString(pay) + " for " + rec.Name());
+    RNNotifyGang(this.GetGameInstance(), from, "Paid " + ToString(pay) + " eddies for " + rec.Nick() + ".");
   }
 
   // Who would take a lead on rec off V's hands: an enemy at war with his faction, else his faction's worst rival.
