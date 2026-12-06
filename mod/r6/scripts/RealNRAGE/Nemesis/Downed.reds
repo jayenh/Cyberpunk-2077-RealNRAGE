@@ -25,12 +25,8 @@ public abstract class RNIntelMode {
     return RNRules.Clamp(55 - 8 * rank, 15, 55);
   }
 
-  // Holding the key at least this long (seconds) jacks in; a tap questions.
-  public static func HoldSeconds() -> Float { return 0.8; }
   // V must be this close to the body (metres).
   public static func Reach() -> Float { return 2.5; }
-  public static func HubId() -> Int32 { return 770011; }
-
 }
 
 // The prompts shown when V looks at a ganger who is down but alive: [F] Interrogate, [Hold F] Jack in, in the
@@ -42,7 +38,6 @@ public class RNDownedPrompt extends IScriptable {
   private let m_target: wref<ScriptedPuppet>;
   private let m_showing: Bool;
   private let m_listening: Bool;
-  private let m_pressedAt: Float;
   private let m_pressed: Bool;
   private let m_running: Bool;
   // Whether [F] Interrogate is offered: not after a refusal, when only [Hold F] Jack in is left (James 14:36).
@@ -58,9 +53,6 @@ public class RNDownedPrompt extends IScriptable {
   private let m_lastTickAt: Float;
   private let m_panelOn: Bool;
   private let m_hintsOn: Bool;
-  // Shots V fires while looking at them (the player's weapon state goes to Shoot): a shot beside someone scares them.
-  private let m_shots: Int32;
-  private let m_shotListening: Bool;
 
   public func Start(director: ref<NemesisDirector>, game: GameInstance) -> Void {
     if this.m_running {
@@ -69,53 +61,21 @@ public class RNDownedPrompt extends IScriptable {
     this.m_director = director;
     this.m_game = game;
     this.m_running = true;
-    this.Schedule();
-  }
-
-  private func Schedule() -> Void {
-    let cb = new RNDownedPoll();
-    cb.prompt = this;
-    GameInstance.GetDelaySystem(this.m_game).DelayCallback(cb, 0.25, false);
   }
 
   private func Now() -> Float {
     return EngineTime.ToFloat(GameInstance.GetEngineTime(this.m_game));
   }
 
-  // The right-hand weapon's state: 8 is shooting. Counted whenever it happens; spent on whoever V is looking at.
-  protected cb func OnShotState(value: Int32) -> Bool {
-    if value == EnumInt(gamePSMRangedWeaponStates.Shoot) {
-      this.m_shots += 1;
-    }
-    return false;
-  }
-
-  private func ListenForShots() -> Void {
-    if this.m_shotListening {
-      return;
-    }
-    let player = GetPlayer(this.m_game);
-    if !IsDefined(player) {
-      return;
-    }
-    let bb = GameInstance.GetBlackboardSystem(this.m_game).GetLocalInstanced(player.GetEntityID(), GetAllBlackboardDefs().PlayerStateMachine);
-    if IsDefined(bb) {
-      bb.RegisterListenerInt(GetAllBlackboardDefs().PlayerStateMachine.RightWeapon, this, n"OnShotState");
-      this.m_shotListening = true;
-    }
-  }
-
-  public func Poll() -> Void {
-    this.ListenForShots();
-    let target = this.FindTarget();
+  // Four times a second, from NemesisDirector.PollPrompts (one look-at query shared with the vendor talk prompt).
+  public func Poll(look: ref<GameObject>) -> Void {
+    let target = this.FindTarget(look);
     if IsDefined(target) {
       this.Show(target);
       this.TickFear(target);
     } else {
-      this.m_shots = 0;
       this.Hide();
     }
-    this.Schedule();
   }
 
   // Fear of this ganger now, from what V is doing: standing over them with a weapon aimed, chrome out, a hit.
@@ -149,7 +109,6 @@ public class RNDownedPrompt extends IScriptable {
     // Hits no longer scare them (James 20:33: a downed ganger has next to no health, so a fist, a bat or one bullet
     // ended the talk): the count is cleared and nothing is added. Aiming and chrome do the scaring.
     this.m_director.TakeHurt(EntityID.GetHash(npc.GetEntityID()));
-    this.m_shots = 0;
     st.fear = MaxF(RNFearRules.Start(this.m_info.factionFear, this.m_info.beaten), ClampF(f, 0.0, 100.0));
     this.ShowPanel(npc);
   }
@@ -210,14 +169,13 @@ public class RNDownedPrompt extends IScriptable {
   }
 
 
-  private func FindTarget() -> ref<ScriptedPuppet> {
+  private func FindTarget(look: ref<GameObject>) -> ref<ScriptedPuppet> {
     let player = GetPlayer(this.m_game);
     if !IsDefined(player) || !IsDefined(this.m_director) || RNInMenu(this.m_game) || player.IsInCombat()
       || VehicleComponent.IsMountedToVehicle(this.m_game, player) {
       return null;
     }
-    let obj = GameInstance.GetTargetingSystem(this.m_game).GetLookAtObject(player, false, false);
-    let npc = obj as ScriptedPuppet;
+    let npc = look as ScriptedPuppet;
     if !IsDefined(npc) || npc.IsDead() || !ScriptedPuppet.IsDefeated(npc) {
       return null;
     }
@@ -358,12 +316,3 @@ public class RNDownedPrompt extends IScriptable {
   }
 }
 
-public class RNDownedPoll extends DelayCallback {
-  public let prompt: wref<RNDownedPrompt>;
-
-  public func Call() -> Void {
-    if IsDefined(this.prompt) {
-      this.prompt.Poll();
-    }
-  }
-}

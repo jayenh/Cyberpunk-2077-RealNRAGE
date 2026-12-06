@@ -46,8 +46,6 @@ public abstract class RNTalkRules {
   }
   public static func NewsChoice() -> String { return "RNTalkNews"; }
   public static func InfoChoice() -> String { return "RNTalkInfo"; }
-  public static func HubId() -> Int32 { return 770012; }
-  public static func HoldSeconds() -> Float { return 0.8; }
   // Seconds between V's question and the answer.
   public static func ReplyDelay() -> Float { return 1.8; }
 
@@ -734,7 +732,6 @@ public class RNTalkPrompt extends IScriptable {
   private let m_showing: Bool;
   private let m_listening: Bool;
   private let m_pressed: Bool;
-  private let m_pressedAt: Float;
   private let m_running: Bool;
   private let m_busyUntil: Float;
   private let m_lineSeq: Uint64;
@@ -755,35 +752,28 @@ public class RNTalkPrompt extends IScriptable {
     let failed = RNTalkRules.SelfTest();
     RNLog("talk: self-test " + (failed == 0 ? "passed" : "FAILED " + ToString(failed)) + ", " + ToString(RNLines.Count()) + " line pools");
     this.m_running = true;
-    this.Schedule();
-  }
-
-  private func Schedule() -> Void {
-    let cb = new RNTalkPoll();
-    cb.prompt = this;
-    GameInstance.GetDelaySystem(this.m_game).DelayCallback(cb, 0.25, false);
   }
 
   private func Now() -> Float {
     return EngineTime.ToFloat(GameInstance.GetEngineTime(this.m_game));
   }
 
-  public func Poll() -> Void {
-    let target = this.Now() < this.m_busyUntil ? null : this.FindTarget();
+  // Four times a second, from NemesisDirector.PollPrompts (one look-at query shared with the downed-ganger prompt).
+  public func Poll(look: ref<GameObject>) -> Void {
+    let target = this.Now() < this.m_busyUntil ? null : this.FindTarget(look);
     if IsDefined(target) {
       this.Show(target);
     } else {
       this.Hide();
     }
-    this.Schedule();
   }
 
-  private func FindTarget() -> ref<ScriptedPuppet> {
+  private func FindTarget(look: ref<GameObject>) -> ref<ScriptedPuppet> {
     let player = GetPlayer(this.m_game);
     if !IsDefined(player) || !IsDefined(this.m_director) || RNInMenu(this.m_game) {
       return null;
     }
-    let npc = GameInstance.GetTargetingSystem(this.m_game).GetLookAtObject(player, false, false) as ScriptedPuppet;
+    let npc = look as ScriptedPuppet;
     if !IsDefined(npc) || Vector4.Distance(player.GetWorldPosition(), npc.GetWorldPosition()) > RNTalkRules.Reach() {
       return null;
     }
@@ -930,16 +920,6 @@ public class RNTalkPrompt extends IScriptable {
   public func Answer(speaker: wref<GameObject>, speakerName: String, text: String) -> Void {
     this.m_lineSeq += 1ul;
     RNSubtitle.Say(this.m_game, speaker, speakerName, text, 7700120000ul + this.m_lineSeq);
-  }
-}
-
-public class RNTalkPoll extends DelayCallback {
-  public let prompt: wref<RNTalkPrompt>;
-
-  public func Call() -> Void {
-    if IsDefined(this.prompt) {
-      this.prompt.Poll();
-    }
   }
 }
 

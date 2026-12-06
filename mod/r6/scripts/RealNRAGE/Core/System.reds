@@ -36,6 +36,10 @@ public class RealNRAGESystem extends ScriptableSystem {
   // How V last hit each of them (RNCause, +100 when the hit leaves no doubt), beside m_hitByV.
   private let m_hitCause: array<Int32>;
 
+  // Events added since the last PruneDead (not saved). The feed is capped at MaxEvents (150), so its size can't be
+  // used to time the prune: 150 is not a multiple of 20, and pruning stopped for good once the feed was full.
+  private let m_eventsSincePrune: Int32;
+
   // GANGS / WORLD / CONTACTS screen state for the back key (Hooks/InGameMenuBackHook.reds). Not saved.
   private let m_menuScreenOpen: Bool;
   private let m_lastMenuBack: wref<inkPointerEvent>;
@@ -126,6 +130,8 @@ public class RealNRAGESystem extends ScriptableSystem {
         rec.returnAt = now + RNRules.Hour();
       }
     }
+    // Saves made while pruning was stuck (see m_eventsSincePrune) are cleaned up on load.
+    this.PruneDead();
     this.DumpRecords();
   }
 
@@ -134,22 +140,6 @@ public class RealNRAGESystem extends ScriptableSystem {
   }
 
   // ---- records ----
-
-  public func NewRecord(handle: CName, gang: CName, recordID: TweakDBID) -> ref<NemesisRecord> {
-    this.m_nextId += 1;
-    let rec = new NemesisRecord();
-    rec.id = this.m_nextId;
-    rec.handle = handle;
-    rec.gang = gang;
-    rec.recordID = recordID;
-    rec.rank = 1;
-    rec.hate = 0;
-    rec.alive = true;
-    rec.createdAt = GameInstance.GetTimeSystem(this.GetGameInstance()).GetGameTimeStamp();
-    ArrayPush(this.m_records, rec);
-    RNLog("new record " + rec.Describe());
-    return rec;
-  }
 
   // A Phase 1 nemesis, made from a real gang member V met.
   public func NewNemesis(gang: CName, recordID: TweakDBID, appearance: CName, female: Bool) -> ref<NemesisRecord> {
@@ -189,7 +179,9 @@ public class RealNRAGESystem extends ScriptableSystem {
       rec.familyIdx = RandRange(0, ArraySize(fams));
       let roll = RandRange(0, 100);
       rec.nameStyle = roll < 50 ? 0 : (roll < 80 ? 1 : 2);
-      let name = rec.Name();
+      // Built from the lists fetched above (RNNames.Format would rebuild them); the same layout as RNNames.Format.
+      let nick = RNNames.Pick(nicks, rec.nickIdx);
+      let name = RealNRAGESystem.FormatName(RNNames.Pick(given, rec.givenIdx), nick, RNNames.Pick(fams, rec.familyIdx), rec.nameStyle);
       let clash = false;
       let nickEverUsed = false;
       for other in this.m_records {
@@ -197,7 +189,7 @@ public class RealNRAGESystem extends ScriptableSystem {
           if Equals(other.Name(), name) {
             clash = true;
           }
-          if Equals(other.Nick(), rec.Nick()) {
+          if Equals(other.Nick(), nick) {
             nickEverUsed = true;
             if other.alive {
               clash = true;
@@ -207,6 +199,7 @@ public class RealNRAGESystem extends ScriptableSystem {
       }
       if !clash {
         if !nickEverUsed {
+          rec.ClearNameCache();
           return;
         }
         if !fallbackSet {
@@ -225,6 +218,17 @@ public class RealNRAGESystem extends ScriptableSystem {
       rec.familyIdx = fbFam;
       rec.nameStyle = fbStyle;
     }
+    rec.ClearNameCache();
+  }
+
+  // Styles: 0 = Given "Nick" Family, 1 = "Nick" Family, 2 = Given "Nick" (as RNNames.Format).
+  public static func FormatName(g: String, nick: String, f: String, style: Int32) -> String {
+    let n = "\"" + nick + "\"";
+    switch style {
+      case 1: return n + " " + f;
+      case 2: return g + " " + n;
+    }
+    return g + " " + n + " " + f;
   }
 
   // A title for a survivor (RNEpithets, index + 1). Mostly one about how he nearly died, sometimes (and after more
@@ -289,6 +293,19 @@ public class RealNRAGESystem extends ScriptableSystem {
     return n;
   }
 
+  // CountAt for every rank of a gang in one pass over the records: index = rank (0..MaxRank).
+  public func SeatCounts(gang: CName) -> array<Int32> {
+    let counts: array<Int32>;
+    ArrayResize(counts, RNRules.MaxRank() + 1);
+    let now = this.Now();
+    for rec in this.m_records {
+      if rec.rank >= 0 && rec.rank <= RNRules.MaxRank() && rec.HoldsSeat(now) && !rec.IsSpike() && Equals(rec.gang, gang) {
+        counts[rec.rank] += 1;
+      }
+    }
+    return counts;
+  }
+
   // Living members of a gang at a rank.
   public func CountAt(gang: CName, rank: Int32) -> Int32 {
     let n = 0;
@@ -332,7 +349,8 @@ public class RealNRAGESystem extends ScriptableSystem {
     while ArraySize(this.m_events) > RNRules.MaxEvents() {
       ArrayErase(this.m_events, 0);
     }
-    if ArraySize(this.m_events) % 20 == 0 {
+    this.m_eventsSincePrune += 1;
+    if this.m_eventsSincePrune >= 20 {
       this.PruneDead();
     }
   }
@@ -340,12 +358,19 @@ public class RealNRAGESystem extends ScriptableSystem {
   // Off-screen deaths pile up. The dead are forgotten once nothing points at them: kept if V knew them (hate > 0)
   // or the news still mentions them.
   public func PruneDead() -> Void {
+    this.m_eventsSincePrune = 0;
+    // Everyone the news mentions, gathered once (a native ArrayContains per record instead of a scan of the feed).
+    let inNews: array<Int32>;
+    for e in this.m_events {
+      ArrayPush(inNews, e.recId);
+      ArrayPush(inNews, e.otherRecId);
+    }
     let i = ArraySize(this.m_records) - 1;
     let removed = 0;
     while i >= 0 {
       let r = this.m_records[i];
       // A story with V (the FALLEN list, heirs) keeps them too.
-      if !r.alive && !r.IsSpike() && r.hate == 0 && ArraySize(r.story) == 0 && !this.InNews(r.id) {
+      if !r.alive && !r.IsSpike() && r.hate == 0 && ArraySize(r.story) == 0 && !ArrayContains(inNews, r.id) {
         ArrayErase(this.m_records, i);
         removed += 1;
       }
@@ -354,15 +379,6 @@ public class RealNRAGESystem extends ScriptableSystem {
     if removed > 0 {
       RNLog("pruned " + ToString(removed) + " forgotten dead");
     }
-  }
-
-  private func InNews(id: Int32) -> Bool {
-    for e in this.m_events {
-      if e.recId == id || e.otherRecId == id {
-        return true;
-      }
-    }
-    return false;
   }
 
   public func Events() -> array<ref<RNEvent>> {
@@ -398,7 +414,6 @@ public class RealNRAGESystem extends ScriptableSystem {
   public func CycleHeatPace() -> Void {
     this.m_heatPace = (this.m_heatPace + 1) % 3;
   }
-  public func HuntFreq() -> Int32 { return this.m_huntFreq; }
   public func CycleHuntFreq() -> Void { this.m_huntFreq = (this.m_huntFreq + 1) % 3; }
   public func HuntFreqName() -> String {
     if this.m_huntFreq == 1 { return "FREQUENT"; }
@@ -609,7 +624,6 @@ public func RNShowNotice(game: GameInstance, msg: String) -> Void {
 public class RNNoticeQueue extends DelayCallback {
   public let core: wref<RealNRAGESystem>;
 
-  public static func ShowSeconds() -> Float { return 5.0; }
   // Long enough to read: 7 s for a short notice, more for a long one (text messages up to 16 s). James 20:20; two
   // more seconds for the long lead texts (James 16:54, 2026-12-06).
   public static func SecondsFor(msg: String) -> Float {

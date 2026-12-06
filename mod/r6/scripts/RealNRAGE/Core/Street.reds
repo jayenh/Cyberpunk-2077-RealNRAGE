@@ -357,7 +357,6 @@ public abstract class RNStreetRules {
   public static func StreetCloseDistance() -> Float { return 6.0; }
   public static func StreetFaceDistance() -> Float { return 3.0; }
   public static func StreetArmedDistance() -> Float { return 12.0; }
-  public static func StreetAngerLimit() -> Float { return 3.0; }
   public static func StreetAnger(anger: Float, d: Float, armed: Bool, dt: Float) -> Float {
     let add = 0.0;
     if d <= RNStreetRules.StreetFaceDistance() {
@@ -588,8 +587,7 @@ public class RNStreetSystem extends ScriptableSystem {
   }
 
   public func OnAttach() -> Void {
-    let failed = RNStreetRules.SelfTest();
-    RNLog("street rules self-test: " + (failed == 0 ? "all passed" : ToString(failed) + " FAILED"));
+    // The street rules' own self-test runs inside RNRules.SelfTest (Core/System.reds OnAttach).
     RNLog("traffic rules self-test: " + (RNTrafficRules.SelfTest() ? "all passed" : "FAILED"));
   }
 

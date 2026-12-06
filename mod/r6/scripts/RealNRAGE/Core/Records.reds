@@ -103,6 +103,11 @@ public class NemesisRecord {
     return this.alive && !this.presumedDead && !this.queued;
   }
 
+  // An active member of this faction's own hierarchy (not V's crew, not a Phase 0 spike record).
+  public func ServesIn(gang: CName) -> Bool {
+    return this.Active() && !this.IsSpike() && !this.crew && Equals(this.gang, gang);
+  }
+
   // Handed over to their old gang while its bottom rank was full (James 19:41): they wait in a queue, off the ladder, and
   // take a bottom seat when one opens (NemesisDirector.TakeFromQueue). They still hate V and may hunt.
   public persistent let queued: Bool;
@@ -233,7 +238,31 @@ public class NemesisRecord {
     return NotEquals(this.handle, n"");
   }
 
+  // Built once and kept (not saved): a name is put together from the faction's full name lists, which the generated
+  // RNNames functions rebuild on every call. Call ClearNameCache after changing anything the name is made from.
+  private let m_nameCache: String;
+  private let m_nickCache: String;
+
+  public func ClearNameCache() -> Void {
+    this.m_nameCache = "";
+    this.m_nickCache = "";
+  }
+
   public func Name() -> String {
+    if StrLen(this.m_nameCache) == 0 {
+      this.m_nameCache = this.BuildName();
+    }
+    return this.m_nameCache;
+  }
+
+  public func Nick() -> String {
+    if StrLen(this.m_nickCache) == 0 {
+      this.m_nickCache = this.BuildNick();
+    }
+    return this.m_nickCache;
+  }
+
+  private func BuildName() -> String {
     if this.IsSpike() {
       return NameToString(this.handle);
     }
@@ -243,7 +272,7 @@ public class NemesisRecord {
     return RNNames.Format(this.NameGang(), this.female, this.nameStyle, this.givenIdx, this.nickIdx, this.familyIdx);
   }
 
-  public func Nick() -> String {
+  private func BuildNick() -> String {
     if this.IsSpike() {
       return NameToString(this.handle);
     }
@@ -498,7 +527,6 @@ public abstract class RNFate {
   public static func JoinedV() -> Int32 { return 5; }
   // Phase 3.
   public static func Betrayed() -> Int32 { return 6; }
-  public static func Defected() -> Int32 { return 7; }
 
   public static func Label(f: Int32) -> String {
     switch f {

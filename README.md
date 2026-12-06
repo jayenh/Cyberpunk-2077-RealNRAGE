@@ -20,6 +20,14 @@ See [docs/PLAN.md](docs/PLAN.md).
 
 The newest builds, newest first. **Needs testing** means built and checked by the compiler but not yet confirmed in game. Every build since the start is in [CHANGELOG.md](CHANGELOG.md).
 
+### Build 30 (2026-12-06): faster ticks, smaller saves, dead code removed
+
+| Feature | State |
+| --- | --- |
+| **Saves stop growing**: gang members who die off-screen are cleared from the save again once nobody remembers them. The clean-up had stopped for good once the news feed filled up; older saves are cleaned when they load | Needs testing |
+| **Lighter background work**: the 10-second tick counts each gang's ranks in one pass, names are worked out once instead of every time they're shown, the downed-ganger and vendor prompts share one check, and gang look templates no longer all stay loaded | Needs testing |
+| **Unused code removed** (left over from earlier builds); nothing you can see should change | Needs testing |
+
 ### Build 29 (2026-12-06): hunts stay out of apartments
 
 | Feature | State |
