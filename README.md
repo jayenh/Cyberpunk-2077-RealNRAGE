@@ -227,7 +227,7 @@ Cyberpunk 2077 **2.5** on PC (Steam, GOG or Epic), with these frameworks:
    - GOG: `C:\Program Files (x86)\GOG Galaxy\Games\Cyberpunk 2077`
    - Epic: `C:\Program Files\Epic Games\Cyberpunk2077`
 3. **Install the mod.** Easiest: **Code > Download ZIP** on this page, extract it, and double-click **`install.bat`**.
-   It finds your game folder, shows a link to the code it is about to install, asks, then installs. Run it again
+   It asks where your game is (with step-by-step help), checks the requirements, shows a link to the code it is about to install, asks, then installs. Run it again
    any time: if there is a newer version it shows a link to what changed and asks before updating. No Git needed.
    (`install.bat` runs `tools\install.ps1`; `-Uninstall` removes the mod.) Or choose one of these:
    - **By hand:** download this repository (Code > Download ZIP), open its `mod\` folder, and copy everything inside
