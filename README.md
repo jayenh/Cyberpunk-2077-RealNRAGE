@@ -24,7 +24,7 @@ The newest builds, newest first. **Needs testing** means built and checked by th
 
 | Feature | State |
 | --- | --- |
-| **The heat bar runs 0 to 500** instead of 0 to 100: the same gains and cooling now take five times as long. Stages start at 50, 125, 225 and 350; a contract at 450 | Needs testing |
+| **The heat bar is bigger and has a Heat speed setting** (CONTACTS > Settings): fast 100 points, normal 500, slow 1000. Gains and cooling stay the same size, so a bigger bar is slower. Stages sit at 10, 25, 45 and 70 percent of the bar, a contract at 90 percent. The bar sizes are in `rules.yaml` (`Heat.BarFast`, `BarNormal`, `BarSlow`; needs TweakXL) | Needs testing |
 
 ### Build 27 (2026-12-06): calmer hunts, safer interrogation, tidier leads
 

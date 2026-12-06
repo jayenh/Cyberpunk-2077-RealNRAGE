@@ -217,16 +217,21 @@ public abstract class RNStreetRules {
   // puts a higher rank of its hierarchy out in the world (sightings, tracked leads) and makes its ordinary gangers
   // tougher. It never stops a member with a grudge from hunting V (except the head, who also needs a lead).
   //   stage 1 from 0: recruits; 2 from 10: rank 2; 3 from 25: rank 3; 4 from 45: rank 4; 5 from 70: the head.
-  public static func HeatMax() -> Int32 { return 500; }
+  // The bar's size is the "Heat speed" setting (James 20:52): fast 100, normal 500, slow 1000. Gains and cooling
+  // are in points, so a bigger bar is slower. Stages sit at 10, 25, 45 and 70 percent of it.
+  public static func HeatMax() -> Int32 { return RNHeatScale.Size(); }
+
+  // A percentage of the bar, in points.
+  public static func HeatPct(pct: Int32) -> Int32 { return RNHeatScale.Size() * pct / 100; }
 
   public static func StageThreshold(stage: Int32) -> Int32 {
     switch RNRules.Clamp(stage, 1, 5) {
       case 1: return 0;
-      case 2: return 50;
-      case 3: return 125;
-      case 4: return 225;
+      case 2: return RNStreetRules.HeatPct(10);
+      case 3: return RNStreetRules.HeatPct(25);
+      case 4: return RNStreetRules.HeatPct(45);
     }
-    return 350;
+    return RNStreetRules.HeatPct(70);
   }
 
   public static func Stage(notoriety: Int32) -> Int32 {
@@ -469,6 +474,8 @@ public abstract class RNStreetRules {
   }
 
   public static func SelfTest() -> Int32 {
+    let keepMax = RNHeatScale.Size();
+    RNHeatScale.Set(500);
     let failed = 0;
     failed += RNRules.Expect("heads never defect", RNStreetRules.JoinPercent(5, 0, 100, 3), 0);
     failed += RNRules.Expect("street: far away cools", Cast<Int32>(RNStreetRules.StreetAnger(1.0, 20.0, false, 0.5) * 10.0), 5);
@@ -512,6 +519,7 @@ public abstract class RNStreetRules {
     failed += RNRules.Expect("no head on the street", RNStreetRules.StreetRank(5, 0), 4);
     failed += RNRules.Expect("revealed kill heat", RNStreetRules.FearForKillingRevealed(2), 20);
     failed += RNRules.Expect("stages", RNStreetRules.Stage(0) * 10000 + RNStreetRules.Stage(50) * 1000 + RNStreetRules.Stage(224) * 100 + RNStreetRules.Stage(225) * 10 + RNStreetRules.Stage(500), 12345);
+    RNHeatScale.Set(keepMax);
     return failed;
   }
 }

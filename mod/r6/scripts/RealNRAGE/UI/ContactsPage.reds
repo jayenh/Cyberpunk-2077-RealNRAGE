@@ -730,6 +730,7 @@ public class RNContactsPage extends IScriptable {
   private func FillSettings(core: ref<RealNRAGESystem>) -> Void {
     this.Action(this.m_settings, "Event density: " + core.DensityName(), "How often street groups and world events turn up (hunts have their own setting). Click to change: normal, low, high.", 8, 0, n"");
     this.Action(this.m_settings, "Hunt frequency: " + core.HuntFreqName(), "How often a hunt starts: frequent (about every 5 minutes), normal (10) or infrequent (20), after a cooldown and at a random moment. Each gang sends at most two at once. Click to change.", 13, 0, n"");
+    this.Action(this.m_settings, "Heat speed: " + core.HeatPaceName(), "How fast the heat bar fills and cools. The bar is 100 points on fast, 500 on normal and 1000 on slow; every gain and cooling stays the same size, so a bigger bar is slower. Click to change.", 14, 0, n"");
     this.Action(this.m_settings, "Fondness: " + (core.RomanceOff() ? "OFF" : "ON"), "Whether people V gets close to can grow fond of V: warm texts and greetings, nothing more. Click to switch.", 10, 0, n"");
     this.Action(this.m_settings, "Gang vehicles: " + (core.VehiclesOn() ? "ON" : "OFF"), "Experimental. Gang cars and bikes: parked by street groups, bringing hunters and rivals, and driving the roads. Click to switch.", 11, 0, n"");
     this.Action(this.m_settings, "Respec V", "Refunds every attribute point and perk so you can spend them again. Free. Asks first.", 12, 0, n"");
@@ -806,12 +807,14 @@ public class RNContactsPage extends IScriptable {
       this.OpenConfirm(i);
       return;
     }
-    if this.m_kinds[i] == 8 || this.m_kinds[i] == 9 || this.m_kinds[i] == 10 || this.m_kinds[i] == 11 || this.m_kinds[i] == 13 {
+    if this.m_kinds[i] == 8 || this.m_kinds[i] == 9 || this.m_kinds[i] == 10 || this.m_kinds[i] == 11 || this.m_kinds[i] == 13 || this.m_kinds[i] == 14 {
       let sys = RealNRAGESystem.Get(this.m_game);
       if this.m_kinds[i] == 8 {
         sys.CycleDensity();
       } else if this.m_kinds[i] == 13 {
         sys.CycleHuntFreq();
+      } else if this.m_kinds[i] == 14 {
+        sys.CycleHeatPace();
       } else if this.m_kinds[i] == 10 {
         sys.ToggleRomance();
       } else if this.m_kinds[i] == 11 {

@@ -2049,8 +2049,8 @@ public class NemesisDirector extends ScriptableSystem {
     let core = RealNRAGESystem.Get(this.GetGameInstance());
     let gang = this.AngriestFaction(core);
     let city = RNStreetSystem.Get(this.GetGameInstance()).CityStanding(gang);
-    city.fear = RNRules.Clamp(city.fear + 50, 0, RNStreetRules.HeatMax());
-    RNNotify(this.GetGameInstance(), "RealNRAGE dev: the " + RNRules.FactionName(gang) + " fear V " + ToString(city.fear) + " / 500.");
+    city.fear = RNRules.Clamp(city.fear + RNStreetRules.HeatPct(10), 0, RNStreetRules.HeatMax());
+    RNNotify(this.GetGameInstance(), "RealNRAGE dev: the " + RNRules.FactionName(gang) + " fear V " + ToString(city.fear) + " / " + ToString(RNStreetRules.HeatMax()) + ".");
   }
 
   private func TickHunt(core: ref<RealNRAGESystem>, player: ref<PlayerPuppet>) -> Void {

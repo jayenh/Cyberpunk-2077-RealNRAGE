@@ -6,7 +6,7 @@ Details of how each system works are in `docs/` (PLAN, PHASE1, PHASE2, PHASE3).
 
 ## Build 28 (2026-12-06): heat bar 0 to 500
 
-- The heat bar runs 0 to 500 (was 0 to 100). Gains, cooling and everything else stay as they were, so it fills five times more slowly: stages start at 0, 50, 125, 225 and 350; a contract at 450, lifted below 350. Only the city-wide standing is rescaled; district standing is still 0 to 100. Sit-down tribute extra is 12 per heat point (was 60 on the old scale). Saves keep their numbers, so existing heat looks lower.
+- Heat speed setting (CONTACTS > Settings): the bar is 100 (fast), 500 (normal) or 1000 (slow) points. Gains and cooling are unchanged, so a bigger bar is slower. Stages at 10/25/45/70 percent, contract at 90 percent, lifted below 70. The size is a TweakDB flat (`Heat.Bar`, set from the save's setting on load and on change). Only the city-wide standing is rescaled; district standing stays 0 to 100. Saves keep their raw numbers.
 - Named vendors have private line pools (Viktor, Claire, Misty, Yoko) and the generic vendor lines got Night City slang.
 
 ## Build 27 (2026-12-06): calmer hunts, safer interrogation, tidier leads

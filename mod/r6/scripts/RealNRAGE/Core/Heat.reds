@@ -13,9 +13,16 @@ module RealNRAGE.Core
 // Ways down: lay low (heat drains each world turn V leaves them alone), a sit-down through a fixer (tribute that
 // also knocks the heat down a stage), work for them against an enemy at war, give up a rival's member to them, or
 // send a defector home. Anyone with a grudge still hunts V, and a head still needs a lead, whatever the heat.
+// The size of the heat bar in points, set from the Heat speed setting when the system starts or the setting changes.
+// (A static field can't be assigned in redscript, so the size lives in a TweakDB flat, RealNRAGE.Heat.Bar.)
+public abstract class RNHeatScale {
+  public static func Size() -> Int32 { return TweakDBInterface.GetInt(t"RealNRAGE.Heat.Bar", 500); }
+  public static func Set(size: Int32) -> Void { TweakDBManager.SetFlat(t"RealNRAGE.Heat.Bar", size); }
+}
+
 public abstract class RNHeatRules {
-  public static func ContractAt() -> Int32 { return 450; }
-  public static func ContractEndsAt() -> Int32 { return 350; }
+  public static func ContractAt() -> Int32 { return RNStreetRules.HeatPct(90); }
+  public static func ContractEndsAt() -> Int32 { return RNStreetRules.HeatPct(70); }
 
   public static func HasContract(heat: Int32, had: Bool) -> Bool {
     return had ? heat >= RNHeatRules.ContractEndsAt() : heat >= RNHeatRules.ContractAt();
@@ -47,7 +54,7 @@ public abstract class RNHeatRules {
   }
   // A sit-down costs more the hotter it is.
   public static func SitDownExtra(heat: Int32) -> Int32 {
-    return 12 * heat;
+    return 6000 * heat / RNHeatScale.Size();
   }
 
   // Working for them: V downs a member of a faction they are at war with.
@@ -100,11 +107,14 @@ public abstract class RNHeatRules {
   }
 
   public static func SelfTest() -> Int32 {
+    let keepMax = RNHeatScale.Size();
+    RNHeatScale.Set(500);
     let failed = 0;
-    if RNHeatRules.HasContract(89, false) || !RNHeatRules.HasContract(90, false) { failed += 1; }
-    if !RNHeatRules.HasContract(70, true) || RNHeatRules.HasContract(69, true) { failed += 1; }
+    if RNHeatRules.HasContract(449, false) || !RNHeatRules.HasContract(450, false) { failed += 1; }
+    if !RNHeatRules.HasContract(350, true) || RNHeatRules.HasContract(349, true) { failed += 1; }
     if RNHeatRules.CoolFear(3, 4) != 0 || RNHeatRules.CoolRespect(-3, 4) != 0 || RNHeatRules.CoolRespect(20, 4) != 20 { failed += 1; }
     if RNHeatRules.SitDownTarget(475) != 225 || RNHeatRules.SitDownTarget(150) != 50 || RNHeatRules.SitDownTarget(25) != 0 { failed += 1; }
+    RNHeatScale.Set(keepMax);
     if failed > 0 {
       RNLog("heat rules self-test: " + ToString(failed) + " FAILED");
     }

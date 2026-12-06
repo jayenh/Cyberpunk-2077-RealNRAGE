@@ -384,7 +384,7 @@ public class RNGangPage extends IScriptable {
       this.Line("Cools when V leaves them alone (faster away from their turf), with a sit-down (CONTACTS), by hurting their enemies at war, or by giving them a lead.", 24, n"Regular", RNUi.Grey());
       this.Line("Anyone with a grudge hunts V whatever the stage.", 26, n"Regular", RNUi.Grey());
       this.Line("V'S STANDING", 30, n"Medium", RNUi.Red());
-      this.Line("Night City: " + RNStreetRules.StandingLabel(RNStreetRules.Standing(city.fear / 5, city.respect / 5))
+      this.Line("Night City: " + RNStreetRules.StandingLabel(RNStreetRules.Standing(city.fear * 100 / RNStreetRules.HeatMax(), city.respect * 100 / RNStreetRules.HeatMax()))
         + "  (fear " + ToString(city.fear) + ", respect " + ToString(city.respect) + ")", 28, n"Regular", RNUi.White());
       let shown = 0;
       for d in street.StandingsFor(this.m_gang) {
