@@ -45,6 +45,18 @@ public abstract class RNSpawnSpot {
       || StrContains(name, "Lizzie") || StrContains(name, "Hideout") || StrContains(name, "Motel");
   }
 
+  // Shops and the like: a named area with a counter, where a hunt must not come (James 20:33: a hunter spawned in
+  // Misty's shop during a tarot reading, and the crew who came to help got stuck inside). Pure, so it can be self-tested.
+  public static func ShopPlace(name: String) -> Bool {
+    return StrContains(name, "Shop") || StrContains(name, "Store") || StrContains(name, "Clinic") || StrContains(name, "Vendor");
+  }
+
+  // V is busy: in a dialogue or scene (the game raises the scene tier), a vendor screen, or inside a shop. Nothing
+  // new is sent after V while this holds, and not for a short while after (Director.m_calmAt).
+  public static func Busy(game: GameInstance, player: ref<PlayerPuppet>) -> Bool {
+    return PlayerPuppet.GetSceneTier(player) >= 2 || RNSpawnSpot.ShopPlace(RNSpawnSpot.Place(game));
+  }
+
   // The zone the game reports for V (PSM Zones): 0 default/not yet set (right after a load), 1 public, 2 safe, 3 restricted, 4 dangerous.
   public static func Zone(game: GameInstance, player: ref<PlayerPuppet>) -> Int32 {
     let bb = GameInstance.GetBlackboardSystem(game).GetLocalInstanced(player.GetEntityID(), GetAllBlackboardDefs().PlayerStateMachine);

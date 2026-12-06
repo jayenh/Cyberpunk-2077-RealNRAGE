@@ -36,6 +36,9 @@ RealNRAGE.Cars.Animals: [ Vehicle.v_standard2_thorton_colby, Vehicle.v_standard2
 RealNRAGE.Cars.VoodooBoys: [ Vehicle.v_standard25_mahir_supron, Vehicle.v_standard2_archer_hella ]
 RealNRAGE.Cars.Scavengers: [ Vehicle.v_standard2_thorton_colby, Vehicle.v_standard2_villefort_cortes ]
 RealNRAGE.Cars.Wraiths: [ Vehicle.v_standard2_archer_quartz, Vehicle.v_sport2_quadra_type66 ]
+RealNRAGE.Cars.Arasaka: [ Vehicle.v_standard25_villefort_columbus_arasaka, Vehicle.v_standard2_villefort_cortes_arasaka ]
+# Barghest has no verified livery record yet (James 19:54): plain cars until the census shows the real names.
+RealNRAGE.Cars.Barghest: [ Vehicle.v_standard2_thorton_colby, Vehicle.v_standard25_mahir_supron, Vehicle.v_standard2_archer_quartz ]
 RealNRAGE.Cars.Militech: [ Vehicle.v_utility4_militech_behemoth ]
 RealNRAGE.Cars.Mox: [ Vehicle.v_standard25_mahir_mox ]
 RealNRAGE.Cars.NCPD: [ Vehicle.v_standard3_chevalier_emperor_police, Vehicle.v_standard2_archer_hella_police_prevention ]
@@ -54,3 +57,11 @@ RealNRAGE.Hunts.PoolPerGang: 2
 # The same member does not hunt again for this many game minutes after their last hunt began (at normal; half at
 # frequent, double at infrequent).
 RealNRAGE.Hunts.MemberGapGameMinutes: 60
+
+# 1 = after a talk with a vendor the talk choices come back at once; 0 = V walks off and back (safer: a crash was seen
+# opening a vendor's inventory right after buying info).
+RealNRAGE.Talk.RefreshChoices: 0
+
+# Leads V holds: most at once (the oldest cold one drops), and game hours before an unfollowed lead goes cold.
+RealNRAGE.Leads.Max: 8
+RealNRAGE.Leads.ExpireGameHours: 24

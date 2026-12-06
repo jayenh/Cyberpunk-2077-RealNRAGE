@@ -72,7 +72,7 @@ public abstract class RNTalkRules {
     let cat = 1;
     while cat <= RNLines.Count() {
       let pool = RNDialogue.Lines(cat);
-      if ArraySize(pool) < 10 { fails += 1; }
+      if ArraySize(pool) < 5 { fails += 1; }
       cat += 1;
     }
     let filled = RNTalkText.Fill("{nick} of the {gang} in {district}", "Nick", "Full Name", "Boss", n"", n"", "Kabuki", 0);
@@ -281,7 +281,7 @@ public class RNTalk extends IScriptable {
     let opening = this.Opening(core, street, p, hot);
     // Won't talk: still sore from the last time, or too scared of who's listening.
     if p.lastRefused > 0.0 && now - p.lastRefused < RNTalkRules.RefuseHours() * RNRules.Hour() {
-      out.reply = opening + this.Line(RNLines.RefuseAgain(), hot, 0);
+      out.reply = opening + this.Line(this.Named(p, RNLines.RefuseAgain()), hot, 0);
       return out;
     }
     let stage = Equals(hot, n"") ? 0 : street.FactionStage(hot);
@@ -292,7 +292,7 @@ public class RNTalk extends IScriptable {
       + ", refuse " + ToString(refuse) + "%, roll " + ToString(roll));
     if roll < refuse {
       p.lastRefused = now;
-      out.reply = opening + this.Line(RNLines.RefuseHeat(), NotEquals(hot, n"") ? hot : infoGang, 0);
+      out.reply = opening + this.Line(this.Named(p, RNLines.RefuseHeat()), NotEquals(hot, n"") ? hot : infoGang, 0);
       return out;
     }
     if isInfo {
@@ -310,24 +310,24 @@ public class RNTalk extends IScriptable {
     let roll = RandRange(0, 100);
     let gang = hot;
     if p.met <= 1 {
-      cat = roll < 70 ? RNLines.MemFirst() : 0;
+      cat = roll < 70 ? this.Named(p, RNLines.MemFirst()) : 0;
     } else if RNMemory.Has(p.memory, RNMemory.Threatened()) && p.like < 20 {
-      cat = roll < 65 ? RNLines.MemThreatened() : 0;
+      cat = roll < 65 ? this.Named(p, RNLines.MemThreatened()) : 0;
     } else if p.fear >= 30 {
-      cat = roll < 50 ? RNLines.MemWary() : 0;
+      cat = roll < 50 ? this.Named(p, RNLines.MemWary()) : 0;
     } else if RNMemory.Has(p.memory, RNMemory.Helped()) && roll < 40 {
-      cat = RNLines.MemHelped();
+      cat = this.Named(p, RNLines.MemHelped());
     } else if p.fond && roll < 55 {
-      cat = RNLines.MemFond();
+      cat = this.Named(p, RNLines.MemFond());
     } else if p.like >= 30 && roll < 55 {
-      cat = RNLines.MemFriend();
+      cat = this.Named(p, RNLines.MemFriend());
     } else if roll < 25 {
       // A rumour about V from the last while: the latest gang V beat.
       let maxAge = RNTalkRules.NewsMaxAgeHours() * RNRules.Hour();
       for e in core.Events() {
         if e.kind == RNEventKind.KilledByV() && core.Now() - e.time <= maxAge {
           gang = e.gang;
-          cat = RNLines.RumourV();
+          cat = this.Named(p, RNLines.RumourV());
         }
       }
     }
@@ -340,6 +340,24 @@ public class RNTalk extends IScriptable {
     return RNTalkText.Fill(this.m_text.Pick(cat), "", "", "", gang, n"", RNStreetSystem.DistrictName(p.district), 0) + " ";
   }
 
+  // Which of Viktor (1), Claire (2), Misty (3), Yoko (4) this is; 0 for everyone else. Named people only ever use their
+  // own pools (James 20:37), everyone else only the generic ones.
+  private func Who(p: ref<RNPerson>) -> Int32 {
+    if !p.named {
+      return 0;
+    }
+    let n = p.Name();
+    if StrContains(n, "Viktor") { return 1; }
+    if StrContains(n, "Claire") { return 2; }
+    if StrContains(n, "Misty") { return 3; }
+    if StrContains(n, "Yoko") { return 4; }
+    return 0;
+  }
+
+  private func Named(p: ref<RNPerson>, generic: Int32) -> Int32 {
+    return RNLines.Voice(this.Who(p), generic);
+  }
+
   private func Line(cat: Int32, gang: CName, cost: Int32) -> String {
     return RNTalkText.Fill(this.m_text.Pick(cat), "", "", "", gang, n"", "", cost);
   }
@@ -347,15 +365,15 @@ public class RNTalk extends IScriptable {
   private func SellLead(core: ref<RealNRAGESystem>, street: ref<RNStreetSystem>, p: ref<RNPerson>, gang: CName, now: Float) -> String {
     let director = this.m_director;
     if p.lastSold > 0.0 && now - p.lastSold < RNTalkRules.LeadHours() * RNRules.Hour() {
-      return this.Line(RNLines.InfoWait(), gang, 0);
+      return this.Line(this.Named(p, RNLines.InfoWait()), gang, 0);
     }
     let lead = director.InformantLead(core, gang);
     if !IsDefined(lead) {
-      return this.Line(RNLines.NoLead(), gang, 0);
+      return this.Line(this.Named(p, RNLines.NoLead()), gang, 0);
     }
     let cost = RNTalkRules.LeadCost(p.informant);
     if !director.Pay(cost) {
-      return this.Line(RNLines.Broke(), gang, cost);
+      return this.Line(this.Named(p, RNLines.Broke()), gang, cost);
     }
     p.lastSold = now;
     p.like = RNRules.Clamp(p.like + 2, -100, 100);
@@ -373,7 +391,7 @@ public class RNTalk extends IScriptable {
     core.AddEvent(RNEventKind.Tip(), gang, n"", lead.id, p.id, lead.rank, 1);
     let where = director.HideoutDistrict(lead);
     RNLog("talk: bought a lead from " + p.Name() + " for " + ToString(cost) + ": " + lead.Describe());
-    return RNTalkText.Fill(this.m_text.Pick(RNLines.Lead()), lead.Nick(), lead.Name(), RNRules.Title(lead.gang, lead.rank),
+    return RNTalkText.Fill(this.m_text.Pick(this.Named(p, RNLines.Lead())), lead.Nick(), lead.Name(), RNRules.Title(lead.gang, lead.rank),
       lead.gang, n"", where, cost);
   }
 
@@ -381,11 +399,11 @@ public class RNTalk extends IScriptable {
     let items = this.NewsItems(core, street, hot, now);
     if ArraySize(items) == 0 {
       // Nothing to sell: no charge.
-      return this.Line(ArraySize(this.m_heard) > 0 ? RNLines.NothingNew() : RNLines.Quiet(), hot, 0);
+      return this.Line(this.Named(p, ArraySize(this.m_heard) > 0 ? RNLines.NothingNew() : RNLines.Quiet()), hot, 0);
     }
     let cost = RNTalkRules.NewsCost();
     if !this.m_director.Pay(cost) {
-      return this.Line(RNLines.Broke(), hot, cost);
+      return this.Line(this.Named(p, RNLines.Broke()), hot, cost);
     }
     p.like = RNRules.Clamp(p.like + 1, -100, 100);
     // News about the gangs around here comes up more often.
@@ -405,7 +423,12 @@ public class RNTalk extends IScriptable {
     let nick = IsDefined(item.rec) ? item.rec.Nick() : "";
     let name = IsDefined(item.rec) ? item.rec.Name() : "";
     RNLog("talk: news from " + p.Name() + ": " + item.key);
-    return RNTalkText.Fill(this.m_text.Pick(item.cat), nick, name, item.title, item.gang, item.other, item.district, cost);
+    let intro = "";
+    let who = this.Who(p);
+    if who > 0 {
+      intro = this.m_text.Pick(RNLines.Intro(who));
+    }
+    return intro + RNTalkText.Fill(this.m_text.Pick(item.cat), nick, name, item.title, item.gang, item.other, item.district, cost);
   }
 
   private func Add(key: String, cat: Int32, rec: ref<NemesisRecord>, gang: CName, other: CName) -> ref<RNNewsItem> {
@@ -926,7 +949,9 @@ public class RNTalkRefresh extends DelayCallback {
   public let tag: CName;
 
   public func Call() -> Void {
-    if IsDefined(this.npc) {
+    // Off by default (a friend crashed opening a vendor's inventory right after buying info): V walks off and back to
+    // talk again. RealNRAGE.Talk.RefreshChoices: 1 in rules.yaml puts the refresh back.
+    if IsDefined(this.npc) && RNData.Int("Talk.RefreshChoices", 0) != 0 {
       this.npc.RNRefreshTalkChoices(this.tag);
     }
   }

@@ -25,6 +25,18 @@ def arr(lst, ind="      "):
         line += tok
     out.append(line.rstrip().rstrip(','))
     return "\n".join(out)
+WHO = ["Viktor", "Claire", "Misty", "Yoko"]
+KINDS = ["MemFirst", "RefuseHeat", "RefuseAgain", "Broke", "NothingNew", "Quiet", "NoLead", "InfoWait", "Lead",
+         "MemThreatened", "MemWary", "MemHelped", "MemFriend", "MemFond", "RumourV", "NewsIntro"]
+for w in WHO:
+    for kd in KINDS:
+        assert kd + w in D, "missing pool " + kd + w
+voice = []
+for wi, w in enumerate(WHO):
+    for kd in KINDS:
+        if kd != "NewsIntro":
+            voice.append("    if who == %d && generic == RNLines.%s() { return RNLines.%s%s(); }" % (wi + 1, kd, kd, w))
+voice = "\n".join(voice)
 consts = "\n".join("  public static func %s() -> Int32 { return %d; }" % (k, i + 1) for i, k in enumerate(cats))
 cases = "\n".join("      case %d: return RNDialogue.L%s();" % (i + 1, k) for i, k in enumerate(cats))
 funcs = "\n\n".join("  private static func L%s() -> array<String> {\n    return [\n%s\n    ];\n  }" % (k, arr(D[k])) for k in cats)
@@ -40,6 +52,21 @@ src = '''module RealNRAGE.Core
 public abstract class RNLines {
 %s
   public static func Count() -> Int32 { return %d; }
+
+  // The named person's own pool for a generic category (who 1 Viktor, 2 Claire, 3 Misty, 4 Yoko), else the generic one.
+  public static func Voice(who: Int32, generic: Int32) -> Int32 {
+%s
+    return generic;
+  }
+  public static func Intro(who: Int32) -> Int32 {
+    switch who {
+      case 1: return RNLines.NewsIntroViktor();
+      case 2: return RNLines.NewsIntroClaire();
+      case 3: return RNLines.NewsIntroMisty();
+      case 4: return RNLines.NewsIntroYoko();
+    }
+    return 0;
+  }
 }
 
 public abstract class RNDialogue {
@@ -53,6 +80,6 @@ public abstract class RNDialogue {
 
 %s
 }
-''' % (total, counts, consts, len(cats), cases, funcs)
+''' % (total, counts, consts, len(cats), voice, cases, funcs)
 open(os.path.join(here, '..', '..', 'mod', 'r6', 'scripts', 'RealNRAGE', 'Core', 'Dialogue.reds'), 'w').write(src)
 print("dialogue:", total, "lines;", counts)

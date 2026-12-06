@@ -72,143 +72,143 @@ D["AskInfo"] = [
 
 # Too much heat around here: they won't be seen talking to V. {gang} is the hottest faction around.
 D["RefuseHeat"] = [
-    "Not here. The {gang} have eyes on this whole block.",
+    "Not here, choom. The {gang} have eyes on this whole block.",
     "You know who runs this street? The {gang}. Walk away.",
-    "Can't. {gang} would hear about it before you got to your car.",
-    "Buy something or move on. I'm not talking.",
+    "Can't. The {gang} would know before you hit your ride's door.",
+    "Buy chrome or move your boots. I'm not talking.",
     "Keep your voice down. The {gang} pay people to listen.",
-    "I've got a family, choom. The {gang} know where they live.",
-    "Not a chance. Last guy who talked about the {gang} is still missing.",
-    "Do I look stupid? Not with the {gang} this wound up.",
-    "Wrong shop, wrong day. Try your luck elsewhere.",
-    "You're bad for business. Everyone knows the {gang} want you.",
+    "I've got family, choom. The {gang} know their address. Know their blood type, too.",
+    "No way. Last gonk who talked about the {gang} is still missing. Still.",
+    "Do I look like a gonk? Not with the {gang} this wired.",
+    "Wrong stall, wrong day. Take your luck to the next block.",
+    "You're bad for business, V. The whole street knows the {gang} want you flatlined.",
     "I didn't see you, you didn't ask. Got it?",
     "The {gang} came by this morning asking about you. So no.",
-    "Talking to you is how people end up in the bay.",
-    "Eddies don't spend when you're dead. Pass.",
-    "Not with the {gang} parked across the street. Look.",
-    "Whatever you're selling, I'm not buying. Go.",
-    "My lips are sealed. Doctor's orders. {gang} doctor.",
-    "I like my kneecaps where they are.",
-    "No. And stop coming by. People notice.",
-    "The {gang} pay better than you, and they hit harder.",
-    "Shop's open, mouth's closed.",
+    "Talking to you is how people end up in the bay with their chrome stripped.",
+    "Eddies don't spend when you're flatlined. Pass.",
+    "Not with the {gang} parked across the street. Look. No, don't look.",
+    "Whatever you're slinging, I'm not buying. Scram, merc.",
+    "Lips sealed. Ripperdoc's orders. {gang} ripperdoc.",
+    "I like my kneecaps organic and unbroken.",
+    "No. And stop coming by. Cams notice. People notice.",
+    "The {gang} pay better than you, and they hit harder. Preem people skills.",
+    "Stall's open, mouth's closed.",
     "I've got nothing to say about the {gang}. Ever.",
-    "Too hot. Come back when the {gang} calm down.",
-    "You hear that? That's me not talking.",
-    "Nope. Not today, not to you.",
-    "Every word I say to you costs me twice. Forget it.",
-    "Somebody's watching us right now. Bet on it.",
-    "I'd love to help. I'd love to keep breathing more.",
-    "Ask me again and I'll call the {gang} myself.",
-    "Not worth it. Not for any price.",
-    "Hey, I sell stuff. That's all I do. Understand?",
-    "You're a walking target, merc. I'm stepping out of the way.",
-    "Read the room. The {gang} own it.",
-    "Go away before somebody snaps a holo of us.",
-    "Nothing to say. Have a nice day.",
+    "Too hot. Come back when the {gang} come down off their stims.",
+    "You hear that? Static. That's me not talking.",
+    "Nova no. Not today, not to you.",
+    "Every word I say to you costs me twice, once in eddies, once in blood. Forget it.",
+    "Somebody's watching us right now. Camera, drone, or just a gonk with a grudge. Bet on it.",
+    "I'd love to help. I'd love to keep my heart organic more.",
+    "Ask me again and I'll ping the {gang} myself.",
+    "Not worth it. Not for all the eddies in Night City.",
+    "Hey, I sell product. That's all I do. Copy?",
+    "You're a walking target, merc. I'm clearing the line of fire.",
+    "Read the street, choom. The {gang} own it.",
+    "Scram before someone snaps a holo of us talking.",
+    "Nothing to say. Have a preem day.",
 ]
 
 # They refused V a little while ago and V asked again.
 D["RefuseAgain"] = [
-    "Asked and answered. Still no.",
+    "Asked and answered, choom. Still no.",
     "Didn't hear me the first time?",
-    "Same answer as before. Walk.",
-    "You again? Nothing's changed.",
+    "Same answer as before. Walk it off.",
+    "You again? Same street, same no.",
     "Still no. Give it a rest.",
     "Not now. Maybe not ever.",
     "I told you already. Drop it.",
     "Stop asking. It's getting noticed.",
-    "Persistent. Still no.",
-    "What part of no was unclear?",
+    "Persistent, aren't you? Still no.",
+    "What part of no didn't compute?",
     "Come back when the street cools off. Not before.",
-    "Nope. Try again never.",
+    "Nope. Try again never. That's a timestamp.",
     "My answer didn't expire, choom.",
     "Asking twice won't make me braver.",
-    "Again? Seriously?",
+    "Again? Seriously? Reboot your brain, V.",
 ]
 
 # V can't pay {cost}.
 D["Broke"] = [
-    "That's {cost} eddies. You're short.",
-    "No eddies, no talk. {cost}, and it's not negotiable.",
-    "Come back when your account isn't crying. {cost}.",
-    "I don't run a charity. {cost} or nothing.",
-    "Words cost money, merc. {cost}. You don't have it.",
-    "Nice try. Pay up first. {cost}.",
-    "That kind of talk is {cost}. Check your balance.",
-    "Broke? Then so's this conversation.",
-    "{cost} eddies. I'll wait. Actually, no I won't.",
-    "Eddies first. You're light.",
-    "Get some cash, then get some answers.",
-    "Information isn't free and you aren't flush.",
-    "Short again? Sell a gun, come back.",
-    "Talk is cheap. Mine's {cost}.",
-    "Not on credit. Never on credit.",
+    "That's {cost} eddies. Your chip's running on fumes.",
+    "No eddies, no talk. {cost}, and the price doesn't flicker.",
+    "Come back when your account stops flatlining. {cost}.",
+    "I don't run a charity clinic. {cost} or nothing.",
+    "Words cost eddies, merc. {cost}. You're broke as a gonk.",
+    "Nice try, choom. Pay up first. {cost}.",
+    "That kind of talk is {cost}. Check your chip.",
+    "Broke? Then so's this conversation. Flatlined.",
+    "{cost} eddies. I'll wait. Actually, no. I won't.",
+    "Eddies first. Your chip's light.",
+    "Scrape up some eddies, then we'll talk.",
+    "Data isn't free and you aren't flush.",
+    "Short again? Fence a gun, come back.",
+    "Talk is cheap. Mine's {cost}. Don't look at me like that.",
+    "No credit. Never credit. I've seen what Arasaka does to debtors.",
 ]
 
 # Nothing V hasn't already heard: no charge.
 D["NothingNew"] = [
-    "Nothing you haven't heard already.",
-    "Same old, same old. Keep your eddies.",
-    "Quiet since last time. Save your money.",
-    "I've got nothing new. Honest.",
-    "Street's dry today. Come back later.",
-    "You already know what I know.",
+    "Nothing you haven't already heard on the feeds.",
+    "Same old static. Keep your eddies.",
+    "Dead quiet since last time. Save your eddies.",
+    "I've got nothing new. Straight up, choom.",
+    "Street's dry today. Come back when the neon flickers.",
+    "You already know everything I know. Which is nothing.",
     "Nothing worth charging you for.",
-    "Dead air, choom. Try tomorrow.",
-    "Nobody's said anything new. Weird, right?",
-    "Slow news week. Keep your cash.",
+    "Dead air, choom. Try tomorrow, after the next blackout.",
+    "Nobody's said anything new. Weird, right? Smells like a deadline.",
+    "Slow week on the wire. Keep your eddies.",
     "Ask me again in a day or two.",
     "I'm tapped out. Nothing fresh.",
-    "Zilch. Even the rumours are reruns.",
-    "If I hear something, you'll be the first. Well. Second.",
+    "Zilch. Even the rumours are reruns of old braindances.",
+    "If I hear something, you'll be first. Well. Second. Maybe third.",
     "Nothing. And I wouldn't charge you for nothing.",
-    "All quiet. Too quiet, if you ask me.",
-    "No news is good news. Right?",
-    "Everybody's keeping their heads down. Me too.",
+    "All quiet. Too quiet, if you ask me. Smells like a setup.",
+    "No news is good news. Right? Right?",
+    "Everybody's keeping their heads down. Me too. Mine's chromed, I want it attached.",
     "Got nothing. Check back soon.",
-    "Not a whisper since you last asked.",
+    "Not a whisper on the wire since you last asked.",
 ]
 
 # Nothing on that faction they could sell: no charge.
 D["NoLead"] = [
-    "The {gang}? Nothing you don't already know.",
+    "The {gang}? Nothing you don't already know, chummer.",
     "I'm dry on the {gang}. Keep your money.",
-    "Can't help you there. The {gang} keep it tight.",
+    "Can't help you there. The {gang} keep their ICE tight.",
     "Whoever you're after, nobody's talking about them.",
     "Nothing on the {gang} I'd stake my name on.",
-    "You know more about the {gang} than I do by now.",
-    "The {gang} aren't saying anything worth selling.",
+    "You know more about the {gang} than my whole data shard by now.",
+    "The {gang} aren't saying anything worth the data.",
     "I've got nothing that'd be worth the eddies.",
     "Ask around. I'm out on the {gang}.",
-    "Not a name, not a place. Sorry, choom.",
+    "Not a name, not a place. Sorry, choom. Totally dry.",
     "Haven't seen any {gang} with weight come through lately.",
     "Nothing new on them. Try again later.",
-    "Even the {gang}'s runners don't know that one.",
-    "I'd be guessing. You don't pay for guesses.",
-    "Blank. The {gang} have gone quiet.",
-    "No leads. Not today.",
-    "That's above what I hear. Way above.",
-    "Nobody's selling that. Not even me.",
+    "Even the {gang}'s runners don't know that one. And they know everything.",
+    "I'd be guessing. You don't pay good eddies for guesses.",
+    "Blank. The {gang} went dark, like a street after a blackout.",
+    "No leads. Not today. Maybe after the next cycle.",
+    "That's above my bandwidth. Way above.",
+    "Nobody's selling that. Not even a fixer.",
     "Come back in a few days. Maybe.",
-    "I know who sells the {gang} their guns. That's it.",
+    "I know who sells the {gang} their iron. That's it.",
 ]
 
 # They sold V a lead today already.
 D["InfoWait"] = [
-    "I already gave you what I had today.",
-    "One name a day. Rules are rules.",
-    "Come back tomorrow. Let me listen around.",
-    "Tapped out for today. Give me time.",
+    "I already gave you what I had today. Buffer's empty.",
+    "One name a day. Rules are rules, even in Night City.",
+    "Come back tomorrow. Let me tap a few lines.",
+    "Tapped out for today. Let my sources recharge.",
     "I need a day to hear something new.",
-    "Already sold you one. Don't get greedy.",
+    "Already sold you one. Don't get greedy, choom.",
     "Tomorrow. Maybe I'll have more.",
-    "Let the dust settle on the last one first.",
+    "Let the smoke clear on the last one first.",
     "Nothing until I hear more. Give it a day.",
-    "I'm not a vending machine, choom.",
-    "Patience. Tomorrow.",
-    "You cleaned me out already.",
+    "I'm not a vending machine, choom. Not even a Chimichanga one.",
+    "Patience, choom. Tomorrow.",
+    "You already cleaned me out. Wiped the drive.",
 ]
 
 # ---- vendor: a lead (paid) ----
@@ -221,34 +221,34 @@ D["Lead"] = [
     "Try {name}. {gang}, {title}. They're in {district} most nights.",
     "{nick}'s your guy. {title} with the {gang}. {district}, last I heard.",
     "Name's {name}. Runs as {title} for the {gang}. Hideout's in {district}.",
-    "Go to {district}. Ask for {nick}. Actually, don't ask. Just look.",
+    "Go to {district}. Ask for {nick}. Actually, don't. Just look. Preem advice.",
     "The {gang} have a {title} named {nick}. Hiding out in {district}.",
     "{name}, {title}. The {gang} keep them tucked away in {district}.",
-    "You didn't hear it from me: {nick}, {gang}, {district}.",
+    "You didn't hear it from me, choom: {nick}, {gang}, {district}.",
     "{title} {nick}. {gang}. They've got a spot in {district}.",
     "Somebody saw {nick} going in and out of a place in {district}. {title} for the {gang}.",
-    "{nick}. Moves product for the {gang} as {title}. {district}.",
+    "{nick}. Moves product for the {gang} as {title}. Chrome all over. {district}.",
     "Want weight in the {gang}? {name}, {title}. {district}.",
     "Heard {nick} took over a hideout in {district}. {title} now.",
-    "{name}. {gang} {title}. Holed up in {district}. Bring friends.",
+    "{name}. {gang} {title}. Holed up in {district}. Bring friends. Bring flatline-grade friends.",
     "I sold a crate to {nick} last week. {gang} {title}. Delivered to {district}.",
     "{nick} runs things in {district} for the {gang}. {title}.",
     "There's a {gang} {title}, {name}. Hangs around {district}.",
     "You'll find {nick} in {district}. {title}. Watch yourself.",
     "{title} {name}. The {gang} think nobody knows about the place in {district}.",
-    "Delivery driver says {nick} gets their food sent to {district}. {gang}, {title}.",
-    "{nick}. Don't let the name fool you. {title}, {gang}. {district}.",
+    "Delivery drone says {nick} gets noodles sent to {district}. {gang}, {title}.",
+    "{nick}. Don't let the handle fool you. {title}, {gang}. {district}.",
     "Try {district}. {gang} {title} called {nick} keeps a crew there.",
     "The {gang} answer to {name} around {district}. {title}.",
     "{nick} owes half the block. {title} in the {gang}. {district}.",
     "Got a name for you. {name}. {title}, {gang}. {district}. We're square.",
-    "Ripperdoc I know patched up {nick} in {district}. {title}, {gang}.",
+    "Ripperdoc I know patched up {nick} in {district}. New chrome, old grudge. {title}, {gang}.",
     "{name}, the {gang}'s {title}. They don't leave {district} much.",
     "My cousin runs numbers near {nick}'s spot in {district}. {gang} {title}.",
-    "The {gang} {title}? {nick}. {district}. Forget my face.",
+    "The {gang} {title}? {nick}. {district}. Delete my face from your memory.",
     "{nick}. Comes and goes from {district} with a crew. {title}.",
     "Go knock in {district}. {name} answers. {gang}, {title}.",
-    "{title} named {nick}. {gang}. Last seen in {district}, armed and grumpy.",
+    "{title} named {nick}. {gang}. Last seen in {district}, jacked on stims and grumpy.",
 ]
 
 # ---- vendor: news (paid) ----
@@ -256,20 +256,20 @@ D["Lead"] = [
 # Someone with a grudge is coming for V. No spoilers: never about someone V thinks is dead.
 D["NewsHunter"] = [
     "{nick} from the {gang} is asking about you. Loudly.",
-    "Word is {nick} wants you flatlined. Personally.",
+    "Word is {nick} wants you flatlined. Personally. With a side of chrome.",
     "The {gang}'s {nick} has been showing your picture around.",
     "Somebody called {nick} paid a kid to follow you. Watch your back.",
-    "{nick}'s telling anyone who'll listen they're coming for you.",
-    "Heard {nick} cleaned their guns last night. Said your name twice.",
+    "{nick}'s telling anyone with a feed they're coming for you.",
+    "Heard {nick} cleaned their iron last night. Said your name twice. Slowly.",
     "{gang} are restless. {nick} most of all. They want you.",
     "Be careful. {nick} is hunting, and you're the game.",
     "{nick} put the word out: they're the one who gets you.",
     "If you see {nick}, run or shoot. They won't talk first.",
     "The {gang} say {nick} hasn't slept since you two met.",
-    "{nick} was in here buying ammo. Lots of it. Your kind of trouble.",
+    "{nick} was in here buying ammo. Crates of it. Your kind of trouble, V.",
     "There's a {gang} named {nick} keeping score. You're top of the list.",
-    "{nick}'s got a grudge, a car, and your address. Probably.",
-    "Don't take the usual way home. {nick}'s out looking.",
+    "{nick}'s got a grudge, a ride and your address. Probably. Maybe a drone.",
+    "Don't take the usual route home. {nick}'s out hunting.",
     "{nick} drinks to your funeral every night. Early, I'd say.",
     "Some {gang} called {nick} swears they'll finish what you started.",
     "{nick} asked me if you'd been by. I said no. You owe me.",
@@ -277,7 +277,7 @@ D["NewsHunter"] = [
     "{nick} from the {gang} is coming. Soon, from the sound of it.",
     "Your name's on {nick}'s lips. That's never good.",
     "Somebody's been bragging about taking you down. {nick}, {gang}.",
-    "{nick} doesn't forgive. And they really don't forget.",
+    "{nick} doesn't forgive. Doesn't reboot. Doesn't forget.",
     "{nick}'s been seen near your places. Twice.",
     "The {gang} are letting {nick} off the leash. For you.",
 ]
@@ -285,13 +285,13 @@ D["NewsHunter"] = [
 # The faction with the most heat around here is angry with V.
 D["NewsHot"] = [
     "The {gang} are wound tight around here. Your name keeps coming up.",
-    "Every {gang} on this street knows your face now.",
+    "Every {gang} on this street has your face in their feed now.",
     "{gang} doubled the guys on the corners. Guess why.",
-    "You've got the {gang} spooked and angry. Bad mix.",
-    "The {gang} are talking about you like you're a weather warning.",
-    "Saw {gang} checking IDs at the noodle stand. Looking for you.",
+    "You've got the {gang} spooked and angry. Bad cocktail, choom.",
+    "The {gang} talk about you like you're a braindance horror, choom.",
+    "Saw {gang} scanning IDs at the noodle stand. Looking for you.",
     "If I were you, I'd stay out of {gang} turf for a while.",
-    "The {gang} put a picture of you on their wall. Darts included.",
+    "The {gang} pinned your holo to their wall. Knives included.",
     "{gang} runners are out all night. They're hunting for something. You.",
     "Half the block's afraid of you. The {gang} half wants you dead.",
     "The {gang} are pulling in favours. You're the reason.",
@@ -304,7 +304,7 @@ D["NewsHot"] = [
     "You're bad news for the {gang} and they know it.",
     "Somebody painted over a {gang} tag last night. They blamed you.",
     "The {gang} are hiring muscle. Not hard to guess the job.",
-    "Tension's high with the {gang}. One spark, choom.",
+    "Tension's high with the {gang}. One spark and the block goes nova.",
     "Everyone's waiting to see what the {gang} do about you.",
     "The {gang} don't sleep much since you started on them.",
     "Your face is a hot topic with the {gang}.",
@@ -320,11 +320,11 @@ D["NewsCalm"] = [
     "You're a nobody to the {gang} right now. Best place to be.",
     "The {gang} haven't said your name. Not to me, anyway.",
     "Business as usual with the {gang}. Protection, product, the works.",
-    "The {gang} are lazy today. Nobody's looking for anybody.",
+    "The {gang} are lazy today. Everybody's pinging, nobody's hunting.",
     "You could walk through {gang} turf and they'd shrug. For now.",
     "The {gang} have their eyes on their rivals, not you.",
     "No heat between you and the {gang}. Don't change that.",
-    "The {gang} think you're some other merc's problem.",
+    "The {gang} think you're some other merc's problem. Lucky, choom.",
     "Nobody in the {gang} is talking about you. Count your blessings.",
     "The {gang} are collecting dues and minding their own.",
     "Calm. The {gang} want it that way, and so do I.",
@@ -337,7 +337,7 @@ D["NewsWar"] = [
     "{gang} versus {other}. Ugly one. Bodies in the street.",
     "Somebody from the {other} hit a {gang} spot. Now it's war.",
     "The {gang} want the {other} gone. Whole city's holding its breath.",
-    "War's on: {gang} and {other}. Bad for business, good for ripperdocs.",
+    "War's on: {gang} and {other}. Bad for business, preem for ripperdocs.",
     "The {other} and the {gang} are trading hits. Don't get caught in it.",
     "{gang} are pulling everyone off the street to fight the {other}.",
     "Heard the {gang} lost a crew to the {other} last night.",
@@ -345,8 +345,8 @@ D["NewsWar"] = [
     "Every {gang} with a gun is out looking for the {other}.",
     "War between the {gang} and the {other}. NCPD's staying out of it.",
     "Watch the corners. The {gang} and {other} are at it again.",
-    "The {gang} put a price on {other} heads. Anyone's.",
-    "{other} torched a {gang} car outside. Smell's still here.",
+    "The {gang} put eddies on {other} heads. Any head will do.",
+    "{other} torched a {gang} ride outside. Smell of burnt synth-leather's still here.",
     "If you're hitting the {gang}, now's the time. They're busy with the {other}.",
     "Funerals every day. {gang} and {other}, both sides.",
     "The {gang} and the {other} were never friends. Now they're worse.",
@@ -367,8 +367,8 @@ D["NewsVKill"] = [
     "{nick}'s dead and the {gang} are counting who's next.",
     "You made a statement with {nick}. The {gang} got the message.",
     "Kids on the corner are acting out how you got {nick}.",
-    "Somebody's selling {nick}'s chrome already. Fast, huh?",
-    "{nick} talked big. Didn't help them much.",
+    "Somebody's selling {nick}'s chrome already. Fast. Night City recycles.",
+    "{nick} talked big. Flatlined all the same.",
     "The {gang} lost {nick}. Morale's low. Tempers aren't.",
     "Heard about {nick}. Messy. The {gang} are furious.",
     "Nobody thought anyone could take {nick}. Then you did.",
@@ -508,8 +508,8 @@ D["NewsContract"] = [
 # Nothing about the gangs to tell: free, a bit of city colour.
 D["Quiet"] = [
     "Nothing on the gangs. The city just keeps grinding.",
-    "Rent's up, prices are up, nobody's shooting anybody. Weird week.",
-    "Corpo traffic's bad. That's my big news.",
+    "Rent's up, prices are up, nobody's shooting anybody. Weird week in Night City.",
+    "Corpo traffic's jammed again. That's my big news.",
     "No gang news. The cops are bored and so am I.",
     "Quiet on the street. Even the rats are taking a break.",
     "Somebody saw a Trauma Team AV land on a roof. That's all I got.",
@@ -525,7 +525,7 @@ D["Quiet"] = [
     "Nothing big. Just the usual sirens.",
     "No word on anybody. Ask me tomorrow.",
     "MaxTac rolled through last night. Gangs are keeping their heads down.",
-    "Some suit got mugged downtown. Not our kind of news.",
+    "Some corpo suit got mugged downtown. Not our kind of news.",
     "Gangs? Nope. Price of synth-meat went up again, though.",
 ]
 
@@ -538,8 +538,8 @@ D["MemThreatened"] = [
     "Don't try anything. I'm watching you.",
     "Last time you scared me half to death. Say what you want.",
     "My hands are still shaking from the last time. Talk.",
-    "You're not welcome here, but your money is. Barely.",
-    "I remember your face. And the gun. Mostly the gun.",
+    "You're not welcome here, but your eddies are. Barely.",
+    "I remember your face. And the iron. Mostly the iron.",
     "Don't point anything at me. Please. Just ask.",
     "I'll serve you. I won't like it.",
     "You hit me once. I'm not going to forget it.",
@@ -557,7 +557,7 @@ D["MemThreatened"] = [
     "I pay for my trouble. Seems you have been the whole bill.",
     "Don't be that person again. Please.",
     "One more scare like that and I'm closing up for good.",
-    "Oh, it's you. Great. Wonderful.",
+    "Oh, it's you. Great. Preem. Wonderful.",
     "You put me on the floor once. I remember the floor.",
     "Talk. Pay. Leave. That's how this works now.",
     "I've got a bat under here. Just saying.",
@@ -569,14 +569,14 @@ D["MemThreatened"] = [
 D["MemFriend"] = [
     "Good to see you, V. Come on in.",
     "Ah, my favourite customer. What do you need?",
-    "Hey, choom. It's been too long.",
+    "Hey, choom. It's been too long. Where's my favourite merc?",
     "V! Perfect timing. I was just thinking about you.",
     "There's the face I like seeing. Go ahead.",
     "You know you're always welcome here.",
     "For you, the good stuff. What can I do?",
     "Pull up a crate. What's on your mind?",
     "Look who it is. Business or just a chat?",
-    "V, you're a lifesaver. Ask me anything.",
+    "V, you're a lifesaver. Ask me anything. On the house, almost.",
     "I was hoping you'd stop by.",
     "Always a pleasure. Go on, what's the question?",
     "Back again! Good. I like regulars.",
@@ -596,7 +596,7 @@ D["MemFriend"] = [
     "Always glad when it's you at the door.",
     "Hey, you. I vouched for you the other day.",
     "Look who's here. Like old times.",
-    "Easy day now that you're here. Go on.",
+    "Easy day now that you're here. Go on, choom.",
 ]
 
 # V cleaned out gangs around here.
@@ -637,7 +637,7 @@ D["MemHelped"] = [
 D["MemWary"] = [
     "Look, I don't want trouble, V. Just ask.",
     "I'll tell you whatever you want. Just don't hurt me.",
-    "Everyone says you're dangerous. I believe them.",
+    "Everyone says you're a walking flatline. I believe them.",
     "Please, keep your voice down. People are watching.",
     "I'll help. I'm not looking for a fight.",
     "I heard what you did to the {gang}. You can have my full cooperation.",
@@ -653,7 +653,7 @@ D["MemWary"] = [
     "Tell me what you need. Fast.",
     "I'm on your side. Obviously. Always was.",
     "The way people look at you... I'd rather they didn't look here.",
-    "Say the word. Anything. Anything at all.",
+    "Say the word. Anything. I'll even rig the scanner.",
     "I don't want my name on anyone's mouth. Especially yours.",
     "Easy, easy. I'm all yours.",
     "I keep hearing your name. In whispers.",
@@ -664,19 +664,19 @@ D["MemWary"] = [
 
 # First time they talk to V.
 D["MemFirst"] = [
-    "New face. What do you need?",
-    "Haven't seen you before. Make it quick.",
+    "New face. Fresh chrome? What do you need?",
+    "Haven't seen you before. Make it quick, choom.",
     "Do I know you? No? Alright.",
-    "Another customer. Go ahead.",
+    "Another customer. Another day in Night City. Go ahead.",
     "You're new around here. Be careful who you ask.",
     "Never met you. Let's keep it that way until you pay.",
     "Strangers get the standard rates. What do you want?",
     "I don't know you. Introduce yourself with a few eddies.",
     "Well, hello. First time? Alright.",
-    "Hello, stranger. Speak up.",
+    "Hello, stranger. Speak up, the AC's loud.",
     "I don't talk to people I don't know. Unless they pay.",
     "Fresh face. Welcome to {district}. Don't make a mess.",
-    "I like new people. Newcomers pay more. Joking. Mostly.",
+    "I like new people. Newcomers pay more. Joking. Mostly. Eddies don't smell.",
     "You're not from round here, are you?",
     "First time I've seen you. Say your piece.",
     "Alright, new customer. What'll it be?",
@@ -695,10 +695,10 @@ D["MemFirst"] = [
 D["RumourV"] = [
     "They say someone matching your description took down a {gang} crew in {district}.",
     "Word is you've been busy with the {gang}.",
-    "Half of {district} is talking about you and the {gang}.",
+    "Half of {district} is feeding on you and the {gang}.",
     "I heard you went after a {gang} boss and walked away.",
     "Somebody's telling stories about you and the {gang}. Good ones.",
-    "The {gang} are cursing your name. Out loud, even.",
+    "The {gang} are cursing your name. Out loud, in three languages.",
     "Rumour in {district}: you dropped a {gang} lieutenant.",
     "A kid told me you beat a {gang} man with your bare hands. True?",
     "People swear you're the one hunting the {gang}.",
@@ -708,11 +708,11 @@ D["RumourV"] = [
     "Heard you spared a {gang} man. Some call that smart, some call it soft.",
     "The street says you can't be killed. The {gang} aren't convinced.",
     "I heard you tore through {district} last night.",
-    "Everybody knows what you did to the {gang}. Everybody.",
+    "Everybody knows what you did to the {gang}. Even the drones.",
     "Some say you're a hero. Some say you're bad for business.",
     "The {gang} put the word out. About you. Not friendly.",
     "My cousin in {district} swears he saw you with the {gang}. Fighting, not drinking.",
-    "People keep telling me stories about you. I just nod.",
+    "People keep telling me stories about you. I just nod and sell.",
     "They say you make the {gang} look small.",
     "Rumour says there's a price on you. Rumour usually knows.",
     "Don't know if it's true, but they say you took on the {gang} alone.",
@@ -856,4 +856,485 @@ D["MemFond"] = [
     "If anyone troubles you, send them to me. Now, what do you need?",
     "A friendly face at last. Go ahead, ask.",
     "Stay a moment longer if you can. Then ask.",
+]
+
+# ---- named shop owners (James 20:33: Viktor said the same stranger lines as a street vendor) ----
+# Lines for the first meeting and for a refusal, in the voice of the people V actually knows. Added at the end so the
+# generic pools are untouched. {gang} is the hottest faction around.
+
+D["MemFirstViktor"] = [
+    "Doctor's rule: I patch people up, I don't take sides. Ask me about the {gang} and I know nothing.",
+    "You came in bleeding once, V, that's all I know of you, and that's how I like it.",
+    "I run a clinic, not a news stand. If it isn't a wound, I haven't seen it.",
+    "The less I know about your business, the longer this door stays open.",
+    "I listen to chests, not rumours. Take a number.",
+    "Whatever you hear in this room stays in this room, because I choose not to hear it.",
+]
+D["RefuseHeatViktor"] = [
+    "No. The {gang} send people here with bullet holes, and I forget their faces. I'll forget yours too.",
+    "My patients on both sides trust me for one reason: I keep quiet. Out.",
+    "Not today, V. I've got stitches to finish and a neutral reputation to keep.",
+    "Ask someone with no oath. I'm a doctor.",
+    "I won't be the voice that puts the {gang} on my doorstep.",
+    "Walk it off, V. I don't talk and I don't take sides.",
+]
+D["MemFirstClaire"] = [
+    "Look, V, you pay your tab and I pour the drinks. Gossip costs extra and I do not do it.",
+    "I know your face, not your business. This is a bar, not a confessional.",
+    "Fixers talk about jobs, not about who hates whom. I just run the place.",
+    "Everyone in the Afterlife has a story, kid. I don't sell them.",
+    "Ask me for a drink, ask me for a name at the bar, but do not ask me to whisper.",
+    "Keep your voice down. Walls here listen better than I do.",
+]
+D["RefuseHeatClaire"] = [
+    "No. The {gang} drink here too, and they tip well enough that I never heard a word.",
+    "Drink up and drop it. I run a neutral house.",
+    "Not tonight, V. I like this bar, and I like it standing.",
+    "I serve mercs and gangers at the same counter. That only works because I say nothing.",
+    "Ask Wakako if you want to hear the {gang} stories. I'm just the bartender.",
+    "Hard no, kid. Order something.",
+]
+D["MemFirstMisty"] = [
+    "Ooh, spirits are quiet about that, V. Come, sit, let me read what the cards want to say.",
+    "I read the cards, not the street, sweetheart. But the cards love a curious one.",
+    "The world whispers lots of things. Mostly to those who light a candle first.",
+    "Hm. The tower card again. Ask me gently and maybe the cards answer.",
+    "News? I only hear what the incense tells me, and today it smells of trouble.",
+    "Sit down, V. I do not trade in gossip, but I do trade in signs.",
+]
+D["RefuseHeatMisty"] = [
+    "The cards turned shy, V. The {gang} cast a very dark shadow over this block today.",
+    "Not now, honey. My shop is a safe place, and I want it to stay that way.",
+    "The spirits do not want to speak of the {gang}. Neither do I.",
+    "Come back when the moon has changed its mind.",
+    "I only see good things for those who do not ask this question.",
+    "No, sweet V. Some answers get shops burned down.",
+]
+D["MemFirstYoko"] = [
+    "Info is data and data costs. I know who you are, but not what the {gang} are up to.",
+    "I sell chrome and I sell silence. Which one do you want?",
+    "Edge Net does not do gossip, V. Maybe the shards you buy do.",
+    "Whatever you hear on my counter, you heard from a stranger.",
+    "My customers pay for hardware. I make a point of not caring who they hurt with it.",
+    "I fix cyberware, not reputations. Ask me about firmware instead.",
+]
+D["RefuseHeatYoko"] = [
+    "No can do. The {gang} buy upgrades here, and I mean to keep my regulars alive.",
+    "That is not in the warranty. Try the next stall.",
+    "I'd lose customers and a few fingers. Hard pass.",
+    "Not with the {gang} on this block. Let me sell you something instead.",
+    "I run diagnostics, not interviews. Out of my stall.",
+    "Your rep is hot, V. Put a credit chip on the counter and a lid on the questions.",
+]
+
+
+# ---- named shop owners: every reply, in their own voice (James 20:37) ----
+# Naming: <generic category><Who>. Used ONLY when talking to that person (Talk.reds Named); gendialogue.py builds
+# RNLines.Voice(who, genericCat) from these names. Viktor: weary, warm, dry-humoured doctor who keeps the clinic neutral.
+# Claire: blunt, brisk Afterlife boss behind the bar. Misty: gentle, mystic, "honey", cards and incense.
+# Yoko: curt, transactional chrome dealer.
+
+D["RefuseAgainViktor"] = [
+    "I said no, kid, and my answer hasn't aged any better.",
+    "Still no. Sit down, I'll check that wound instead.",
+    "Asked and answered, V. Let me work.",
+    "My oath didn't change overnight. Neither did my answer.",
+    "Go home, V. Eat something. Stop asking me this.",
+]
+D["RefuseAgainClaire"] = [
+    "Already told you, kid. Not at my bar.",
+    "Same answer as before. Drink or move.",
+    "You deaf, V? I said no.",
+    "Ask me again and the tab doubles.",
+    "Nope. Take it up with Wakako.",
+]
+D["RefuseAgainMisty"] = [
+    "The cards haven't changed their mind, honey.",
+    "Ask me again after the next moon, sweetheart.",
+    "Hush now. I already told you no.",
+    "The smoke hasn't turned. Neither have I.",
+    "Be gentle with yourself, V. And drop it.",
+]
+D["RefuseAgainYoko"] = [
+    "Still no. Get out of the queue.",
+    "Asked and denied. Your credit is not that good.",
+    "Same quote as before. Zero.",
+    "Repeat customers get the same answer. No.",
+    "Buy something or leave.",
+]
+
+D["BrokeViktor"] = [
+    "That's {cost} eddies, V. I don't turn anyone away from a bed, but this is information.",
+    "{cost}. Come back when your account has stitched itself up.",
+    "You're short, kid. Even doctors have rent to pay. {cost}.",
+    "Don't make that face. {cost} and you get your answer.",
+    "I'd waive it if I could. {cost}, V.",
+]
+D["BrokeClaire"] = [
+    "{cost} eddies, kid. You're short, so no.",
+    "Cash on the bar. {cost}. Don't make me ask twice.",
+    "I don't run a tab for news. {cost}.",
+    "Empty pockets, closed mouth. {cost}.",
+    "{cost}, V. Find it or find another bar.",
+]
+D["BrokeMisty"] = [
+    "Oh honey, the cards say {cost} eddies, and your pockets say no.",
+    "Energy is fair, sweetheart. {cost} for the reading.",
+    "Come back when the money flows again. {cost}.",
+    "I wouldn't ask, but my rent is the universe's idea. {cost}.",
+    "{cost}, V. A small offering for the spirits.",
+]
+D["BrokeYoko"] = [
+    "{cost} eddies. Your balance says no.",
+    "Insufficient funds, V. {cost} or walk.",
+    "Not a charity stall. {cost}.",
+    "{cost}. Pay first, talk later.",
+    "Chip empty? Then so is my patience. {cost}.",
+]
+
+D["NothingNewViktor"] = [
+    "Nothing since last time, V. Quiet is good for a clinic.",
+    "No new patients with new stories. I'd tell you.",
+    "I've heard nothing worth your money. Rest, kid.",
+    "Same noise as before. Nothing I'd call news.",
+    "The waiting room has been dull. For once, that's a blessing.",
+]
+D["NothingNewClaire"] = [
+    "Nothing new at the bar, kid. Order a drink.",
+    "Same chatter as before. Nobody's paying for it.",
+    "Quiet night. Mercs just drink and lie.",
+    "I'd tell you if anything changed. It hasn't.",
+    "Zip. Nada. Save your eddies.",
+]
+D["NothingNewMisty"] = [
+    "The cards are the same as before, honey. Patience.",
+    "The incense hasn't carried anything new. Not today.",
+    "Quiet spirits, sweetheart. I'd tell you.",
+    "Nothing has changed in the smoke. Breathe.",
+    "The tower card stays put. No news.",
+]
+D["NothingNewYoko"] = [
+    "Nothing new on my feed. Refresh later.",
+    "No new data, V. Not billing you.",
+    "Nobody's talking at my stall. Quiet shift.",
+    "Same packets as before. Nothing.",
+    "Zero updates. Buy a mod instead.",
+]
+
+D["QuietViktor"] = [
+    "Quiet in the clinic, V. I'm not complaining.",
+    "Nobody's come in bleeding with a story today.",
+    "Nothing I've heard. Tea?",
+    "Slow day. Good for everyone's health.",
+    "Not a whisper, kid. Go easy.",
+]
+D["QuietClaire"] = [
+    "Quiet one tonight, kid. Don't jinx it.",
+    "Nobody's talking. Everybody's drinking.",
+    "Nothing at the Afterlife. Weird, right?",
+    "Dead night. Order something.",
+    "Not a peep from the booths.",
+]
+D["QuietMisty"] = [
+    "Peaceful smoke today, honey. No signs.",
+    "The cards are sleeping, sweetheart.",
+    "Nothing stirs. Enjoy the quiet while it lasts.",
+    "No whispers today, V. Stay for tea.",
+    "A calm tide in the city. Rare. Enjoy it.",
+]
+D["QuietYoko"] = [
+    "Slow day. No data.",
+    "Nothing from my sources, V.",
+    "The street's gone quiet. No complaints.",
+    "No rumours, no sales. Buy something.",
+    "Zero chatter at the stall.",
+]
+
+D["NoLeadViktor"] = [
+    "No one comes to mind, V. And I wouldn't point at them anyway.",
+    "I hear no one's names. That's how I stay open.",
+    "Nobody I could name. Come back with a bandage if you need one.",
+    "Not a lead, kid. I only know pulse rates.",
+    "I've nobody to give you, and I'd keep it quiet if I did.",
+]
+D["NoLeadClaire"] = [
+    "Nobody to point you at, kid. Ask Wakako.",
+    "No names tonight. Mercs keep it close.",
+    "I don't have a name for the {gang}. Try again later.",
+    "Nothing to sell. Drink up.",
+    "Nobody talked. That's rare.",
+]
+D["NoLeadMisty"] = [
+    "No name comes to me, honey. The spirits are quiet about the {gang}.",
+    "The cards show no face for you, sweetheart.",
+    "Nothing in the smoke. Try later.",
+    "No one is calling to me today, V.",
+    "The veil is thick on this one. Come back.",
+]
+D["NoLeadYoko"] = [
+    "No names in my cache for the {gang}. Check back.",
+    "Nothing to sell on them. Sorry, V.",
+    "No fresh info on the {gang}. No charge.",
+    "Data's empty. Come later.",
+    "I've got nothing, V. Buy a charger.",
+]
+
+D["InfoWaitViktor"] = [
+    "I gave you what I had today, V. Give a doctor a rest.",
+    "That's all I can say today, kid. Come tomorrow.",
+    "One answer a day. Doctor's orders.",
+    "I've said too much already. Tomorrow.",
+    "No more today, V. My head hurts.",
+]
+D["InfoWaitClaire"] = [
+    "You've had your info today, kid. Come back tomorrow.",
+    "One a day. Drink up.",
+    "Done for today. I'm not a newsfeed.",
+    "Already told you plenty. Scram.",
+    "You're cut off, V. For the day.",
+]
+D["InfoWaitMisty"] = [
+    "The cards need to rest, honey. Tomorrow.",
+    "I gave you what the smoke gave me today.",
+    "One reading a day, sweetheart.",
+    "The spirits are tired. Come back later.",
+    "Too many questions today, V. Breathe.",
+]
+D["InfoWaitYoko"] = [
+    "Daily limit, V. Come back tomorrow.",
+    "You already bought your share today.",
+    "One lead a day. That's policy.",
+    "Quota reached. Try tomorrow.",
+    "Out of stock until tomorrow.",
+]
+
+D["LeadViktor"] = [
+    "A {title} of the {gang}, called {nick}. Stitched one of theirs once. They sleep in {district}.",
+    "{name}. {title}, {gang}. {district}. I never told you that.",
+    "Look for {nick} in {district}. {title} with the {gang}. Be careful, kid.",
+    "{nick} of the {gang}. {title}. They come through {district}. You didn't hear it from me.",
+    "{name} is your {title}. {gang}. {district}. Don't get yourself killed, V.",
+]
+D["LeadClaire"] = [
+    "{name}. {title} of the {gang}. {district}. You didn't hear it from me.",
+    "{nick} runs the {gang} in {district}. {title}. Watch your back, kid.",
+    "A {title}, {nick}. {gang}. Sleeps in {district}. That's it.",
+    "{name}, {gang}. {title}. Try {district}.",
+    "You want {nick}. {district}. {gang}. Don't say I sold it.",
+]
+D["LeadMisty"] = [
+    "The cards show a {title}, honey. {nick} of the {gang}. Look to {district}.",
+    "I see {name}. {gang}. {title}. The smoke says {district}.",
+    "{nick}. The {gang}. A heavy aura in {district}. Be careful, sweetheart.",
+    "A {title} walks {district}. {name}, {gang}. Go gently.",
+    "The spirits name {nick}, {title} of the {gang}. {district}.",
+]
+D["LeadYoko"] = [
+    "{name}. {title}. {gang}. Active in {district}. Chip sent.",
+    "{nick} of the {gang}. {title}. Location: {district}.",
+    "Target: {name}. {gang}, {title}. Last seen {district}.",
+    "{title} {nick}. {gang}. {district}. We're done.",
+    "{name}. {gang}. {district}. {title}. Payment received.",
+]
+
+D["MemThreatenedViktor"] = [
+    "You frightened me last time, V. I won't hold it against you, but I'll watch your hands.",
+    "That wasn't kind, kid. Still, I treat everyone. Speak.",
+    "I remember the gun. I'm still here to patch you.",
+    "Keep your voice down. This is a clinic.",
+    "I forgive. I don't forget. Go on.",
+]
+D["MemThreatenedClaire"] = [
+    "You threatened me once, V. Try it again and you're barred.",
+    "Hands on the counter, kid. Where I can see them.",
+    "I remember what you did. Order or leave.",
+    "Keep the iron holstered in my bar.",
+    "I haven't forgotten. Make it quick.",
+]
+D["MemThreatenedMisty"] = [
+    "You frightened me last time, honey. The incense is still shaking.",
+    "Be gentle, V. My aura hasn't recovered.",
+    "I remember the shadow you cast. Speak softly.",
+    "The cards warned me about you. Ask.",
+    "Don't scare me again, sweetheart. Please.",
+]
+D["MemThreatenedYoko"] = [
+    "You pulled a gun on me. I logged it, V.",
+    "Keep your hands on the counter and your mouth civil.",
+    "I remember the threat. Make it short.",
+    "My cameras remember you. Be quick.",
+    "One more scare and you're banned.",
+]
+
+D["MemWaryViktor"] = [
+    "Easy, kid. You've got everyone on edge. Sit and breathe.",
+    "I hear whispers about you, V. Be careful who you scare.",
+    "The streets are afraid of you. I'm just tired.",
+    "Everyone talks about you in my waiting room. Not kindly.",
+    "Whatever they say about you, I'll treat the wounds. Speak.",
+]
+D["MemWaryClaire"] = [
+    "People watch you walk in, V. Make it quick.",
+    "The whole bar went quiet when you came in. Ask.",
+    "You've got the room nervous, kid. Be brief.",
+    "Heads turned when you walked in. I'll answer fast.",
+    "Careful what you say. Everyone's listening.",
+]
+D["MemWaryMisty"] = [
+    "Your aura is heavy, honey. People are afraid. I'm only a little.",
+    "The smoke trembles when you come near, V.",
+    "People whisper your name, sweetheart. Ask softly.",
+    "I feel you before I see you. Go on.",
+    "You've scared quite a few, V. I'll still listen.",
+]
+D["MemWaryYoko"] = [
+    "Customers talk about you, V. Make it quick.",
+    "I'm told you're trouble. Pay first.",
+    "Everyone's nervous. Be brief.",
+    "Your rep is loud. Ask and leave.",
+    "I'll answer. Don't touch the merchandise.",
+]
+
+D["MemHelpedViktor"] = [
+    "I haven't forgotten what you did for me, V. Ask away.",
+    "You helped me when no one would. That counts.",
+    "For you, the clinic's door is open. Always.",
+    "You did right by me, kid. Ask.",
+    "Thanks again for last time, V. Sit down.",
+]
+D["MemHelpedClaire"] = [
+    "You did me a favour once, kid. I don't forget. Ask.",
+    "For you, V, the first one's on me.",
+    "I owe you, kid. Don't make me regret it.",
+    "You helped. I remember. What do you need?",
+    "Good to see you. Drink's on the house.",
+]
+D["MemHelpedMisty"] = [
+    "You were kind to me, honey. The cards remember.",
+    "Dear V. The universe returns what you give. Ask.",
+    "I see a warm light around you. Sit.",
+    "You helped me. I'll help you. Ask, sweetheart.",
+    "Bless you for last time. What do you need?",
+]
+D["MemHelpedYoko"] = [
+    "You helped me. I log favours, V. Ask.",
+    "Customer goodwill: high. Speak.",
+    "I remember the favour. Fast service for you.",
+    "You came through once. I'll answer straight.",
+    "Preferred client. Ask.",
+]
+
+D["MemFriendViktor"] = [
+    "Good to see you, V. Come in, I'll put the kettle on.",
+    "A friendly face, kid. How are you holding up?",
+    "You look tired. Sit, ask, I'm listening.",
+    "V. Always a pleasure. What's on your mind?",
+    "You're welcome here anytime. Ask.",
+]
+D["MemFriendClaire"] = [
+    "V. Good to see you, kid. What's the word?",
+    "Pull up a stool. What do you need?",
+    "Back again, V. Glad you're still breathing.",
+    "You're one of the good ones. Ask.",
+    "Hey, kid. Quiet night. Speak.",
+]
+D["MemFriendMisty"] = [
+    "V, sweetheart! Sit, sit. Ask whatever you like.",
+    "My favourite visitor. What do the cards say today?",
+    "Good to see you, honey. Take some tea.",
+    "A warm aura walks in. Welcome back.",
+    "Come in, V. What can I read for you?",
+]
+D["MemFriendYoko"] = [
+    "V. Welcome back. What do you need?",
+    "A regular. Good. Ask.",
+    "Good to see you, V. Priority service.",
+    "Back again. Speak.",
+    "Friendly face. Let's talk.",
+]
+
+D["MemFondViktor"] = [
+    "V. I hoped you'd stop by. Sit with me a moment.",
+    "You always make the clinic feel less empty, kid.",
+    "I worry about you, V. Come in. Ask.",
+    "I'm always glad to see you. What do you need?",
+    "Come in, V. For you, I always have time.",
+]
+D["MemFondClaire"] = [
+    "V. I was hoping you'd come by. Drink?",
+    "You make this place more bearable, kid. What do you need?",
+    "I'll always make time for you, V.",
+    "There you are. I was starting to worry.",
+    "Pull a stool. Tonight, I'm all ears.",
+]
+D["MemFondMisty"] = [
+    "Oh, V, my heart brightens. Come in, honey.",
+    "The cards said you'd come. I'm so glad.",
+    "Sit close, sweetheart. I've missed you.",
+    "You make the incense smell sweeter. Ask.",
+    "For you, I'd read the stars all night.",
+]
+D["MemFondYoko"] = [
+    "V. I wondered when you'd drop by. Ask.",
+    "You're the best part of my day. Speak.",
+    "I'll make time for you. Always.",
+    "Glad you came. What do you need?",
+    "For you, a discount on talk. Go.",
+]
+
+D["NewsIntroViktor"] = [
+    "I don't gossip, but patients talk on the table. ",
+    "Between stitches, here's what I heard. ",
+    "Off the record, kid. ",
+    "I shouldn't say, but you're a friend. ",
+    "Listen, and then forget I said it. ",
+]
+D["NewsIntroClaire"] = [
+    "Here's what the booths are saying. ",
+    "I hear everything, kid. Here you go. ",
+    "Straight from the bar. ",
+    "Mercs talk loud when they drink. ",
+    "Don't repeat it. ",
+]
+D["NewsIntroMisty"] = [
+    "The smoke whispered this to me, honey. ",
+    "Listen, sweetheart, the cards say this. ",
+    "The spirits have news. ",
+    "A little bird, or maybe the incense, told me. ",
+    "Hush and listen. ",
+]
+D["NewsIntroYoko"] = [
+    "Data's in. ",
+    "From my sources. ",
+    "Here's the feed. ",
+    "Packet received. ",
+    "Clean info, V. ",
+]
+D["RumourVViktor"] = [
+    "They're talking about what you did to the {gang}. I only stitch the aftermath.",
+    "Word came in with a patient, V: you gave the {gang} a bad week.",
+    "I'm told you hurt the {gang}. Please be careful, kid.",
+    "The {gang} are sore about you. I heard it from a bleeding ganger.",
+    "People say you're what's wrong with the {gang} lately.",
+]
+D["RumourVClaire"] = [
+    "The {gang} are all over the Afterlife with your name in their mouths, kid.",
+    "Word is you wrecked the {gang}. Nice work, but watch your back.",
+    "The booths say you hit the {gang} hard.",
+    "Everyone's whispering about you and the {gang}.",
+    "You bruised the {gang}. They'll drink to forget it.",
+]
+D["RumourVMisty"] = [
+    "The cards say you troubled the {gang}, honey. Their shadows are angry.",
+    "A dark ripple around the {gang}. It points at you, V.",
+    "The spirits tell me you've been busy with the {gang}.",
+    "The {gang} feel pain. It has your name on it.",
+    "You wounded the {gang}, sweetheart. Their auras are heavy.",
+]
+D["RumourVYoko"] = [
+    "Chatter says you ruined the {gang}. Good for my sales.",
+    "The {gang} are buying armour because of you, V.",
+    "Feed says you hurt the {gang}. Be careful.",
+    "The {gang} traffic is angry. About you.",
+    "Rumour logged: V hit the {gang}.",
 ]
