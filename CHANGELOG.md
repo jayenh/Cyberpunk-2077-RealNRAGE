@@ -4,8 +4,10 @@ Every update that reached GitHub, newest at the top, oldest at the bottom. Each 
 (or the first commit), with the date it went out. The README shows only the latest builds; this file has them all.
 Details of how each system works are in `docs/` (PLAN, PHASE1, PHASE2, PHASE3).
 
-## Build 23 (2026-12-06): README rewrite, vehicle affiliations
+## Build 23 (2026-12-06): README rewrite, civilian traffic, longer notices
 
+- Civilian traffic clean-up: `Core/TrafficTweak.reds` (a TweakXL tweak) makes gang-livery vehicle records look like their plain twins, so civilians never drive gang-liveried cars or bikes. Off switch: `RealNRAGE.Traffic.CleanGangLivery: 0` in rules.yaml.
+- On-screen notices stay up 2 seconds longer (7 to 16 s).
 - README rewritten: Latest changes, a Features section (updated every build), Requirements, Installation with the installer, Settings, Reporting a problem.
 - The traffic census log line now includes each vehicle record's affiliation.
 

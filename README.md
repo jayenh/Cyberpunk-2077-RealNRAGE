@@ -20,12 +20,14 @@ See [docs/PLAN.md](docs/PLAN.md).
 
 The newest builds, newest first. **Needs testing** means built and checked by the compiler but not yet confirmed in game. Every build since the start is in [CHANGELOG.md](CHANGELOG.md).
 
-### Build 23 (2026-12-06): README rewrite, vehicle affiliations
+### Build 23 (2026-12-06): README rewrite, civilian traffic, longer notices
 
 | Feature | State |
 | --- | --- |
 | **README rewritten**: Latest changes, a Features section kept up to date every build, then Requirements, Installation and the rest | Working |
-| **Traffic census shows each vehicle's affiliation** (`traffic census: <record> affiliation <gang>`), so gang-liveried cars and bikes in civilian traffic can be told apart from plain ones | Needs testing |
+| **Civilian traffic clean-up**: gang-livery vehicle records (Tyger Claws, corpo...) look like their plain twins, so civilians never drive gang cars and the Tyger bikes become plain civilian bikes (needs TweakXL; off switch in `rules.yaml`) | Needs testing |
+| **Traffic census shows each vehicle's affiliation** (`traffic census: <record> affiliation <gang>`) | Needs testing |
+| **Notices stay up 2 seconds longer** (7 to 16 s depending on length), so long lead texts can be read | Needs testing |
 
 ### Build 22 (2026-12-06): camps on open ground
 
@@ -137,7 +139,7 @@ confirmed in game; **Needs testing** means built but not yet confirmed.
 | --- | --- | --- |
 | Arrivals by vehicle | With **Gang vehicles** ON, hunts sometimes arrive by car or bike from a lane V can't see; the driver is in within seconds and they get out near V. | Working |
 | Clashes, parked cars, gang traffic | Street clashes (more at war) bring rivals by vehicle, street groups park a car at the kerb, and gang cars drive the roads near V. | Needs testing |
-| Civilian traffic | The log lists every vehicle record in civilian traffic with its affiliation (`traffic census:`). Keeping gang-liveried vehicles away from civilians and adding civilian motorbikes is not done yet: the game's traffic mix is not in the data the mod can edit. | Planned |
+| Civilian traffic | Civilians no longer drive gang-liveried cars or bikes: at start-up TweakXL makes every gang-livery vehicle record (Tyger Claws, corpo...) look like its plain twin, so the Tyger bikes become plain bikes in traffic too. Switch off with `RealNRAGE.Traffic.CleanGangLivery: 0` in `rules.yaml`. The log shows `traffic tweak:` and a `traffic census:` list with affiliations. | Needs testing |
 
 ### Menus and settings
 

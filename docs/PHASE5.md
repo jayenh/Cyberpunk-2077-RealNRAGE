@@ -10,7 +10,8 @@ Plan: https://claude.ai/artifact/EbD7Y58fhAZj8KyqyvPZSv. The aim (James 22:44): 
 | Vehicles on by default? | **Off** (Settings > Gang vehicles) | Unproven in play |
 | Density presets | In data (rules.yaml) and in Settings > Event density | As planned |
 | Branded vehicles | Per-faction car lists in data using records confirmed in 2.5 (generic makes, themed per gang); players can edit | Branded gang cars could not be confirmed |
-| Not built | Cars driving in to arrive, cars joining traffic, civilians' own reactions | Driving AI cannot be tested without the game; civilians already flee fights in the base game |
+| Built later | Cars driving in to arrive and cars joining traffic (Build 21) | Arrivals confirmed in game; traffic needs more testing |
+| Not built | Civilians' own reactions | Civilians already flee fights in the base game |
 
 ## The data layer (mod/r6/tweaks/RealNRAGE/)
 
@@ -37,8 +38,10 @@ Built in Build 21 (2026-12-06), in game testing pending; steps 1 to 3 are done, 
 3. Gangs in traffic: gang vehicles that drive the city (join traffic with `AIVehicleJoinTrafficCommand`), with gangers aboard; mostly in their own districts.
 4. Civilian traffic (census built: the log lists `traffic census:` vehicle records; the edit comes once the list is known): add motorbikes, and keep gang-specific vehicles (for example the Tyger Claws and other gang-liveried bikes and cars) out of civilian traffic. Needs the traffic spawn tables from tweakdb (TweakXL edit of the civilian vehicle lists); to be found from tweakdb.bin on the PC before writing anything.
 
-## Civilian traffic: what was found (2026-12-06)
+## Civilian traffic: what was found and built (2026-12-06, Build 23)
 
 - The game's civilian traffic mix is **not in TweakDB**: districts only carry `localizedName`, `parentDistrict`, `enumName`, `gangs` and `uiIcon`, and the traffic is defined in world data (`all.traffic_persistent`), which scripts and TweakXL cannot edit.
-- Every vehicle record does have an `affiliation` and `tags` flat (checked by name hash in `tweakdb.bin`), so the mod can tell a gang-liveried vehicle from a plain one. The census log now prints the affiliation.
-- A friend's census (2026-12-06) shows Tyger Claws cars and bikes, a corpo car and police variants among unmanaged vehicles. Removing or re-liveried vehicles needs a script API that is not verified yet (no appearance-change call was found in the game's scripts), and civilian motorbikes need civilian rider records. Both stay open until the affiliation log shows exactly what spawns.
+- Every vehicle record does have `affiliation`, `tags`, `appearanceName`, `entityTemplatePath`, `displayName` and `vehicleUIData` flats (checked by name hash in `tweakdb.bin`). A friend's census shows Tyger Claws cars and bikes and a corpo car among unmanaged (civilian) vehicles.
+- **Built:** `Core/TrafficTweak.reds`, a TweakXL `ScriptableTweak` (compiled only where TweakXL is installed, `@if(ModuleExists("TweakXL"))`). When TweakXL applies tweaks it finds every `Vehicle.v_*` record named like a gang livery (`_tyger`, `_tyger_claw`, `_corpo`, other gang suffixes) whose plain twin exists, and copies the twin's appearance, template, display name, UI data, tags and affiliation onto it. Civilian traffic can no longer show gang liveries; the Tyger sport bikes become the plain Kusanagi and Arch, so civilians ride plain bikes. Police, quest (`q`/`sq`/`mq`), saved (`cs_`) and hackable copies are left alone. Switch off with `RealNRAGE.Traffic.CleanGangLivery: 0` in `rules.yaml` and restart.
+- Side effect: the game's own gang NPCs in those liveries look plain too (their cars were the same records).
+- Unverified in game: that TweakXL accepts `SetFlat` on existing vehicle records at this point and that the game builds traffic from the changed records. The log line `traffic tweak: N gang-livery vehicle records now look like their plain versions` and the census (now with affiliations) show whether it worked.
