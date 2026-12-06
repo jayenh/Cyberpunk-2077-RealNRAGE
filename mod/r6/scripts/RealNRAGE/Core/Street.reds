@@ -479,6 +479,8 @@ public abstract class RNStreetRules {
     failed += RNRules.Expect("no defecting while hate wins", RNStreetRules.JoinPercent(2, 60, 50, 2), 0);
     failed += RNRules.Expect("defecting needs sparing", RNStreetRules.JoinPercent(2, 0, 60, 0), 0);
     failed += RNRules.Expect("spared and afraid", RNStreetRules.JoinPercent(2, 20, 60, 1), 35);
+    failed += RNRules.Expect("shop place", RNSpawnSpot.ShopPlace("LittleChina_MistysShop") ? 1 : 0, 1);
+    failed += RNRules.Expect("street is not a shop", RNSpawnSpot.ShopPlace("Kabuki") ? 1 : 0, 0);
     failed += RNRules.Expect("recruit: low even when terrified", RNStreetRules.RecruitPercent(1, 20, 100), 4);
     failed += RNRules.Expect("recruit: never a head", RNStreetRules.RecruitPercent(4, 0, 100), 0);
     failed += RNRules.Expect("recruit: hate wins", RNStreetRules.RecruitPercent(1, 50, 40), 0);

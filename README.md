@@ -20,6 +20,17 @@ See [docs/PLAN.md](docs/PLAN.md).
 
 The newest builds, newest first. **Needs testing** means built and checked by the compiler but not yet confirmed in game. Every build since the start is in [CHANGELOG.md](CHANGELOG.md).
 
+### Build 27 (2026-12-06): calmer hunts, safer interrogation, tidier leads
+
+| Feature | State |
+| --- | --- |
+| **Nothing is sent after V during a dialogue, a scene or a shop visit**, nor for 30 seconds after (no hunts, camps or street groups; crew only comes with a hunt) | Needs testing |
+| **Hit no longer scares a downed ganger**: they have almost no health, so a fist, bat or bullet could end the talk. Fear comes from aiming and chrome only, and the panel says not to shoot | Needs testing |
+| **Spawns must be reachable on foot**: a spawned person is placed only where a short walk leads to the spawn spot (no overhangs beside bridges); street clashes check the walk to V too | Needs testing |
+| **Leads**: at most 8 open leads (the oldest unfollowed one drops), an unfollowed lead goes cold after 24 game hours, and a faction offers at most one lead per game hour (`Leads.Max`, `Leads.ExpireGameHours`) | Needs testing |
+| **Viktor, Claire, Misty and Yoko have their own lines** for a first meeting and for a refusal | Needs testing |
+| **Hub buttons sit a little lower** so the Inventory and Character dropdowns no longer cover them | Needs testing |
+
 ### Build 26 (2026-12-06): crew recruiting, Arasaka and Barghest cars
 
 | Feature | State |

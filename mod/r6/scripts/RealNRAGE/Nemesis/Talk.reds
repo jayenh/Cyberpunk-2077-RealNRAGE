@@ -281,7 +281,7 @@ public class RNTalk extends IScriptable {
     let opening = this.Opening(core, street, p, hot);
     // Won't talk: still sore from the last time, or too scared of who's listening.
     if p.lastRefused > 0.0 && now - p.lastRefused < RNTalkRules.RefuseHours() * RNRules.Hour() {
-      out.reply = opening + this.Line(RNLines.RefuseAgain(), hot, 0);
+      out.reply = opening + this.Line(this.Named(p, false, RNLines.RefuseAgain()), hot, 0);
       return out;
     }
     let stage = Equals(hot, n"") ? 0 : street.FactionStage(hot);
@@ -292,7 +292,7 @@ public class RNTalk extends IScriptable {
       + ", refuse " + ToString(refuse) + "%, roll " + ToString(roll));
     if roll < refuse {
       p.lastRefused = now;
-      out.reply = opening + this.Line(RNLines.RefuseHeat(), NotEquals(hot, n"") ? hot : infoGang, 0);
+      out.reply = opening + this.Line(this.Named(p, false, RNLines.RefuseHeat()), NotEquals(hot, n"") ? hot : infoGang, 0);
       return out;
     }
     if isInfo {
@@ -310,7 +310,7 @@ public class RNTalk extends IScriptable {
     let roll = RandRange(0, 100);
     let gang = hot;
     if p.met <= 1 {
-      cat = roll < 70 ? RNLines.MemFirst() : 0;
+      cat = roll < 70 ? this.Named(p, true, RNLines.MemFirst()) : 0;
     } else if RNMemory.Has(p.memory, RNMemory.Threatened()) && p.like < 20 {
       cat = roll < 65 ? RNLines.MemThreatened() : 0;
     } else if p.fear >= 30 {
@@ -338,6 +338,28 @@ public class RNTalk extends IScriptable {
       gang = this.m_director.AngriestFaction(core);
     }
     return RNTalkText.Fill(this.m_text.Pick(cat), "", "", "", gang, n"", RNStreetSystem.DistrictName(p.district), 0) + " ";
+  }
+
+  // Viktor, Claire, Misty and Yoko have their own lines for a first meeting and for a refusal (James 20:33); everyone
+  // else keeps the generic pool passed in.
+  private func Named(p: ref<RNPerson>, first: Bool, generic: Int32) -> Int32 {
+    if !p.named {
+      return generic;
+    }
+    let n = p.Name();
+    if StrContains(n, "Viktor") {
+      return first ? RNLines.FirstViktor() : RNLines.RefuseViktor();
+    }
+    if StrContains(n, "Claire") {
+      return first ? RNLines.FirstClaire() : RNLines.RefuseClaire();
+    }
+    if StrContains(n, "Misty") {
+      return first ? RNLines.FirstMisty() : RNLines.RefuseMisty();
+    }
+    if StrContains(n, "Yoko") {
+      return first ? RNLines.FirstYoko() : RNLines.RefuseYoko();
+    }
+    return generic;
   }
 
   private func Line(cat: Int32, gang: CName, cost: Int32) -> String {

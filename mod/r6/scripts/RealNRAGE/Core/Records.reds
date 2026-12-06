@@ -43,6 +43,8 @@ public class NemesisRecord {
   // Game time this one became due to hunt V and joined its gang's queue (0 = not queued). Older first; at most two per
   // gang hunt at once (James 17:06, 2026-12-06).
   public persistent let queuedAt: Float;
+  // Game time he became a lead V knows about (0 = not a lead); leads that are never followed up expire (James 20:33).
+  public persistent let leadAt: Float;
   // Game time this one's last hunt started (0 = never): the same member does not loop (James 17:09).
   public persistent let huntedAt: Float;
   public persistent let createdAt: Float;

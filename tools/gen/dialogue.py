@@ -857,3 +857,73 @@ D["MemFond"] = [
     "A friendly face at last. Go ahead, ask.",
     "Stay a moment longer if you can. Then ask.",
 ]
+
+# ---- named shop owners (James 20:33: Viktor said the same stranger lines as a street vendor) ----
+# Lines for the first meeting and for a refusal, in the voice of the people V actually knows. Added at the end so the
+# generic pools are untouched. {gang} is the hottest faction around.
+
+D["FirstViktor"] = [
+    "Doctor's rule: I patch people up, I don't take sides. Ask me about the {gang} and I know nothing.",
+    "You came in bleeding once, V, that's all I know of you, and that's how I like it.",
+    "I run a clinic, not a news stand. If it isn't a wound, I haven't seen it.",
+    "The less I know about your business, the longer this door stays open.",
+    "I listen to chests, not rumours. Take a number.",
+    "Whatever you hear in this room stays in this room, because I choose not to hear it.",
+]
+D["RefuseViktor"] = [
+    "No. The {gang} send people here with bullet holes, and I forget their faces. I'll forget yours too.",
+    "My patients on both sides trust me for one reason: I keep quiet. Out.",
+    "Not today, V. I've got stitches to finish and a neutral reputation to keep.",
+    "Ask someone with no oath. I'm a doctor.",
+    "I won't be the voice that puts the {gang} on my doorstep.",
+    "Walk it off, V. I don't talk and I don't take sides.",
+]
+D["FirstClaire"] = [
+    "Look, V, you pay your tab and I pour the drinks. Gossip costs extra and I do not do it.",
+    "I know your face, not your business. This is a bar, not a confessional.",
+    "Fixers talk about jobs, not about who hates whom. I just run the place.",
+    "Everyone in the Afterlife has a story, kid. I don't sell them.",
+    "Ask me for a drink, ask me for a name at the bar, but do not ask me to whisper.",
+    "Keep your voice down. Walls here listen better than I do.",
+]
+D["RefuseClaire"] = [
+    "No. The {gang} drink here too, and they tip well enough that I never heard a word.",
+    "Drink up and drop it. I run a neutral house.",
+    "Not tonight, V. I like this bar, and I like it standing.",
+    "I serve mercs and gangers at the same counter. That only works because I say nothing.",
+    "Ask Wakako if you want to hear the {gang} stories. I'm just the bartender.",
+    "Hard no, kid. Order something.",
+]
+D["FirstMisty"] = [
+    "Ooh, spirits are quiet about that, V. Come, sit, let me read what the cards want to say.",
+    "I read the cards, not the street, sweetheart. But the cards love a curious one.",
+    "The world whispers lots of things. Mostly to those who light a candle first.",
+    "Hm. The tower card again. Ask me gently and maybe the cards answer.",
+    "News? I only hear what the incense tells me, and today it smells of trouble.",
+    "Sit down, V. I do not trade in gossip, but I do trade in signs.",
+]
+D["RefuseMisty"] = [
+    "The cards turned shy, V. The {gang} cast a very dark shadow over this block today.",
+    "Not now, honey. My shop is a safe place, and I want it to stay that way.",
+    "The spirits do not want to speak of the {gang}. Neither do I.",
+    "Come back when the moon has changed its mind.",
+    "I only see good things for those who do not ask this question.",
+    "No, sweet V. Some answers get shops burned down.",
+]
+D["FirstYoko"] = [
+    "Info is data and data costs. I know who you are, but not what the {gang} are up to.",
+    "I sell chrome and I sell silence. Which one do you want?",
+    "Edge Net does not do gossip, V. Maybe the shards you buy do.",
+    "Whatever you hear on my counter, you heard from a stranger.",
+    "My customers pay for hardware. I make a point of not caring who they hurt with it.",
+    "I fix cyberware, not reputations. Ask me about firmware instead.",
+]
+D["RefuseYoko"] = [
+    "No can do. The {gang} buy upgrades here, and I mean to keep my regulars alive.",
+    "That is not in the warranty. Try the next stall.",
+    "I'd lose customers and a few fingers. Hard pass.",
+    "Not with the {gang} on this block. Let me sell you something instead.",
+    "I run diagnostics, not interviews. Out of my stall.",
+    "Your rep is hot, V. Put a credit chip on the counter and a lid on the questions.",
+]
+

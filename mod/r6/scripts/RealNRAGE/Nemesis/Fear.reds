@@ -113,7 +113,7 @@ public class RNFearPanel extends inkLogicController {
     this.m_word.SetText(RNFearRules.BandWord(band));
     if canAsk {
       this.m_hint.SetText("[F] Ask     [Hold F] Jack in");
-      this.m_hint2.SetText("Aim at them, hit them or show chrome to scare them");
+      this.m_hint2.SetText("Aim at them or show chrome to scare them. Don't shoot or hit: they are barely alive");
     } else if band >= 3 {
       this.m_hint.SetText("[Hold F] Jack in");
       this.m_hint2.SetText("They will not talk, whatever you do to them");

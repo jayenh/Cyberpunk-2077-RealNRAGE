@@ -146,16 +146,10 @@ public class RNDownedPrompt extends IScriptable {
         f += g;
       }
     }
-    let hits = this.m_director.TakeHurt(EntityID.GetHash(npc.GetEntityID())) + this.m_shots;
+    // Hits no longer scare them (James 20:33: a downed ganger has next to no health, so a fist, a bat or one bullet
+    // ended the talk): the count is cleared and nothing is added. Aiming and chrome do the scaring.
+    this.m_director.TakeHurt(EntityID.GetHash(npc.GetEntityID()));
     this.m_shots = 0;
-    while hits > 0 {
-      let g = MinF(RandRangeF(RNFearRules.HitMin(), RNFearRules.HitMax()) * p.hitK, p.capHit - st.hitGained);
-      if g > 0.0 {
-        st.hitGained += g;
-        f += g;
-      }
-      hits -= 1;
-    }
     st.fear = MaxF(RNFearRules.Start(this.m_info.factionFear, this.m_info.beaten), ClampF(f, 0.0, 100.0));
     this.ShowPanel(npc);
   }

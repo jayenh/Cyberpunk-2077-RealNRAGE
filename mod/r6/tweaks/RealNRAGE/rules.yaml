@@ -61,3 +61,7 @@ RealNRAGE.Hunts.MemberGapGameMinutes: 60
 # 1 = after a talk with a vendor the talk choices come back at once; 0 = V walks off and back (safer: a crash was seen
 # opening a vendor's inventory right after buying info).
 RealNRAGE.Talk.RefreshChoices: 0
+
+# Leads V holds: most at once (the oldest cold one drops), and game hours before an unfollowed lead goes cold.
+RealNRAGE.Leads.Max: 8
+RealNRAGE.Leads.ExpireGameHours: 24

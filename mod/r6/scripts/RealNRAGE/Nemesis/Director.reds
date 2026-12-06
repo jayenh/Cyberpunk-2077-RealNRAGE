@@ -90,6 +90,8 @@ public class NemesisDirector extends ScriptableSystem {
   // Hunts: after one starts, a cooldown in game time, then a random moment within a real-time window (James 17:06).
   private let m_huntCooldownUntil: Float;
   private let m_huntFireAt: Float;
+  // Real time before which nothing is sent after V: V was in a dialogue, scene or shop until 30 s earlier (James 20:33).
+  private let m_calmAt: Float;
   private let m_loadWaited: Bool;
   private let m_safeSince: Float;
   private let m_loadAt: Float;
@@ -1347,8 +1349,14 @@ public class NemesisDirector extends ScriptableSystem {
   private func Snap(p: Vector4, fallback: Vector4) -> Vector4 {
     let nav = GameInstance.GetNavigationSystem(this.GetGameInstance());
     let r = nav.FindPointInSphereOnlyHumanNavmesh(p, 6.0, NavGenAgentSize.Human, false);
-    if Equals(r.status, worldNavigationRequestStatus.OK) && AbsF(r.point.Z - fallback.Z) < 3.0 {
-      return r.point;
+    // James 20:33: three gangers spawned on an overhang beside a bridge that V could not reach without parkour. A
+    // snapped point must be about level with the spot, under the same kind of cover, and a short walk from it.
+    if Equals(r.status, worldNavigationRequestStatus.OK) && AbsF(r.point.Z - fallback.Z) < 2.0
+      && Equals(RNSpawnSpot.Covered(this.GetGameInstance(), r.point), RNSpawnSpot.Covered(this.GetGameInstance(), fallback)) {
+      let path = nav.CalculatePathOnlyHumanNavmesh(r.point, fallback, NavGenAgentSize.Human, 2.0);
+      if IsDefined(path) && ArraySize(path.path) >= 2 && path.CalculateLength() <= Vector4.Distance(r.point, fallback) * 2.0 + 6.0 {
+        return r.point;
+      }
     }
     return fallback;
   }
@@ -1998,6 +2006,7 @@ public class NemesisDirector extends ScriptableSystem {
     if IsDefined(player) && IsDefined(core) {
       this.SettlePending(core);
       this.ExpireSeats(core);
+      this.PruneLeads(core);
       this.EnsureRoster(core);
       this.WorldTick(core);
       this.CheckContracts(core);
@@ -2173,6 +2182,15 @@ public class NemesisDirector extends ScriptableSystem {
     // tracking a lead the heat didn't let out yet showed nothing at all). They are only AT the hideout once the
     // faction's heat lets their rank out (TrackedLead).
     this.UpdateLeadPin(core, this.TrackedRecord(core));
+    // Nothing new is sent after V during a dialogue, a scene or a shop visit, nor for 30 s after (James 20:33: a hunter
+    // spawned behind V in Misty's shop mid-reading; a survivor stood behind Meredith and fired the second the talk ended).
+    if RNSpawnSpot.Busy(this.GetGameInstance(), player) {
+      this.m_calmAt = this.RealNow() + 30.0;
+      return;
+    }
+    if this.RealNow() < this.m_calmAt {
+      return;
+    }
     let lead = this.TrackedLead(core);
     if IsDefined(lead) && lead.hideout != 0 && lead.state != RNState.Hunting() {
       let h = RNTurfSystem.Get(this.GetGameInstance()).FindHideout(lead.hideout);
@@ -3940,7 +3958,8 @@ public class NemesisDirector extends ScriptableSystem {
     let angle = RandRangeF(0.0, 6.2831);
     let c = new Vector4(spot.X + CosF(angle) * RNStreetRules.ClashDistance(), spot.Y + SinF(angle) * RNStreetRules.ClashDistance(), spot.Z, 1.0);
     let r = nav.FindPointInSphereOnlyHumanNavmesh(c, 6.0, NavGenAgentSize.Human, false);
-    if NotEquals(r.status, worldNavigationRequestStatus.OK) || !RNSpawnSpot.Ok(this.GetGameInstance(), player, r.point, false) {
+    if NotEquals(r.status, worldNavigationRequestStatus.OK) || !RNSpawnSpot.Ok(this.GetGameInstance(), player, r.point, false)
+      || !RNSpawnSpot.Reachable(this.GetGameInstance(), player, r.point) {
       return;
     }
     let des = GameInstance.GetDynamicEntitySystem();
@@ -4595,6 +4614,69 @@ public class NemesisDirector extends ScriptableSystem {
     return true;
   }
 
+  // The leads V holds: alive, known, not crew. Max RealNRAGE.Leads.Max (8); a lead nobody follows up goes cold after
+  // RealNRAGE.Leads.ExpireGameHours (24) unless V is tracking them (James 20:33: the Tyger Claws filled the menu).
+  private let m_leadSentFac: array<CName>;
+  private let m_leadSentAt: array<Float>;
+
+  private func LeadSentAt(fac: CName) -> Float {
+    let i = ArrayFindFirst(this.m_leadSentFac, fac);
+    return i >= 0 ? this.m_leadSentAt[i] : -100000.0;
+  }
+
+  private func NoteLeadSent(fac: CName, at: Float) -> Void {
+    let i = ArrayFindFirst(this.m_leadSentFac, fac);
+    if i >= 0 {
+      this.m_leadSentAt[i] = at;
+    } else {
+      ArrayPush(this.m_leadSentFac, fac);
+      ArrayPush(this.m_leadSentAt, at);
+    }
+  }
+
+  private func OpenLeads(core: ref<RealNRAGESystem>) -> Int32 {
+    let n = 0;
+    for r in core.Records() {
+      if r.alive && r.exposed && !r.crew && !r.IsSpike() {
+        n += 1;
+      }
+    }
+    return n;
+  }
+
+  private func PruneLeads(core: ref<RealNRAGESystem>) -> Void {
+    let now = core.Now();
+    let life = Cast<Float>(RNData.Int("Leads.ExpireGameHours", 24)) * RNRules.Hour();
+    let max = RNData.Int("Leads.Max", 8);
+    let open = 0;
+    let oldest: ref<NemesisRecord>;
+    for r in core.Records() {
+      if !r.alive || r.crew || r.IsSpike() || !r.exposed {
+        r.leadAt = 0.0;
+      } else {
+        if r.leadAt <= 0.0 {
+          r.leadAt = now;
+        }
+        let free = !r.tracked && r.state != RNState.Hunting();
+        if free && now - r.leadAt > life {
+          RNLog("lead cold: " + r.Describe());
+          r.exposed = false;
+          r.leadAt = 0.0;
+        } else {
+          open += 1;
+          if free && (!IsDefined(oldest) || r.leadAt < oldest.leadAt) {
+            oldest = r;
+          }
+        }
+      }
+    }
+    if open > max && IsDefined(oldest) {
+      RNLog("lead dropped, too many: " + oldest.Describe());
+      oldest.exposed = false;
+      oldest.leadAt = 0.0;
+    }
+  }
+
   // V downed a member of a faction: whoever is at war with that faction is grateful, and now and then sends a lead.
   private func WorkedFor(core: ref<RealNRAGESystem>, downed: CName, killed: Bool) -> Void {
     let turf = RNTurfSystem.Get(this.GetGameInstance());
@@ -4605,7 +4687,11 @@ public class NemesisDirector extends ScriptableSystem {
       city.jobs += 1;
       core.AddEvent(RNEventKind.Job(), e, downed, 0, 0, 0, city.jobs);
       // Every few jobs, and a small chance each time, from any faction at war with the one V downed (James 14:02).
-      if city.jobs % RNHeatRules.JobsPerLead() == 0 || RandRange(0, 100) < RNData.Int("Street.JobLeadPercent", 8) {
+      // At most one lead from a faction per game hour, and none while V already holds the maximum (James 20:33).
+      let offerGap = RNRules.Hour();
+      let lastAt = this.LeadSentAt(e);
+      let canOffer = core.Now() - lastAt >= offerGap && this.OpenLeads(core) < RNData.Int("Leads.Max", 8);
+      if canOffer && (city.jobs % RNHeatRules.JobsPerLead() == 0 || RandRange(0, 100) < RNData.Int("Street.JobLeadPercent", 8)) {
         let lead = this.InformantLead(core, downed);
         if IsDefined(lead) {
           lead.exposed = true;
@@ -4613,6 +4699,7 @@ public class NemesisDirector extends ScriptableSystem {
           lead.bounty = 300 + 150 * lead.rank;
           this.AssignHideout(core, lead, new Vector4(0.0, 0.0, 0.0, 1.0), false);
           street.Send(RNTextKind.Job(), lead.id, 0, e);
+          this.NoteLeadSent(e, core.Now());
         }
       }
     }
