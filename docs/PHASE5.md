@@ -36,3 +36,9 @@ Built in Build 21 (2026-12-06), in game testing pending; steps 1 to 3 are done, 
 2. Street clashes and war encounters include a vehicle (rival gang arrives by car or bike; parked cars already exist).
 3. Gangs in traffic: gang vehicles that drive the city (join traffic with `AIVehicleJoinTrafficCommand`), with gangers aboard; mostly in their own districts.
 4. Civilian traffic (census built: the log lists `traffic census:` vehicle records; the edit comes once the list is known): add motorbikes, and keep gang-specific vehicles (for example the Tyger Claws and other gang-liveried bikes and cars) out of civilian traffic. Needs the traffic spawn tables from tweakdb (TweakXL edit of the civilian vehicle lists); to be found from tweakdb.bin on the PC before writing anything.
+
+## Civilian traffic: what was found (2026-12-06)
+
+- The game's civilian traffic mix is **not in TweakDB**: districts only carry `localizedName`, `parentDistrict`, `enumName`, `gangs` and `uiIcon`, and the traffic is defined in world data (`all.traffic_persistent`), which scripts and TweakXL cannot edit.
+- Every vehicle record does have an `affiliation` and `tags` flat (checked by name hash in `tweakdb.bin`), so the mod can tell a gang-liveried vehicle from a plain one. The census log now prints the affiliation.
+- A friend's census (2026-12-06) shows Tyger Claws cars and bikes, a corpo car and police variants among unmanaged vehicles. Removing or re-liveried vehicles needs a script API that is not verified yet (no appearance-change call was found in the game's scripts), and civilian motorbikes need civilian rider records. Both stay open until the affiliation log shows exactly what spawns.

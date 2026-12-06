@@ -19,6 +19,7 @@ loop: hurt a ganger, he survives, gets promoted and chromed, and hunts V.
 - **CyberBane-style features are in scope**, built our own way: V's own crew, per-district reputation, diplomacy with gangs, informants, turf wars, permadeath and betrayal.
 - **Romance is in scope** (it was cut from the RDR2 merge). The West World layer (NPCs waking up, hosts, loops) stays out.
 - **Local AI and voice**: out of scope for now (James, 2026-12-05). Dropped, not deferred.
+- **Gang infighting stays off-screen** (James, 2026-12-06): no on-screen infights are planned.
 - **Game 2.5 only**, Steam. No backwards compatibility planned.
 - **Dev environment partly in the cloud**: code, reviews and checks happen in the cloud and on GitHub; the game only runs on James's PC for in-game tests.
 
@@ -42,6 +43,8 @@ and the README's Latest changes and status table.
 | 2 | All gangs plus Arasaka, Militech and NCPD; hierarchies, succession, interrogation and intel, informants, spare and recruit into V's crew, acquaintances with like and fear, phone texts, district reputation, diplomacy | A full playthrough where the city clearly remembers V |
 | 3 | Off-screen sim: wars, turf, hideouts changing hands, betrayal, revenge plots; minds, memories, ties, rumours, news feed | Performance and save size within budget on a long save |
 | 4 | NPC consistency, as in RealNPCs: named-role NPCs (vendors, fixers, ripperdocs, recurring gang members) keep a persistent identity across spawns, remember what V did, hold opinions, talk and spread rumours accordingly, text V; romance is one part of it. Then polish and the Nexus release. Local AI and voice are out of scope. | NPCs V has dealt with are recognisably the same and react to V's history on a long save |
+| 5 | Data layer and vehicles: war bands, car lists and tuning in TweakXL files (`r6/tweaks/RealNRAGE/`); hunts, clashes, parked cars and gang traffic by car or bike; civilian traffic clean-up (gang-liveried vehicles out of civilian traffic, civilian motorbikes) is open | Vehicle arrivals confirmed in game; the rest needs testing |
+| 6 | Possible later: jack-in odds and burn-out risk that depend on V's Netrunner skill (and maybe Breach Protocol or the cyberdeck) | Idea only (James, 2026-12-06) |
 
 ## Rules of the road
 
