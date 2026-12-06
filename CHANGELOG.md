@@ -4,6 +4,14 @@ Every update that reached GitHub, newest at the top, oldest at the bottom. Each 
 (or the first commit), with the date it went out. The README shows only the latest builds; this file has them all.
 Details of how each system works are in `docs/` (PLAN, PHASE1, PHASE2, PHASE3).
 
+## Build 26 (2026-12-06): crew recruiting, Arasaka and Barghest cars
+
+- New **[1] Recruit** hint on a downed named ganger: a low, fear-based chance (RNStreetRules.RecruitPercent, 6% at most) to join V's crew; one offer each; a refusal costs fear.
+- Crew cap is 4 (RNStreetRules.MaxCrew), also for defection after sparing.
+- Lead and reward notices stay up at least 14 s.
+- Car lists: Arasaka (Columbus, Cortes Arasaka records), Barghest (plain Colby, Supron, Quartz).
+- Vendor talk: the choice refresh after a talk is off by default (`RealNRAGE.Talk.RefreshChoices`), after a crash opening a vendor's inventory.
+
 ## Build 25 (2026-12-06): faction vehicles, no overlapping spawns
 
 - Militech, Mox and NCPD have their own car lists in rules.yaml (`RealNRAGE.Cars.Militech`, `.Mox`, `.NCPD`); before, they used the civilian default list. Arasaka and Barghest still use it.

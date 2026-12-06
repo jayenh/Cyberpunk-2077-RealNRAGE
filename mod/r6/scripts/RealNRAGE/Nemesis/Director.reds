@@ -44,6 +44,8 @@ public class NemesisDirector extends ScriptableSystem {
   // Gangers who refused to talk (entity hashes): they won't be asked again, but V can still jack in (James 14:36).
   private let m_refused: array<Uint32>;
   private let m_refusedFear: array<Float>;
+  // Downed gangers V has already asked to join (one offer each, James 20:19).
+  private let m_recruitTried: array<Uint32>;
   // Phase 3 hideouts. Gangers whose spot was already looked at (entity hashes).
   private let m_learned: array<Uint32>;
   // The map pin on the tracked lead's hideout, and whose it is (not saved: made again after a load).
@@ -2722,6 +2724,51 @@ public class NemesisDirector extends ScriptableSystem {
     }
     let i = ArrayFindFirst(this.m_refused, EntityID.GetHash(npc.GetEntityID()));
     return i < 0 || fear >= this.m_refusedFear[i] + RNFearRules.AskAgainRise();
+  }
+
+  // Whether V can offer this downed ganger a place in the crew: a named member below the heads, crew not full, and
+  // one offer only.
+  public func CanRecruit(npc: ref<ScriptedPuppet>) -> Bool {
+    if !IsDefined(npc) || !this.CanQuestion(npc) {
+      return false;
+    }
+    let core = RealNRAGESystem.Get(npc.GetGame());
+    let rec = core.RecordForEntity(npc.GetEntityID());
+    if !IsDefined(rec) || rec.crew || rec.rank >= 4 || RNRules.IsBossRank(rec.rank) {
+      return false;
+    }
+    if this.CrewSize(core) >= RNStreetRules.MaxCrew() {
+      return false;
+    }
+    return !ArrayContains(this.m_recruitTried, EntityID.GetHash(npc.GetEntityID()));
+  }
+
+  // V offers a downed ganger a place in the crew (James 20:19). The chance comes from their fear and is always low.
+  // Returns the fear lost to a refusal (0 on success).
+  public func TryRecruit(npc: ref<ScriptedPuppet>, fear: Float) -> Float {
+    if !this.CanRecruit(npc) {
+      return 0.0;
+    }
+    let game = npc.GetGame();
+    let core = RealNRAGESystem.Get(game);
+    let rec = core.RecordForEntity(npc.GetEntityID());
+    ArrayPush(this.m_recruitTried, EntityID.GetHash(npc.GetEntityID()));
+    if ArraySize(this.m_recruitTried) > 64 {
+      ArrayErase(this.m_recruitTried, 0);
+    }
+    let p = RNStreetRules.RecruitPercent(rec.rank, rec.hate, Cast<Int32>(fear));
+    let roll = RandRange(0, 100);
+    RNLog("recruit: " + rec.Describe() + ", fear " + FloatToStringPrec(fear, 0) + ", roll " + ToString(roll) + " < " + ToString(p) + "?");
+    if roll < p {
+      this.JoinCrew(core, rec);
+      RNNotify(game, rec.Nick() + " takes the offer and rides with V.");
+      this.RefreshLoot(npc);
+      return 0.0;
+    }
+    let lines = [" spits at the offer.", " says V can keep the crew.", " would rather bleed out.", " laughs, then stops, then says no."];
+    RNNotify(game, rec.Nick() + lines[RandRange(0, ArraySize(lines))]);
+    this.RefreshLoot(npc);
+    return 25.0;
   }
 
   // Intel from a ganger (James, 12:23): grabbed and held, questioned while down (they may refuse), or jacked into

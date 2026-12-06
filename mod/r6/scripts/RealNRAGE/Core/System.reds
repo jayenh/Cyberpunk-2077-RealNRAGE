@@ -599,6 +599,11 @@ public class RNNoticeQueue extends DelayCallback {
     if RNIsText(msg) {
       s += 3.0;
     }
+    // Lead and reward notices carry the facts V has to act on, and a fight can bury them (James 20:19): longer.
+    if StrContains(msg, "holes up") || StrContains(msg, "Track them") || StrContains(msg, "lead") || StrContains(msg, "reward") {
+      s = MaxF(s, 14.0);
+      return ClampF(s, 14.0, 20.0);
+    }
     return ClampF(s, 7.0, 16.0);
   }
   public static func PollSeconds() -> Float { return 0.5; }

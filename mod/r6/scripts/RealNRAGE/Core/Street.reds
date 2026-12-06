@@ -191,7 +191,17 @@ public abstract class RNStreetRules {
     return RNRules.Clamp(15 * spared + (fear - hate) / 2, 0, 75);
   }
 
-  public static func MaxCrew() -> Int32 { return 6; }
+  public static func MaxCrew() -> Int32 { return 4; }
+
+  // Chance (percent) a downed ganger agrees to ride with V when asked (James 20:19). Fear-based and very low even at
+  // full fear, so it cannot be spammed to get exactly who V wants: at most 6, less for higher ranks, none for
+  // faction heads or when hate outweighs fear.
+  public static func RecruitPercent(rank: Int32, hate: Int32, fear: Int32) -> Int32 {
+    if rank >= 4 || fear <= hate {
+      return 0;
+    }
+    return RNRules.Clamp((fear - hate) / 15 - rank, 0, 6);
+  }
 
   // Faction heads (James, 22:40): never join V's crew; never come out into the world (hunting V or as a tracked
   // lead) until V has a lead on them AND the faction takes V seriously city-wide (feared or an enemy at this level).
@@ -469,6 +479,10 @@ public abstract class RNStreetRules {
     failed += RNRules.Expect("no defecting while hate wins", RNStreetRules.JoinPercent(2, 60, 50, 2), 0);
     failed += RNRules.Expect("defecting needs sparing", RNStreetRules.JoinPercent(2, 0, 60, 0), 0);
     failed += RNRules.Expect("spared and afraid", RNStreetRules.JoinPercent(2, 20, 60, 1), 35);
+    failed += RNRules.Expect("recruit: low even when terrified", RNStreetRules.RecruitPercent(1, 20, 100), 4);
+    failed += RNRules.Expect("recruit: never a head", RNStreetRules.RecruitPercent(4, 0, 100), 0);
+    failed += RNRules.Expect("recruit: hate wins", RNStreetRules.RecruitPercent(1, 50, 40), 0);
+    failed += RNRules.Expect("recruit: crew cap", RNStreetRules.MaxCrew(), 4);
     failed += RNRules.Expect("talk floor", RNStreetRules.TalkPercent(5, 0), 15);
     failed += RNRules.Expect("plain ganger talks", RNStreetRules.TalkPercent(0, 0), 75);
     failed += RNRules.Expect("feared", RNStreetRules.Standing(50, -20), 3);

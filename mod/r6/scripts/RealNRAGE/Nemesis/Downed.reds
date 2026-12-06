@@ -47,6 +47,8 @@ public class RNDownedPrompt extends IScriptable {
   private let m_running: Bool;
   // Whether [F] Interrogate is offered: not after a refusal, when only [Hold F] Jack in is left (James 14:36).
   private let m_canAsk: Bool;
+  // Whether [1] Recruit is offered (James 20:19): one offer per ganger, crew not full.
+  private let m_canRecruit: Bool;
   // The fear panel (James 14:01, 15:43): fear of the ganger V is looking at, the word for how likely they are to talk,
   // and what scares them (aiming at them, chrome out, a hit). The game's own hints are the fallback if the panel
   // can't be drawn.
@@ -189,6 +191,7 @@ public class RNDownedPrompt extends IScriptable {
   private func ShowPanel(npc: ref<ScriptedPuppet>) -> Void {
     let wontTalk = this.m_info.profile.iron && this.m_state.refusals >= 1;
     this.m_canAsk = this.m_director.CanAsk(npc, this.m_state.fear) && !wontTalk;
+    this.m_canRecruit = this.m_director.CanRecruit(npc);
     this.m_director.NoteAsk(npc, this.m_canAsk);
     let panel = RNFearPanel.Find(true);
     if !IsDefined(panel) {
@@ -247,6 +250,7 @@ public class RNDownedPrompt extends IScriptable {
       RNFearRules.Start(this.m_info.factionFear, this.m_info.beaten));
     this.m_lastTickAt = 0.0;
     this.m_canAsk = this.m_director.CanAsk(npc, this.m_state.fear);
+    this.m_canRecruit = this.m_director.CanRecruit(npc);
     this.m_director.SetCaptive(EntityID.GetHash(npc.GetEntityID()));
     // F asks, holding F jacks in (James 12:59): the fear panel says so, or the game's own hints if it can't be drawn.
     this.m_showing = true;
@@ -254,6 +258,7 @@ public class RNDownedPrompt extends IScriptable {
       this.m_pressed = false;
       GetPlayer(this.m_game).RegisterInputListener(this, n"Choice1");
       GetPlayer(this.m_game).RegisterInputListener(this, n"Choice1_Hold");
+      GetPlayer(this.m_game).RegisterInputListener(this, n"Choice3");
       this.m_listening = true;
     }
   }
@@ -273,6 +278,13 @@ public class RNDownedPrompt extends IScriptable {
     jack.sortingPriority = -9;
     jack.holdIndicationType = inkInputHintHoldIndicationType.Hold;
     SendInputHintData(this.m_game, show, jack);
+    let rec: InputHintData;
+    rec.action = n"Choice3";
+    rec.source = n"RealNRAGEIntel";
+    rec.localizedLabel = "Recruit";
+    rec.sortingPriority = -8;
+    rec.holdIndicationType = inkInputHintHoldIndicationType.Press;
+    SendInputHintData(this.m_game, show && this.m_canRecruit, rec);
   }
 
   private func Hide() -> Void {
@@ -284,6 +296,7 @@ public class RNDownedPrompt extends IScriptable {
       if IsDefined(player) {
         player.UnregisterInputListener(this, n"Choice1");
         player.UnregisterInputListener(this, n"Choice1_Hold");
+        player.UnregisterInputListener(this, n"Choice3");
       }
       this.m_listening = false;
     }
@@ -314,7 +327,24 @@ public class RNDownedPrompt extends IScriptable {
         this.Act(RNIntelMode.Question());
       }
     }
+    if Equals(name, n"Choice3") && Equals(kind, gameinputActionType.BUTTON_RELEASED) && this.m_canRecruit {
+      this.ActRecruit();
+    }
     return false;
+  }
+
+  // Offer the ganger a place in V's crew: a low, fear-based chance; a refusal costs them some of their fear.
+  private func ActRecruit() -> Void {
+    let npc = this.m_target;
+    let st = this.m_state;
+    let fear = IsDefined(st) ? st.fear : 0.0;
+    this.Hide();
+    if IsDefined(npc) && IsDefined(this.m_director) {
+      let lost = this.m_director.TryRecruit(npc, fear);
+      if lost > 0.0 && IsDefined(st) {
+        st.fear = MaxF(0.0, fear - lost);
+      }
+    }
   }
 
   private func Act(mode: Int32) -> Void {

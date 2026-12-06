@@ -20,6 +20,16 @@ See [docs/PLAN.md](docs/PLAN.md).
 
 The newest builds, newest first. **Needs testing** means built and checked by the compiler but not yet confirmed in game. Every build since the start is in [CHANGELOG.md](CHANGELOG.md).
 
+### Build 26 (2026-12-06): crew recruiting, Arasaka and Barghest cars
+
+| Feature | State |
+| --- | --- |
+| **Recruit a downed ganger**: a new control hint, **[1] Recruit**, offers a place in your crew. The chance comes from their fear and is always low (6% at most, less for higher ranks, never for faction heads, none if hate outweighs fear). One offer per ganger; a refusal costs them some fear | Needs testing |
+| **Crew is capped at 4** (was 6); this also applies to defection after sparing | Needs testing |
+| **Lead and reward popups stay up longer** (at least 14 seconds) | Needs testing |
+| **Arasaka and Barghest vehicles**: Arasaka uses its Columbus and Cortes records; Barghest uses the plain Colby, Supron and Quartz (civilians still drive them). Militech, Mox and NCPD got theirs in Build 25 | Needs testing |
+| **Vendor talk no longer re-fills the vendor's choices after a purchase** (a crash was seen opening a vendor's inventory right after buying info); `Talk.RefreshChoices` in rules.yaml switches it back on | Needs testing |
+
 ### Build 25 (2026-12-06): faction vehicles, no overlapping spawns
 
 | Feature | State |
