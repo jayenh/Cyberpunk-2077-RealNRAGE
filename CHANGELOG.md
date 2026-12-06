@@ -10,6 +10,7 @@ Details of how each system works are in `docs/` (PLAN, PHASE1, PHASE2, PHASE3).
 - A lead a faction sends (a job for hurting its enemy) now shows in LEADS with the sender and a reward, paid once when the target is beaten or killed.
 - Street groups are more frequent where a gang at war has a presence (Street.WarBoostPercent 160, WarPickPercent 65, WarCooldownPercent 60 in rules.yaml).
 - Driving test keys are F2 and F7. Roads are found by probing the game's traffic lanes (the police road info is empty unless police are active).
+- Vehicles (Settings > Gang vehicles): hunts (25%), clash rivals (20%, 50% at war) arrive by car or bike from a lane out of sight; gang cars with two gangers drive the roads near V (every 4 min, 35%). Percentages in rules.yaml. Civilian traffic census in the log ("traffic census:").
 - CONTACTS is five paged boxes: crew, people, leads, deals, messages. Left and right pairs are equal; pad: left/right pages, LT/RT changes box.
 - Settings > Respec V: refunds every perk and attribute point (asks first).
 

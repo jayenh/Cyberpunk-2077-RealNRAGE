@@ -730,7 +730,7 @@ public class RNContactsPage extends IScriptable {
   private func FillSettings(core: ref<RealNRAGESystem>) -> Void {
     this.Action(this.m_settings, "Event density: " + core.DensityName(), "How often hunts, street groups and world events turn up. Click to change: normal, low, high.", 8, 0, n"");
     this.Action(this.m_settings, "Fondness: " + (core.RomanceOff() ? "OFF" : "ON"), "Whether people V gets close to can grow fond of V: warm texts and greetings, nothing more. Click to switch.", 10, 0, n"");
-    this.Action(this.m_settings, "Gang vehicles: " + (core.VehiclesOn() ? "ON" : "OFF"), "Experimental. Street groups sometimes have a car parked at the kerb. Click to switch.", 11, 0, n"");
+    this.Action(this.m_settings, "Gang vehicles: " + (core.VehiclesOn() ? "ON" : "OFF"), "Experimental. Gang cars and bikes: parked by street groups, bringing hunters and rivals, and driving the roads. Click to switch.", 11, 0, n"");
     this.Action(this.m_settings, "Respec V", "Refunds every attribute point and perk so you can spend them again. Free. Asks first.", 12, 0, n"");
     this.Action(this.m_settings, "Text pop-ups: " + (core.PopupsOff() ? "OFF" : "ON"), "Texts always stay in CONTACTS. Click to show or hide the pop-up.", 9, 0, n"");
   }

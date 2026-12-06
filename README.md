@@ -24,6 +24,8 @@ The newest builds, newest first. Every build since the start is in [CHANGELOG.md
 | **CONTACTS in five paged boxes**: crew and people on the left, leads in the middle, deals and messages on the right, each with its own pages | Built, not yet in game |
 | **Respec V** in Settings: refunds every attribute point and perk (asks first) | Built, not yet in game |
 | **Roads found through the traffic lanes**: the police "nearest road" was empty in normal play, so the driving test and parked cars never ran | Built, not yet in game |
+| **Hunters, clash rivals and gang traffic by vehicle** (Settings > Gang vehicles ON): hunts sometimes arrive by car or bike from a lane you can't see; street clashes (more at war) bring the rivals by vehicle; gang cars drive the roads near you | Built, not yet in game |
+| **Traffic census**: the log lists every vehicle record the game puts in civilian traffic, the first step to keeping gang-specific vehicles away from civilians | Built, not yet in game |
 | **Driving test keys moved**: F2 (car) and F7 (bike) instead of End and Insert | Built |
 
 ### Build 20 (2026-12-05): Phase 5, data layer plus script

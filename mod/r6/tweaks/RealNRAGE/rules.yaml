@@ -14,6 +14,13 @@ RealNRAGE.Street.WarBandPercent: 70
 # Where a gang at war has a presence: street group chance (160 = +60%), how often the war gangs are the ones picked, and the wait after a group leaves (60 = 40% shorter).
 # Chance (percent) that a faction at war with the gang V just downed sends a lead on one of them, on top of the every-few-jobs one.
 RealNRAGE.Street.JobLeadPercent: 8
+# Gang vehicles (Settings > Gang vehicles): chance a hunt arrives by car or bike, a street clash's rivals arrive by vehicle
+# (ordinary / at war), and gang cars driving the road (chance per try, seconds between tries).
+RealNRAGE.Street.HuntCarPercent: 25
+RealNRAGE.Street.ClashCarPercent: 20
+RealNRAGE.Street.WarClashCarPercent: 50
+RealNRAGE.Street.TrafficPercent: 35
+RealNRAGE.Street.TrafficGapSeconds: 240
 RealNRAGE.Street.WarBoostPercent: 160
 RealNRAGE.Street.WarPickPercent: 65
 RealNRAGE.Street.WarCooldownPercent: 60
