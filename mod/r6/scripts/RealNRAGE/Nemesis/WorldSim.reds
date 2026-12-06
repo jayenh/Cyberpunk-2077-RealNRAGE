@@ -61,12 +61,12 @@ public abstract class RNWorldSim {
           r.war = true;
           r.since = core.Now();
           core.AddEvent(RNEventKind.WarDeclared(), r.a, r.b, 0, 0, 0);
-          RNNotify(game, "War on the streets: the " + RNRules.FactionName(r.a) + " and the " + RNRules.FactionName(r.b) + ".");
+          RNNotify(game, RNRules.FactionName(r.a) + " and " + RNRules.FactionName(r.b) + ":\nWar on the streets.");
         } else if !war && r.war {
           r.war = false;
           r.since = core.Now();
           core.AddEvent(RNEventKind.Peace(), r.a, r.b, 0, 0, 0);
-          RNNotify(game, "The " + RNRules.FactionName(r.a) + " and the " + RNRules.FactionName(r.b) + " have stopped fighting.");
+          RNNotify(game, RNRules.FactionName(r.a) + " and " + RNRules.FactionName(r.b) + ":\nThey have stopped fighting.");
         }
         j += 1;
       }
@@ -284,7 +284,7 @@ public abstract class RNWorldSim {
         other.state = RNState.Waiting();
       }
       core.AddEvent(RNEventKind.Revenge(), other.gang, n"", other.id, dead.id, other.rank, dead.tieKind);
-      RNNotify(game, other.Nick() + RNRules.FactionOf(other.gang) + " swore revenge on V for " + dead.Nick() + ", their " + RNTie.Label(dead.tieKind) + ".");
+      RNNotifyGang(game, other.gang, other.Nick() + " swore revenge on V for " + dead.Nick() + ", their " + RNTie.Label(dead.tieKind) + ".");
     } else if NotEquals(killer, other.gang) {
       other.vendetta = killer;
       let turf = RNTurfSystem.Get(game);

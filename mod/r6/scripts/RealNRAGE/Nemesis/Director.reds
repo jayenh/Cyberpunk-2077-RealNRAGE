@@ -60,9 +60,28 @@ public class NemesisDirector extends ScriptableSystem {
   private let m_streetIds: array<EntityID>;
   // Rivals who turned up to fight the street group (James 17:08): plain gangers, cleaned up with the group.
   private let m_clashIds: array<EntityID>;
+  // Phase 5: the street group's faction and its clash foe; when both go to war bands (data: relations.yaml) the game's own AI fights.
+  private let m_streetFaction: CName;
+  private let m_clashFoe: CName;
+  private let m_clashWar: Bool;
+  private let m_warDone: array<EntityID>;
+  // Phase 5 driving test (dev key): one vehicle, its gangers, and the step it is on. Not saved.
+  private let m_heldLogAt: Float;
+  private let m_lastPlace: String;
+  private let m_driveCar: EntityID;
+  private let m_driveMen: array<EntityID>;
+  private let m_driveStage: Int32;
+  private let m_driveAt: Float;
+  private let m_driveBike: Bool;
+  private let m_driveDest: Vector4;
   private let m_streetRecIds: array<Int32>;
   private let m_streetAt: Vector4;
   private let m_nextStreetAt: Float;
+  // Vehicles that bring people (Nemesis/Arrive.reds).
+  private let m_arrivals: array<ref<RNArrival>>;
+  private let m_arrTick: Bool;
+  private let m_nextTrafficAt: Float;
+  private let m_seenVehicles: array<TweakDBID>;
   // Controlled events (James 20:15): after V leaves a safe place nothing starts for a short random while, and once any
   // event has started the next one waits a few minutes, so waiting events never all fire together.
   private let m_streetSince: Float;
@@ -171,9 +190,29 @@ public class NemesisDirector extends ScriptableSystem {
     GameInstance.GetCallbackSystem()
       .RegisterCallback(n"Entity/Attached", this, n"OnHuntAttached")
       .AddTarget(DynamicEntityTarget.Tag(n"RealNRAGE.Street"));
+    // Which vehicles the game puts in civilian traffic (logged once per record: the census for keeping gang-specific
+    // vehicles away from civilians, James 14:46).
+    GameInstance.GetCallbackSystem()
+      .RegisterCallback(n"Entity/Attached", this, n"OnVehicleAttached")
+      .AddTarget(EntityTarget.Type(n"vehicleCarBaseObject"));
+    GameInstance.GetCallbackSystem()
+      .RegisterCallback(n"Entity/Attached", this, n"OnVehicleAttached")
+      .AddTarget(EntityTarget.Type(n"vehicleBikeBaseObject"));
     GameInstance.GetCallbackSystem()
       .RegisterCallback(n"Entity/Attached", this, n"OnNpcAttached")
       .AddTarget(EntityTarget.Type(n"NPCPuppet"));
+  }
+
+  private cb func OnVehicleAttached(event: ref<EntityLifecycleEvent>) {
+    let v = event.GetEntity() as VehicleObject;
+    if !IsDefined(v) || GameInstance.GetDynamicEntitySystem().IsManaged(v.GetEntityID()) {
+      return;
+    }
+    let id = v.GetRecordID();
+    if ArraySize(this.m_seenVehicles) < 120 && !ArrayContains(this.m_seenVehicles, id) {
+      ArrayPush(this.m_seenVehicles, id);
+      RNLog("traffic census: " + TDBID.ToStringDEBUG(id) + (v.IsPlayerVehicle() ? " (V's)" : ""));
+    }
   }
 
   // Every NPC the game spawns: a ganger of a faction gets tougher with its heat stage (RNStreetRules), once.
@@ -369,11 +408,11 @@ public class NemesisDirector extends ScriptableSystem {
     RNLog("brawl seen: " + NameToString(winner) + " beat " + NameToString(loser) + (IsDefined(lead) ? ", lead " + lead.Name() : ""));
     if IsDefined(lead) {
       let where = this.HideoutText(lead);
-      RNNotify(npc.GetGame(), "V saw the " + RNRules.FactionName(winner) + " beat the " + RNRules.FactionName(loser) + ". "
+      RNNotifyGang(npc.GetGame(), winner, "V saw the " + RNRules.FactionName(winner) + " beat the " + RNRules.FactionName(loser) + ". "
         + RNRules.Title(winner, lead.rank) + " " + lead.Name() + " runs that crew" + (NotEquals(where, "") ? " and holes up at " + where : "")
         + ". Track them from CONTACTS.");
     } else if this.m_brawlCount == 1 {
-      RNNotify(npc.GetGame(), "The " + RNRules.FactionName(winner) + " and the " + RNRules.FactionName(loser) + " are at each other's throats.");
+      RNNotify(npc.GetGame(), RNRules.FactionName(winner) + " and " + RNRules.FactionName(loser) + ":\nAt each other's throats.");
     }
   }
 
@@ -422,7 +461,7 @@ public class NemesisDirector extends ScriptableSystem {
     if !cheatedDeath {
       // If V killed him, V shouldn't know yet: the surprise is when he turns up.
       core.AddEvent(RNEventKind.Swore(), rec.gang, n"", rec.id, 0, rec.rank);
-      RNNotify(npc.GetGame(), RNRules.FactionName(rec.gang) + ": " + rec.Nick() + " will remember you.");
+      RNNotifyGang(npc.GetGame(), rec.gang, rec.Nick() + " will remember you.");
     }
   }
 
@@ -464,6 +503,7 @@ public class NemesisDirector extends ScriptableSystem {
         return; // knocked down by someone else: he'll get up
       }
       street.Shift(rec.gang, RNStreetRules.FearForBeating(), RNStreetRules.RespectForBeating());
+      this.PayBounty(rec);
       rec.fear = RNRules.Clamp(rec.fear + RNStreetRules.FearFromBeating(), 0, 100);
       this.WatchForMercy(npc, rec);
       rec.timesBeatenByV += 1;
@@ -528,6 +568,7 @@ public class NemesisDirector extends ScriptableSystem {
     if IsDefined(helpStreet) {
       helpStreet.OnHelped(rec.gang);
     }
+    this.PayBounty(rec);
     // A burned-out jack-in is never a sure kill (James 16:10): it takes the survival roll straight away, since V
     // is standing right there, and a survivor comes back adapted to how they were down AND to the burnout.
     let burn = this.TakeBurn(id);
@@ -760,7 +801,7 @@ public class NemesisDirector extends ScriptableSystem {
     // Friends swear revenge now; the seat stays empty a while, then the ladder moves up and an heir is named.
     RNWorldSim.OnDeath(core, rec, n"", game);
     rec.seatHeldUntil = core.Now() + RNStoryRules.VacancyHours() * RNRules.Hour();
-    RNNotify(game, rec.Known() + " is dead.");
+    RNNotifyGang(game, rec.gang, rec.Known() + " is dead.");
   }
 
   // A nemesis V killed leaves an heir (James, 05:41): kin who joins the gang at the bottom, after the ladder has moved
@@ -794,7 +835,7 @@ public class NemesisDirector extends ScriptableSystem {
     heir.AddStory(RNStoryKind.Inherited(), cause, dead.district, core.Now(), true, dead.id);
     core.AddEvent(RNEventKind.Inherited(), heir.gang, n"", heir.id, dead.id, heir.rank, cause);
     RNLog("legacy: " + heir.Name() + " joins as heir to " + dead.Name() + (cause > 0 ? ", with " + RNCause.Adaptation(cause) : ""));
-    RNNotify(this.GetGameInstance(), heir.Name() + ", " + dead.Nick() + "'s kin, joined the " + RNRules.FactionName(heir.gang)
+    RNNotifyGang(this.GetGameInstance(), heir.gang, heir.Name() + ", " + dead.Nick() + "'s kin, joined the " + RNRules.FactionName(heir.gang)
       + " to finish what they started" + (cause > 0 ? ", with " + RNCause.Adaptation(cause) + "." : "."));
   }
 
@@ -867,7 +908,7 @@ public class NemesisDirector extends ScriptableSystem {
     rec.AddStory(RNStoryKind.Escaped(), e.cause, district, core.Now(), true, 0);
     core.AddEvent(RNEventKind.Escaped(), rec.gang, n"", rec.id, 0, rec.rank, e.cause);
     RNLog("escaped: " + rec.Describe());
-    RNNotify(game, rec.Known() + " got away.");
+    RNNotifyGang(game, rec.gang, rec.Known() + " got away.");
     if RandRange(0, 100) < 60 {
       RNStreetSystem.Get(game).Send(RNTextKind.Taunt(), rec.id, 0, rec.gang);
     }
@@ -1005,7 +1046,7 @@ public class NemesisDirector extends ScriptableSystem {
       RNLog("hierarchy: " + up.Name() + " steps up to " + RNRules.Title(gang, r));
       core.AddEvent(RNEventKind.StepUp(), gang, n"", up.id, 0, r);
       if up.hate > 0 {
-        RNNotify(this.GetGameInstance(), up.Nick() + " takes the empty seat: now " + RNRules.Title(gang, r) + ".");
+        RNNotifyGang(this.GetGameInstance(), gang, up.Nick() + " takes the empty seat: now " + RNRules.Title(gang, r) + ".");
       }
       if up.HasHistory() {
         up.AddStory(RNStoryKind.Promoted(), 0, up.district, core.Now(), true, r);
@@ -1073,7 +1114,7 @@ public class NemesisDirector extends ScriptableSystem {
       }
       next.queued = false;
       core.AddEvent(RNEventKind.StepUp(), gang, n"", next.id, 0, 1);
-      RNNotify(this.GetGameInstance(), next.Nick() + " has a place again: back with the " + RNRules.FactionName(gang) + " as " + RNRules.Title(gang, 1) + ", still hating V.");
+      RNNotifyGang(this.GetGameInstance(), gang, next.Nick() + " has a place again: back with the " + RNRules.FactionName(gang) + " as " + RNRules.Title(gang, 1) + ", still hating V.");
       RNLog("queue: " + next.Name() + " joins the " + RNRules.FactionName(gang) + " bottom rank");
     }
   }
@@ -1104,6 +1145,7 @@ public class NemesisDirector extends ScriptableSystem {
       RNWorldSim.Turn(this, core, this.GetGameInstance(), slow, slices);
       if slow {
         this.InformantTips(core);
+        RNStreetSystem.Get(this.GetGameInstance()).DriftTurn();
         this.HeatTurn(core);
       }
       ticks += 1;
@@ -1195,9 +1237,9 @@ public class NemesisDirector extends ScriptableSystem {
     RNLog("feud: " + winner.Name() + " (" + RNRules.FactionName(winner.gang) + ") beat " + loser.Name()
       + " (" + RNRules.FactionName(loser.gang) + ")" + (loser.alive ? "" : ", who died"));
     if winner.hate > 0 {
-      RNNotify(this.GetGameInstance(), winner.Nick() + " is making a name: beat " + loser.Nick() + " of the " + RNRules.FactionName(loser.gang) + ".");
+      RNNotifyGang(this.GetGameInstance(), winner.gang, winner.Nick() + " is making a name: beat " + loser.Nick() + " of the " + RNRules.FactionName(loser.gang) + ".");
     } else if !loser.alive && loser.hate > 0 {
-      RNNotify(this.GetGameInstance(), loser.Nick() + " is dead, killed by the " + RNRules.FactionName(winner.gang) + ".");
+      RNNotifyGang(this.GetGameInstance(), loser.gang, loser.Nick() + " is dead, killed by the " + RNRules.FactionName(winner.gang) + ".");
     }
   }
 
@@ -1285,8 +1327,12 @@ public class NemesisDirector extends ScriptableSystem {
       return;
     }
     let r = RNTurfSystem.Get(this.GetGameInstance()).Relation(gang, rivals[0]);
+    // James 13:25: pressing the key only said "0 new events". The war is declared at once now, and the notice says which.
     r.value = RNTurfRules.WarAt() - 5;
-    this.WorldTickNow();
+    r.war = true;
+    r.since = RealNRAGESystem.Get(this.GetGameInstance()).Now();
+    RNNotify(this.GetGameInstance(), "RealNRAGE dev: " + RNRules.FactionName(gang) + " and " + RNRules.FactionName(rivals[0]) + " are at war now.");
+    RNLog("dev war: " + NameToString(gang) + " vs " + NameToString(rivals[0]));
   }
 
   // James 20:57: backup, squad and crew placed a few metres off a spawn point were off the navmesh, so some hung in the air.
@@ -1327,6 +1373,477 @@ public class NemesisDirector extends ScriptableSystem {
   }
 
   // Dev key: a street group of a local faction turns up near V now (replacing one already out).
+  // Dev key (rn_dev_drive / rn_dev_drive_bike): a gang car or bike with a driver spawns on the nearest road and is told to
+  // drive to V. Everything is logged ("drive test: ...") so the next steps (gangs arriving by vehicle, bikes in traffic)
+  // can rest on what the game really does. Not part of play.
+  // A point on a road near `centre`. The police system's nearest-road info is empty unless the police are active
+  // (log 14:10: "no road point near V" while V stood on a road), so this probes the game's traffic lanes instead:
+  // short paths in a ring around the centre, and the nearest place one of them crosses a lane is on a road.
+  // Unverified in game: every outcome is logged ("road:").
+  private func RoadNear(centre: Vector4, minR: Float, hidden: Bool, out pt: Vector4) -> Bool {
+    let sys = GameInstance.GetPreventionSpawnSystem(this.GetGameInstance());
+    let player = GetPlayer(this.GetGameInstance());
+    if minR <= 0.0 && !hidden && IsDefined(sys) && IsDefined(player) && Vector4.Distance(centre, player.GetWorldPosition()) < 5.0 {
+      let road: NearestRoadFromPlayerInfo;
+      sys.GetNearestRoadFromPlayerInfo(road);
+      if !Vector4.IsXYZZero(road.point) && road.pathLength >= 0.0 {
+        pt = road.point;
+        RNLog("road: from the prevention system");
+        return true;
+      }
+    }
+    let traffic = GameInstance.GetTrafficSystem(this.GetGameInstance());
+    if !IsDefined(traffic) {
+      RNLog("road: no traffic system");
+      return false;
+    }
+    // Each probe is a 25 m path starting minR from the centre, so nothing is found nearer than that (log 14:30: with
+    // V standing on the road the car was put on top of V and sank into the ground). Starting angle is random, and
+    // with `hidden` (James 14:46) only lane points V cannot see appear (behind V or behind a wall) are kept, like
+    // the spots for hunters (Core/SpawnSpot.reds); one of the valid ones is picked at random.
+    let radii = [0.0, 25.0, 50.0];
+    let seen = 0;
+    for r in radii {
+      let found: array<Vector4>;
+      let start = RandRangeF(0.0, 30.0);
+      let k = 0;
+      while k < 12 {
+        let ang = start + Cast<Float>(k) * 30.0;
+        let near = minR + r;
+        let far = new Vector4(centre.X + (near + 25.0) * CosF(Deg2Rad(ang)), centre.Y + (near + 25.0) * SinF(Deg2Rad(ang)), centre.Z, 1.0);
+        let from = new Vector4(centre.X + near * CosF(Deg2Rad(ang)), centre.Y + near * SinF(Deg2Rad(ang)), centre.Z, 1.0);
+        let path: array<Vector4>;
+        ArrayPush(path, from);
+        ArrayPush(path, far);
+        let hit: Vector4;
+        if traffic.IsPathIntersectingWithTraffic(path, 1.0, hit) && !Vector4.IsXYZZero(hit) {
+          seen += 1;
+          if !hidden || (IsDefined(player) && RNSpawnSpot.Ok(this.GetGameInstance(), player, hit, false)) {
+            ArrayPush(found, hit);
+          }
+        }
+        k += 1;
+      }
+      if ArraySize(found) > 0 {
+        pt = found[RandRange(0, ArraySize(found))];
+        RNLog("road: traffic lane " + FloatToStringPrec(Vector4.Distance(centre, pt), 0) + " m away (" + ToString(ArraySize(found)) + " usable)");
+        return true;
+      }
+    }
+    RNLog("road: none " + (hidden ? "out of sight " : "") + "(" + ToString(seen) + " lane crossings seen)");
+    return false;
+  }
+
+  // ---- vehicles that bring people (James 14:46): hunters, clash rivals, and gangs on the road ----
+
+  private func WantsVehicle(core: ref<RealNRAGESystem>, key: String, fallback: Int32) -> Bool {
+    return core.VehiclesOn() && RandRange(0, 100) < RNData.Int(key, fallback);
+  }
+
+  private func VehicleSlot(i: Int32, bike: Bool) -> CName {
+    if bike || i == 0 {
+      return VehicleComponent.GetDriverSlotName();
+    }
+    if i == 1 {
+      return n"seat_front_right";
+    }
+    return i == 2 ? n"seat_back_left" : n"seat_back_right";
+  }
+
+  // A vehicle appears on the lane point and carries ids (mounted by TickArrivals). The people were already created at
+  // the lane. mode: 0 to V, 1 to dest (a place), 2 gang traffic.
+  private func BeginArrival(ids: array<EntityID>, lane: Vector4, dest: Vector4, gang: CName, tag: CName, mode: Int32) -> Void {
+    if ArraySize(ids) == 0 {
+      return;
+    }
+    let a = new RNArrival();
+    a.bike = ArraySize(ids) == 1 && RandRange(0, 100) < 35;
+    let b = new DynamicEntitySpec();
+    if a.bike {
+      b.recordID = Equals(gang, n"TygerClaws") ? t"Vehicle.v_sportbike2_arch_tyger" : t"Vehicle.v_sportbike3_brennan_apollo";
+    } else {
+      let cars = RNData.Cars(gang);
+      b.recordID = cars[RandRange(0, ArraySize(cars))];
+    }
+    b.position = new Vector4(lane.X, lane.Y, lane.Z + 0.5, 1.0);
+    b.orientation = Quaternion.BuildFromDirectionVector(Vector4.Normalize(dest - lane), new Vector4(0.0, 0.0, 1.0, 0.0));
+    b.persistState = false;
+    b.persistSpawn = false;
+    b.tags = [n"RealNRAGE", tag];
+    a.car = GameInstance.GetDynamicEntitySystem().CreateEntity(b);
+    let max = a.bike ? 1 : 4;
+    let n = 0;
+    for id in ids {
+      if n < max {
+        ArrayPush(a.riders, id);
+      }
+      n += 1;
+    }
+    a.dest = dest;
+    a.mode = mode;
+    a.gang = gang;
+    a.at = this.RealNow();
+    if mode == 1 {
+      ArrayPush(this.m_clashIds, a.car);
+    }
+    ArrayPush(this.m_arrivals, a);
+    this.ScheduleArrivals();
+    RNLog("vehicle: " + (a.bike ? "bike" : "car") + " for " + ToString(ArraySize(a.riders)) + " (" + (mode == 0 ? "to V" : (mode == 1 ? "to a street group" : "gang traffic")) + ", "
+      + NameToString(gang) + "), " + FloatToStringPrec(Vector4.Distance(lane, dest), 0) + " m out");
+  }
+
+  private func ScheduleArrivals() -> Void {
+    if this.m_arrTick {
+      return;
+    }
+    this.m_arrTick = true;
+    let cb = new RNArrivalTick();
+    cb.director = this;
+    GameInstance.GetDelaySystem(this.GetGameInstance()).DelayCallback(cb, 1.0, false);
+  }
+
+  public func TickArrivals() -> Void {
+    this.m_arrTick = false;
+    let keep: array<ref<RNArrival>>;
+    for a in this.m_arrivals {
+      if !this.StepArrival(a) {
+        ArrayPush(keep, a);
+      }
+    }
+    this.m_arrivals = keep;
+    if ArraySize(this.m_arrivals) > 0 {
+      this.ScheduleArrivals();
+    }
+  }
+
+  private func DriveUnmount(npc: ref<ScriptedPuppet>, car: ref<VehicleObject>, slot: CName) -> Void {
+    let data = new MountEventData();
+    data.slotName = slot;
+    data.mountParentEntityId = car.GetEntityID();
+    data.isInstant = false;
+    data.ignoreHLS = true;
+    let cmd = new AIUnmountCommand();
+    cmd.mountData = data;
+    let evt = new AICommandEvent();
+    evt.command = cmd;
+    npc.QueueEvent(evt);
+  }
+
+  // One second of one vehicle's life. True when it is finished with.
+  private func StepArrival(a: ref<RNArrival>) -> Bool {
+    let game = this.GetGameInstance();
+    let player = GetPlayer(game);
+    if !IsDefined(player) || ArraySize(a.riders) == 0 {
+      return ArraySize(a.riders) == 0;
+    }
+    let des = GameInstance.GetDynamicEntitySystem();
+    let now = this.RealNow();
+    let t = now - a.at;
+    let car = GameInstance.FindEntityByID(game, a.car) as VehicleObject;
+    let vpos = player.GetWorldPosition();
+    let target = a.mode == 0 ? vpos : a.dest;
+    if a.stage == 0 {
+      if !IsDefined(car) {
+        return t > 25.0;
+      }
+      if t < 2.0 {
+        return false;
+      }
+      let i = 0;
+      while i < ArraySize(a.riders) {
+        let p = GameInstance.FindEntityByID(game, a.riders[i]) as ScriptedPuppet;
+        if IsDefined(p) && !VehicleComponent.IsMountedToVehicle(game, p) {
+          this.DriveMount(p, car, this.VehicleSlot(i, a.bike));
+        }
+        i += 1;
+      }
+      let driver = GameInstance.FindEntityByID(game, a.riders[0]) as ScriptedPuppet;
+      let driverIn = IsDefined(driver) && VehicleComponent.IsMountedToVehicle(game, driver);
+      if driverIn || t > 20.0 {
+        let cmd = new AIVehicleDriveToPointAutonomousCommand();
+        cmd.targetPosition = Vector4.Vector4To3(target);
+        cmd.minimumDistanceToTarget = a.mode == 2 ? 5.0 : 25.0;
+        cmd.maxSpeed = a.mode == 2 ? 16.0 : 24.0;
+        cmd.minSpeed = 8.0;
+        cmd.clearTrafficOnPath = false;
+        cmd.forcedStartSpeed = 5.0;
+        cmd.driveDownTheRoadIndefinitely = a.mode == 2;
+        let evt = new AICommandEvent();
+        evt.command = cmd;
+        car.QueueEvent(evt);
+        car.GetAIComponent().SetInitCmd(cmd);
+        a.stage = 1;
+        a.at = now;
+        RNLog("vehicle: driver " + (driverIn ? "is in" : "never got in") + " after " + FloatToStringPrec(t, 0) + " s, driving");
+      }
+      return false;
+    }
+    if a.stage == 1 {
+      if !IsDefined(car) {
+        return true;
+      }
+      let away = Vector4.Distance(car.GetWorldPosition(), vpos);
+      if a.mode == 2 {
+        // Gang traffic: on the road until far from V, or after a long time (the gangers go with it).
+        if (t > 60.0 && away > 220.0) || t > 480.0 {
+          for r in a.riders {
+            des.DeleteEntity(r);
+          }
+          des.DeleteEntity(a.car);
+          RNLog("vehicle: gang traffic removed");
+          return true;
+        }
+        return false;
+      }
+      let d = Vector4.Distance(car.GetWorldPosition(), target);
+      if d < 40.0 || t > 75.0 || (t > 10.0 && car.GetCurrentSpeed() < 0.5 && d < 90.0) {
+        let i = 0;
+        while i < ArraySize(a.riders) {
+          let p = GameInstance.FindEntityByID(game, a.riders[i]) as ScriptedPuppet;
+          if IsDefined(p) {
+            this.DriveUnmount(p, car, this.VehicleSlot(i, a.bike));
+          }
+          i += 1;
+        }
+        a.stage = 2;
+        a.at = now;
+        RNLog("vehicle: arrived " + FloatToStringPrec(d, 0) + " m from the target, riders getting out");
+      }
+      return false;
+    }
+    if a.stage == 2 {
+      if t > 3.0 && IsDefined(car) {
+        let i = 0;
+        while i < ArraySize(a.riders) {
+          let p = GameInstance.FindEntityByID(game, a.riders[i]) as ScriptedPuppet;
+          if IsDefined(p) && VehicleComponent.IsMountedToVehicle(game, p) {
+            this.DriveUnmount(p, car, this.VehicleSlot(i, a.bike));
+          }
+          i += 1;
+        }
+      }
+      if t > 12.0 {
+        a.stage = 3;
+        a.at = now;
+      }
+      return false;
+    }
+    // Stage 3: the empty vehicle stays a while, then goes when V is away from it or cannot see it.
+    if !IsDefined(car) {
+      return true;
+    }
+    if t > 600.0 || (t > 90.0 && (Vector4.Distance(car.GetWorldPosition(), vpos) > 70.0 || RNSpawnSpot.OutOfSight(game, player, car.GetWorldPosition()))) {
+      des.DeleteEntity(a.car);
+      return true;
+    }
+    return false;
+  }
+
+  // Gang traffic (James 14:46): now and then a gang car with two gangers drives the road around V and on, far away, then goes.
+  // They are hostile to V but unaware, like a street group (the Street tag, see OnHuntAttached).
+  private func TickTraffic(core: ref<RealNRAGESystem>, vPos: Vector4) -> Void {
+    if !core.VehiclesOn() || ArraySize(this.m_arrivals) > 2 || this.RealNow() < this.m_nextTrafficAt {
+      return;
+    }
+    let player = GetPlayer(this.GetGameInstance());
+    if !IsDefined(player) || RNSpawnSpot.SafeHere(this.GetGameInstance(), player) {
+      return;
+    }
+    this.m_nextTrafficAt = this.RealNow() + Cast<Float>(RNData.Int("Street.TrafficGapSeconds", 240)) * core.GapFactor();
+    if RandRange(0, 100) >= RNData.Int("Street.TrafficPercent", 35) {
+      return;
+    }
+    let street = RNStreetSystem.Get(this.GetGameInstance());
+    let here = street.FactionsHere();
+    if ArraySize(here) == 0 {
+      return;
+    }
+    let gang = here[RandRange(0, ArraySize(here))];
+    let warHere = this.WarFactionsHere();
+    if ArraySize(warHere) > 0 && RandRange(0, 100) < 65 {
+      gang = warHere[RandRange(0, ArraySize(warHere))];
+    }
+    let lane: Vector4;
+    if !this.RoadNear(vPos, 70.0, true, lane) {
+      return;
+    }
+    let none: array<ref<NemesisRecord>>;
+    let records = this.StreetGangerRecords(gang, none, 2);
+    let toV = Vector4.Normalize(vPos - lane);
+    let ids: array<EntityID>;
+    let k = 0;
+    while k < 2 {
+      let m = new DynamicEntitySpec();
+      m.recordID = records[k];
+      m.position = new Vector4(lane.X + toV.X * (5.0 + Cast<Float>(k) * 1.5), lane.Y + toV.Y * (5.0 + Cast<Float>(k) * 1.5), lane.Z + 0.3, 1.0);
+      m.orientation = Quaternion.BuildFromDirectionVector(toV, new Vector4(0.0, 0.0, 1.0, 0.0));
+      m.persistState = false;
+      m.persistSpawn = false;
+      m.tags = [n"RealNRAGE", n"RealNRAGE.Street", n"RealNRAGE.Traffic"];
+      ArrayPush(ids, GameInstance.GetDynamicEntitySystem().CreateEntity(m));
+      k += 1;
+    }
+    this.BeginArrival(ids, lane, vPos, gang, n"RealNRAGE.Traffic", 2);
+  }
+
+  public func DevDrive(bike: Bool) -> Void {
+    this.DriveClean();
+    let player = GetPlayer(this.GetGameInstance());
+    if !IsDefined(player) {
+      return;
+    }
+    let road: NearestRoadFromPlayerInfo;
+    let found: Vector4;
+    if !this.RoadNear(player.GetWorldPosition(), 45.0, true, found) {
+      RNNotify(this.GetGameInstance(), "RealNRAGE dev: no road near enough.");
+      RNLog("drive test: no road point near V");
+      return;
+    }
+    road.point = found;
+    let des = GameInstance.GetDynamicEntitySystem();
+    let v = player.GetWorldPosition();
+    let b = new DynamicEntitySpec();
+    let cars = RNData.Cars(n"TygerClaws");
+    b.recordID = bike ? t"Vehicle.v_sportbike2_arch_tyger" : cars[0];
+    b.position = new Vector4(road.point.X, road.point.Y, road.point.Z + 0.5, 1.0);
+    b.orientation = Quaternion.BuildFromDirectionVector(Vector4.Normalize(v - road.point), new Vector4(0.0, 0.0, 1.0, 0.0));
+    b.persistState = false;
+    b.persistSpawn = false;
+    b.tags = [n"RealNRAGE", n"RealNRAGE.Drive"];
+    this.m_driveCar = des.CreateEntity(b);
+    let none: array<ref<NemesisRecord>>;
+    let recs = this.StreetGangerRecords(n"TygerClaws", none, bike ? 1 : 2);
+    let i = 0;
+    while i < ArraySize(recs) {
+      let m = new DynamicEntitySpec();
+      m.recordID = recs[i];
+      m.position = new Vector4(road.point.X + 2.0 + Cast<Float>(i), road.point.Y, road.point.Z + 0.2, 1.0);
+      m.orientation = b.orientation;
+      m.persistState = false;
+      m.persistSpawn = false;
+      m.tags = [n"RealNRAGE", n"RealNRAGE.Drive"];
+      ArrayPush(this.m_driveMen, des.CreateEntity(m));
+      i += 1;
+    }
+    this.m_driveStage = 1;
+    this.m_driveAt = this.RealNow();
+    this.m_driveBike = bike;
+    this.m_driveDest = v;
+    RNLog("drive test: " + (bike ? "bike" : "car") + " spawned " + FloatToStringPrec(Vector4.Distance(road.point, v), 0) + " m from V, "
+      + ToString(ArraySize(this.m_driveMen)) + " rider(s)");
+    RNNotify(this.GetGameInstance(), "RealNRAGE dev: a gang " + (bike ? "bike" : "car") + " is coming. Watch it, then read the log.");
+  }
+
+  private func DriveClean() -> Void {
+    let des = GameInstance.GetDynamicEntitySystem();
+    if EntityID.IsDefined(this.m_driveCar) {
+      des.DeleteEntity(this.m_driveCar);
+    }
+    for id in this.m_driveMen {
+      des.DeleteEntity(id);
+    }
+    ArrayClear(this.m_driveMen);
+    this.m_driveCar = new EntityID();
+    this.m_driveStage = 0;
+  }
+
+  // Steps: 1 wait for the entities, put the first man in the driver's seat (and the second in the passenger seat);
+  // 2 after 4 s send the drive command; 3 log progress every 5 s for 40 s; then remove it all.
+  private func TickDrive() -> Void {
+    if this.m_driveStage == 0 {
+      return;
+    }
+    let game = this.GetGameInstance();
+    let t = this.RealNow() - this.m_driveAt;
+    let car = GameInstance.FindEntityByID(game, this.m_driveCar) as VehicleObject;
+    if this.m_driveStage == 1 {
+      if !IsDefined(car) {
+        if t > 15.0 {
+          RNLog("drive test: the vehicle never appeared");
+          this.DriveClean();
+        }
+        return;
+      }
+      let driver = GameInstance.FindEntityByID(game, this.m_driveMen[0]) as ScriptedPuppet;
+      if !IsDefined(driver) {
+        return;
+      }
+      this.DriveMount(driver, car, VehicleComponent.GetDriverSlotName());
+      if ArraySize(this.m_driveMen) > 1 {
+        let pass = GameInstance.FindEntityByID(game, this.m_driveMen[1]) as ScriptedPuppet;
+        if IsDefined(pass) {
+          this.DriveMount(pass, car, n"seat_front_right");
+        }
+      }
+      this.m_driveStage = 2;
+      this.m_driveAt = this.RealNow();
+      RNLog("drive test: riders told to mount, slot " + NameToString(VehicleComponent.GetDriverSlotName()));
+      return;
+    }
+    if this.m_driveStage == 2 {
+      if t < 3.0 {
+        return;
+      }
+      if !IsDefined(car) {
+        RNLog("drive test: the vehicle is gone");
+        this.DriveClean();
+        return;
+      }
+      // Riders who have not got in yet are told again, every second, for up to 15 s (log 14:30: some stood beside it).
+      let driver2 = GameInstance.FindEntityByID(game, this.m_driveMen[0]) as ScriptedPuppet;
+      if t < 15.0 && IsDefined(driver2) && !VehicleComponent.IsMountedToVehicle(game, driver2) {
+        this.DriveMount(driver2, car, VehicleComponent.GetDriverSlotName());
+        if ArraySize(this.m_driveMen) > 1 {
+          let pass2 = GameInstance.FindEntityByID(game, this.m_driveMen[1]) as ScriptedPuppet;
+          if IsDefined(pass2) {
+            this.DriveMount(pass2, car, n"seat_front_right");
+          }
+        }
+        return;
+      }
+      RNLog("drive test: driver " + (IsDefined(driver2) && VehicleComponent.IsMountedToVehicle(game, driver2) ? "is in" : "never got in") + " after " + FloatToStringPrec(t, 0) + " s");
+      let cmd = new AIVehicleDriveToPointAutonomousCommand();
+      cmd.targetPosition = Vector4.Vector4To3(this.m_driveDest);
+      cmd.minimumDistanceToTarget = 15.0;
+      cmd.maxSpeed = 25.0;
+      cmd.minSpeed = 8.0;
+      cmd.clearTrafficOnPath = false;
+      cmd.forcedStartSpeed = 5.0;
+      let evt = new AICommandEvent();
+      evt.command = cmd;
+      car.QueueEvent(evt);
+      car.GetAIComponent().SetInitCmd(cmd);
+      this.m_driveStage = 3;
+      this.m_driveAt = this.RealNow();
+      RNLog("drive test: drive command sent");
+      return;
+    }
+    // Stage 3: report.
+    let player = GetPlayer(game);
+    if !IsDefined(car) || !IsDefined(player) || t > 40.0 {
+      RNLog("drive test: finished (" + (IsDefined(car) ? "vehicle still there" : "vehicle gone") + ")");
+      this.DriveClean();
+      return;
+    }
+    if FloorF(t / 5.0) != FloorF((t - 1.0) / 5.0) {
+      RNLog("drive test: t=" + FloatToStringPrec(t, 0) + " s, vehicle " + FloatToStringPrec(Vector4.Distance(car.GetWorldPosition(), player.GetWorldPosition()), 0)
+        + " m from V, speed " + FloatToStringPrec(car.GetCurrentSpeed(), 1) + (car.IsPlayerMounted() ? ", V mounted" : ""));
+    }
+  }
+
+  private func DriveMount(npc: ref<ScriptedPuppet>, car: ref<VehicleObject>, slot: CName) -> Void {
+    let data = new MountEventData();
+    data.slotName = slot;
+    data.mountParentEntityId = car.GetEntityID();
+    data.isInstant = true;
+    data.ignoreHLS = true;
+    let cmd = new AIMountCommand();
+    cmd.mountData = data;
+    let evt = new AICommandEvent();
+    evt.command = cmd;
+    npc.QueueEvent(evt);
+  }
+
   public func DevStreet() -> Void {
     let core = RealNRAGESystem.Get(this.GetGameInstance());
     let player = GetPlayer(this.GetGameInstance());
@@ -1612,10 +2129,22 @@ public class NemesisDirector extends ScriptableSystem {
     }
     // Log 22:09: a hunt started 26 s after a load while V stood in an apartment, so the zone was probably not set yet
     // (0 = not reported). Hold everything until the game reports a zone, for up to 90 real seconds.
+    // The area V is in, logged when it changes: to see which names the game uses for homes and refuges.
+    let place = RNSpawnSpot.Place(this.GetGameInstance());
+    if NotEquals(place, this.m_lastPlace) {
+      this.m_lastPlace = place;
+      RNLog("area: " + place + ", zone " + ToString(RNSpawnSpot.Zone(this.GetGameInstance(), player)) + (RNSpawnSpot.SafePlace(place) ? " (counts as safe)" : ""));
+    }
     if RNSpawnSpot.Zone(this.GetGameInstance(), player) == 0 && this.RealNow() - this.m_loadAt < 90.0 {
       return;
     }
     if RNSpawnSpot.SafeHere(this.GetGameInstance(), player) {
+      // James 13:10 asked to see denied spawns in the log: the first tick in a safe place, then every 2 minutes.
+      if !this.m_wasSafe || this.RealNow() - this.m_heldLogAt > 120.0 {
+        this.m_heldLogAt = this.RealNow();
+        RNLog("safe place: spawns held (zone " + ToString(RNSpawnSpot.Zone(this.GetGameInstance(), player)) + ", area "
+          + RNSpawnSpot.Place(this.GetGameInstance()) + ")");
+      }
       this.m_wasSafe = true;
       return;
     }
@@ -1663,7 +2192,7 @@ public class NemesisDirector extends ScriptableSystem {
       this.StartHunt(core, player, due);
       return;
     }
-    if !this.m_hasStreet && core.Now() >= this.m_nextStreetAt && RandRange(0, 10000) < RNStreetRules.StreetGroupChance() {
+    if !this.m_hasStreet && core.Now() >= this.m_nextStreetAt && RandRange(0, 10000) < this.StreetChanceHere() {
       this.SpawnStreetGroup(core, player);
     }
   }
@@ -2820,9 +3349,9 @@ public class NemesisDirector extends ScriptableSystem {
       RNLog("hunt: no spot on the navmesh behind V, will try again");
       return;
     }
-    RNLog("hunt: V's zone is " + ToString(RNSpawnSpot.Zone(this.GetGameInstance(), player)) + " (2 = safe)");
-    this.m_nextHuntAt = this.RealNow() + 300.0;
-    this.m_nextEventAt = this.RealNow() + 180.0;
+    RNLog("hunt: V's area is " + RNSpawnSpot.Place(this.GetGameInstance()) + ", zone is " + ToString(RNSpawnSpot.Zone(this.GetGameInstance(), player)) + " (2 = safe)");
+    this.m_nextHuntAt = this.RealNow() + 300.0 * core.GapFactor();
+    this.m_nextEventAt = this.RealNow() + 180.0 * core.GapFactor();
     // Back from the dead: the story comes out, and he takes his place in the hierarchy again (whoever has the least
     // quarrel with V at his rank moves down, see EnsureRoster).
     let back = rec.presumedDead;
@@ -2836,7 +3365,17 @@ public class NemesisDirector extends ScriptableSystem {
       }
     }
     this.m_huntIsTarget = false;
+    // Sometimes they come by car or bike: from a road lane V cannot see, driven to V.
+    let lane: Vector4;
+    let byCar = this.WantsVehicle(core, "Street.HuntCarPercent", 25) && this.RoadNear(player.GetWorldPosition(), 50.0, true, lane);
+    if byCar {
+      let toV = Vector4.Normalize(player.GetWorldPosition() - lane);
+      spot = new Vector4(lane.X + toV.X * 5.0, lane.Y + toV.Y * 5.0, lane.Z + 0.3, 1.0);
+    }
     this.SpawnHunt(core, player, rec, spot, true);
+    if byCar {
+      this.BeginArrival(this.m_huntIds, lane, player.GetWorldPosition(), rec.gang, n"RealNRAGE.Hunt", 0);
+    }
     this.SpawnCrew(core, player);
     if back {
       this.EnsureRoster(core);
@@ -2851,7 +3390,7 @@ public class NemesisDirector extends ScriptableSystem {
   // Spawns him and his backup at spot. hunting: he comes for V; else he waits there as a tracked lead.
   private func SpawnHunt(core: ref<RealNRAGESystem>, player: ref<PlayerPuppet>, rec: ref<NemesisRecord>, spot: Vector4, hunting: Bool) -> Void {
     // Nemeses promoted before chrome existed (or whose record vanished) catch up here.
-    this.m_nextEventAt = this.RealNow() + 180.0;
+    this.m_nextEventAt = this.RealNow() + 180.0 * core.GapFactor();
     let female = RNRules.IsFemaleRecordName(TDBID.ToStringDEBUG(rec.recordID));
     let tier = RNChrome.ForRank(rec.gang, rec.rank, female);
     if rec.rank >= 2 && !ArrayContains(tier, rec.recordID) {
@@ -2893,9 +3432,21 @@ public class NemesisDirector extends ScriptableSystem {
 
     let backup = RNRules.BackupCount(rec.rank);
     let i = 0;
+    // James 13:22: Thor came with two identical gangers. Backup records are picked without repeats where the gang has
+    // enough, and each one gets a look no other member of the hunt has.
+    let usedRecs: array<TweakDBID>;
+    let usedLooks: array<CName>;
+    ArrayPush(usedRecs, rec.recordID);
+    ArrayPush(usedLooks, spec.appearanceName);
     while i < backup {
       let b = new DynamicEntitySpec();
-      b.recordID = this.BackupRecord(rec, i);
+      b.recordID = this.BackupRecord(rec, i, usedRecs);
+      ArrayPush(usedRecs, b.recordID);
+      let look = this.m_looks.Pick(b.recordID, usedLooks);
+      if NotEquals(look, n"") {
+        b.appearanceName = look;
+        ArrayPush(usedLooks, look);
+      }
       b.position = spot;
       b.position.X += RandRangeF(-3.0, 3.0);
       b.position.Y += RandRangeF(-3.0, 3.0);
@@ -2985,13 +3536,20 @@ public class NemesisDirector extends ScriptableSystem {
   }
 
   // Plain gangers of his own gang for backup, either body; his own record if the gang has none listed.
-  private func BackupRecord(rec: ref<NemesisRecord>, i: Int32) -> TweakDBID {
+  private func BackupRecord(rec: ref<NemesisRecord>, i: Int32, used: array<TweakDBID>) -> TweakDBID {
     let list = RNChrome.Backup(rec.gang, i % 2 == 1);
     let valid: array<TweakDBID>;
+    let fresh: array<TweakDBID>;
     for id in list {
       if IsDefined(TweakDBInterface.GetCharacterRecord(id)) {
         ArrayPush(valid, id);
+        if !ArrayContains(used, id) {
+          ArrayPush(fresh, id);
+        }
       }
+    }
+    if ArraySize(fresh) > 0 {
+      return fresh[RandRange(0, ArraySize(fresh))];
     }
     if ArraySize(valid) == 0 {
       return rec.recordID;
@@ -3004,14 +3562,45 @@ public class NemesisDirector extends ScriptableSystem {
   // A few of a local faction's ordinary gangers hanging out, with one or two named members no higher than the
   // faction's heat colour. They are the game's own street gangers: they only fight if V starts it, and they go when
   // V moves away. No head is ever among them.
+  // Factions here that are at war with someone (James 13:58: a district at war should show more of it).
+  private func WarFactionsHere() -> array<CName> {
+    let out: array<CName>;
+    let turf = RNTurfSystem.Get(this.GetGameInstance());
+    if !IsDefined(turf) {
+      return out;
+    }
+    for f in RNStreetSystem.Get(this.GetGameInstance()).FactionsHere() {
+      let enemies = turf.Enemies(f);
+      if ArraySize(enemies) > 0 {
+        ArrayPush(out, f);
+      }
+    }
+    return out;
+  }
+
+  // Street group chance per tick: raised where a gang at war has a presence (data: Street.WarBoostPercent, 160 = +60%).
+  private func StreetChanceHere() -> Int32 {
+    let base = RNStreetRules.StreetGroupChance();
+    let war = this.WarFactionsHere();
+    if ArraySize(war) > 0 {
+      return base * RNData.Int("Street.WarBoostPercent", 160) / 100;
+    }
+    return base;
+  }
+
   private func SpawnStreetGroup(core: ref<RealNRAGESystem>, player: ref<PlayerPuppet>) -> Void {
-    this.m_nextEventAt = this.RealNow() + 180.0;
+    this.m_nextEventAt = this.RealNow() + 180.0 * core.GapFactor();
     let street = RNStreetSystem.Get(this.GetGameInstance());
     let here = street.FactionsHere();
     if ArraySize(here) == 0 {
       return;
     }
     let gang = here[RandRange(0, ArraySize(here))];
+    // Gangs at war turn up more often than the rest here.
+    let warHere = this.WarFactionsHere();
+    if ArraySize(warHere) > 0 && RandRange(0, 100) < RNData.Int("Street.WarPickPercent", 65) {
+      gang = warHere[RandRange(0, ArraySize(warHere))];
+    }
     let stage = street.FactionStage(gang);
     let named: array<ref<NemesisRecord>>;
     let want = RNStreetRules.StreetGroupNamed(RandRange(0, 100));
@@ -3102,7 +3691,11 @@ public class NemesisDirector extends ScriptableSystem {
       k += 1;
       j += 1;
     }
+    this.m_streetFaction = gang;
+    this.m_clashWar = false;
+    ArrayClear(this.m_warDone);
     this.SpawnClash(gang, spot, player);
+    this.SpawnParkedCar(core, spot, player);
     this.m_hasStreet = true;
     this.m_streetSince = this.RealNow();
     this.m_streetAt = spot;
@@ -3142,13 +3735,14 @@ public class NemesisDirector extends ScriptableSystem {
   // Now and then a rival faction (an enemy at war first, else a usual rival) has two gangers nearby: the game's own
   // gang hostility does the rest, so V comes across a fight without us scripting one.
   private func SpawnClash(gang: CName, spot: Vector4, player: ref<PlayerPuppet>) -> Void {
-    if RandRange(0, 100) >= RNStreetRules.ClashPercent() {
-      return;
-    }
     let turf = RNTurfSystem.Get(this.GetGameInstance());
     let foes: array<CName>;
     if IsDefined(turf) {
       foes = turf.Enemies(gang);
+    }
+    // Phase 5: the war state we track is what the street shows: a faction at war runs into its enemy far more often.
+    if RandRange(0, 100) >= (ArraySize(foes) > 0 ? RNStreetRules.WarClashPercent() : RNStreetRules.ClashPercent()) {
+      return;
     }
     if ArraySize(foes) == 0 {
       foes = RNRules.Rivals(gang);
@@ -3160,8 +3754,41 @@ public class NemesisDirector extends ScriptableSystem {
     if !RNRules.IsNemesisFaction(foe) {
       return;
     }
+    // At war (from the world sim) and both factions have war bands: the pair fights by the data's attitudes.
+    this.m_clashFoe = foe;
+    let warFoes: array<CName>;
+    if IsDefined(turf) {
+      warFoes = turf.Enemies(gang);
+    }
+    this.m_clashWar = ArraySize(warFoes) > 0 && NotEquals(RNData.WarBand(gang), n"") && NotEquals(RNData.WarBand(foe), n"")
+      && RandRange(0, 100) < RNStreetRules.WarBandPercent();
     let none: array<ref<NemesisRecord>>;
     let records = this.StreetGangerRecords(foe, none, 2);
+    // Sometimes the rivals arrive by vehicle instead (more often at war).
+    let lane: Vector4;
+    let atWar = ArraySize(warFoes) > 0;
+    let carPct = atWar ? RNData.Int("Street.WarClashCarPercent", 50) : RNData.Int("Street.ClashCarPercent", 20);
+    if RealNRAGESystem.Get(this.GetGameInstance()).VehiclesOn() && RandRange(0, 100) < carPct && this.RoadNear(spot, 40.0, true, lane) {
+      let toGroup = Vector4.Normalize(spot - lane);
+      let ids: array<EntityID>;
+      let k = 0;
+      while k < 2 {
+        let m = new DynamicEntitySpec();
+        m.recordID = records[k];
+        m.position = new Vector4(lane.X + toGroup.X * (5.0 + Cast<Float>(k) * 1.5), lane.Y + toGroup.Y * (5.0 + Cast<Float>(k) * 1.5), lane.Z + 0.3, 1.0);
+        m.orientation = Quaternion.BuildFromDirectionVector(toGroup, new Vector4(0.0, 0.0, 1.0, 0.0));
+        m.persistState = false;
+        m.persistSpawn = false;
+        m.tags = [n"RealNRAGE", n"RealNRAGE.Clash"];
+        let eid = GameInstance.GetDynamicEntitySystem().CreateEntity(m);
+        ArrayPush(this.m_clashIds, eid);
+        ArrayPush(ids, eid);
+        k += 1;
+      }
+      this.BeginArrival(ids, lane, spot, foe, n"RealNRAGE.Clash", 1);
+      RNLog("street clash: " + RNRules.FactionName(foe) + " gangers arrive by vehicle against the " + RNRules.FactionName(gang));
+      return;
+    }
     let nav = GameInstance.GetNavigationSystem(this.GetGameInstance());
     let angle = RandRangeF(0.0, 6.2831);
     let c = new Vector4(spot.X + CosF(angle) * RNStreetRules.ClashDistance(), spot.Y + SinF(angle) * RNStreetRules.ClashDistance(), spot.Z, 1.0);
@@ -3183,6 +3810,68 @@ public class NemesisDirector extends ScriptableSystem {
       i += 1;
     }
     RNLog("street clash: " + RNRules.FactionName(foe) + " gangers turn up against the " + RNRules.FactionName(gang));
+  }
+
+  // Phase 5 (experimental, Settings > Gang vehicles, off by default): now and then the group has a car parked at the
+  // kerb. The road comes from RoadNear (the game's traffic lanes); the car only goes where that road point
+  // is within 35 m of the group, out of V's sight, and leaves with the group. Records checked to exist in 2.5's tweakdb.
+  private func SpawnParkedCar(core: ref<RealNRAGESystem>, spot: Vector4, player: ref<PlayerPuppet>) -> Void {
+    if !core.VehiclesOn() || RandRange(0, 100) >= RNStreetRules.CarPercent() {
+      return;
+    }
+    let road: NearestRoadFromPlayerInfo;
+    let found: Vector4;
+    if !this.RoadNear(spot, 0.0, false, found) {
+      RNLog("street car: no road near the group");
+      return;
+    }
+    road.point = found;
+    road.pathLength = 0.0;
+    if Vector4.Distance(road.point, spot) > 35.0 || Vector4.Distance(road.point, player.GetWorldPosition()) < 25.0
+      || !RNSpawnSpot.Ok(this.GetGameInstance(), player, road.point, false) {
+      RNLog("street car: no good kerb (road " + FloatToStringPrec(Vector4.Distance(road.point, spot), 0) + " m from the group)");
+      return;
+    }
+    let cars = RNData.Cars(this.m_streetFaction);
+    let b = new DynamicEntitySpec();
+    b.recordID = cars[RandRange(0, ArraySize(cars))];
+    b.position = new Vector4(road.point.X, road.point.Y, road.point.Z + 0.5, 1.0);
+    b.orientation = Quaternion.BuildFromDirectionVector(Vector4.Normalize(spot - road.point), new Vector4(0.0, 0.0, 1.0, 0.0));
+    b.persistState = false;
+    b.persistSpawn = false;
+    b.tags = [n"RealNRAGE", n"RealNRAGE.Car"];
+    ArrayPush(this.m_clashIds, GameInstance.GetDynamicEntitySystem().CreateEntity(b));
+    RNLog("street car: parked " + FloatToStringPrec(Vector4.Distance(road.point, spot), 0) + " m from the group");
+  }
+
+  // Phase 5: members of a group at war are moved into their faction's war band (an attitude group from the data layer,
+  // relations.yaml), once, as soon as their entities exist. The rival pair is hostile in the data, so the game's own AI
+  // starts the fight; V is simply nearby. Not for hunters or anyone with a grudge.
+  private func TickWar() -> Void {
+    if !this.m_clashWar || !this.m_hasStreet {
+      return;
+    }
+    let band = RNData.WarBand(this.m_streetFaction);
+    let foeBand = RNData.WarBand(this.m_clashFoe);
+    for id in this.m_streetIds {
+      this.JoinBand(id, band);
+    }
+    for id in this.m_clashIds {
+      this.JoinBand(id, foeBand);
+    }
+  }
+
+  private func JoinBand(id: EntityID, band: CName) -> Void {
+    if ArrayContains(this.m_warDone, id) {
+      return;
+    }
+    let npc = GameInstance.FindEntityByID(this.GetGameInstance(), id) as ScriptedPuppet;
+    if !IsDefined(npc) || !IsDefined(npc.GetAttitudeAgent()) {
+      return;
+    }
+    npc.GetAttitudeAgent().SetAttitudeGroup(band);
+    ArrayPush(this.m_warDone, id);
+    RNLog("war band: " + NameToString(npc.GetAttitudeAgent().GetAttitudeGroup()));
   }
 
   private func FindStreetSpot(player: ref<PlayerPuppet>, out spot: Vector4) -> Bool {
@@ -3342,6 +4031,9 @@ public class NemesisDirector extends ScriptableSystem {
 
   // Every tick: the group goes once V is well away (bodies too). Named members still alive go back to waiting.
   private func TickStreet(core: ref<RealNRAGESystem>, vPos: Vector4) -> Void {
+    this.TickWar();
+    this.TickDrive();
+    this.TickTraffic(core, vPos);
     // Log 20:45: a group that stayed 17 minutes held every hunt back. After 8 minutes a calm group (nobody turned on V) leaves too.
     let stale = this.m_hasStreet && !this.m_streetHostile && this.RealNow() - this.m_streetSince > 480.0;
     if !this.m_hasStreet || (Vector4.Distance(vPos, this.m_streetAt) < RNStreetRules.StreetGroupLeaveDistance() && !stale) {
@@ -3368,7 +4060,9 @@ public class NemesisDirector extends ScriptableSystem {
     this.m_streetHostile = false;
     this.m_streetNoticed = false;
     this.m_hasStreet = false;
-    this.m_nextStreetAt = core.Now() + RNStreetRules.StreetGroupCooldownHours() * RNRules.Hour();
+    let warNow = this.WarFactionsHere();
+    let coolK = ArraySize(warNow) > 0 ? Cast<Float>(RNData.Int("Street.WarCooldownPercent", 60)) / 100.0 : 1.0;
+    this.m_nextStreetAt = core.Now() + RNStreetRules.StreetGroupCooldownHours() * RNRules.Hour() * core.GapFactor() * coolK;
     RNLog(stale ? "street group gone: it had been there a while" : "street group gone: V moved away");
   }
 
@@ -3763,15 +4457,50 @@ public class NemesisDirector extends ScriptableSystem {
       let city = street.CityStanding(e);
       city.jobs += 1;
       core.AddEvent(RNEventKind.Job(), e, downed, 0, 0, 0, city.jobs);
-      if city.jobs % RNHeatRules.JobsPerLead() == 0 {
+      // Every few jobs, and a small chance each time, from any faction at war with the one V downed (James 14:02).
+      if city.jobs % RNHeatRules.JobsPerLead() == 0 || RandRange(0, 100) < RNData.Int("Street.JobLeadPercent", 8) {
         let lead = this.InformantLead(core, downed);
         if IsDefined(lead) {
           lead.exposed = true;
+          lead.sentBy = e;
+          lead.bounty = 300 + 150 * lead.rank;
           this.AssignHideout(core, lead, new Vector4(0.0, 0.0, 0.0, 1.0), false);
           street.Send(RNTextKind.Job(), lead.id, 0, e);
         }
       }
     }
+  }
+
+  // A faction that sent V this lead pays when V takes him down (beaten or killed), once.
+  private func PayBounty(rec: ref<NemesisRecord>) -> Void {
+    if Equals(rec.sentBy, n"") {
+      return;
+    }
+    let pay = rec.bounty;
+    let from = rec.sentBy;
+    rec.sentBy = n"";
+    rec.bounty = 0;
+    GameInstance.GetTransactionSystem(this.GetGameInstance()).GiveMoney(GetPlayer(this.GetGameInstance()), pay, n"money");
+    RNLog("bounty: " + RNRules.FactionName(from) + " pay " + ToString(pay) + " for " + rec.Name());
+    RNNotifyGang(this.GetGameInstance(), from, "Paid " + ToString(pay) + " eddies for " + rec.Nick() + ".");
+  }
+
+  // Settings > Respec V (James 14:21): the game's own free respec (every perk off, points back), plus every attribute
+  // sold back. Unverified in game; logged.
+  public func Respec() -> Bool {
+    let game = this.GetGameInstance();
+    let player = GetPlayer(game);
+    let sys = GameInstance.GetScriptableSystemsContainer(game).Get(n"PlayerDevelopmentSystem") as PlayerDevelopmentSystem;
+    if !IsDefined(player) || !IsDefined(sys) {
+      return false;
+    }
+    let req = new RemoveAllPerks();
+    req.Set(player, true, true);
+    sys.QueueRequest(req);
+    PlayerDevelopmentSystem.GetData(player).SellAllAttributes();
+    RNLog("respec: perks removed and attributes sold back");
+    RNNotify(game, "V's attributes and perks are refunded. Spend them again.");
+    return true;
   }
 
   // Who would take a lead on rec off V's hands: an enemy at war with his faction, else his faction's worst rival.

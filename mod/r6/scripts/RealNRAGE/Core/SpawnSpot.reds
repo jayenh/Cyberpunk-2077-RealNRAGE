@@ -12,10 +12,35 @@ public abstract class RNSpawnSpot {
   // How high a roof check looks (metres).
   public static func RoofCheckHeight() -> Float { return 14.0; }
 
-  // V is in a zone the game calls safe (apartments, Lizzie's Bar, the Afterlife, clinics...): PSM zone 2.
+  // V is somewhere safe: in a zone the game calls safe (Lizzie's Bar, the Afterlife, clinics...: PSM zone 2), or in a
+  // small area the game names as a home or a refuge. Log 23:06: V's default apartment reports zone 1 (public), so the
+  // area's own name is checked too (the game's District records go down to places like LittleChina_VApartment).
+  // An indoors check was tried and dropped (James 13:15: covered walkways counted).
   public static func SafeHere(game: GameInstance, player: ref<PlayerPuppet>) -> Bool {
     let bb = GameInstance.GetBlackboardSystem(game).GetLocalInstanced(player.GetEntityID(), GetAllBlackboardDefs().PlayerStateMachine);
-    return IsDefined(bb) && bb.GetInt(GetAllBlackboardDefs().PlayerStateMachine.Zones) == EnumInt(gamePSMZones.Safe);
+    if IsDefined(bb) && bb.GetInt(GetAllBlackboardDefs().PlayerStateMachine.Zones) == EnumInt(gamePSMZones.Safe) {
+      return true;
+    }
+    return RNSpawnSpot.SafePlace(RNSpawnSpot.Place(game));
+  }
+
+  // The smallest area the game puts V in, by its enum name (e.g. "LittleChina_VApartment"), or "" if unknown.
+  public static func Place(game: GameInstance) -> String {
+    let prevention = GameInstance.GetScriptableSystemsContainer(game).Get(n"PreventionSystem") as PreventionSystem;
+    if !IsDefined(prevention) {
+      return "";
+    }
+    let d = prevention.GetCurrentDistrict();
+    if !IsDefined(d) || !IsDefined(d.GetDistrictRecord()) {
+      return "";
+    }
+    return d.GetDistrictRecord().EnumName();
+  }
+
+  // Area names that are homes or refuges. Pure, so it can be self-tested.
+  public static func SafePlace(name: String) -> Bool {
+    return StrContains(name, "Apartment") || StrContains(name, "Afterlife") || StrContains(name, "Clinic")
+      || StrContains(name, "Lizzie") || StrContains(name, "Hideout") || StrContains(name, "Motel");
   }
 
   // The zone the game reports for V (PSM Zones): 0 default/not yet set (right after a load), 1 public, 2 safe, 3 restricted, 4 dangerous.

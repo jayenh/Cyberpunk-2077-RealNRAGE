@@ -52,6 +52,9 @@ public class RNPerson {
   public persistent let favourUntil: Float;
   public persistent let lastFavour: Float;
   public persistent let lastThanks: Float;
+  // Light romance (Phase 4c): fond of V (set at like 70+ after 6 visits, lost below 30), and when they last texted.
+  public persistent let fond: Bool;
+  public persistent let lastFondText: Float;
 
   // The game's own name for a named character, else a name made from their id; the shop is Role().
   public func Name() -> String {
@@ -157,6 +160,9 @@ public abstract class RNTextKind {
   public static func Thanks() -> Int32 { return 18; }
   public static func Favour() -> Int32 { return 19; }
   public static func FavourDone() -> Int32 { return 20; }
+  // Light romance: a fond person's warm text, and one when V has stayed away for days.
+  public static func Fond() -> Int32 { return 21; }
+  public static func Miss() -> Int32 { return 22; }
 
   // Sent in the faction's name rather than a person's.
   public static func FromFaction(kind: Int32) -> Bool {
@@ -264,7 +270,11 @@ public abstract class RNStreetRules {
   // Game hours before the next group after one is gone.
   public static func StreetGroupCooldownHours() -> Float { return 0.25; }
   // A street group sometimes has rivals nearby, who start a fight with them (James 17:08): percent, how far off.
-  public static func ClashPercent() -> Int32 { return 30; }
+  public static func ClashPercent() -> Int32 { return RNData.Int("Street.ClashPercent", 30); }
+  public static func WarClashPercent() -> Int32 { return RNData.Int("Street.WarClashPercent", 65); }
+  public static func WarBandPercent() -> Int32 { return RNData.Int("Street.WarBandPercent", 70); }
+  // Phase 5: how often a street group has a car at the kerb (when Gang vehicles is on), and which cars (all exist in 2.5).
+  public static func CarPercent() -> Int32 { return RNData.Int("Street.CarPercent", 40); }
   public static func ClashDistance() -> Float { return 16.0; }
   // Fights V witnesses between factions count for their relations, up to this many an in-game hour; each may give
   // V a lead on the winning side's members.
@@ -421,9 +431,15 @@ public abstract class RNStreetRules {
   public static func TextCategory(kind: Int32) -> Int32 {
     if kind == RNTextKind.Thanks() { return RNLines.TextThanks(); }
     if kind == RNTextKind.Favour() { return RNLines.TextFavour(); }
+    if kind == RNTextKind.Fond() { return RNLines.TextFond(); }
+    if kind == RNTextKind.Miss() { return RNLines.TextMiss(); }
     return RNLines.TextFavourDone();
   }
   public static func FavourLike() -> Int32 { return 40; }
+  public static func FondLike() -> Int32 { return 70; }
+  public static func FondVisits() -> Int32 { return 6; }
+  public static func FondHours() -> Float { return 48.0; }
+  public static func MissHours() -> Float { return 120.0; }
   public static func FavourPay() -> Int32 { return 400; }
   public static func FavourHours() -> Float { return 18.0; }
   public static func FavourGapHours() -> Float { return 36.0; }
@@ -724,6 +740,11 @@ public class RNStreetSystem extends ScriptableSystem {
       this.Send(RNTextKind.Informant(), 0, p.id, n"");
     }
     this.OfferFavour(p, now);
+    if !p.fond && p.like >= RNStreetRules.FondLike() && p.met >= RNStreetRules.FondVisits() && !RealNRAGESystem.Get(this.GetGameInstance()).RomanceOff() {
+      p.fond = true;
+      p.lastFondText = now;
+      RNLog("street: " + p.Name() + " has grown fond of V");
+    }
     RNLog("street: visited " + p.Name() + ", met " + ToString(p.met) + ", like " + ToString(p.like)
       + ", fear " + ToString(p.fear) + (p.informant ? ", informant" : ""));
     return p;
@@ -763,6 +784,54 @@ public class RNStreetSystem extends ScriptableSystem {
       }
     }
     RNLog("street: " + p.Name() + " remembers being threatened (like " + ToString(p.like) + ")");
+  }
+
+  // Opinions fade (Phase 4a): every slow turn (6 game hours) like and fear drift toward 0, and the goodwill of a
+  // well-liked person spreads to one neighbour in their district. Informants keep their like (they are friends).
+  // Light romance (4c): a fond person texts now and then (every 48 hours at most, 25% per turn) and misses V after 5 days.
+  // Fondness fades if V is disliked or the setting is switched off. Nothing is ever forced on V: just texts and greetings.
+  private func FondTurn(p: ref<RNPerson>, off: Bool) -> Void {
+    if !p.fond {
+      return;
+    }
+    if off || p.like < 30 {
+      p.fond = false;
+      return;
+    }
+    let now = this.Now();
+    if now - p.lastFondText < RNStreetRules.FondHours() * RNRules.Hour() {
+      return;
+    }
+    if now - p.lastVisit >= RNStreetRules.MissHours() * RNRules.Hour() && RandRange(0, 100) < 50 {
+      p.lastFondText = now;
+      this.SendLine(RNTextKind.Miss(), p.id, n"");
+    } else if RandRange(0, 100) < 25 {
+      p.lastFondText = now;
+      this.SendLine(RNTextKind.Fond(), p.id, n"");
+    }
+  }
+
+  public func DriftTurn() -> Void {
+    for p in this.m_people {
+      if p.like > 0 && !p.informant {
+        p.like -= 1;
+      } else if p.like < 0 {
+        p.like += 1;
+      }
+      if p.fear > 0 {
+        p.fear -= 2;
+      }
+      this.FondTurn(p, RealNRAGESystem.Get(this.GetGameInstance()).RomanceOff());
+      if p.like >= 50 && RandRange(0, 100) < 30 {
+        for o in this.m_people {
+          if o.id != p.id && o.district == p.district && o.like < 40 && o.like >= 0 {
+            o.like = RNRules.Clamp(o.like + 2, -100, 100);
+            RNLog("street: goodwill of " + p.Name() + " reaches " + o.Name());
+            break;
+          }
+        }
+      }
+    }
   }
 
   // V beat a gang's member (Phase 4): people in this district are grateful, at most once a game hour each.
@@ -890,7 +959,11 @@ public class RNStreetSystem extends ScriptableSystem {
     let line = this.TextLine(t);
     if NotEquals(line, "") {
       RealNRAGESystem.Get(this.GetGameInstance()).AddEvent(RNEventKind.Message(), gang, n"", recId, personId, t.variant, kind);
-      RNNotify(this.GetGameInstance(), "Text from " + this.Sender(t) + "\n" + line);
+      if RNTextKind.FromFaction(kind) && NotEquals(gang, n"") {
+        RNNotify(this.GetGameInstance(), RNRules.FactionName(gang) + ":\nText: " + line);
+      } else {
+        RNNotify(this.GetGameInstance(), "Text from " + this.Sender(t) + "\n" + line);
+      }
     }
   }
 
@@ -1013,7 +1086,7 @@ public class RNStreetSystem extends ScriptableSystem {
         if t.variant == 0 { return "I'm sorry, V. They came to the shop. I told them where you'd be."; }
         return "They'd have killed me. I gave them your route. Get out of there.";
       case RNTextKind.Job():
-        return "You're hurting the " + faction + ". We noticed. One of theirs, on us: " + who + ". Check your contacts.";
+        return "You're hurting the " + faction + ". We noticed. One of theirs, on us: " + who + ". It's in your Leads" + (IsDefined(r) && r.bounty > 0 ? ", and we pay " + ToString(r.bounty) + " eddies when you get them." : ".");
       case RNTextKind.Hostage():
         return "We've got " + this.CrewName(t.variant) + ". Our place. Come and get them, or pay. You've got till morning.";
       case RNTextKind.HostageDead():

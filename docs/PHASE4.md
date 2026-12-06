@@ -82,3 +82,19 @@ point's height), else onto the spawn point itself.
 
 - Spawns wait while the zone blackboard reads 0 (unset, right after a load).
 - An active hunt is called off after 6 s with V in a safe zone ("hunt called off: V is somewhere safe").
+
+## Opinions fade (4a)
+
+Every 6 game hours (slow tick) like drifts 1 toward 0 (informants keep theirs), fear drops 2, and a person with like 50+ has a 30% chance to pass 2 points of goodwill to one neighbour in their district (like 0-39). Log: "street: goodwill of X reaches Y".
+
+## Settings (4b)
+
+A SETTINGS hub button (below the GANGS / WORLD / CONTACTS row, same size, centred under WORLD; `RNHub.RowDrop()` is its drop in Hooks/HubMenuHook.reds) opens a Settings tab on the mod's screen (saved in the game save): **Event density** (normal / low / high) scales the gaps between hunts (5 min), events (3 min) and street groups by 1x / 2x / 0.6x; **Text pop-ups** ON/OFF hides the on-screen text notice (texts stay in the list).
+
+## Light romance (4c)
+
+A vendor V gets close to (like 70+, 6+ visits) becomes **fond** (`RNPerson.fond`). Fond people: send a warm text about every 2 days at most (25% each 6-hour turn), send a "miss you" text after 5 days without a visit, and greet V warmly at the counter (22 lines). It is only texts and greetings, never forced, and it fades if like drops under 30. Settings > Fondness ON/OFF (default ON) switches it off and drops existing fondness. 60 new lines (TextFond 22, TextMiss 16, MemFond 22). Decision: no scenes, no quests; the plan's fuller romance can be built on `fond` later.
+
+## Homes and refuges count as safe (log 23:06, James 13:15)
+
+The default apartment (Megabuilding H10) reports PSM zone 1 (public), so a hunt started there. An indoors (ceiling) check was tried and dropped: covered walkways counted as safe. Now `RNSpawnSpot.SafeHere` is zone 2 **or** the game's own smallest area name for V (District record `EnumName`, e.g. `LittleChina_VApartment`) contains Apartment, Afterlife, Clinic, Lizzie, Hideout or Motel. The log writes `area: <name>` whenever it changes and `safe place: spawns held (zone, area)` while held, so any home the game names differently shows up there and the list can be extended.

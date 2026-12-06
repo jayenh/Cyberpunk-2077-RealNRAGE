@@ -14,6 +14,40 @@ See [docs/PLAN.md](docs/PLAN.md).
 
 The newest builds, newest first. Every build since the start is in [CHANGELOG.md](CHANGELOG.md).
 
+### Build 21 (2026-12-06): headers, sent leads, war presence
+
+| Feature | State |
+| --- | --- |
+| **Gang header on notices**: hierarchy changes, deaths, escapes, revenge, wars and faction texts start with the gang's name (for example "Tyger Claws:") | Built, not yet in game |
+| **Leads sent by a faction**: a faction that thanks you for hurting its enemy now puts the lead in LEADS ("The Valentinos sent you this") with a reward in eddies, paid once when you take the target down | Built, not yet in game |
+| **War shows on the street**: where a gang at war has a presence, street groups come about 60% more often, war gangs are picked first, and the wait between groups is 40% shorter (data: `rules.yaml`) | Built, not yet in game |
+| **CONTACTS in five paged boxes**: crew and people on the left, leads in the middle, deals and messages on the right, each with its own pages | Built, not yet in game |
+| **Respec V** in Settings: refunds every attribute point and perk (asks first) | Built, not yet in game |
+| **Roads found through the traffic lanes**: the police "nearest road" was empty in normal play, so the driving test and parked cars never ran | Built, not yet in game |
+| **Hunters, clash rivals and gang traffic by vehicle** (Settings > Gang vehicles ON): hunts sometimes arrive by car or bike from a lane you can't see; street clashes (more at war) bring the rivals by vehicle; gang cars drive the roads near you | Built, not yet in game |
+| **Traffic census**: the log lists every vehicle record the game puts in civilian traffic, the first step to keeping gang-specific vehicles away from civilians | Built, not yet in game |
+| **Driving test keys moved**: F2 (car) and F7 (bike) instead of End and Insert | Built |
+
+### Build 20 (2026-12-05): Phase 5, data layer plus script
+
+| Feature | State |
+| --- | --- |
+| **Data layer (TweakXL)**: war bands per gang, hostile rival pairs, police neutral to them, car lists, density and clash numbers, all editable in `r6/tweaks/RealNRAGE/*.yaml` | Built, not yet in game |
+| **War shows on the street**: clashes follow the war state (65% at war, 30% otherwise) and both sides join their war bands so the game's own AI fights | Built, not yet in game |
+| **Gang cars at the kerb** (Settings > Gang vehicles, off by default, experimental, per-faction lists from data) | Built, not yet in game |
+| **TweakXL is optional**: without it the mod uses the same numbers built in | Built |
+| **Not built**: cars driving in to arrive, cars in traffic (need driving AI that cannot be tested without the game) | Future |
+
+### Build 19 (2026-12-05): Phase 4 complete: people, settings, fondness
+
+| Feature | State |
+| --- | --- |
+| **Opinions fade**: every 6 game hours like and fear drift toward neutral (informants keep theirs); a well-liked person passes goodwill to a neighbour in their district | Built, not yet in game |
+| **SETTINGS button** under the row of three on the hub, opening a Settings tab | Built, not yet in game |
+| **Event density** (normal / low / high): stretches the gaps between hunts, events and street groups 1x / 2x / 0.6x; saved | Built, not yet in game |
+| **Text pop-ups** ON/OFF (texts stay in CONTACTS) | Built, not yet in game |
+| **Light fondness**: close vendors (like 70+, 6+ visits) send warm texts, miss V after 5 days and greet V warmly; switch off in Settings; texts and greetings only, 60 new lines | Built, not yet in game |
+
 ### Build 18 (2026-12-05): spikes removed
 
 | Feature | State |
@@ -261,6 +295,8 @@ F9 quick load), Steam's F11 and F12, and the navigation keys missing from compac
 | `\` | The streets move on: one round of off-screen life now (feuds, arrests, deaths, wars, raids, betrayals) |
 | `-` | The faction that hates V most goes to war with its main rival, then the streets move on once |
 | PgUp | A text from a vendor V knows, longest wording (`rn_dev_text`; visit a vendor first) |
+| F2 | A gang car with riders drives to V; read the log for `drive test:` (`rn_dev_drive`)  |
+| F7 | The same with a gang bike (`rn_dev_drive_bike`) |
 | Del | A street group of a local faction turns up near V now (`rn_dev_street`) |
 | Pause | The next nemesis left for dead survives, and the next one who can run gets away (`rn_dev_lucky`) |
 | F8 | Write every record to the log |
@@ -274,7 +310,7 @@ F9 quick load), Steam's F11 and F12, and the navigation keys missing from compac
 | 1 | The nemesis loop, nameplates, chrome per rank, names | Done (Tyger Claws first, now all factions) |
 | 2 | Every faction and its hierarchy, boss heads, interrogation and leads, informants, mercy and V's crew, people V knows, district standing, diplomacy, messages; GANGS, WORLD and CONTACTS screens | Tested in game |
 | 3 | A city that moves without V: wars, hideouts and turf, ties and revenge, betrayal, minds, rumours, news; full heat; stories; downed interrogation; talking to vendors; heat decides who is about | In game test now (see the Changelog); fear and intimidation built; long-save performance check still to do |
-| 4 | NPC consistency (named-role NPCs keep an identity, remember V, hold opinions, talk and spread rumours; romance is one part), then polish and the Nexus release. Local AI and voice are out of scope | Not started |
+| 4 | NPC consistency (named-role NPCs keep an identity, remember V, hold opinions, talk and spread rumours; romance is one part), then polish and the Nexus release. Local AI and voice are out of scope | Built (see Build 19), in game test next |
 
 Design notes and play test results: [docs/PHASE1.md](docs/PHASE1.md), [docs/PHASE2.md](docs/PHASE2.md), [docs/PHASE3.md](docs/PHASE3.md). Dev PC setup: [docs/SETUP.md](docs/SETUP.md).
 

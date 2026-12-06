@@ -24,7 +24,7 @@ public class RNMenuScreen extends IScriptable {
   private let m_worldPage: ref<RNWorldPage>;
   private let m_contactsPage: ref<RNContactsPage>;
   private let m_gangs: array<CName>;
-  // 0 GANGS, 1 WORLD, 2 CONTACTS.
+  // 0 GANGS, 1 WORLD, 2 CONTACTS, 3 SETTINGS (the contacts page with only the settings rows).
   private let m_page: Int32;
   // GANGS: index into m_gangs. WORLD: -1 = all factions, else index into m_gangs.
   private let m_gang: Int32;
@@ -70,6 +70,7 @@ public class RNMenuScreen extends IScriptable {
     ArrayPush(this.m_pages, this.Listen(RNTab.Create(nav, n"rn_page_0", "Gangs", 56, 360.0)));
     ArrayPush(this.m_pages, this.Listen(RNTab.Create(nav, n"rn_page_1", "World", 56, 360.0)));
     ArrayPush(this.m_pages, this.Listen(RNTab.Create(nav, n"rn_page_2", "Contacts", 56, 420.0)));
+    ArrayPush(this.m_pages, this.Listen(RNTab.Create(nav, n"rn_page_3", "Settings", 56, 420.0)));
     RNUi.Line(root, 140.0, 172.0, RNMenuScreen.Width() - 280.0, RNUi.Red(), 0.35);
 
     // Faction filter tabs (rebuilt per page: WORLD adds ALL).
@@ -127,11 +128,11 @@ public class RNMenuScreen extends IScriptable {
       return;
     }
     this.m_hints.ClearButtonHints();
-    let names: array<String> = ["Gangs", "World", "Contacts"];
+    let names: array<String> = ["Gangs", "World", "Contacts", "Settings"];
     if this.m_page > 0 {
       this.m_hints.AddButtonHint(n"prior_menu", names[this.m_page - 1]);
     }
-    if this.m_page < 2 {
+    if this.m_page < 3 {
       this.m_hints.AddButtonHint(n"next_menu", names[this.m_page + 1]);
     }
     if this.m_page < 2 {
@@ -139,13 +140,17 @@ public class RNMenuScreen extends IScriptable {
       this.m_hints.AddButtonHint(n"next_sub_menu", "Next faction");
     } else {
       this.m_hints.AddButtonHint(n"select", GetLocalizedText("UI-ScriptExports-Select0"));
+      if this.m_page == 2 {
+        this.m_hints.AddButtonHint(n"prior_sub_menu", "Previous box");
+        this.m_hints.AddButtonHint(n"next_sub_menu", "Next box");
+      }
     }
     this.m_hints.AddButtonHint(n"back", GetLocalizedText("Common-Access-Close"));
   }
 
   // Keyboard / pad, from the hub's global input handler. True if used.
   public func HandleInput(evt: ref<inkPointerEvent>) -> Bool {
-    if this.m_page == 2 && this.m_contactsPage.IsConfirming() {
+    if this.m_page >= 2 && this.m_contactsPage.IsConfirming() {
       this.m_contactsPage.ConfirmInput(evt);
       return true;
     }
@@ -158,7 +163,7 @@ public class RNMenuScreen extends IScriptable {
       return true;
     }
     if evt.IsAction(n"prior_menu") || evt.IsAction(n"next_menu") {
-      let page = Clamp(this.m_page + (evt.IsAction(n"prior_menu") ? -1 : 1), 0, 2);
+      let page = Clamp(this.m_page + (evt.IsAction(n"prior_menu") ? -1 : 1), 0, 3);
       if page != this.m_page {
         this.ShowPage(page);
         this.Sound(n"ui_menu_onpress");
@@ -166,11 +171,15 @@ public class RNMenuScreen extends IScriptable {
       return true;
     }
     // "select" is pad A and also the left mouse button: rows take mouse clicks themselves (ContactsPage).
-    if this.m_page == 2 && evt.IsAction(n"select") {
+    if this.m_page >= 2 && evt.IsAction(n"select") {
       return this.m_contactsPage.PadSelect();
     }
     if evt.IsAction(n"prior_sub_menu") || evt.IsAction(n"next_sub_menu") {
       if this.m_page == 2 {
+        this.m_contactsPage.StepFocus(evt.IsAction(n"prior_sub_menu") ? -1 : 1);
+        return true;
+      }
+      if this.m_page >= 2 {
         return true;
       }
       this.StepFaction(evt.IsAction(n"prior_sub_menu") ? -1 : 1);
@@ -181,8 +190,12 @@ public class RNMenuScreen extends IScriptable {
     if dx != 0 || dy != 0 {
       if this.m_page == 0 {
         this.m_gangPage.Move(dx, dy);
-      } else if this.m_page == 2 {
-        this.m_contactsPage.Move(dy);
+      } else if this.m_page >= 2 {
+        if dx != 0 && this.m_page == 2 {
+          this.m_contactsPage.PageFocus(dx);
+        } else {
+          this.m_contactsPage.Move(dy);
+        }
       } else if dy != 0 {
         this.m_worldPage.Page(dy);
       } else {
@@ -289,7 +302,7 @@ public class RNMenuScreen extends IScriptable {
   private func BuildFilters() -> Void {
     this.m_filterRow.RemoveAllChildren();
     ArrayClear(this.m_filters);
-    if this.m_page == 2 {
+    if this.m_page >= 2 {
       return;
     }
     if this.m_page == 1 {
@@ -318,8 +331,9 @@ public class RNMenuScreen extends IScriptable {
     }
     this.m_gangPage.SetVisible(this.m_page == 0);
     this.m_worldPage.SetVisible(this.m_page == 1);
-    this.m_contactsPage.SetVisible(this.m_page == 2);
-    if this.m_page == 2 {
+    this.m_contactsPage.SetVisible(this.m_page >= 2);
+    this.m_contactsPage.SetSettingsMode(this.m_page == 3);
+    if this.m_page >= 2 {
       this.m_contactsPage.Fill();
     } else if this.m_page == 0 {
       this.m_gangPage.Fill(this.m_gangs[this.m_gang]);

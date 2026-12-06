@@ -51,6 +51,9 @@ public class NemesisRecord {
   public persistent let fear: Int32;
   // V has a lead on him (from an interrogation or an informant): his dossier says where he is, and V can track him.
   public persistent let exposed: Bool;
+  // A faction sent V this lead (a job, James 13:58) and pays `bounty` eddies when V takes him down.
+  public persistent let sentBy: CName;
+  public persistent let bounty: Int32;
   // V chose to track him: he waits at a pinned spot for V to come and get him.
   public persistent let tracked: Bool;
   // Times V left him alive when he was down and helpless.

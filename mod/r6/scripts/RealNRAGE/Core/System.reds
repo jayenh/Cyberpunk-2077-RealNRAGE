@@ -12,6 +12,11 @@ public class RealNRAGESystem extends ScriptableSystem {
   private persistent let m_nextId: Int32;
   // Game time of the last daily off-screen loss roll (RNRules.DailyLossPercent).
   private persistent let m_lastLossRoll: Float;
+  // Settings (Phase 4b, CONTACTS page): density 0 normal, 1 low, 2 high; popups off hides text popups (texts stay in CONTACTS).
+  private persistent let m_density: Int32;
+  private persistent let m_popupsOff: Bool;
+  private persistent let m_romanceOff: Bool;
+  private persistent let m_vehiclesOn: Bool;
   // Off-screen news, newest last, the latest RNRules.MaxEvents() kept.
   private persistent let m_events: array<ref<RNEvent>>;
 
@@ -360,6 +365,25 @@ public class RealNRAGESystem extends ScriptableSystem {
     return this.m_events;
   }
 
+  public func Density() -> Int32 { return this.m_density; }
+  public func CycleDensity() -> Void { this.m_density = (this.m_density + 1) % 3; }
+  // How long the gaps between hunts, events and street groups are, compared with normal.
+  public func GapFactor() -> Float {
+    if this.m_density == 1 { return RNData.Float("Density.LowGap", 2.0); }
+    if this.m_density == 2 { return RNData.Float("Density.HighGap", 0.6); }
+    return 1.0;
+  }
+  public func DensityName() -> String {
+    if this.m_density == 1 { return "LOW"; }
+    if this.m_density == 2 { return "HIGH"; }
+    return "NORMAL";
+  }
+  public func VehiclesOn() -> Bool { return this.m_vehiclesOn; }
+  public func ToggleVehicles() -> Void { this.m_vehiclesOn = !this.m_vehiclesOn; }
+  public func RomanceOff() -> Bool { return this.m_romanceOff; }
+  public func ToggleRomance() -> Void { this.m_romanceOff = !this.m_romanceOff; }
+  public func PopupsOff() -> Bool { return this.m_popupsOff; }
+  public func TogglePopups() -> Void { this.m_popupsOff = !this.m_popupsOff; }
   public func LastLossRoll() -> Float { return this.m_lastLossRoll; }
   public func SetLastLossRoll(t: Float) -> Void { this.m_lastLossRoll = t; }
 
@@ -481,9 +505,22 @@ public class RealNRAGESystem extends ScriptableSystem {
 
 // A short message in the middle-top of the screen (the game's own on-screen message widget). While any menu is open
 // the message waits and is shown once V is back in the world (play test 00:08: messages played behind the menu).
+// A text message notice: "Text from X" first, or under a faction header ("Valentinos:" then the text).
+public func RNIsText(msg: String) -> Bool {
+  return StrBeginsWith(msg, "Text from ") || StrContains(msg, ":\nText from ") || StrContains(msg, ":\nText: ");
+}
+
+// A notice that starts with the gang it is about as a header line (James 13:58): "Tyger Claws:" then the news.
+public func RNNotifyGang(game: GameInstance, gang: CName, msg: String) -> Void {
+  RNNotify(game, RNRules.FactionName(gang) + ":\n" + msg);
+}
+
 public func RNNotify(game: GameInstance, msg: String) -> Void {
   RNLog("notify: " + msg);
   let core = RealNRAGESystem.Get(game);
+  if IsDefined(core) && core.PopupsOff() && RNIsText(msg) {
+    return;
+  }
   if IsDefined(core) && (RNInMenu(game) || core.HasQueuedNotices()) {
     core.QueueNotice(msg);
     return;
@@ -526,7 +563,7 @@ public func RNShowNotice(game: GameInstance, msg: String) -> Void {
   m.duration = RNNoticeQueue.SecondsFor(msg);
   m.message = RNWrap(msg);
   // A text message from someone (James 20:20): the phone's message sound.
-  if StrBeginsWith(msg, "Text from ") {
+  if RNIsText(msg) {
     GameInstance.GetAudioSystem(game).Play(n"ui_phone_sms");
   }
   m.type = SimpleMessageType.Undefined;
@@ -543,7 +580,7 @@ public class RNNoticeQueue extends DelayCallback {
   // Long enough to read: 5 s for a short notice, more for a long one (text messages up to 14 s). James 20:20.
   public static func SecondsFor(msg: String) -> Float {
     let s = 4.0 + Cast<Float>(StrLen(msg)) / 11.0;
-    if StrBeginsWith(msg, "Text from ") {
+    if RNIsText(msg) {
       s += 3.0;
     }
     return ClampF(s, 5.0, 14.0);
