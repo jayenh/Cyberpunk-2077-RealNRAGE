@@ -57,3 +57,7 @@ RealNRAGE.Hunts.PoolPerGang: 2
 # The same member does not hunt again for this many game minutes after their last hunt began (at normal; half at
 # frequent, double at infrequent).
 RealNRAGE.Hunts.MemberGapGameMinutes: 60
+
+# 1 = after a talk with a vendor the talk choices come back at once; 0 = V walks off and back (safer: a crash was seen
+# opening a vendor's inventory right after buying info).
+RealNRAGE.Talk.RefreshChoices: 0

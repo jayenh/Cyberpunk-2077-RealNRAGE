@@ -926,7 +926,9 @@ public class RNTalkRefresh extends DelayCallback {
   public let tag: CName;
 
   public func Call() -> Void {
-    if IsDefined(this.npc) {
+    // Off by default (a friend crashed opening a vendor's inventory right after buying info): V walks off and back to
+    // talk again. RealNRAGE.Talk.RefreshChoices: 1 in rules.yaml puts the refresh back.
+    if IsDefined(this.npc) && RNData.Int("Talk.RefreshChoices", 0) != 0 {
       this.npc.RNRefreshTalkChoices(this.tag);
     }
   }
