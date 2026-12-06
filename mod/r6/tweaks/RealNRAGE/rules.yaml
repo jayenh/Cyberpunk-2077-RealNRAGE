@@ -54,6 +54,9 @@ RealNRAGE.Hunts.MinutesFrequent: 5
 RealNRAGE.Hunts.MinutesNormal: 10
 RealNRAGE.Hunts.MinutesInfrequent: 20
 RealNRAGE.Hunts.PoolPerGang: 2
+RealNRAGE.Heat.BarFast: 100
+RealNRAGE.Heat.BarNormal: 500
+RealNRAGE.Heat.BarSlow: 1000
 # The same member does not hunt again for this many game minutes after their last hunt began (at normal; half at
 # frequent, double at infrequent).
 RealNRAGE.Hunts.MemberGapGameMinutes: 60

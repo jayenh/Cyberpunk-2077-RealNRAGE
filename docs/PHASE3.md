@@ -82,7 +82,7 @@ James asked what a full heat meter should cost V and how V can bring it down. He
 face ("the player should not feel forced to change their appearance"). Rules in `Core/Heat.reds` (`RNHeatRules`,
 self-tested); the rest is in `Nemesis/Director.reds`, `Core/Street.reds` and `Hooks/VendorPriceHook.reds`.
 
-**The contract.** At heat 90 a faction puts a contract on V (a message from the faction, CONTRACT in the feed,
+**The contract.** At 90 percent heat a faction puts a contract on V (a message from the faction, CONTRACT in the feed,
 "CONTRACT ON V" in GANGS and WORLD). It holds until the heat falls below 70.
 
 | While a contract holds | How |
@@ -390,3 +390,7 @@ Nobody is kicked out. If the old gang's bottom rank already has `BaseRecruits` (
 `queued` (off the ladder: `Active()` and `HoldsSeat` are false, they still hate V and may hunt) and takes a bottom place when one
 opens (`TakeFromQueue`, run by `EnsureRoster` before new recruits are made), with a message each time. A hand-over also has a 25%
 chance (`SendBackKillPercent`) that the gang kills them: permanent, no survival roll, with a message.
+
+### Phase 6 ideas: spawning (James 21:06, 2026-12-06)
+- Look at how our gang members are spawned (placement, looks, grouping, arrival) and where it can be improved.
+- Look at the game's own NPC spawns and whether we can reduce repetition (the same faces, outfits and groups) by influencing some of them.

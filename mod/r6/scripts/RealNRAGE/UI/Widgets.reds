@@ -115,13 +115,13 @@ public abstract class RNMeter {
     bg.SetTintColor(RNUi.Dark());
     bg.SetOpacity(0.8);
     bg.Reparent(c);
-    let v = Clamp(notoriety, 0, 100);
+    let v = Clamp(notoriety, 0, RNStreetRules.HeatMax());
     let s = 1;
     while s <= 5 {
       let from = RNStreetRules.StageThreshold(s);
-      let to = s < 5 ? RNStreetRules.StageThreshold(s + 1) : 100;
-      let x = width * Cast<Float>(from) / 100.0;
-      let w = width * Cast<Float>(to - from) / 100.0;
+      let to = s < 5 ? RNStreetRules.StageThreshold(s + 1) : RNStreetRules.HeatMax();
+      let x = width * Cast<Float>(from) / Cast<Float>(RNStreetRules.HeatMax());
+      let w = width * Cast<Float>(to - from) / Cast<Float>(RNStreetRules.HeatMax());
       // The whole segment, dim.
       let seg = new inkRectangle();
       seg.SetAnchor(inkEAnchor.TopLeft);
@@ -135,7 +135,7 @@ public abstract class RNMeter {
         let fill = new inkRectangle();
         fill.SetAnchor(inkEAnchor.TopLeft);
         fill.SetMargin(new inkMargin(x, pad, 0.0, 0.0));
-        fill.SetSize(new Vector2(MaxF(0.0, MinF(w - 3.0, width * Cast<Float>(Min(v, to) - from) / 100.0)), height));
+        fill.SetSize(new Vector2(MaxF(0.0, MinF(w - 3.0, width * Cast<Float>(Min(v, to) - from) / Cast<Float>(RNStreetRules.HeatMax()))), height));
         fill.SetTintColor(RNRules.RankColor(s));
         fill.Reparent(c);
       }
@@ -143,7 +143,7 @@ public abstract class RNMeter {
     }
     // The marker: a thick yellow bar at the current heat, with a dark edge so it reads on any segment colour.
     let mw = MaxF(5.0, height * 0.36);
-    let mx = MinF(width - mw, MaxF(0.0, width * Cast<Float>(v) / 100.0 - mw / 2.0));
+    let mx = MinF(width - mw, MaxF(0.0, width * Cast<Float>(v) / Cast<Float>(RNStreetRules.HeatMax()) - mw / 2.0));
     let edge = new inkRectangle();
     edge.SetAnchor(inkEAnchor.TopLeft);
     edge.SetMargin(new inkMargin(mx - 2.0, 0.0, 0.0, 0.0));

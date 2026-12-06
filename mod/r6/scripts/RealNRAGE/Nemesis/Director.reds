@@ -2038,7 +2038,7 @@ public class NemesisDirector extends ScriptableSystem {
       }
       if fear > 0 {
         let city = street.CityStanding(f);
-        city.fear = RNRules.Clamp(Max(city.fear, fear), 0, 100);
+        city.fear = RNRules.Clamp(Max(city.fear, fear * 10), 0, RNStreetRules.HeatMax());
         RNLog("standing seeded from history: " + RNRules.FactionName(f) + " fear " + ToString(city.fear));
       }
     }
@@ -2049,8 +2049,8 @@ public class NemesisDirector extends ScriptableSystem {
     let core = RealNRAGESystem.Get(this.GetGameInstance());
     let gang = this.AngriestFaction(core);
     let city = RNStreetSystem.Get(this.GetGameInstance()).CityStanding(gang);
-    city.fear = RNRules.Clamp(city.fear + 10, 0, 100);
-    RNNotify(this.GetGameInstance(), "RealNRAGE dev: the " + RNRules.FactionName(gang) + " fear V " + ToString(city.fear) + " / 100.");
+    city.fear = RNRules.Clamp(city.fear + RNStreetRules.HeatPct(10), 0, RNStreetRules.HeatMax());
+    RNNotify(this.GetGameInstance(), "RealNRAGE dev: the " + RNRules.FactionName(gang) + " fear V " + ToString(city.fear / 10) + "%.");
   }
 
   private func TickHunt(core: ref<RealNRAGESystem>, player: ref<PlayerPuppet>) -> Void {
@@ -3306,7 +3306,7 @@ public class NemesisDirector extends ScriptableSystem {
     street.CapHeat(gang, RNHeatRules.SitDownTarget(before));
     core.AddEvent(RNEventKind.SitDown(), gang, n"", 0, 0, RNStreetRules.Stage(street.Heat(gang)));
     let city = street.CityStanding(gang);
-    city.respect = RNRules.Clamp(city.respect + RNStreetRules.RespectForTribute(), -100, 100);
+    city.respect = RNRules.Clamp(city.respect + RNStreetRules.RespectForTribute() * RealNRAGESystem.Get(this.GetGameInstance()).HeatMult(), -RNStreetRules.HeatMax(), RNStreetRules.HeatMax());
     for s in street.StandingsFor(gang) {
       s.respect = RNRules.Clamp(s.respect + RNStreetRules.RespectForTribute(), -100, 100);
     }
@@ -4698,7 +4698,7 @@ public class NemesisDirector extends ScriptableSystem {
           lead.sentBy = e;
           lead.bounty = 300 + 150 * lead.rank;
           this.AssignHideout(core, lead, new Vector4(0.0, 0.0, 0.0, 1.0), false);
-          street.Send(RNTextKind.Job(), lead.id, 0, e);
+          street.SendFixerJob(lead.id, e);
           this.NoteLeadSent(e, core.Now());
         }
       }
@@ -4773,7 +4773,7 @@ public class NemesisDirector extends ScriptableSystem {
     let street = RNStreetSystem.Get(this.GetGameInstance());
     street.Cool(to, RNHeatRules.GiveUpCool(), RNHeatRules.GiveUpRespect());
     let own = street.CityStanding(rec.gang);
-    own.fear = RNRules.Clamp(own.fear + RNHeatRules.GiveUpBurn(), 0, 100);
+    own.fear = RNRules.Clamp(own.fear + RNHeatRules.GiveUpBurn() * RealNRAGESystem.Get(this.GetGameInstance()).HeatMult(), 0, RNStreetRules.HeatMax());
     rec.exposed = false;
     rec.tracked = false;
     rec.hideout = 0;

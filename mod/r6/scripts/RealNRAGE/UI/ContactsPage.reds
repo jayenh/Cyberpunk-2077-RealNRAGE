@@ -314,7 +314,7 @@ public class RNContactsPage extends IScriptable {
       cost = director.TributeCost(gang);
       let heat = RNStreetSystem.Get(this.m_game).Heat(gang);
       what = "Pay " + ToString(cost) + " eddies for a sit-down with the " + RNRules.FactionName(gang) + "?";
-      effect = "A fixer sets it up: a truce for a day, every grudge cools, and the heat drops to " + ToString(RNHeatRules.SitDownTarget(heat)) + ".";
+      effect = "A fixer sets it up: a truce for a day, every grudge cools, and the heat drops to " + ToString(RNHeatRules.SitDownTarget(heat) / 10) + "%.";
     } else {
       let rec = core.FindRecord(this.m_ids[row]);
       if !IsDefined(rec) {
@@ -653,7 +653,7 @@ public class RNContactsPage extends IScriptable {
       let best = n"";
       let bestHate = 0;
       for f in RNRules.NemesisFactions() {
-        let h = director.FactionHate(core, f) + street.Heat(f);
+        let h = director.FactionHate(core, f) + street.Heat(f) / 10;
         if h > bestHate && !ArrayContains(used, f) {
           best = f;
           bestHate = h;
@@ -669,7 +669,7 @@ public class RNContactsPage extends IScriptable {
       if this.Take(3) {
       this.Action(col, "Sit down with the " + RNRules.FactionName(best) + ": " + ToString(director.TributeCost(best)) + " eddies",
         (truce ? "A truce already holds; this extends it. " : "Through a fixer: a day's truce, ") + "grudges cool, heat " + ToString(heat)
-        + " drops to " + ToString(RNHeatRules.SitDownTarget(heat)) + (street.HasContract(best) ? ". There is a contract on you." : "."), 2, 0, best);
+        + " drops to " + ToString(RNHeatRules.SitDownTarget(heat) / 10) + "%" + (street.HasContract(best) ? ". There is a contract on you." : "."), 2, 0, best);
       }
       t += 1;
     }
@@ -730,6 +730,7 @@ public class RNContactsPage extends IScriptable {
   private func FillSettings(core: ref<RealNRAGESystem>) -> Void {
     this.Action(this.m_settings, "Event density: " + core.DensityName(), "How often street groups and world events turn up (hunts have their own setting). Click to change: normal, low, high.", 8, 0, n"");
     this.Action(this.m_settings, "Hunt frequency: " + core.HuntFreqName(), "How often a hunt starts: frequent (about every 5 minutes), normal (10) or infrequent (20), after a cooldown and at a random moment. Each gang sends at most two at once. Click to change.", 13, 0, n"");
+    this.Action(this.m_settings, "Heat speed: " + core.HeatPaceName(), "How fast heat fills and cools. The bar and its percentages never change, only the size of each step: fast is big steps, normal medium, slow small (a bar of 100, 500 or 1000 points). The heat you have stays at the same percentage. Click to change.", 14, 0, n"");
     this.Action(this.m_settings, "Fondness: " + (core.RomanceOff() ? "OFF" : "ON"), "Whether people V gets close to can grow fond of V: warm texts and greetings, nothing more. Click to switch.", 10, 0, n"");
     this.Action(this.m_settings, "Gang vehicles: " + (core.VehiclesOn() ? "ON" : "OFF"), "Experimental. Gang cars and bikes: parked by street groups, bringing hunters and rivals, and driving the roads. Click to switch.", 11, 0, n"");
     this.Action(this.m_settings, "Respec V", "Refunds every attribute point and perk so you can spend them again. Free. Asks first.", 12, 0, n"");
@@ -806,12 +807,14 @@ public class RNContactsPage extends IScriptable {
       this.OpenConfirm(i);
       return;
     }
-    if this.m_kinds[i] == 8 || this.m_kinds[i] == 9 || this.m_kinds[i] == 10 || this.m_kinds[i] == 11 || this.m_kinds[i] == 13 {
+    if this.m_kinds[i] == 8 || this.m_kinds[i] == 9 || this.m_kinds[i] == 10 || this.m_kinds[i] == 11 || this.m_kinds[i] == 13 || this.m_kinds[i] == 14 {
       let sys = RealNRAGESystem.Get(this.m_game);
       if this.m_kinds[i] == 8 {
         sys.CycleDensity();
       } else if this.m_kinds[i] == 13 {
         sys.CycleHuntFreq();
+      } else if this.m_kinds[i] == 14 {
+        sys.CycleHeatPace();
       } else if this.m_kinds[i] == 10 {
         sys.ToggleRomance();
       } else if this.m_kinds[i] == 11 {

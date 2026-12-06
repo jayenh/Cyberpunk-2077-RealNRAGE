@@ -16,6 +16,8 @@ public class RealNRAGESystem extends ScriptableSystem {
   private persistent let m_density: Int32;
   // Hunt frequency (James 17:09, 2026-12-06): 0 normal (10 min), 1 frequent (5), 2 infrequent (20).
   private persistent let m_huntFreq: Int32;
+  // Heat speed (James 20:52): 0 normal (bar of 500 points), 1 fast (100), 2 slow (1000).
+  private persistent let m_heatPace: Int32;
   private persistent let m_popupsOff: Bool;
   private persistent let m_romanceOff: Bool;
   private persistent let m_vehiclesOn: Bool;
@@ -379,6 +381,22 @@ public class RealNRAGESystem extends ScriptableSystem {
     if this.m_density == 1 { return "LOW"; }
     if this.m_density == 2 { return "HIGH"; }
     return "NORMAL";
+  }
+  public func HeatPaceName() -> String {
+    if this.m_heatPace == 1 { return "FAST"; }
+    if this.m_heatPace == 2 { return "SLOW"; }
+    return "NORMAL";
+  }
+  // How many heat units (a thousandth of the bar) one point of gain or cooling is worth: 1000 / the setting's bar size
+  // (fast 100 -> 10, normal 500 -> 2, slow 1000 -> 1).
+  public func HeatMult() -> Int32 {
+    let size = RNData.Int("Heat.BarNormal", 500);
+    if this.m_heatPace == 1 { size = RNData.Int("Heat.BarFast", 100); }
+    if this.m_heatPace == 2 { size = RNData.Int("Heat.BarSlow", 1000); }
+    return Max(1, 1000 / Max(size, 1));
+  }
+  public func CycleHeatPace() -> Void {
+    this.m_heatPace = (this.m_heatPace + 1) % 3;
   }
   public func HuntFreq() -> Int32 { return this.m_huntFreq; }
   public func CycleHuntFreq() -> Void { this.m_huntFreq = (this.m_huntFreq + 1) % 3; }

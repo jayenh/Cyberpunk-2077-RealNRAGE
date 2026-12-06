@@ -163,11 +163,48 @@ public abstract class RNTextKind {
   // Light romance: a fond person's warm text, and one when V has stayed away for days.
   public static func Fond() -> Int32 { return 21; }
   public static func Miss() -> Int32 { return 22; }
+  // A district fixer passes on a gang's job: the gang wants a rival of theirs gone (James 20:55). The variant holds
+  // the fixer (1000s) and the wording (below 1000); see RNFixer.
+  public static func FixerJob() -> Int32 { return 23; }
 
   // Sent in the faction's name rather than a person's.
   public static func FromFaction(kind: Int32) -> Bool {
     return kind == RNTextKind.Truce() || kind == RNTextKind.Contract() || kind == RNTextKind.Job()
       || kind == RNTextKind.SentBack() || kind == RNTextKind.GaveUp() || kind == RNTextKind.ContractOff();
+  }
+}
+
+// The fixers who pass on a gang's lead (James 20:55). One per district, as in the game's own gig lists: Regina Jones
+// Watson, Wakako Okada Westbrook, Padre Heywood, Dino Dinovic City Center, El Capitan Santo Domingo, Mr. Hands
+// Pacifica and Dogtown, Dakota Smith the Badlands; Rogue anywhere else (and in the Afterlife).
+public abstract class RNFixer {
+  public static func Name(who: Int32) -> String {
+    switch who {
+      case 1: return "Regina Jones";
+      case 2: return "Wakako Okada";
+      case 3: return "Padre";
+      case 4: return "Dino Dinovic";
+      case 5: return "El Capitan";
+      case 6: return "Mr. Hands";
+      case 7: return "Dakota Smith";
+    }
+    return "Rogue";
+  }
+
+  // The fixer for a district's name (the game's own text; sub-districts and their parents both match).
+  public static func For(district: String) -> Int32 {
+    if StrContains(district, "Watson") || StrContains(district, "Kabuki") || StrContains(district, "Little China")
+      || StrContains(district, "Northside") || StrContains(district, "Arasaka Waterfront") { return 1; }
+    if StrContains(district, "Westbrook") || StrContains(district, "Japantown") || StrContains(district, "Charter Hill")
+      || StrContains(district, "North Oak") { return 2; }
+    if StrContains(district, "Heywood") || StrContains(district, "Wellsprings") || StrContains(district, "The Glen")
+      || StrContains(district, "Vista Del Rey") || StrContains(district, "Vista del Rey") { return 3; }
+    if StrContains(district, "City Center") || StrContains(district, "Downtown") || StrContains(district, "Corpo") { return 4; }
+    if StrContains(district, "Santo Domingo") || StrContains(district, "Arroyo") || StrContains(district, "Rancho Coronado") { return 5; }
+    if StrContains(district, "Pacifica") || StrContains(district, "Coastview") || StrContains(district, "West Wind")
+      || StrContains(district, "Dogtown") { return 6; }
+    if StrContains(district, "Badlands") { return 7; }
+    return 8;
   }
 }
 
@@ -217,14 +254,21 @@ public abstract class RNStreetRules {
   // puts a higher rank of its hierarchy out in the world (sightings, tracked leads) and makes its ordinary gangers
   // tougher. It never stops a member with a grudge from hunting V (except the head, who also needs a lead).
   //   stage 1 from 0: recruits; 2 from 10: rank 2; 3 from 25: rank 3; 4 from 45: rank 4; 5 from 70: the head.
+  // City-wide heat is stored on a fixed bar of 1000 units, whatever the Heat speed setting (James 21:04; see Heat.reds).
+  // Stages sit at 10, 25, 45 and 70 percent of it (district standing stays 0 to 100).
+  public static func HeatMax() -> Int32 { return 1000; }
+
+  // A percentage of the bar, in units.
+  public static func HeatPct(pct: Int32) -> Int32 { return 10 * pct; }
+
   public static func StageThreshold(stage: Int32) -> Int32 {
     switch RNRules.Clamp(stage, 1, 5) {
       case 1: return 0;
-      case 2: return 10;
-      case 3: return 25;
-      case 4: return 45;
+      case 2: return RNStreetRules.HeatPct(10);
+      case 3: return RNStreetRules.HeatPct(25);
+      case 4: return RNStreetRules.HeatPct(45);
     }
-    return 70;
+    return RNStreetRules.HeatPct(70);
   }
 
   public static func Stage(notoriety: Int32) -> Int32 {
@@ -493,10 +537,10 @@ public abstract class RNStreetRules {
     failed += RNRules.Expect("unknown", RNStreetRules.Standing(0, 0), 0);
     failed += RNRules.Expect("enemies never hesitate", RNStreetRules.PostponePercent(1, 10, -60), 0);
     failed += RNRules.Expect("tribute price", RNStreetRules.TributeCost(100), 5000);
-    failed += RNRules.Expect("head stays hidden from a stranger", RNStreetRules.HeadStandingMet(10, 0) ? 1 : 0, 0);
-    failed += RNRules.Expect("head comes out at war", RNStreetRules.HeadStandingMet(70, 0) ? 1 : 0, 1);
-    failed += RNRules.Expect("head comes out for an enemy", RNStreetRules.HeadStandingMet(0, -75) ? 1 : 0, 1);
-    failed += RNRules.Expect("head stays in at stage 4", RNStreetRules.HeadStandingMet(69, 0) ? 1 : 0, 0);
+    failed += RNRules.Expect("head stays hidden from a stranger", RNStreetRules.HeadStandingMet(100, 0) ? 1 : 0, 0);
+    failed += RNRules.Expect("head comes out at war", RNStreetRules.HeadStandingMet(700, 0) ? 1 : 0, 1);
+    failed += RNRules.Expect("head comes out for an enemy", RNStreetRules.HeadStandingMet(0, -750) ? 1 : 0, 1);
+    failed += RNRules.Expect("head stays in at stage 4", RNStreetRules.HeadStandingMet(699, 0) ? 1 : 0, 0);
     failed += RNRules.Expect("recruits always come out", RNStreetRules.RankMayComeOut(1, 0, 50) ? 1 : 0, 1);
     failed += RNRules.Expect("rank 3 needs 25", (RNStreetRules.RankMayComeOut(3, 24, 0) ? 1 : 0) + (RNStreetRules.RankMayComeOut(3, 25, 0) ? 2 : 0), 2);
     failed += RNRules.Expect("grey at grey heat gives up a green", RNStreetRules.MayRevealAbove(1, 1) ? 1 : 0, 1);
@@ -509,7 +553,7 @@ public abstract class RNStreetRules {
     failed += RNRules.Expect("street rank lower", RNStreetRules.StreetRank(3, 99), 2);
     failed += RNRules.Expect("no head on the street", RNStreetRules.StreetRank(5, 0), 4);
     failed += RNRules.Expect("revealed kill heat", RNStreetRules.FearForKillingRevealed(2), 20);
-    failed += RNRules.Expect("stages", RNStreetRules.Stage(0) * 10000 + RNStreetRules.Stage(10) * 1000 + RNStreetRules.Stage(44) * 100 + RNStreetRules.Stage(45) * 10 + RNStreetRules.Stage(100), 12345);
+    failed += RNRules.Expect("stages", RNStreetRules.Stage(0) * 10000 + RNStreetRules.Stage(100) * 1000 + RNStreetRules.Stage(449) * 100 + RNStreetRules.Stage(450) * 10 + RNStreetRules.Stage(1000), 12345);
     return failed;
   }
 }
@@ -522,9 +566,25 @@ public class RNStreetSystem extends ScriptableSystem {
   private persistent let m_nextPersonId: Int32;
   // Saves from before Phase 2 get a starting standing from their history, once.
   private persistent let m_seeded: Bool;
+  // 1 once the city-wide heat is on the fixed bar of 1000 units (James 21:04); saves from before it hold 0 to 100.
+  private persistent let m_heatUnits: Int32;
 
   public static func Get(game: GameInstance) -> ref<RNStreetSystem> {
     return GameInstance.GetScriptableSystemsContainer(game).Get(n"RealNRAGE.Core.RNStreetSystem") as RNStreetSystem;
+  }
+
+  // Older saves held city heat as 0 to 100; it is now 0 to 1000, so the same percentage carries over.
+  public func OnRestored(saveVersion: Int32, gameVersion: Int32) -> Void {
+    if this.m_heatUnits == 0 {
+      for s in this.m_standings {
+        if !TDBID.IsValid(s.district) {
+          s.fear = s.fear * 10;
+          s.respect = s.respect * 10;
+        }
+      }
+      this.m_heatUnits = 1;
+      RNLog("heat: older save, city heat converted to the 1000-unit bar");
+    }
   }
 
   public func OnAttach() -> Void {
@@ -614,6 +674,9 @@ public class RNStreetSystem extends ScriptableSystem {
         return s;
       }
     }
+    if ArraySize(this.m_standings) == 0 {
+      this.m_heatUnits = 1;
+    }
     let s = new RNStanding();
     s.gang = gang;
     s.district = district;
@@ -633,8 +696,10 @@ public class RNStreetSystem extends ScriptableSystem {
     here.fear = RNRules.Clamp(here.fear + df, 0, 100);
     here.respect = RNRules.Clamp(here.respect + dr, -100, 100);
     let city = this.StandingAt(gang, TDBID.None());
-    city.fear = RNRules.Clamp(city.fear + df, 0, 100);
-    city.respect = RNRules.Clamp(city.respect + dr, -100, 100);
+    // The city-wide bar is in units: each point of gain is worth 1000 / bar size units (the Heat speed setting).
+    let mult = RealNRAGESystem.Get(this.GetGameInstance()).HeatMult();
+    city.fear = RNRules.Clamp(city.fear + df * mult, 0, RNStreetRules.HeatMax());
+    city.respect = RNRules.Clamp(city.respect + dr * mult, -RNStreetRules.HeatMax(), RNStreetRules.HeatMax());
     if df > 0 || dr < 0 {
       city.lastHurt = RealNRAGESystem.Get(this.GetGameInstance()).Now();
     }
@@ -644,7 +709,7 @@ public class RNStreetSystem extends ScriptableSystem {
       for f in this.FactionsHere() {
         if NotEquals(f, gang) {
           let theirs = this.StandingAt(f, TDBID.None());
-          theirs.fear = RNRules.Clamp(theirs.fear + heard, 0, 100);
+          theirs.fear = RNRules.Clamp(theirs.fear + heard * mult, 0, RNStreetRules.HeatMax());
         }
       }
     }
@@ -956,6 +1021,12 @@ public class RNStreetSystem extends ScriptableSystem {
 
   // ---- texts ----
 
+  // A gang's job for V, passed on by the fixer of the district V is in.
+  public func SendFixerJob(recId: Int32, gang: CName) -> Void {
+    let who = RNFixer.For(RNStreetSystem.DistrictName(this.CurrentDistrict()));
+    this.SendVariant(RNTextKind.FixerJob(), recId, 0, gang, who * 1000 + RandRange(0, 1000));
+  }
+
   public func Send(kind: Int32, recId: Int32, personId: Int32, gang: CName) -> Void {
     this.SendVariant(kind, recId, personId, gang, RandRange(0, 3));
   }
@@ -994,6 +1065,9 @@ public class RNStreetSystem extends ScriptableSystem {
       let p = this.FindPerson(t.personId);
       return IsDefined(p) ? p.Name() : "Unknown";
     }
+    if t.kind == RNTextKind.FixerJob() {
+      return RNFixer.Name(t.variant / 1000);
+    }
     let r = core.FindRecord(t.recId);
     if RNTextKind.FromFaction(t.kind) || !IsDefined(r) {
       return RNRules.FactionName(t.gang);
@@ -1028,8 +1102,9 @@ public class RNStreetSystem extends ScriptableSystem {
 
   public func Cool(gang: CName, n: Int32, respect: Int32) -> Void {
     let city = this.CityStanding(gang);
-    city.fear = RNHeatRules.CoolFear(city.fear, n);
-    city.respect = RNRules.Clamp(RNHeatRules.CoolRespect(city.respect, n) + respect, -100, 100);
+    let mult = RealNRAGESystem.Get(this.GetGameInstance()).HeatMult();
+    city.fear = RNHeatRules.CoolFear(city.fear, n * mult);
+    city.respect = RNRules.Clamp(RNHeatRules.CoolRespect(city.respect, n * mult) + respect * mult, -RNStreetRules.HeatMax(), RNStreetRules.HeatMax());
   }
 
   // A faction with a contract on V that holds a hideout in V's district (n"" if none).
@@ -1056,6 +1131,19 @@ public class RNStreetSystem extends ScriptableSystem {
     let r = core.FindRecord(t.recId);
     let who = IsDefined(r) ? RNRules.Title(r.NameGang(), r.rank) + " " + r.Name() : "someone";
     let faction = RNRules.FactionName(IsDefined(r) ? r.NameGang() : t.gang);
+    if t.kind == RNTextKind.FixerJob() {
+      let pool = RNDialogue.Lines(RNLines.Fixer(t.variant / 1000));
+      if ArraySize(pool) == 0 || !IsDefined(r) {
+        return "";
+      }
+      let l = pool[(t.variant % 1000) % ArraySize(pool)];
+      l = StrReplaceAll(l, "{nick}", r.Nick());
+      l = StrReplaceAll(l, "{name}", r.Name());
+      l = StrReplaceAll(l, "{title}", RNRules.Title(r.NameGang(), r.rank));
+      l = StrReplaceAll(l, "{gang}", RNRules.FactionName(t.gang));
+      l = StrReplaceAll(l, "{other}", RNRules.FactionName(r.NameGang()));
+      return StrReplaceAll(l, "{cost}", ToString(300 + 150 * r.rank));
+    }
     if t.kind >= RNTextKind.Thanks() {
       let lines = RNDialogue.Lines(RNStreetRules.TextCategory(t.kind));
       if ArraySize(lines) == 0 {

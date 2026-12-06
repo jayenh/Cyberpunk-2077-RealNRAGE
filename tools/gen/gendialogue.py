@@ -58,6 +58,20 @@ public abstract class RNLines {
 %s
     return generic;
   }
+  // The fixer's job-text pool (1 Regina, 2 Wakako, 3 Padre, 4 Dino, 5 El Capitan, 6 Mr. Hands, 7 Dakota, 8 Rogue).
+  public static func Fixer(who: Int32) -> Int32 {
+    switch who {
+      case 1: return RNLines.FixerRegina();
+      case 2: return RNLines.FixerWakako();
+      case 3: return RNLines.FixerPadre();
+      case 4: return RNLines.FixerDino();
+      case 5: return RNLines.FixerCapitan();
+      case 6: return RNLines.FixerHands();
+      case 7: return RNLines.FixerDakota();
+      case 8: return RNLines.FixerRogue();
+    }
+    return RNLines.FixerRogue();
+  }
   public static func Intro(who: Int32) -> Int32 {
     switch who {
       case 1: return RNLines.NewsIntroViktor();
