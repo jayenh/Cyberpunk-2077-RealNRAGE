@@ -390,3 +390,7 @@ Nobody is kicked out. If the old gang's bottom rank already has `BaseRecruits` (
 `queued` (off the ladder: `Active()` and `HoldsSeat` are false, they still hate V and may hunt) and takes a bottom place when one
 opens (`TakeFromQueue`, run by `EnsureRoster` before new recruits are made), with a message each time. A hand-over also has a 25%
 chance (`SendBackKillPercent`) that the gang kills them: permanent, no survival roll, with a message.
+
+### Phase 6 ideas: spawning (James 21:06, 2026-12-06)
+- Look at how our gang members are spawned (placement, looks, grouping, arrival) and where it can be improved.
+- Look at the game's own NPC spawns and whether we can reduce repetition (the same faces, outfits and groups) by influencing some of them.
