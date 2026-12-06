@@ -26,3 +26,13 @@ Plan: https://claude.ai/artifact/EbD7Y58fhAZj8KyqyvPZSv. The aim (James 22:44): 
 ## Unverified until played
 
 TweakXL loading these records (watch red4ext/logs and `war band:` lines), the war-band hostility actually starting a fight, and cars at the kerb.
+
+## Vehicles roadmap (James 14:46, 2026-12-06)
+
+Working now (tested): finding a lane through the game's TrafficSystem (the police road info is empty off-wanted), spawning a gang car or bike 45+ m away, riders mount (re-told each second), `AIVehicleDriveToPointAutonomousCommand` drives it to V. Random direction and out-of-sight rule added in Build 21f (same Ok() as hunters).
+
+Next, in order (each its own build, tested before the next):
+1. Hunters, contracts, bounty hunters and hit squads sometimes arrive by vehicle (chance in rules.yaml; only on a road lane out of sight; the hunt uses the existing squad, the vehicle just brings them and they step out near V).
+2. Street clashes and war encounters include a vehicle (rival gang arrives by car or bike; parked cars already exist).
+3. Gangs in traffic: gang vehicles that drive the city (join traffic with `AIVehicleJoinTrafficCommand`), with gangers aboard; mostly in their own districts.
+4. Civilian traffic: add motorbikes, and keep gang-specific vehicles (for example the Tyger Claws and other gang-liveried bikes and cars) out of civilian traffic. Needs the traffic spawn tables from tweakdb (TweakXL edit of the civilian vehicle lists); to be found from tweakdb.bin on the PC before writing anything.
