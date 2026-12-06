@@ -1300,8 +1300,12 @@ public class NemesisDirector extends ScriptableSystem {
       return;
     }
     let r = RNTurfSystem.Get(this.GetGameInstance()).Relation(gang, rivals[0]);
+    // James 13:25: pressing the key only said "0 new events". The war is declared at once now, and the notice says which.
     r.value = RNTurfRules.WarAt() - 5;
-    this.WorldTickNow();
+    r.war = true;
+    r.since = RealNRAGESystem.Get(this.GetGameInstance()).Now();
+    RNNotify(this.GetGameInstance(), "RealNRAGE dev: " + RNRules.FactionName(gang) + " and " + RNRules.FactionName(rivals[0]) + " are at war now.");
+    RNLog("dev war: " + NameToString(gang) + " vs " + NameToString(rivals[0]));
   }
 
   // James 20:57: backup, squad and crew placed a few metres off a spawn point were off the navmesh, so some hung in the air.
