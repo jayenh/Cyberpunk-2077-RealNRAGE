@@ -36,7 +36,6 @@ public class NemesisDirector extends ScriptableSystem {
   private let m_pinTarget: Bool;
   // Game-spawned gangers already toughened for their faction's heat stage (entity hashes).
   private let m_toughened: array<Uint32>;
-  private let m_nextTargetAt: Float;
   // The nemesis an informant already warned V about (he comes next tick after that).
   private let m_warnedRecId: Int32;
   // Gangers already questioned (entity hashes), so each talks once.
@@ -74,7 +73,6 @@ public class NemesisDirector extends ScriptableSystem {
   private let m_driveMen: array<EntityID>;
   private let m_driveStage: Int32;
   private let m_driveAt: Float;
-  private let m_driveBike: Bool;
   private let m_driveDest: Vector4;
   private let m_streetRecIds: array<Int32>;
   private let m_streetAt: Vector4;
@@ -100,7 +98,6 @@ public class NemesisDirector extends ScriptableSystem {
   private let m_nextEventAt: Float;
   // The street group watching V (James 15:14): turned toward V, how long V has crowded them, gone hostile.
   private let m_streetNoticed: Bool;
-  private let m_streetCrowded: Float;
   private let m_streetHostile: Bool;
   private let m_streetWatching: Bool;
   private let m_streetTurnAt: Float;
@@ -114,7 +111,6 @@ public class NemesisDirector extends ScriptableSystem {
   // A crew member held hostage: the pin on where they are held, and the rescue under way (crew record id).
   private let m_rescuePin: NewMappinID;
   private let m_rescuePinRec: Int32;
-  private let m_rescueCrewId: Int32;
   // Bodies V left without making sure (record ids) whose check is running now; a save/load drops them and the
   // roll is made on the next tick instead (NemesisRecord.Pending).
   private let m_checking: array<Int32>;
@@ -126,6 +122,7 @@ public class NemesisDirector extends ScriptableSystem {
   // The Question / Jack in choices over a downed ganger (Nemesis/Downed.reds).
   private let m_downed: ref<RNDownedPrompt>;
   private let m_talkPrompt: ref<RNTalkPrompt>;
+  private let m_promptPolling: Bool;
 
   private func FirstAttach(id: EntityID) -> Bool {
     for done in this.m_setUp {
@@ -287,6 +284,34 @@ public class NemesisDirector extends ScriptableSystem {
     this.ScheduleTick();
   }
 
+  // The downed-ganger and vendor talk prompts share one 4 Hz poll and one look-at query (they each ran their own).
+  private func StartPromptPoll() -> Void {
+    if this.m_promptPolling {
+      return;
+    }
+    this.m_promptPolling = true;
+    let cb = new RNPromptPoll();
+    cb.director = this;
+    GameInstance.GetDelaySystem(this.GetGameInstance()).DelayCallback(cb, 0.25, false);
+  }
+
+  public func PollPrompts() -> Void {
+    this.m_promptPolling = false;
+    let game = this.GetGameInstance();
+    let player = GetPlayer(game);
+    let look: ref<GameObject>;
+    if IsDefined(player) {
+      look = GameInstance.GetTargetingSystem(game).GetLookAtObject(player, false, false);
+    }
+    if IsDefined(this.m_downed) {
+      this.m_downed.Poll(look);
+    }
+    if IsDefined(this.m_talkPrompt) {
+      this.m_talkPrompt.Poll(look);
+    }
+    this.StartPromptPoll();
+  }
+
   private func ScheduleTick() -> Void {
     let cb = new NemesisTick();
     cb.director = this;
@@ -398,7 +423,7 @@ public class NemesisDirector extends ScriptableSystem {
       let cap = RNStreetRules.LeadRankCap(street.FactionStage(winner));
       let pool: array<ref<NemesisRecord>>;
       for r in core.Records() {
-        if r.Active() && !r.IsSpike() && !r.crew && Equals(r.gang, winner) && r.rank >= 1 && r.rank <= cap && !r.exposed && r.state != RNState.Hunting() {
+        if r.ServesIn(winner) && r.rank >= 1 && r.rank <= cap && !r.exposed && r.state != RNState.Hunting() {
           ArrayPush(pool, r);
         }
       }
@@ -796,23 +821,6 @@ public class NemesisDirector extends ScriptableSystem {
     }
   }
 
-  // Dead, and V knows it (made sure, or no doubt about it).
-  private func ConfirmDead(core: ref<RealNRAGESystem>, rec: ref<NemesisRecord>, cause: Int32, wasPresumed: Bool) -> Void {
-    let game = this.GetGameInstance();
-    rec.alive = false;
-    rec.presumedDead = false;
-    rec.state = RNState.Dead();
-    rec.fate = RNFate.KilledByV();
-    rec.returnAt = 0.0;
-    rec.AddStory(RNStoryKind.Killed(), cause, rec.district, core.Now(), true, wasPresumed ? 1 : 0);
-    core.AddEvent(RNEventKind.KilledByV(), rec.gang, n"", rec.id, 0, rec.rank, wasPresumed ? 1 : 0);
-    RNLog("nemesis dead " + rec.Describe());
-    // Friends swear revenge now; the seat stays empty a while, then the ladder moves up and an heir is named.
-    RNWorldSim.OnDeath(core, rec, n"", game);
-    rec.seatHeldUntil = core.Now() + RNStoryRules.VacancyHours() * RNRules.Hour();
-    RNNotifyGang(game, rec.gang, rec.Known() + " is dead.");
-  }
-
   // A nemesis V killed leaves an heir (James, 05:41): kin who joins the gang at the bottom, after the ladder has moved
   // up, with chrome against what killed them from the start, and the grudge.
   private func Legacy(core: ref<RealNRAGESystem>, dead: ref<NemesisRecord>) -> Void {
@@ -1071,9 +1079,11 @@ public class NemesisDirector extends ScriptableSystem {
   public func EnsureRoster(core: ref<RealNRAGESystem>) -> Void {
     for gang in RNRules.NemesisFactions() {
       let made = 0;
+      // One pass over the records per gang, kept up to date below (was a full pass per CountAt, ~140 per tick).
+      let counts = core.SeatCounts(gang);
       let rank = RNRules.MaxRank();
       while rank >= 2 {
-        while core.CountAt(gang, rank) > RNRules.Seats(rank) {
+        while counts[rank] > RNRules.Seats(rank) {
           let low: ref<NemesisRecord>;
           for r in core.Records() {
             if r.Active() && !r.IsSpike() && Equals(r.gang, gang) && r.rank == rank && r.state != RNState.Hunting() {
@@ -1086,21 +1096,28 @@ public class NemesisDirector extends ScriptableSystem {
             break;
           }
           low.rank -= 1;
+          counts[rank] -= 1;
+          counts[rank - 1] += 1;
           RNLog("hierarchy: " + low.Name() + " moved down to " + RNRules.Title(gang, low.rank) + " (too many at rank " + ToString(rank) + ")");
         }
-        while core.CountAt(gang, rank) < RNRules.Seats(rank) {
+        while counts[rank] < RNRules.Seats(rank) {
           if !IsDefined(core.NewMember(gang, rank)) {
             break;
           }
+          counts[rank] += 1;
           made += 1;
         }
         rank -= 1;
       }
-      this.TakeFromQueue(core, gang);
-      while core.CountAt(gang, 1) < RNRules.BaseRecruits() {
+      if counts[1] < RNRules.BaseRecruits() {
+        this.TakeFromQueue(core, gang);
+        counts[1] = core.CountAt(gang, 1);
+      }
+      while counts[1] < RNRules.BaseRecruits() {
         if !IsDefined(core.NewMember(gang, 1)) {
           break;
         }
+        counts[1] += 1;
         made += 1;
       }
       if made > 0 {
@@ -1742,7 +1759,6 @@ public class NemesisDirector extends ScriptableSystem {
     }
     this.m_driveStage = 1;
     this.m_driveAt = this.RealNow();
-    this.m_driveBike = bike;
     this.m_driveDest = v;
     RNLog("drive test: " + (bike ? "bike" : "car") + " spawned " + FloatToStringPrec(Vector4.Distance(road.point, v), 0) + " m from V, "
       + ToString(ArraySize(this.m_driveMen)) + " rider(s)");
@@ -2001,6 +2017,7 @@ public class NemesisDirector extends ScriptableSystem {
       this.m_talkPrompt = new RNTalkPrompt();
     }
     this.m_talkPrompt.Start(this, game);
+    this.StartPromptPoll();
     let player = GetPlayer(game);
     let core = RealNRAGESystem.Get(game);
     if IsDefined(player) && IsDefined(core) {
@@ -2338,7 +2355,6 @@ public class NemesisDirector extends ScriptableSystem {
       r.tracked = false;
     }
     rec.tracked = !was;
-    this.m_nextTargetAt = 0.0;
     if rec.tracked {
       RealNRAGESystem.Get(this.GetGameInstance()).AddEvent(RNEventKind.Tracked(), rec.gang, n"", rec.id, 0, rec.rank);
     }
@@ -2670,10 +2686,6 @@ public class NemesisDirector extends ScriptableSystem {
     }
   }
 
-  private func WasBurned(id: EntityID) -> Bool {
-    return ArrayContains(this.m_burnHash, EntityID.GetHash(id));
-  }
-
   // How they were down before the burnout (an RNCause), or -1 if this wasn't a burnout. Forgotten once asked.
   private func TakeBurn(id: EntityID) -> Int32 {
     let i = ArrayFindFirst(this.m_burnHash, EntityID.GetHash(id));
@@ -2986,7 +2998,7 @@ public class NemesisDirector extends ScriptableSystem {
     }
     let pool: array<ref<NemesisRecord>>;
     for m in core.Records() {
-      if m.Active() && !m.IsSpike() && !m.crew && Equals(m.gang, gang) && m.rank == r && !m.exposed && m.id != notId {
+      if m.ServesIn(gang) && m.rank == r && !m.exposed && m.id != notId {
         ArrayPush(pool, m);
       }
     }
@@ -3059,6 +3071,7 @@ public class NemesisDirector extends ScriptableSystem {
     let oldGang = rec.gang;
     let oldRank = rec.rank;
     rec.formerGang = oldGang;
+    rec.ClearNameCache();
     rec.gang = RNRules.CrewGang();
     rec.crew = true;
     rec.hate = 0;
@@ -3640,7 +3653,7 @@ public class NemesisDirector extends ScriptableSystem {
     let des = GameInstance.GetDynamicEntitySystem();
     let mate: ref<NemesisRecord>;
     for r in core.Records() {
-      if r.Active() && !r.IsSpike() && !r.crew && Equals(r.gang, rec.gang) && r.id != rec.id && r.rank >= 2 && r.rank <= 4
+      if r.ServesIn(rec.gang) && r.id != rec.id && r.rank >= 2 && r.rank <= 4
         && r.state != RNState.Hunting() && !r.IsHostage() && (!IsDefined(mate) || r.rank > mate.rank) {
         mate = r;
       }
@@ -3866,7 +3879,6 @@ public class NemesisDirector extends ScriptableSystem {
     this.m_streetSince = this.RealNow();
     this.m_streetAt = spot;
     this.m_streetNoticed = false;
-    this.m_streetCrowded = 0.0;
     this.m_streetHostile = false;
     this.StartStreetWatch();
     let names = "";
@@ -4184,18 +4196,6 @@ public class NemesisDirector extends ScriptableSystem {
     }
   }
 
-  private func StreetTurnsHostile(player: ref<PlayerPuppet>, d: Float, armed: Bool) -> Void {
-    this.m_streetHostile = true;
-    for id in this.m_streetIds {
-      let npc = GameInstance.FindEntityByID(this.GetGameInstance(), id) as ScriptedPuppet;
-      if IsDefined(npc) && !npc.IsDead() {
-        npc.GetAttitudeAgent().SetAttitudeTowards(player.GetAttitudeAgent(), EAIAttitude.AIA_Hostile);
-        TargetTrackingExtension.InjectThreat(npc, player);
-      }
-    }
-    RNLog("street group: turned on V (" + FloatToStringPrec(d, 1) + " m, " + (armed ? "armed" : "unarmed") + ")");
-  }
-
   // Every tick: the group goes once V is well away (bodies too). Named members still alive go back to waiting.
   private func TickStreet(core: ref<RealNRAGESystem>, vPos: Vector4) -> Void {
     this.TickWar();
@@ -4469,7 +4469,7 @@ public class NemesisDirector extends ScriptableSystem {
     }
     let captor: ref<NemesisRecord>;
     for r in core.Records() {
-      if r.Active() && !r.IsSpike() && !r.crew && Equals(r.gang, f) && r.rank >= 2 && r.rank <= 3 && r.state == RNState.Waiting()
+      if r.ServesIn(f) && r.rank >= 2 && r.rank <= 3 && r.state == RNState.Waiting()
         && (!IsDefined(captor) || r.Temper() > captor.Temper()) {
         captor = r;
       }
@@ -4546,7 +4546,6 @@ public class NemesisDirector extends ScriptableSystem {
     }
     mappins.UnregisterMappin(this.m_rescuePin);
     this.m_rescuePin.value = 0ul;
-    this.m_rescueCrewId = c.id;
     this.SpawnHunt(core, player, captor, spot, true);
     let spec = new DynamicEntitySpec();
     spec.recordID = c.recordID;
@@ -4580,7 +4579,6 @@ public class NemesisDirector extends ScriptableSystem {
         r.hostageUntil = 0.0;
       }
     }
-    this.m_rescueCrewId = 0;
   }
 
   private func KillHostage(core: ref<RealNRAGESystem>, c: ref<NemesisRecord>, captor: ref<NemesisRecord>) -> Void {
@@ -4841,6 +4839,16 @@ public class NemesisDirector extends ScriptableSystem {
     }
     RNLog("handed over " + rec.Name() + " to the " + RNRules.FactionName(home) + (rec.queued ? " (queued)" : ""));
     return true;
+  }
+}
+
+public class RNPromptPoll extends DelayCallback {
+  public let director: wref<NemesisDirector>;
+
+  public func Call() -> Void {
+    if IsDefined(this.director) {
+      this.director.PollPrompts();
+    }
   }
 }
 

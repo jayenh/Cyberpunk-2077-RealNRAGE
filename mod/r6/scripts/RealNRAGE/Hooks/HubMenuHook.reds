@@ -136,11 +136,6 @@ protected cb func OnRNSettingsClick(widget: wref<inkWidget>) -> Bool {
 }
 
 @addMethod(MenuHubLogicController)
-public func RNScreenOpen() -> Bool {
-  return IsDefined(this.m_rnScreen) && this.m_rnScreen.IsOpen();
-}
-
-@addMethod(MenuHubLogicController)
 public func RNCloseScreen() -> Void {
   if IsDefined(this.m_rnScreen) {
     this.m_rnScreen.Close();

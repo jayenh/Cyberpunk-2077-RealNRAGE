@@ -45,8 +45,6 @@ public abstract class RNFearRules {
   // standing there pointing a gun must not fill the bar, and it must not work the same on everyone).
   public static func AimPerSecond() -> Float { return 2.5; }
   public static func ChromePerSecond() -> Float { return 1.8; }
-  public static func HitMin() -> Float { return 4.0; }
-  public static func HitMax() -> Float { return 14.0; }
   public static func DecayPerSecond() -> Float { return 0.6; }
   // They hold out less the second time round: a refusal costs fear.
   public static func RefusalCost() -> Float { return 10.0; }
@@ -128,7 +126,6 @@ public abstract class RNFearRules {
 public class RNFearProfile {
   // How strongly each kind of threat works on them (0.3 shrugs it off, 1.7 is badly shaken by it).
   public let aimK: Float;
-  public let hitK: Float;
   public let chromeK: Float;
   // The most each kind of threat can ever add to their fear.
   public let capAim: Float;
@@ -142,7 +139,6 @@ public class RNFearProfile {
   public static func Make(seed: Int32, rank: Int32) -> ref<RNFearProfile> {
     let p = new RNFearProfile();
     p.aimK = 0.3 + 1.4 * Cast<Float>(RNMind.Trait(seed, 4)) / 100.0;
-    p.hitK = 0.3 + 1.4 * Cast<Float>(RNMind.Trait(seed, 5)) / 100.0;
     p.chromeK = 0.3 + 1.4 * Cast<Float>(RNMind.Trait(seed, 6)) / 100.0;
     p.capAim = 8.0 + 0.25 * Cast<Float>(RNMind.Trait(seed, 8));
     p.capHit = 6.0 + 0.25 * Cast<Float>(RNMind.Trait(seed, 9));
@@ -158,7 +154,6 @@ public class RNFearProfile {
 public class RNFearState {
   public let fear: Float;
   public let aimGained: Float;
-  public let hitGained: Float;
   public let chromeGained: Float;
   public let refusals: Int32;
   public let at: Float;

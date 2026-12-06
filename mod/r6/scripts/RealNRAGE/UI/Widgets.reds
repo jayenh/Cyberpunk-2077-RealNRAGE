@@ -15,7 +15,6 @@ public abstract class RNUi {
 
   // The game's menu red (inactive tabs, labels), cyan (active, selected), and panel colours.
   public static func Red() -> Color { return RNUi.Rgb(255, 97, 89); }
-  public static func DimRed() -> Color { return RNUi.Rgb(150, 50, 48); }
   public static func Cyan() -> Color { return RNUi.Rgb(94, 246, 255); }
   public static func White() -> Color { return RNUi.Rgb(225, 225, 225); }
   public static func Grey() -> Color { return RNUi.Rgb(140, 140, 140); }

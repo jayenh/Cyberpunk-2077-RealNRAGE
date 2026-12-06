@@ -4,6 +4,19 @@ Every update that reached GitHub, newest at the top, oldest at the bottom. Each 
 (or the first commit), with the date it went out. The README shows only the latest builds; this file has them all.
 Details of how each system works are in `docs/` (PLAN, PHASE1, PHASE2, PHASE3).
 
+## Build 30 (2026-12-06): faster ticks, smaller saves, dead code removed
+
+From the code review of 2026-12-06 (safe wins only; no saved fields added or removed).
+- Bug: `PruneDead` ran when the news feed size was a multiple of 20, but the feed is capped at 150, so pruning stopped for good once it filled and off-screen deaths piled up in the save. It now runs every 20 new events (a counter) and once on load. The news check is one gathered id list instead of a feed scan per record.
+- `EnsureRoster` counts every rank of a gang in one pass (`RealNRAGESystem.SeatCounts`) and keeps the counts up to date, instead of a full pass over the records for each `CountAt` (about 140 per 10-second tick).
+- Names and nicknames are cached on the record (not saved; `ClearNameCache` when a crew member's name faction changes). `PickName` builds candidate names from the lists it already fetched instead of rebuilding three 100-name lists per comparison.
+- The downed-ganger and vendor talk prompts share one 4 Hz poll and one look-at query (`NemesisDirector.PollPrompts`).
+- `RNLooks` holds at most 96 loaded templates, oldest let go first.
+- `NemesisRecord.ServesIn(gang)` replaces nine copies of the same member filter.
+- The street rules self-test no longer runs twice at load.
+- Self-test `rank 3 needs 25` used the pre-Build 28 heat scale (0 to 100) and failed on every start since Build 28 (seen in the 22:20 log); it now checks 25% via `HeatPct(25)`. Game logic was already right.
+- Removed unused code: `ConfirmDead`, `StreetTurnsHostile`, `WasBurned`, `NewRecord` (the Phase 0 spike maker), `HuntFreq`, `ShowSeconds`, `RNFate.Defected`, `HitMin`, `HitMax`, `StreetAngerLimit`, `DimRed`, `Header`, `RNScreenOpen`, `HubId` and `HoldSeconds` (downed and talk), `InNews`; the shot listener of the downed prompt (shots stopped adding fear in Build 27); unused fields `hitK`, `hitGained`, `m_driveBike`, `m_nextTargetAt`, `m_rescueCrewId`, `m_streetCrowded`, `m_shots`, `m_pressedAt`, `m_content`.
+
 ## Build 29 (2026-12-06): hunts stay out of apartments
 
 - Log 17:27 (James): Thor's hunt spawned outside V's default apartment (Megabuilding H10) and walked in, because the game reports that flat as zone 1 and plain "LittleChina". `RNSpawnSpot.SafeHere` now also counts the game's own safe interior area (`SafeAreaManager.IsPointInSafeArea` together with `IsEntityInInteriorArea`, the check its crowd AI uses). The area and safe-place log lines print the new flag (`safe interior true/false`) so it can be confirmed.

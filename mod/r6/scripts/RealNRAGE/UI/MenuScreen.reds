@@ -16,7 +16,6 @@ public class RNMenuScreen extends IScriptable {
   private let m_pages: array<ref<RNTab>>;
   private let m_filters: array<ref<RNTab>>;
   private let m_filterRow: ref<inkHorizontalPanel>;
-  private let m_content: ref<inkCanvas>;
   // The hub's button hint bar (kept visible; the screen sets its own hints while open).
   private let m_hints: wref<ButtonHints>;
   private let m_hintsRoot: wref<inkWidget>;
@@ -89,7 +88,6 @@ public class RNMenuScreen extends IScriptable {
     content.SetMargin(new inkMargin(0.0, RNMenuScreen.ContentTop(), 0.0, 0.0));
     content.SetSize(new Vector2(RNMenuScreen.Width(), RNMenuScreen.ContentHeight()));
     content.Reparent(root);
-    this.m_content = content;
 
     this.m_gangPage = new RNGangPage();
     this.m_gangPage.Build(content, game);

@@ -480,12 +480,6 @@ public class RNContactsPage extends IScriptable {
     this.Highlight();
   }
 
-  private func Header(col: ref<inkVerticalPanel>, s: String) -> Void {
-    let t = RNUi.Text(s, 34, n"Semi-Bold", RNUi.Red());
-    t.SetMargin(new inkMargin(0.0, 18.0, 0.0, 6.0));
-    t.Reparent(col);
-  }
-
   private func Plain(col: ref<inkVerticalPanel>, main: String, sub: String, colour: Color) -> Void {
     let box = new inkVerticalPanel();
     box.SetMargin(new inkMargin(20.0, 0.0, 0.0, 6.0));

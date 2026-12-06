@@ -7,6 +7,19 @@ public class RNLooks {
   private let m_tokens: array<ref<ResourceToken>>;
   private let m_records: array<TweakDBID>;
 
+  // Most templates held loaded at once; the oldest is let go first (it loads again if it is needed). Without a cap every
+  // gang's templates stayed in memory once V had crossed the city.
+  public static func MaxLoaded() -> Int32 { return 96; }
+
+  private func Remember(record: TweakDBID, token: ref<ResourceToken>) -> Void {
+    ArrayPush(this.m_records, record);
+    ArrayPush(this.m_tokens, token);
+    while ArraySize(this.m_records) > RNLooks.MaxLoaded() {
+      ArrayErase(this.m_records, 0);
+      ArrayErase(this.m_tokens, 0);
+    }
+  }
+
   // Start loading a record's template so its looks are ready by the time a group is spawned.
   public func Preload(record: TweakDBID) -> Void {
     if ArrayContains(this.m_records, record) {
@@ -16,8 +29,7 @@ public class RNLooks {
     if !IsDefined(rec) {
       return;
     }
-    ArrayPush(this.m_records, record);
-    ArrayPush(this.m_tokens, GameInstance.GetResourceDepot().LoadResource(rec.EntityTemplatePath()));
+    this.Remember(record, GameInstance.GetResourceDepot().LoadResource(rec.EntityTemplatePath()));
   }
 
   public func Pick(record: TweakDBID, used: array<CName>) -> CName {
@@ -27,9 +39,7 @@ public class RNLooks {
     }
     let i = ArrayFindFirst(this.m_records, record);
     if i < 0 {
-      let token = GameInstance.GetResourceDepot().LoadResource(rec.EntityTemplatePath());
-      ArrayPush(this.m_records, record);
-      ArrayPush(this.m_tokens, token);
+      this.Remember(record, GameInstance.GetResourceDepot().LoadResource(rec.EntityTemplatePath()));
       i = ArraySize(this.m_records) - 1;
     }
     let token = this.m_tokens[i];

@@ -20,6 +20,15 @@ See [docs/PLAN.md](docs/PLAN.md).
 
 The newest builds, newest first. **Needs testing** means built and checked by the compiler but not yet confirmed in game. Every build since the start is in [CHANGELOG.md](CHANGELOG.md).
 
+### Build 30 (2026-12-06): faster ticks, smaller saves, dead code removed
+
+| Feature | State |
+| --- | --- |
+| **Saves stop growing**: gang members who die off-screen are cleared from the save again once nobody remembers them. The clean-up had stopped for good once the news feed filled up; older saves are cleaned when they load | Needs testing |
+| **Lighter background work**: the 10-second tick counts each gang's ranks in one pass, names are worked out once instead of every time they're shown, the downed-ganger and vendor prompts share one check, and gang look templates no longer all stay loaded | Working |
+| **Unused code removed** (left over from earlier builds); nothing you can see should change | Working |
+| **Rules self-test fixed**: one check still used the old 0 to 100 heat scale from before Build 28 and logged `1 FAILED` at start-up; the game itself was unaffected | Needs testing |
+
 ### Build 29 (2026-12-06): hunts stay out of apartments
 
 | Feature | State |
@@ -31,7 +40,7 @@ The newest builds, newest first. **Needs testing** means built and checked by th
 | Feature | State |
 | --- | --- |
 | **Fixers pass on gang jobs**: when you hurt a gang's enemy, the gang's lead and reward reach you as a text from the fixer of the district you're in (Regina Jones, Wakako Okada, Padre, Dino Dinovic, El Capitan, Mr. Hands, Dakota Smith; Rogue elsewhere), each in their own voice | Needs testing |
-| **Heat speed setting** (CONTACTS > Settings): fast, normal or slow. The heat bar and its percentages never change and your heat stays at the same percentage when you switch; the setting only changes how big each gain and each cooling step is (a bar of 100, 500 or 1000 points; sizes in `rules.yaml` as `Heat.BarFast`, `BarNormal`, `BarSlow`). Stages sit at 10, 25, 45 and 70 percent, a contract at 90. GANGS and the sit-down text show percentages | Needs testing |
+| **Heat speed setting** (CONTACTS > Settings): fast, normal or slow. The heat bar and its percentages never change and your heat stays at the same percentage when you switch; the setting only changes how big each gain and each cooling step is (a bar of 100, 500 or 1000 points; sizes in `rules.yaml` as `Heat.BarFast`, `BarNormal`, `BarSlow`). Stages sit at 10, 25, 45 and 70 percent, a contract at 90. GANGS and the sit-down text show percentages | Working |
 
 ### Build 27 (2026-12-06): calmer hunts, safer interrogation, tidier leads
 

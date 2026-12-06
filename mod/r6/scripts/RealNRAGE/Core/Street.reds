@@ -357,7 +357,6 @@ public abstract class RNStreetRules {
   public static func StreetCloseDistance() -> Float { return 6.0; }
   public static func StreetFaceDistance() -> Float { return 3.0; }
   public static func StreetArmedDistance() -> Float { return 12.0; }
-  public static func StreetAngerLimit() -> Float { return 3.0; }
   public static func StreetAnger(anger: Float, d: Float, armed: Bool, dt: Float) -> Float {
     let add = 0.0;
     if d <= RNStreetRules.StreetFaceDistance() {
@@ -542,7 +541,7 @@ public abstract class RNStreetRules {
     failed += RNRules.Expect("head comes out for an enemy", RNStreetRules.HeadStandingMet(0, -750) ? 1 : 0, 1);
     failed += RNRules.Expect("head stays in at stage 4", RNStreetRules.HeadStandingMet(699, 0) ? 1 : 0, 0);
     failed += RNRules.Expect("recruits always come out", RNStreetRules.RankMayComeOut(1, 0, 50) ? 1 : 0, 1);
-    failed += RNRules.Expect("rank 3 needs 25", (RNStreetRules.RankMayComeOut(3, 24, 0) ? 1 : 0) + (RNStreetRules.RankMayComeOut(3, 25, 0) ? 2 : 0), 2);
+    failed += RNRules.Expect("rank 3 needs 25%", (RNStreetRules.RankMayComeOut(3, RNStreetRules.HeatPct(25) - 1, 0) ? 1 : 0) + (RNStreetRules.RankMayComeOut(3, RNStreetRules.HeatPct(25), 0) ? 2 : 0), 2);
     failed += RNRules.Expect("grey at grey heat gives up a green", RNStreetRules.MayRevealAbove(1, 1) ? 1 : 0, 1);
     failed += RNRules.Expect("green before green heat gives nothing", RNStreetRules.MayRevealAbove(2, 1) ? 1 : 0, 0);
     failed += RNRules.Expect("plain ganger counts as grey", RNStreetRules.MayRevealAbove(0, 1) ? 1 : 0, 1);
@@ -588,8 +587,7 @@ public class RNStreetSystem extends ScriptableSystem {
   }
 
   public func OnAttach() -> Void {
-    let failed = RNStreetRules.SelfTest();
-    RNLog("street rules self-test: " + (failed == 0 ? "all passed" : ToString(failed) + " FAILED"));
+    // The street rules' own self-test runs inside RNRules.SelfTest (Core/System.reds OnAttach).
     RNLog("traffic rules self-test: " + (RNTrafficRules.SelfTest() ? "all passed" : "FAILED"));
   }
 

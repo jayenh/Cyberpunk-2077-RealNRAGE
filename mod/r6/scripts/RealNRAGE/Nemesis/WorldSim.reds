@@ -222,7 +222,7 @@ public abstract class RNWorldSim {
       if done >= RNWorldSim.TiesPerTurn() {
         return;
       }
-      if r.Active() && !r.IsSpike() && !r.crew && Equals(r.gang, f) && r.tieKind == 0 {
+      if r.ServesIn(f) && r.tieKind == 0 {
         done += 1;
         let roll = RandRange(0, 100);
         let kind = roll < 15 ? RNTie.Kin() : (roll < 35 ? RNTie.Friend() : (roll < 50 ? RNTie.Rival() : -1));
@@ -246,7 +246,7 @@ public abstract class RNWorldSim {
   private static func Untied(core: ref<RealNRAGESystem>, f: CName, notId: Int32) -> ref<NemesisRecord> {
     let pool: array<ref<NemesisRecord>>;
     for r in core.Records() {
-      if r.Active() && !r.IsSpike() && !r.crew && Equals(r.gang, f) && r.id != notId && r.tieKind <= 0 {
+      if r.ServesIn(f) && r.id != notId && r.tieKind <= 0 {
         ArrayPush(pool, r);
       }
     }
@@ -306,7 +306,7 @@ public abstract class RNWorldSim {
     }
     let traitor: ref<NemesisRecord>;
     for r in core.Records() {
-      if r.Active() && !r.IsSpike() && !r.crew && Equals(r.gang, f) && r.rank >= 1 && r.rank < RNRules.MaxRank() - 1
+      if r.ServesIn(f) && r.rank >= 1 && r.rank < RNRules.MaxRank() - 1
         && r.state != RNState.Hunting() && r.Ambition() >= 70 && r.Loyalty() <= 30 {
         if !IsDefined(traitor) || r.Ambition() - r.Loyalty() > traitor.Ambition() - traitor.Loyalty() {
           traitor = r;
@@ -367,7 +367,7 @@ public abstract class RNWorldSim {
       if RandRange(0, 100 * slices) < RNWorldSim.InfightPercent(rank) {
         let pool: array<ref<NemesisRecord>>;
         for r in core.Records() {
-          if r.Active() && !r.IsSpike() && !r.crew && Equals(r.gang, f) && r.rank == rank && r.state == RNState.Waiting() && !r.Pending() {
+          if r.ServesIn(f) && r.rank == rank && r.state == RNState.Waiting() && !r.Pending() {
             ArrayPush(pool, r);
           }
         }
@@ -423,7 +423,7 @@ public abstract class RNWorldSim {
     let to = Equals(from, war.a) ? war.b : war.a;
     let who: ref<NemesisRecord>;
     for r in core.Records() {
-      if r.Active() && !r.IsSpike() && !r.crew && Equals(r.gang, from) && r.rank <= 3 && !r.exposed && r.hate == 0
+      if r.ServesIn(from) && r.rank <= 3 && !r.exposed && r.hate == 0
         && r.state != RNState.Hunting() && r.Loyalty() <= 25 {
         if !IsDefined(who) || r.Loyalty() < who.Loyalty() {
           who = r;
