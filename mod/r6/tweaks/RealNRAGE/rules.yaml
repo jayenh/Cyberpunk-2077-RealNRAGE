@@ -36,6 +36,9 @@ RealNRAGE.Cars.Animals: [ Vehicle.v_standard2_thorton_colby, Vehicle.v_standard2
 RealNRAGE.Cars.VoodooBoys: [ Vehicle.v_standard25_mahir_supron, Vehicle.v_standard2_archer_hella ]
 RealNRAGE.Cars.Scavengers: [ Vehicle.v_standard2_thorton_colby, Vehicle.v_standard2_villefort_cortes ]
 RealNRAGE.Cars.Wraiths: [ Vehicle.v_standard2_archer_quartz, Vehicle.v_sport2_quadra_type66 ]
+RealNRAGE.Cars.Militech: [ Vehicle.v_utility4_militech_behemoth ]
+RealNRAGE.Cars.Mox: [ Vehicle.v_standard25_mahir_mox ]
+RealNRAGE.Cars.NCPD: [ Vehicle.v_standard3_chevalier_emperor_police, Vehicle.v_standard2_archer_hella_police_prevention ]
 
 # Gang-liveried vehicle records (for example the Tyger Claws Quartz or Kusanagi bike) take the look of their plain
 # versions, so civilian traffic never drives gang cars and bikes. 0 switches it off (restart the game).

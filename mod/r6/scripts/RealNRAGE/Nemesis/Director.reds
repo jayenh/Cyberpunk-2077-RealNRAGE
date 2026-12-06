@@ -3544,8 +3544,12 @@ public class NemesisDirector extends ScriptableSystem {
         ArrayPush(usedLooks, look);
       }
       b.position = spot;
-      b.position.X += RandRangeF(-3.0, 3.0);
-      b.position.Y += RandRangeF(-3.0, 3.0);
+      // James 18:08: the nemesis and a ganger spawned on top of each other. Backup stands on a ring around the nemesis,
+      // evenly spread (and clear of the squad member's spot at +4 m on the X axis), never at a random offset.
+      let ang = 0.9 + (6.2831 - 1.8) * (Cast<Float>(i) + 0.5) / Cast<Float>(backup) + RandRangeF(-0.1, 0.1);
+      let rad = 3.0 + RandRangeF(0.0, 1.0);
+      b.position.X += rad * CosF(ang);
+      b.position.Y += rad * SinF(ang);
       b.position = this.Snap(b.position, spot);
       b.orientation = spec.orientation;
       b.persistState = false;
