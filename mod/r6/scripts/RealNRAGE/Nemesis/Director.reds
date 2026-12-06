@@ -1351,20 +1351,72 @@ public class NemesisDirector extends ScriptableSystem {
   // Dev key (rn_dev_drive / rn_dev_drive_bike): a gang car or bike with a driver spawns on the nearest road and is told to
   // drive to V. Everything is logged ("drive test: ...") so the next steps (gangs arriving by vehicle, bikes in traffic)
   // can rest on what the game really does. Not part of play.
+  // A point on a road near `centre`. The police system's nearest-road info is empty unless the police are active
+  // (log 14:10: "no road point near V" while V stood on a road), so this probes the game's traffic lanes instead:
+  // short paths in a ring around the centre, and the nearest place one of them crosses a lane is on a road.
+  // Unverified in game: every outcome is logged ("road:").
+  private func RoadNear(centre: Vector4, out pt: Vector4) -> Bool {
+    let sys = GameInstance.GetPreventionSpawnSystem(this.GetGameInstance());
+    let player = GetPlayer(this.GetGameInstance());
+    if IsDefined(sys) && IsDefined(player) && Vector4.Distance(centre, player.GetWorldPosition()) < 5.0 {
+      let road: NearestRoadFromPlayerInfo;
+      sys.GetNearestRoadFromPlayerInfo(road);
+      if !Vector4.IsXYZZero(road.point) && road.pathLength >= 0.0 {
+        pt = road.point;
+        RNLog("road: from the prevention system");
+        return true;
+      }
+    }
+    let traffic = GameInstance.GetTrafficSystem(this.GetGameInstance());
+    if !IsDefined(traffic) {
+      RNLog("road: no traffic system");
+      return false;
+    }
+    let best = 9999.0;
+    let found = false;
+    let radii = [10.0, 20.0, 35.0, 55.0];
+    for r in radii {
+      let k = 0;
+      while k < 12 {
+        let ang = Cast<Float>(k) * 30.0;
+        let far = new Vector4(centre.X + r * CosF(Deg2Rad(ang)), centre.Y + r * SinF(Deg2Rad(ang)), centre.Z, 1.0);
+        let path: array<Vector4>;
+        ArrayPush(path, centre);
+        ArrayPush(path, far);
+        let hit: Vector4;
+        if traffic.IsPathIntersectingWithTraffic(path, 1.0, hit) && !Vector4.IsXYZZero(hit) {
+          let d = Vector4.Distance(centre, hit);
+          if d < best {
+            best = d;
+            pt = hit;
+            found = true;
+          }
+        }
+        k += 1;
+      }
+      if found {
+        RNLog("road: traffic lane " + FloatToStringPrec(best, 0) + " m away");
+        return true;
+      }
+    }
+    RNLog("road: none found within 55 m of the probe point");
+    return false;
+  }
+
   public func DevDrive(bike: Bool) -> Void {
     this.DriveClean();
     let player = GetPlayer(this.GetGameInstance());
-    let sys = GameInstance.GetPreventionSpawnSystem(this.GetGameInstance());
-    if !IsDefined(player) || !IsDefined(sys) {
+    if !IsDefined(player) {
       return;
     }
     let road: NearestRoadFromPlayerInfo;
-    sys.GetNearestRoadFromPlayerInfo(road);
-    if Vector4.IsXYZZero(road.point) {
+    let found: Vector4;
+    if !this.RoadNear(player.GetWorldPosition(), found) {
       RNNotify(this.GetGameInstance(), "RealNRAGE dev: no road near enough.");
       RNLog("drive test: no road point near V");
       return;
     }
+    road.point = found;
     let des = GameInstance.GetDynamicEntitySystem();
     let v = player.GetWorldPosition();
     let b = new DynamicEntitySpec();
@@ -3430,21 +3482,20 @@ public class NemesisDirector extends ScriptableSystem {
   }
 
   // Phase 5 (experimental, Settings > Gang vehicles, off by default): now and then the group has a car parked at the
-  // kerb. The nearest road to V comes from the game's own police spawn system; the car only goes where that road point
+  // kerb. The road comes from RoadNear (the game's traffic lanes); the car only goes where that road point
   // is within 35 m of the group, out of V's sight, and leaves with the group. Records checked to exist in 2.5's tweakdb.
   private func SpawnParkedCar(core: ref<RealNRAGESystem>, spot: Vector4, player: ref<PlayerPuppet>) -> Void {
     if !core.VehiclesOn() || RandRange(0, 100) >= RNStreetRules.CarPercent() {
       return;
     }
-    let sys = GameInstance.GetPreventionSpawnSystem(this.GetGameInstance());
-    if !IsDefined(sys) {
-      return;
-    }
     let road: NearestRoadFromPlayerInfo;
-    sys.GetNearestRoadFromPlayerInfo(road);
-    if Vector4.IsXYZZero(road.point) || road.pathLength < 0.0 {
+    let found: Vector4;
+    if !this.RoadNear(spot, found) {
+      RNLog("street car: no road near the group");
       return;
     }
+    road.point = found;
+    road.pathLength = 0.0;
     if Vector4.Distance(road.point, spot) > 35.0 || Vector4.Distance(road.point, player.GetWorldPosition()) < 25.0
       || !RNSpawnSpot.Ok(this.GetGameInstance(), player, road.point, false) {
       RNLog("street car: no good kerb (road " + FloatToStringPrec(Vector4.Distance(road.point, spot), 0) + " m from the group)");

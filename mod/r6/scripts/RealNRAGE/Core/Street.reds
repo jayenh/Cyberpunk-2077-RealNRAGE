@@ -1086,7 +1086,7 @@ public class RNStreetSystem extends ScriptableSystem {
         if t.variant == 0 { return "I'm sorry, V. They came to the shop. I told them where you'd be."; }
         return "They'd have killed me. I gave them your route. Get out of there.";
       case RNTextKind.Job():
-        return "You're hurting the " + faction + ". We noticed. One of theirs, on us: " + who + ". It's in your Leads, and we pay " + (IsDefined(r) ? ToString(r.bounty) : "well") + " eddies when you get them.";
+        return "You're hurting the " + faction + ". We noticed. One of theirs, on us: " + who + ". It's in your Leads" + (IsDefined(r) && r.bounty > 0 ? ", and we pay " + ToString(r.bounty) + " eddies when you get them." : ".");
       case RNTextKind.Hostage():
         return "We've got " + this.CrewName(t.variant) + ". Our place. Come and get them, or pay. You've got till morning.";
       case RNTextKind.HostageDead():
