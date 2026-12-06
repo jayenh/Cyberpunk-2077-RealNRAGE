@@ -541,7 +541,7 @@ public abstract class RNStreetRules {
     failed += RNRules.Expect("head comes out for an enemy", RNStreetRules.HeadStandingMet(0, -750) ? 1 : 0, 1);
     failed += RNRules.Expect("head stays in at stage 4", RNStreetRules.HeadStandingMet(699, 0) ? 1 : 0, 0);
     failed += RNRules.Expect("recruits always come out", RNStreetRules.RankMayComeOut(1, 0, 50) ? 1 : 0, 1);
-    failed += RNRules.Expect("rank 3 needs 25", (RNStreetRules.RankMayComeOut(3, 24, 0) ? 1 : 0) + (RNStreetRules.RankMayComeOut(3, 25, 0) ? 2 : 0), 2);
+    failed += RNRules.Expect("rank 3 needs 25%", (RNStreetRules.RankMayComeOut(3, RNStreetRules.HeatPct(25) - 1, 0) ? 1 : 0) + (RNStreetRules.RankMayComeOut(3, RNStreetRules.HeatPct(25), 0) ? 2 : 0), 2);
     failed += RNRules.Expect("grey at grey heat gives up a green", RNStreetRules.MayRevealAbove(1, 1) ? 1 : 0, 1);
     failed += RNRules.Expect("green before green heat gives nothing", RNStreetRules.MayRevealAbove(2, 1) ? 1 : 0, 0);
     failed += RNRules.Expect("plain ganger counts as grey", RNStreetRules.MayRevealAbove(0, 1) ? 1 : 0, 1);

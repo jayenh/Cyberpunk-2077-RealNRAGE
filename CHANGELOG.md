@@ -14,6 +14,7 @@ From the code review of 2026-12-06 (safe wins only; no saved fields added or rem
 - `RNLooks` holds at most 96 loaded templates, oldest let go first.
 - `NemesisRecord.ServesIn(gang)` replaces nine copies of the same member filter.
 - The street rules self-test no longer runs twice at load.
+- Self-test `rank 3 needs 25` used the pre-Build 28 heat scale (0 to 100) and failed on every start since Build 28 (seen in the 22:20 log); it now checks 25% via `HeatPct(25)`. Game logic was already right.
 - Removed unused code: `ConfirmDead`, `StreetTurnsHostile`, `WasBurned`, `NewRecord` (the Phase 0 spike maker), `HuntFreq`, `ShowSeconds`, `RNFate.Defected`, `HitMin`, `HitMax`, `StreetAngerLimit`, `DimRed`, `Header`, `RNScreenOpen`, `HubId` and `HoldSeconds` (downed and talk), `InNews`; the shot listener of the downed prompt (shots stopped adding fear in Build 27); unused fields `hitK`, `hitGained`, `m_driveBike`, `m_nextTargetAt`, `m_rescueCrewId`, `m_streetCrowded`, `m_shots`, `m_pressedAt`, `m_content`.
 
 ## Build 29 (2026-12-06): hunts stay out of apartments
