@@ -20,6 +20,12 @@ See [docs/PLAN.md](docs/PLAN.md).
 
 The newest builds, newest first. **Needs testing** means built and checked by the compiler but not yet confirmed in game. Every build since the start is in [CHANGELOG.md](CHANGELOG.md).
 
+### Build 29 (2026-12-06): hunts stay out of apartments
+
+| Feature | State |
+| --- | --- |
+| **No hunt starts while V is in an apartment**: the default Megabuilding apartment was not seen as safe (the game calls it a public zone), so a hunt spawned at the door. The mod now also uses the game's own safe-interior check | Needs testing |
+
 ### Build 28 (2026-12-06): fixers pass on gang jobs, heat speed, vendor voices
 
 | Feature | State |

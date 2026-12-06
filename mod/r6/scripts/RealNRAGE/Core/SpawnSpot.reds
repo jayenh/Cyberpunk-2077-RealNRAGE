@@ -23,7 +23,14 @@ public abstract class RNSpawnSpot {
     if IsDefined(bb) && bb.GetInt(GetAllBlackboardDefs().PlayerStateMachine.Zones) == EnumInt(gamePSMZones.Safe) {
       return true;
     }
-    return RNSpawnSpot.SafePlace(RNSpawnSpot.Place(game));
+    return RNSpawnSpot.SafePlace(RNSpawnSpot.Place(game)) || RNSpawnSpot.InSafeInterior(game, player);
+  }
+
+  // The game's own "safe interior area": the check its crowd AI uses to leave NPCs alone indoors (apartments, bars and
+  // the like). Log 17:27 (James): V's default apartment in the Megabuilding H10 reported zone 1 and the plain area
+  // "LittleChina", so a hunt spawned outside the door and walked in; this is the check that should catch it.
+  public static func InSafeInterior(game: GameInstance, player: ref<PlayerPuppet>) -> Bool {
+    return GameInstance.GetSafeAreaManager(game).IsPointInSafeArea(player.GetWorldPosition()) && IsEntityInInteriorArea(player);
   }
 
   // The smallest area the game puts V in, by its enum name (e.g. "LittleChina_VApartment"), or "" if unknown.
