@@ -40,6 +40,11 @@ public class NemesisRecord {
   public persistent let state: Int32;
   // Game time (seconds) when he may come after V again.
   public persistent let returnAt: Float;
+  // Game time this one became due to hunt V and joined its gang's queue (0 = not queued). Older first; at most two per
+  // gang hunt at once (James 17:06, 2026-12-06).
+  public persistent let queuedAt: Float;
+  // Game time this one's last hunt started (0 = never): the same member does not loop (James 17:09).
+  public persistent let huntedAt: Float;
   public persistent let createdAt: Float;
 
   // Standing inside his faction, earned off-screen (feuds won). With hate, decides who steps into an empty seat.
