@@ -4,6 +4,11 @@ Every update that reached GitHub, newest at the top, oldest at the bottom. Each 
 (or the first commit), with the date it went out. The README shows only the latest builds; this file has them all.
 Details of how each system works are in `docs/` (PLAN, PHASE1, PHASE2, PHASE3).
 
+## Build 25 (2026-12-06): faction vehicles, no overlapping spawns
+
+- Militech, Mox and NCPD have their own car lists in rules.yaml (`RealNRAGE.Cars.Militech`, `.Mox`, `.NCPD`); before, they used the civilian default list. Arasaka and Barghest still use it.
+- Backup gangers spawn on an evenly spaced ring 3 to 4 m around the nemesis (was a random offset up to 3 m, which could land on him or on each other).
+
 ## Build 24 (2026-12-06): hunt timing and a pool of two per gang
 
 - After a hunt starts: a cooldown in game minutes, then the next hunt starts at a random moment within the next window of real minutes, then repeat. New Settings > Hunt frequency: frequent 5, normal 10, infrequent 20 (Hunts.MinutesFrequent / Normal / Infrequent) for both. Event density no longer changes hunts.

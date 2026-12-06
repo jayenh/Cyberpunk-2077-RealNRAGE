@@ -20,6 +20,13 @@ See [docs/PLAN.md](docs/PLAN.md).
 
 The newest builds, newest first. **Needs testing** means built and checked by the compiler but not yet confirmed in game. Every build since the start is in [CHANGELOG.md](CHANGELOG.md).
 
+### Build 25 (2026-12-06): faction vehicles, no overlapping spawns
+
+| Feature | State |
+| --- | --- |
+| **Militech, Mox and NCPD drive their own vehicles** (the Militech truck, the Mox Mahir, police cars) instead of the civilian cars. Arasaka and Barghest still need verified vehicle names | Needs testing |
+| **Backup no longer spawns on top of the nemesis**: it stands on an evenly spaced ring 3 to 4 m around him, clear of the squad member | Needs testing |
+
 ### Build 24 (2026-12-06): hunt timing and a pool of two per gang
 
 | Feature | State |
