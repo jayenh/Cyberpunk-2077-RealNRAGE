@@ -4,7 +4,7 @@ Every update that reached GitHub, newest at the top, oldest at the bottom. Each 
 (or the first commit), with the date it went out. The README shows only the latest builds; this file has them all.
 Details of how each system works are in `docs/` (PLAN, PHASE1, PHASE2, PHASE3).
 
-## Build 28 (2026-12-06): heat bar 0 to 500
+## Build 28 (2026-12-06): fixers pass on gang jobs, heat speed, vendor voices
 
 - Fixer layer: when V hurts a gang's enemy, the gang's job (the lead and its reward) now reaches V as a text from the fixer of the district V is in, not from the gang. Regina Jones Watson, Wakako Okada Westbrook, Padre Heywood, Dino Dinovic City Center, El Capitan Santo Domingo, Mr. Hands Pacifica and Dogtown, Dakota Smith the Badlands, Rogue anywhere else. Each has 8 lines in their own voice (`FixerRegina` etc. in tools/gen/dialogue.py). New text kind 23; the old gang-sent kind 11 still reads for old saves.
 - Heat speed setting (CONTACTS > Settings): fast, normal, slow. City-wide heat is stored on a fixed bar of 1000 units (0.1 percent each) and shown as a percentage, so the bar never changes and switching speed keeps the percentage. The setting only scales each gain and cooling step: 1000 / bar size (100, 500 or 1000) = 10, 2 or 1 units per point. Stages at 10, 25, 45 and 70 percent, contract at 90, lifted below 70. District standing stays 0 to 100. Older saves (0 to 100) are converted once on load (x10, same percentage).

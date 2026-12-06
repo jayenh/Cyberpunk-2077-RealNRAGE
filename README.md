@@ -20,7 +20,7 @@ See [docs/PLAN.md](docs/PLAN.md).
 
 The newest builds, newest first. **Needs testing** means built and checked by the compiler but not yet confirmed in game. Every build since the start is in [CHANGELOG.md](CHANGELOG.md).
 
-### Build 28 (2026-12-06): heat bar 0 to 500
+### Build 28 (2026-12-06): fixers pass on gang jobs, heat speed, vendor voices
 
 | Feature | State |
 | --- | --- |
@@ -151,9 +151,9 @@ confirmed in game; **Needs testing** means built but not yet confirmed.
 
 | Feature | What it does | State |
 | --- | --- | --- |
-| Heat | A meter per faction in five stages that match the rank colours. Heat decides which ranks are about, how tough ordinary gangers are and who can be questioned. Hurting someone V has a lead on raises it a lot. | Working |
+| Heat | A meter per faction, shown as a percentage, in five stages (10, 25, 45 and 70 percent) that match the rank colours. The Heat speed setting (fast, normal, slow) makes gains and cooling bigger or smaller without changing the bar. Heat decides which ranks are about, how tough ordinary gangers are and who can be questioned. Hurting someone V has a lead on raises it a lot. | Working |
 | Street groups | Now and then a few of a local faction's gangers stand on the street (a circle or two knots facing in, named members up to the heat colour, never a head). They watch V when V comes near and only turn hostile if V provokes them. | Working |
-| Full heat | At 90 a faction puts a contract on V: hit squads, turf hostile on sight, sell-outs, dearer vendors, bounty hunters, hostages. It lifts below 70. Ways down: lay low, a sit-down through a fixer, work for their enemies at war, give them a lead on a rival, send a defector home. | Working (parts) |
+| Full heat | At 90 percent a faction puts a contract on V: hit squads, turf hostile on sight, sell-outs, dearer vendors, bounty hunters, hostages. It lifts below 70 percent. Ways down: lay low, a sit-down through a fixer, work for their enemies at war, give them a lead on a rival, send a defector home. | Working (parts) |
 | Standing | Each faction rates V per district (Known, Respected, Feared, Enemy). A faction that fears V sometimes loses its nerve; one that respects V calls off its small fry. | Working |
 | Wars | Factions sour on each other until war breaks out. Wars show on the street: more groups in war districts (about 60% more), war gangs picked first, and both sides fight each other (the game's own AI, via war bands in the data files). Wars also raid hideouts, which change hands. | Needs testing |
 
@@ -164,7 +164,7 @@ confirmed in game; **Needs testing** means built but not yet confirmed.
 | Interrogation | Grab a ganger and hold them 3 seconds, or look at a downed one: **F** questions them (they may refuse), **hold F** jacks in (a gamble: intel 55% minus 8% per rank, at least 15%; the burn-out may kill them or leave them a new scar). They only give up the next rank up, and only once the heat has reached their colour. | Working |
 | Fear | While you question someone a panel shows how they are holding up (Holding out, Wavering, Breaking), moved by aiming, chrome and hits. Some people never talk; a broken captive may also offer a stash, eddies or a guard count. | Working |
 | Leads | A lead holes up at a hideout. Track one in CONTACTS and a cyan "!" appears on the map and minimap (select it on the map and Track Waypoint for a route). Go there and they wait with their people. The camp stands on open ground, not in a building. | Working (camp fix: Needs testing) |
-| Leads sent by factions | A faction that thanks V for hurting its enemy puts a lead in LEADS ("The Valentinos sent you this") and pays eddies once V takes the target down. | Working |
+| Leads sent by factions | A faction that wants V's help against its enemy sends the job through the fixer of the district V is in (Regina Jones, Wakako Okada, Padre, Dino Dinovic, El Capitan, Mr. Hands, Dakota Smith; Rogue elsewhere), each in their own voice, and a lead goes into LEADS ("The Valentinos sent you this") and pays eddies once V takes the target down. | Working |
 | Talking to vendors | A vendor's own choices get **Ask about the news** (100 eddies) and **Buy information** (a lead on a ranked gang member, 750, or 600 from an informant, once a day). More heat around them means more refusals; 400+ lines that don't repeat. Scene-based vendors (Claire) use **R** / **hold R** hints instead. | Working |
 | Informants | Keep trading with a vendor and they become an informant: a warning before a hunter comes, and now and then a lead. | Working |
 | Diplomacy | A sit-down with a faction through a fixer, or paying one nemesis to drop their grudge. | Working |
@@ -193,7 +193,7 @@ confirmed in game; **Needs testing** means built but not yet confirmed.
 | GANGS | Every faction's pyramid, each member a card framed in their rank colour, a dossier on the member under the mouse, the latest fallen. | Working |
 | WORLD | A paged feed of everything that happened, filtered by faction, and a standings list. | Working |
 | CONTACTS | Five paged boxes: crew and people V knows (left), leads (middle), deals and messages (right). | Working |
-| SETTINGS | Event density (normal / low / high), Hunt frequency (frequent / normal / infrequent), Fondness, Text pop-ups, Gang vehicles, and **Respec V** (refunds every attribute point and perk; asks first). | Working |
+| SETTINGS | Event density (normal / low / high), Hunt frequency (frequent / normal / infrequent), Heat speed (fast / normal / slow), Fondness, Text pop-ups, Gang vehicles, and **Respec V** (refunds every attribute point and perk; asks first). | Working |
 | Pad support | LB / RB switch screens, LT / RT factions, d-pad to move, A to act, B back. Esc returns to the hub. | Working |
 | Data files | War bands, car lists and tuning numbers live in `r6/tweaks/RealNRAGE/*.yaml` and load through TweakXL. | Working |
 
@@ -308,6 +308,7 @@ Open **SETTINGS** from the main menu screen (the button under GANGS / WORLD / CO
 | --- | --- |
 | Event density | Normal, low or high: stretches the gaps between world events and street groups (1x / 2x / 0.6x). |
 | Hunt frequency | Frequent, normal or infrequent: the hunt cooldown and the random window are 5, 10 or 20 minutes. |
+| Heat speed | Fast, normal or slow: how big each heat gain and cooling step is (a bar of 100, 500 or 1000 points). The bar and your heat percentage do not change when you switch. |
 | Fondness | ON/OFF: warm texts and greetings from close vendors. |
 | Text pop-ups | ON/OFF: whether texts pop up on screen (they always stay in CONTACTS). |
 | Gang vehicles | ON/OFF: hunts, clashes and gang traffic by car or bike, and parked gang cars. |
