@@ -12,30 +12,35 @@ public abstract class RNSpawnSpot {
   // How high a roof check looks (metres).
   public static func RoofCheckHeight() -> Float { return 14.0; }
 
-  // V is somewhere safe: in a zone the game calls safe (Lizzie's Bar, the Afterlife, clinics...: PSM zone 2), or indoors.
-  // Log 23:06: the default apartment (Megabuilding H10) reports zone 1 (public), so a hunt started there; being indoors counts too.
+  // V is somewhere safe: in a zone the game calls safe (Lizzie's Bar, the Afterlife, clinics...: PSM zone 2), or in a
+  // small area the game names as a home or a refuge. Log 23:06: V's default apartment reports zone 1 (public), so the
+  // area's own name is checked too (the game's District records go down to places like LittleChina_VApartment).
+  // An indoors check was tried and dropped (James 13:15: covered walkways counted).
   public static func SafeHere(game: GameInstance, player: ref<PlayerPuppet>) -> Bool {
     let bb = GameInstance.GetBlackboardSystem(game).GetLocalInstanced(player.GetEntityID(), GetAllBlackboardDefs().PlayerStateMachine);
     if IsDefined(bb) && bb.GetInt(GetAllBlackboardDefs().PlayerStateMachine.Zones) == EnumInt(gamePSMZones.Safe) {
       return true;
     }
-    return RNSpawnSpot.Indoors(game, player);
+    return RNSpawnSpot.SafePlace(RNSpawnSpot.Place(game));
   }
 
-  // Inside a room: a ceiling within 5 m straight above V and above four points 3 m around V (a single awning, a street
-  // light or a bridge far above does not count; an apartment, a corridor or a shop does).
-  public static func Indoors(game: GameInstance, player: ref<PlayerPuppet>) -> Bool {
-    let v = player.GetWorldPosition();
-    let offsets: array<Vector4> = [new Vector4(0.0, 0.0, 0.0, 0.0), new Vector4(3.0, 0.0, 0.0, 0.0), new Vector4(-3.0, 0.0, 0.0, 0.0),
-      new Vector4(0.0, 3.0, 0.0, 0.0), new Vector4(0.0, -3.0, 0.0, 0.0)];
-    let covered = 0;
-    for o in offsets {
-      let p = v + o;
-      if RNSpawnSpot.Blocked(game, p + new Vector4(0.0, 0.0, 1.0, 0.0), p + new Vector4(0.0, 0.0, 5.0, 0.0)) {
-        covered += 1;
-      }
+  // The smallest area the game puts V in, by its enum name (e.g. "LittleChina_VApartment"), or "" if unknown.
+  public static func Place(game: GameInstance) -> String {
+    let prevention = GameInstance.GetScriptableSystemsContainer(game).Get(n"PreventionSystem") as PreventionSystem;
+    if !IsDefined(prevention) {
+      return "";
     }
-    return covered >= 4;
+    let d = prevention.GetCurrentDistrict();
+    if !IsDefined(d) || !IsDefined(d.GetDistrictRecord()) {
+      return "";
+    }
+    return d.GetDistrictRecord().EnumName();
+  }
+
+  // Area names that are homes or refuges. Pure, so it can be self-tested.
+  public static func SafePlace(name: String) -> Bool {
+    return StrContains(name, "Apartment") || StrContains(name, "Afterlife") || StrContains(name, "Clinic")
+      || StrContains(name, "Lizzie") || StrContains(name, "Hideout") || StrContains(name, "Motel");
   }
 
   // The zone the game reports for V (PSM Zones): 0 default/not yet set (right after a load), 1 public, 2 safe, 3 restricted, 4 dangerous.

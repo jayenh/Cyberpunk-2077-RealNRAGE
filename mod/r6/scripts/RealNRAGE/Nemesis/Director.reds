@@ -67,6 +67,7 @@ public class NemesisDirector extends ScriptableSystem {
   private let m_warDone: array<EntityID>;
   // Phase 5 driving test (dev key): one vehicle, its gangers, and the step it is on. Not saved.
   private let m_heldLogAt: Float;
+  private let m_lastPlace: String;
   private let m_driveCar: EntityID;
   private let m_driveMen: array<EntityID>;
   private let m_driveStage: Int32;
@@ -1774,6 +1775,12 @@ public class NemesisDirector extends ScriptableSystem {
     }
     // Log 22:09: a hunt started 26 s after a load while V stood in an apartment, so the zone was probably not set yet
     // (0 = not reported). Hold everything until the game reports a zone, for up to 90 real seconds.
+    // The area V is in, logged when it changes: to see which names the game uses for homes and refuges.
+    let place = RNSpawnSpot.Place(this.GetGameInstance());
+    if NotEquals(place, this.m_lastPlace) {
+      this.m_lastPlace = place;
+      RNLog("area: " + place + ", zone " + ToString(RNSpawnSpot.Zone(this.GetGameInstance(), player)) + (RNSpawnSpot.SafePlace(place) ? " (counts as safe)" : ""));
+    }
     if RNSpawnSpot.Zone(this.GetGameInstance(), player) == 0 && this.RealNow() - this.m_loadAt < 90.0 {
       return;
     }
@@ -1781,8 +1788,8 @@ public class NemesisDirector extends ScriptableSystem {
       // James 13:10 asked to see denied spawns in the log: the first tick in a safe place, then every 2 minutes.
       if !this.m_wasSafe || this.RealNow() - this.m_heldLogAt > 120.0 {
         this.m_heldLogAt = this.RealNow();
-        RNLog("safe place: spawns held (zone " + ToString(RNSpawnSpot.Zone(this.GetGameInstance(), player)) + ", indoors "
-          + ToString(RNSpawnSpot.Indoors(this.GetGameInstance(), player)) + ")");
+        RNLog("safe place: spawns held (zone " + ToString(RNSpawnSpot.Zone(this.GetGameInstance(), player)) + ", area "
+          + RNSpawnSpot.Place(this.GetGameInstance()) + ")");
       }
       this.m_wasSafe = true;
       return;
@@ -2988,7 +2995,7 @@ public class NemesisDirector extends ScriptableSystem {
       RNLog("hunt: no spot on the navmesh behind V, will try again");
       return;
     }
-    RNLog("hunt: V's zone is " + ToString(RNSpawnSpot.Zone(this.GetGameInstance(), player)) + " (2 = safe)");
+    RNLog("hunt: V's area is " + RNSpawnSpot.Place(this.GetGameInstance()) + ", zone is " + ToString(RNSpawnSpot.Zone(this.GetGameInstance(), player)) + " (2 = safe)");
     this.m_nextHuntAt = this.RealNow() + 300.0 * core.GapFactor();
     this.m_nextEventAt = this.RealNow() + 180.0 * core.GapFactor();
     // Back from the dead: the story comes out, and he takes his place in the hierarchy again (whoever has the least
