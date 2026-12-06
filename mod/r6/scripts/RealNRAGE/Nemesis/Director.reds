@@ -85,7 +85,9 @@ public class NemesisDirector extends ScriptableSystem {
   // Controlled events (James 20:15): after V leaves a safe place nothing starts for a short random while, and once any
   // event has started the next one waits a few minutes, so waiting events never all fire together.
   private let m_streetSince: Float;
-  private let m_nextHuntAt: Float;
+  // Hunts: after one starts, a cooldown in game time, then a random moment within a real-time window (James 17:06).
+  private let m_huntCooldownUntil: Float;
+  private let m_huntFireAt: Float;
   private let m_loadWaited: Bool;
   private let m_safeSince: Float;
   private let m_loadAt: Float;
@@ -2186,8 +2188,8 @@ public class NemesisDirector extends ScriptableSystem {
     if player.IsInCombat() || VehicleComponent.IsMountedToVehicle(this.GetGameInstance(), player) {
       return;
     }
-    // James 20:54: no more than one hunt every 5 minutes, however many are waiting (log 20:52: three starts 30 s apart).
-    let due = this.RealNow() < this.m_nextHuntAt ? null : this.NextDue(core);
+    // One hunt at a time with a cooldown, then a random moment in the next window (James 17:06, 2026-12-06).
+    let due = this.HuntWindowOpen(core) ? this.NextDue(core) : null;
     if IsDefined(due) {
       if this.Hesitates(core, due) {
         return;
@@ -3311,23 +3313,59 @@ public class NemesisDirector extends ScriptableSystem {
     return rec.HasHistory() || rec.origin != RNOrigin.None();
   }
 
+  // True once the cooldown is over and the random moment inside the next window has come. The moment is rolled
+  // when the cooldown ends: somewhere in the next WindowRealMinutes real minutes (scaled by the density setting).
+  private func HuntWindowOpen(core: ref<RealNRAGESystem>) -> Bool {
+    if core.Now() < this.m_huntCooldownUntil {
+      return false;
+    }
+    if this.m_huntFireAt <= 0.0 {
+      let window = Cast<Float>(RNData.Int("Hunts.WindowRealMinutes", 10)) * 60.0 * core.GapFactor();
+      this.m_huntFireAt = this.RealNow() + RandRangeF(0.0, window);
+      RNLog("hunt window: the next hunt may start in " + FloatToStringPrec(this.m_huntFireAt - this.RealNow(), 0) + " s");
+    }
+    return this.RealNow() >= this.m_huntFireAt;
+  }
+
+  // Waiting, with a reason, time up, and not already on the map (a street group member or an active hunter would be
+  // duplicated or despawned and respawned: James 17:06).
+  private func IsDue(rec: ref<NemesisRecord>, now: Float) -> Bool {
+    return rec.alive && !rec.IsSpike() && rec.hate > 0 && rec.state == RNState.Waiting() && rec.returnAt <= now
+      && !rec.Pending() && this.HasReason(rec) && this.MayHunt(rec) && !ArrayContains(this.m_streetRecIds, rec.id);
+  }
+
+  // Each gang lets two members hunt at a time; the rest queue, oldest first, and wait their turn (a member who has
+  // hunted, however it ended, goes to the back). Hunters already out count against the two.
+  private func InPool(core: ref<RealNRAGESystem>, rec: ref<NemesisRecord>, now: Float) -> Bool {
+    let slots = RNData.Int("Hunts.PoolPerGang", 2);
+    let ahead = 0;
+    for r in core.Records() {
+      if Equals(r.gang, rec.gang) && r.id != rec.id && r.alive && !r.IsSpike() {
+        if r.state == RNState.Hunting() && !ArrayContains(this.m_streetRecIds, r.id) {
+          slots -= 1;
+        } else if this.IsDue(r, now) && (r.queuedAt < rec.queuedAt || (r.queuedAt == rec.queuedAt && r.id < rec.id)) {
+          ahead += 1;
+        }
+      }
+    }
+    return ahead < slots;
+  }
+
   private func NextDue(core: ref<RealNRAGESystem>) -> ref<NemesisRecord> {
     let now = core.Now();
     let best: ref<NemesisRecord>;
-    // A head whose gang is emptied under him takes it personally: a grudge and a reason to come for V.
-    for h in core.Records() {
-      if h.alive && !h.crew && !h.IsSpike() && RNRules.IsBossRank(h.rank) && h.hate <= 0 && h.state == RNState.Waiting()
-        && !h.Pending() && this.Depleted(h.gang) {
-        h.hate = 25;
-        if h.origin == RNOrigin.None() {
-          h.origin = RNOrigin.Revenge();
+    // Join or leave the queue.
+    for rec in core.Records() {
+      if this.IsDue(rec, now) {
+        if rec.queuedAt <= 0.0 {
+          rec.queuedAt = now;
         }
-        RNLog("head draws out: nobody left under " + h.Name() + " (" + RNRules.FactionName(h.gang) + ")");
+      } else if rec.queuedAt > 0.0 {
+        rec.queuedAt = 0.0;
       }
     }
     for rec in core.Records() {
-      if rec.alive && !rec.IsSpike() && rec.hate > 0 && rec.state == RNState.Waiting() && rec.returnAt <= now
-        && !rec.Pending() && this.HasReason(rec) && this.MayHunt(rec) {
+      if this.IsDue(rec, now) && this.InPool(core, rec, now) {
         // Someone back from the dead comes first: that's the story.
         let better = !IsDefined(best) || (rec.presumedDead && !best.presumedDead)
           || (Equals(rec.presumedDead, best.presumedDead) && rec.hate > best.hate);
@@ -3356,7 +3394,8 @@ public class NemesisDirector extends ScriptableSystem {
       return;
     }
     best.returnAt = 0.0;
-    this.m_nextHuntAt = 0.0;
+    this.m_huntCooldownUntil = 0.0;
+    this.m_huntFireAt = 0.001;
     this.EnsureTicking();
     if this.m_huntRecId != 0 {
       RNNotify(this.GetGameInstance(), best.Nick() + " is next, once the current hunt is over.");
@@ -3394,7 +3433,9 @@ public class NemesisDirector extends ScriptableSystem {
       return;
     }
     RNLog("hunt: V's area is " + RNSpawnSpot.Place(this.GetGameInstance()) + ", zone is " + ToString(RNSpawnSpot.Zone(this.GetGameInstance(), player)) + " (2 = safe)");
-    this.m_nextHuntAt = this.RealNow() + 300.0 * core.GapFactor();
+    this.m_huntCooldownUntil = core.Now() + Cast<Float>(RNData.Int("Hunts.CooldownGameMinutes", 10)) * RNRules.Hour() / 60.0 * core.GapFactor();
+    this.m_huntFireAt = -1.0;
+    rec.queuedAt = 0.0;
     this.m_nextEventAt = this.RealNow() + 180.0 * core.GapFactor();
     // Back from the dead: the story comes out, and he takes his place in the hierarchy again (whoever has the least
     // quarrel with V at his rank moves down, see EnsureRoster).

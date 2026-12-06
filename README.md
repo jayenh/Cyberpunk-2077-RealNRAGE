@@ -20,6 +20,14 @@ See [docs/PLAN.md](docs/PLAN.md).
 
 The newest builds, newest first. **Needs testing** means built and checked by the compiler but not yet confirmed in game. Every build since the start is in [CHANGELOG.md](CHANGELOG.md).
 
+### Build 24 (2026-12-06): hunt timing and a pool of two per gang
+
+| Feature | State |
+| --- | --- |
+| **Hunts come at a random moment**: after a hunt starts there is a 10 game minute cooldown, then the next one starts at a random moment in the next 10 real minutes, then the cycle repeats (stretched or shortened by the event density setting; numbers in `rules.yaml`) | Needs testing |
+| **At most two hunters per gang at a time**: other members queue (oldest first) and wait their turn; a member who has hunted, however it ended, goes to the back of the queue. It does not stop them returning to their seat or appearing on the map | Needs testing |
+| **Nobody already on the map hunts**: a gang member standing in a street group is never sent as a hunter (no duplicate, no despawn and respawn) | Needs testing |
+
 ### Build 23 (2026-12-06): README rewrite, civilian traffic, longer notices
 
 | Feature | State |
@@ -81,7 +89,7 @@ confirmed in game; **Needs testing** means built but not yet confirmed.
 | Feature | What it does | State |
 | --- | --- | --- |
 | Nemeses | Knock out a ganger (or, rarely, kill one who turns out to have lived) and they get a name and a grudge. Some game hours later they hunt V with backup, tougher each time. At most 8 hunt at once, and nobody hunts V without a reason (V fought them, revenge, a bounty or a contract). | Working |
-| Hunts | Hunters appear out of sight, from a random direction, on V's level with a walkable route, never in a safe place (apartment, Lizzie's, the Afterlife) and not straight after a load. A hunt waits while a street group is about. One hunt per five minutes at most. Moving 250 m away calls a hunt off for 2 game hours. | Needs testing |
+| Hunts | Hunters appear out of sight, from a random direction, on V's level with a walkable route, never in a safe place (apartment, Lizzie's, the Afterlife) and not straight after a load. A hunt waits while a street group is about. After a hunt there is a 10 game minute cooldown, then the next starts at a random moment within 10 real minutes. Each gang lets two members hunt at once; the rest queue. Moving 250 m away calls a hunt off for 2 game hours. | Needs testing |
 | Make sure, or they come back | Anything but an explosion, a headshot or a lethal takedown only looks like a kill. Stand over the body (or loot it) to make sure; walk away and they may have lived (40% plus 5% per rank, 10% less per earlier escape, 10-65%, heads never below 25%). V finds out when they return, with chrome against whatever nearly killed them, maybe an earned title (355 of them) and a line about where V left them. Nobody is certain to be dead. | Working |
 | Escapes | A named nemesis below a quarter health may cloak and run. | Working |
 | New chrome per rank | A nemesis who climbs swaps to a tougher character record. | Working |

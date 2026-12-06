@@ -4,6 +4,12 @@ Every update that reached GitHub, newest at the top, oldest at the bottom. Each 
 (or the first commit), with the date it went out. The README shows only the latest builds; this file has them all.
 Details of how each system works are in `docs/` (PLAN, PHASE1, PHASE2, PHASE3).
 
+## Build 24 (2026-12-06): hunt timing and a pool of two per gang
+
+- After a hunt starts: a 10 game minute cooldown (Hunts.CooldownGameMinutes), then the next hunt starts at a random moment within the next 10 real minutes (Hunts.WindowRealMinutes), then repeat. The event density setting stretches both.
+- Each gang lets two members hunt at once (Hunts.PoolPerGang); the rest queue, oldest first (`queuedAt` on the record), and go to the back after a hunt. Hunters already out count against the two.
+- A member standing in a street group is never sent as a hunter. Seats, returns and street presence are unchanged.
+
 ## Build 23 (2026-12-06): README rewrite, civilian traffic, longer notices
 
 - Civilian traffic clean-up: `Core/TrafficTweak.reds` (a TweakXL tweak) makes gang-livery vehicle records look like their plain twins, so civilians never drive gang-liveried cars or bikes. Off switch: `RealNRAGE.Traffic.CleanGangLivery: 0` in rules.yaml.

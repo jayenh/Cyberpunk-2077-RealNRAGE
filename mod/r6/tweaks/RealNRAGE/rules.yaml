@@ -40,3 +40,10 @@ RealNRAGE.Cars.Wraiths: [ Vehicle.v_standard2_archer_quartz, Vehicle.v_sport2_qu
 # Gang-liveried vehicle records (for example the Tyger Claws Quartz or Kusanagi bike) take the look of their plain
 # versions, so civilian traffic never drives gang cars and bikes. 0 switches it off (restart the game).
 RealNRAGE.Traffic.CleanGangLivery: 1
+
+# Hunts (James 17:06, 2026-12-06): after a hunt starts there is a cooldown in game minutes; when it ends the next hunt
+# starts at a random moment within the next window of real minutes. Each gang lets this many members hunt at once; the
+# rest queue. The density setting stretches the cooldown and the window.
+RealNRAGE.Hunts.CooldownGameMinutes: 10
+RealNRAGE.Hunts.WindowRealMinutes: 10
+RealNRAGE.Hunts.PoolPerGang: 2
