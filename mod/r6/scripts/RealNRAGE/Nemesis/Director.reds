@@ -3068,9 +3068,21 @@ public class NemesisDirector extends ScriptableSystem {
 
     let backup = RNRules.BackupCount(rec.rank);
     let i = 0;
+    // James 13:22: Thor came with two identical gangers. Backup records are picked without repeats where the gang has
+    // enough, and each one gets a look no other member of the hunt has.
+    let usedRecs: array<TweakDBID>;
+    let usedLooks: array<CName>;
+    ArrayPush(usedRecs, rec.recordID);
+    ArrayPush(usedLooks, spec.appearanceName);
     while i < backup {
       let b = new DynamicEntitySpec();
-      b.recordID = this.BackupRecord(rec, i);
+      b.recordID = this.BackupRecord(rec, i, usedRecs);
+      ArrayPush(usedRecs, b.recordID);
+      let look = this.m_looks.Pick(b.recordID, usedLooks);
+      if NotEquals(look, n"") {
+        b.appearanceName = look;
+        ArrayPush(usedLooks, look);
+      }
       b.position = spot;
       b.position.X += RandRangeF(-3.0, 3.0);
       b.position.Y += RandRangeF(-3.0, 3.0);
@@ -3160,13 +3172,20 @@ public class NemesisDirector extends ScriptableSystem {
   }
 
   // Plain gangers of his own gang for backup, either body; his own record if the gang has none listed.
-  private func BackupRecord(rec: ref<NemesisRecord>, i: Int32) -> TweakDBID {
+  private func BackupRecord(rec: ref<NemesisRecord>, i: Int32, used: array<TweakDBID>) -> TweakDBID {
     let list = RNChrome.Backup(rec.gang, i % 2 == 1);
     let valid: array<TweakDBID>;
+    let fresh: array<TweakDBID>;
     for id in list {
       if IsDefined(TweakDBInterface.GetCharacterRecord(id)) {
         ArrayPush(valid, id);
+        if !ArrayContains(used, id) {
+          ArrayPush(fresh, id);
+        }
       }
+    }
+    if ArraySize(fresh) > 0 {
+      return fresh[RandRange(0, ArraySize(fresh))];
     }
     if ArraySize(valid) == 0 {
       return rec.recordID;
