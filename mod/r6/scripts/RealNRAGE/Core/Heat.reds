@@ -14,8 +14,8 @@ module RealNRAGE.Core
 // also knocks the heat down a stage), work for them against an enemy at war, give up a rival's member to them, or
 // send a defector home. Anyone with a grudge still hunts V, and a head still needs a lead, whatever the heat.
 public abstract class RNHeatRules {
-  public static func ContractAt() -> Int32 { return 90; }
-  public static func ContractEndsAt() -> Int32 { return 70; }
+  public static func ContractAt() -> Int32 { return 450; }
+  public static func ContractEndsAt() -> Int32 { return 350; }
 
   public static func HasContract(heat: Int32, had: Bool) -> Bool {
     return had ? heat >= RNHeatRules.ContractEndsAt() : heat >= RNHeatRules.ContractAt();
@@ -47,7 +47,7 @@ public abstract class RNHeatRules {
   }
   // A sit-down costs more the hotter it is.
   public static func SitDownExtra(heat: Int32) -> Int32 {
-    return 60 * heat;
+    return 12 * heat;
   }
 
   // Working for them: V downs a member of a faction they are at war with.
@@ -104,7 +104,7 @@ public abstract class RNHeatRules {
     if RNHeatRules.HasContract(89, false) || !RNHeatRules.HasContract(90, false) { failed += 1; }
     if !RNHeatRules.HasContract(70, true) || RNHeatRules.HasContract(69, true) { failed += 1; }
     if RNHeatRules.CoolFear(3, 4) != 0 || RNHeatRules.CoolRespect(-3, 4) != 0 || RNHeatRules.CoolRespect(20, 4) != 20 { failed += 1; }
-    if RNHeatRules.SitDownTarget(95) != 45 || RNHeatRules.SitDownTarget(30) != 10 || RNHeatRules.SitDownTarget(5) != 0 { failed += 1; }
+    if RNHeatRules.SitDownTarget(475) != 225 || RNHeatRules.SitDownTarget(150) != 50 || RNHeatRules.SitDownTarget(25) != 0 { failed += 1; }
     if failed > 0 {
       RNLog("heat rules self-test: " + ToString(failed) + " FAILED");
     }

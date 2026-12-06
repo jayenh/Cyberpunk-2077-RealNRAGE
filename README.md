@@ -20,6 +20,12 @@ See [docs/PLAN.md](docs/PLAN.md).
 
 The newest builds, newest first. **Needs testing** means built and checked by the compiler but not yet confirmed in game. Every build since the start is in [CHANGELOG.md](CHANGELOG.md).
 
+### Build 28 (2026-12-06): heat bar 0 to 500
+
+| Feature | State |
+| --- | --- |
+| **The heat bar runs 0 to 500** instead of 0 to 100: the same gains and cooling now take five times as long. Stages start at 50, 125, 225 and 350; a contract at 450 | Needs testing |
+
 ### Build 27 (2026-12-06): calmer hunts, safer interrogation, tidier leads
 
 | Feature | State |

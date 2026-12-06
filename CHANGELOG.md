@@ -4,6 +4,11 @@ Every update that reached GitHub, newest at the top, oldest at the bottom. Each 
 (or the first commit), with the date it went out. The README shows only the latest builds; this file has them all.
 Details of how each system works are in `docs/` (PLAN, PHASE1, PHASE2, PHASE3).
 
+## Build 28 (2026-12-06): heat bar 0 to 500
+
+- The heat bar runs 0 to 500 (was 0 to 100). Gains, cooling and everything else stay as they were, so it fills five times more slowly: stages start at 0, 50, 125, 225 and 350; a contract at 450, lifted below 350. Only the city-wide standing is rescaled; district standing is still 0 to 100. Sit-down tribute extra is 12 per heat point (was 60 on the old scale). Saves keep their numbers, so existing heat looks lower.
+- Named vendors have private line pools (Viktor, Claire, Misty, Yoko) and the generic vendor lines got Night City slang.
+
 ## Build 27 (2026-12-06): calmer hunts, safer interrogation, tidier leads
 
 - RNSpawnSpot.Busy: a dialogue or scene (scene tier 2+) or a shop area (name contains Shop, Store, Clinic or Vendor) holds back hunts, camps and street groups, and for 30 s after.
