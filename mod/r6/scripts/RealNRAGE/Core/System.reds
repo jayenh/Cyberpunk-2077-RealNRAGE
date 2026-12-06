@@ -111,13 +111,11 @@ public class RealNRAGESystem extends ScriptableSystem {
 
   public func OnAttach() -> Void {
     RNLog("system attached, " + ToString(ArraySize(this.m_records)) + " records");
-    this.ApplyHeatPace();
     let failed = RNRules.SelfTest();
     RNLog("rules self-test: " + (failed == 0 ? "all passed" : ToString(failed) + " FAILED"));
   }
 
   public func OnRestored(saveVersion: Int32, gameVersion: Int32) -> Void {
-    this.ApplyHeatPace();
     RNLog("restored from save (saveVersion " + ToString(saveVersion) + ", gameVersion " + ToString(gameVersion)
       + "): " + ToString(ArraySize(this.m_records)) + " records, next id " + ToString(this.m_nextId));
     // Spawns never survive a reload, so a hunt in progress at save time starts again a little later.
@@ -389,15 +387,16 @@ public class RealNRAGESystem extends ScriptableSystem {
     if this.m_heatPace == 2 { return "SLOW"; }
     return "NORMAL";
   }
-  public func ApplyHeatPace() -> Void {
+  // How many heat units (a thousandth of the bar) one point of gain or cooling is worth: 1000 / the setting's bar size
+  // (fast 100 -> 10, normal 500 -> 2, slow 1000 -> 1).
+  public func HeatMult() -> Int32 {
     let size = RNData.Int("Heat.BarNormal", 500);
     if this.m_heatPace == 1 { size = RNData.Int("Heat.BarFast", 100); }
     if this.m_heatPace == 2 { size = RNData.Int("Heat.BarSlow", 1000); }
-    RNHeatScale.Set(Max(size, 20));
+    return Max(1, 1000 / Max(size, 1));
   }
   public func CycleHeatPace() -> Void {
     this.m_heatPace = (this.m_heatPace + 1) % 3;
-    this.ApplyHeatPace();
   }
   public func HuntFreq() -> Int32 { return this.m_huntFreq; }
   public func CycleHuntFreq() -> Void { this.m_huntFreq = (this.m_huntFreq + 1) % 3; }

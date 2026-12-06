@@ -25,7 +25,7 @@ The newest builds, newest first. **Needs testing** means built and checked by th
 | Feature | State |
 | --- | --- |
 | **Fixers pass on gang jobs**: when you hurt a gang's enemy, the gang's lead and reward reach you as a text from the fixer of the district you're in (Regina Jones, Wakako Okada, Padre, Dino Dinovic, El Capitan, Mr. Hands, Dakota Smith; Rogue elsewhere), each in their own voice | Needs testing |
-| **The heat bar is bigger and has a Heat speed setting** (CONTACTS > Settings): fast 100 points, normal 500, slow 1000. Gains and cooling stay the same size, so a bigger bar is slower. Stages sit at 10, 25, 45 and 70 percent of the bar, a contract at 90 percent. The bar sizes are in `rules.yaml` (`Heat.BarFast`, `BarNormal`, `BarSlow`; needs TweakXL) | Needs testing |
+| **Heat speed setting** (CONTACTS > Settings): fast, normal or slow. The heat bar and its percentages never change and your heat stays at the same percentage when you switch; the setting only changes how big each gain and each cooling step is (a bar of 100, 500 or 1000 points; sizes in `rules.yaml` as `Heat.BarFast`, `BarNormal`, `BarSlow`). Stages sit at 10, 25, 45 and 70 percent, a contract at 90. GANGS and the sit-down text show percentages | Needs testing |
 
 ### Build 27 (2026-12-06): calmer hunts, safer interrogation, tidier leads
 

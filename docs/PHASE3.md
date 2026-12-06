@@ -82,7 +82,7 @@ James asked what a full heat meter should cost V and how V can bring it down. He
 face ("the player should not feel forced to change their appearance"). Rules in `Core/Heat.reds` (`RNHeatRules`,
 self-tested); the rest is in `Nemesis/Director.reds`, `Core/Street.reds` and `Hooks/VendorPriceHook.reds`.
 
-**The contract.** At heat 450 (the bar runs 0 to 500) a faction puts a contract on V (a message from the faction, CONTRACT in the feed,
+**The contract.** At 90 percent heat a faction puts a contract on V (a message from the faction, CONTRACT in the feed,
 "CONTRACT ON V" in GANGS and WORLD). It holds until the heat falls below 70.
 
 | While a contract holds | How |

@@ -254,12 +254,12 @@ public abstract class RNStreetRules {
   // puts a higher rank of its hierarchy out in the world (sightings, tracked leads) and makes its ordinary gangers
   // tougher. It never stops a member with a grudge from hunting V (except the head, who also needs a lead).
   //   stage 1 from 0: recruits; 2 from 10: rank 2; 3 from 25: rank 3; 4 from 45: rank 4; 5 from 70: the head.
-  // The bar's size is the "Heat speed" setting (James 20:52): fast 100, normal 500, slow 1000. Gains and cooling
-  // are in points, so a bigger bar is slower. Stages sit at 10, 25, 45 and 70 percent of it.
-  public static func HeatMax() -> Int32 { return RNHeatScale.Size(); }
+  // City-wide heat is stored on a fixed bar of 1000 units, whatever the Heat speed setting (James 21:04; see Heat.reds).
+  // Stages sit at 10, 25, 45 and 70 percent of it (district standing stays 0 to 100).
+  public static func HeatMax() -> Int32 { return 1000; }
 
-  // A percentage of the bar, in points.
-  public static func HeatPct(pct: Int32) -> Int32 { return RNHeatScale.Size() * pct / 100; }
+  // A percentage of the bar, in units.
+  public static func HeatPct(pct: Int32) -> Int32 { return 10 * pct; }
 
   public static func StageThreshold(stage: Int32) -> Int32 {
     switch RNRules.Clamp(stage, 1, 5) {
@@ -511,8 +511,6 @@ public abstract class RNStreetRules {
   }
 
   public static func SelfTest() -> Int32 {
-    let keepMax = RNHeatScale.Size();
-    RNHeatScale.Set(500);
     let failed = 0;
     failed += RNRules.Expect("heads never defect", RNStreetRules.JoinPercent(5, 0, 100, 3), 0);
     failed += RNRules.Expect("street: far away cools", Cast<Int32>(RNStreetRules.StreetAnger(1.0, 20.0, false, 0.5) * 10.0), 5);
@@ -539,10 +537,10 @@ public abstract class RNStreetRules {
     failed += RNRules.Expect("unknown", RNStreetRules.Standing(0, 0), 0);
     failed += RNRules.Expect("enemies never hesitate", RNStreetRules.PostponePercent(1, 10, -60), 0);
     failed += RNRules.Expect("tribute price", RNStreetRules.TributeCost(100), 5000);
-    failed += RNRules.Expect("head stays hidden from a stranger", RNStreetRules.HeadStandingMet(50, 0) ? 1 : 0, 0);
-    failed += RNRules.Expect("head comes out at war", RNStreetRules.HeadStandingMet(350, 0) ? 1 : 0, 1);
-    failed += RNRules.Expect("head comes out for an enemy", RNStreetRules.HeadStandingMet(0, -375) ? 1 : 0, 1);
-    failed += RNRules.Expect("head stays in at stage 4", RNStreetRules.HeadStandingMet(349, 0) ? 1 : 0, 0);
+    failed += RNRules.Expect("head stays hidden from a stranger", RNStreetRules.HeadStandingMet(100, 0) ? 1 : 0, 0);
+    failed += RNRules.Expect("head comes out at war", RNStreetRules.HeadStandingMet(700, 0) ? 1 : 0, 1);
+    failed += RNRules.Expect("head comes out for an enemy", RNStreetRules.HeadStandingMet(0, -750) ? 1 : 0, 1);
+    failed += RNRules.Expect("head stays in at stage 4", RNStreetRules.HeadStandingMet(699, 0) ? 1 : 0, 0);
     failed += RNRules.Expect("recruits always come out", RNStreetRules.RankMayComeOut(1, 0, 50) ? 1 : 0, 1);
     failed += RNRules.Expect("rank 3 needs 25", (RNStreetRules.RankMayComeOut(3, 24, 0) ? 1 : 0) + (RNStreetRules.RankMayComeOut(3, 25, 0) ? 2 : 0), 2);
     failed += RNRules.Expect("grey at grey heat gives up a green", RNStreetRules.MayRevealAbove(1, 1) ? 1 : 0, 1);
@@ -555,8 +553,7 @@ public abstract class RNStreetRules {
     failed += RNRules.Expect("street rank lower", RNStreetRules.StreetRank(3, 99), 2);
     failed += RNRules.Expect("no head on the street", RNStreetRules.StreetRank(5, 0), 4);
     failed += RNRules.Expect("revealed kill heat", RNStreetRules.FearForKillingRevealed(2), 20);
-    failed += RNRules.Expect("stages", RNStreetRules.Stage(0) * 10000 + RNStreetRules.Stage(50) * 1000 + RNStreetRules.Stage(224) * 100 + RNStreetRules.Stage(225) * 10 + RNStreetRules.Stage(500), 12345);
-    RNHeatScale.Set(keepMax);
+    failed += RNRules.Expect("stages", RNStreetRules.Stage(0) * 10000 + RNStreetRules.Stage(100) * 1000 + RNStreetRules.Stage(449) * 100 + RNStreetRules.Stage(450) * 10 + RNStreetRules.Stage(1000), 12345);
     return failed;
   }
 }
@@ -569,9 +566,25 @@ public class RNStreetSystem extends ScriptableSystem {
   private persistent let m_nextPersonId: Int32;
   // Saves from before Phase 2 get a starting standing from their history, once.
   private persistent let m_seeded: Bool;
+  // 1 once the city-wide heat is on the fixed bar of 1000 units (James 21:04); saves from before it hold 0 to 100.
+  private persistent let m_heatUnits: Int32;
 
   public static func Get(game: GameInstance) -> ref<RNStreetSystem> {
     return GameInstance.GetScriptableSystemsContainer(game).Get(n"RealNRAGE.Core.RNStreetSystem") as RNStreetSystem;
+  }
+
+  // Older saves held city heat as 0 to 100; it is now 0 to 1000, so the same percentage carries over.
+  public func OnRestored(saveVersion: Int32, gameVersion: Int32) -> Void {
+    if this.m_heatUnits == 0 {
+      for s in this.m_standings {
+        if !TDBID.IsValid(s.district) {
+          s.fear = s.fear * 10;
+          s.respect = s.respect * 10;
+        }
+      }
+      this.m_heatUnits = 1;
+      RNLog("heat: older save, city heat converted to the 1000-unit bar");
+    }
   }
 
   public func OnAttach() -> Void {
@@ -661,6 +674,9 @@ public class RNStreetSystem extends ScriptableSystem {
         return s;
       }
     }
+    if ArraySize(this.m_standings) == 0 {
+      this.m_heatUnits = 1;
+    }
     let s = new RNStanding();
     s.gang = gang;
     s.district = district;
@@ -680,8 +696,10 @@ public class RNStreetSystem extends ScriptableSystem {
     here.fear = RNRules.Clamp(here.fear + df, 0, 100);
     here.respect = RNRules.Clamp(here.respect + dr, -100, 100);
     let city = this.StandingAt(gang, TDBID.None());
-    city.fear = RNRules.Clamp(city.fear + df, 0, RNStreetRules.HeatMax());
-    city.respect = RNRules.Clamp(city.respect + dr, -RNStreetRules.HeatMax(), RNStreetRules.HeatMax());
+    // The city-wide bar is in units: each point of gain is worth 1000 / bar size units (the Heat speed setting).
+    let mult = RealNRAGESystem.Get(this.GetGameInstance()).HeatMult();
+    city.fear = RNRules.Clamp(city.fear + df * mult, 0, RNStreetRules.HeatMax());
+    city.respect = RNRules.Clamp(city.respect + dr * mult, -RNStreetRules.HeatMax(), RNStreetRules.HeatMax());
     if df > 0 || dr < 0 {
       city.lastHurt = RealNRAGESystem.Get(this.GetGameInstance()).Now();
     }
@@ -691,7 +709,7 @@ public class RNStreetSystem extends ScriptableSystem {
       for f in this.FactionsHere() {
         if NotEquals(f, gang) {
           let theirs = this.StandingAt(f, TDBID.None());
-          theirs.fear = RNRules.Clamp(theirs.fear + heard, 0, RNStreetRules.HeatMax());
+          theirs.fear = RNRules.Clamp(theirs.fear + heard * mult, 0, RNStreetRules.HeatMax());
         }
       }
     }
@@ -1084,8 +1102,9 @@ public class RNStreetSystem extends ScriptableSystem {
 
   public func Cool(gang: CName, n: Int32, respect: Int32) -> Void {
     let city = this.CityStanding(gang);
-    city.fear = RNHeatRules.CoolFear(city.fear, n);
-    city.respect = RNRules.Clamp(RNHeatRules.CoolRespect(city.respect, n) + respect, -RNStreetRules.HeatMax(), RNStreetRules.HeatMax());
+    let mult = RealNRAGESystem.Get(this.GetGameInstance()).HeatMult();
+    city.fear = RNHeatRules.CoolFear(city.fear, n * mult);
+    city.respect = RNRules.Clamp(RNHeatRules.CoolRespect(city.respect, n * mult) + respect * mult, -RNStreetRules.HeatMax(), RNStreetRules.HeatMax());
   }
 
   // A faction with a contract on V that holds a hideout in V's district (n"" if none).

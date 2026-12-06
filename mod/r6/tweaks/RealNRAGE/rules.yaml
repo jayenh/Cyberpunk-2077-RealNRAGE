@@ -54,7 +54,6 @@ RealNRAGE.Hunts.MinutesFrequent: 5
 RealNRAGE.Hunts.MinutesNormal: 10
 RealNRAGE.Hunts.MinutesInfrequent: 20
 RealNRAGE.Hunts.PoolPerGang: 2
-RealNRAGE.Heat.Bar: 500
 RealNRAGE.Heat.BarFast: 100
 RealNRAGE.Heat.BarNormal: 500
 RealNRAGE.Heat.BarSlow: 1000

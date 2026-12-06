@@ -370,21 +370,21 @@ public class RNGangPage extends IScriptable {
       this.Line("HEAT", 30, n"Medium", RNUi.Red());
       let meter = RNMeter.Create(this.m_detail, heat, 600.0, 22.0);
       meter.SetMargin(new inkMargin(0.0, 0.0, 0.0, 0.0));
-      this.Line("Stage " + ToString(stage) + " / 5: " + StrUpper(RNStreetRules.StageLabel(stage)) + "  (" + ToString(heat) + ")", 30, n"Semi-Bold", RNMeter.StageColor(stage));
+      this.Line("Stage " + ToString(stage) + " / 5: " + StrUpper(RNStreetRules.StageLabel(stage)) + "  (" + ToString(heat / 10) + "%)", 30, n"Semi-Bold", RNMeter.StageColor(stage));
       this.Line("In the world: up to " + RNRules.Title(this.m_gang, stage) + (stage == RNRules.MaxRank() ? " (with a lead)" : "")
         + (stage > 1 ? ". Their gangers are tougher." : "."), 28, n"Regular", RNUi.White());
       if stage < 5 {
-        this.Line("Next stage at " + ToString(RNStreetRules.StageThreshold(stage + 1)) + ": " + RNRules.Title(this.m_gang, stage + 1) + ".", 26, n"Regular", RNUi.Grey());
+        this.Line("Next stage at " + ToString(RNStreetRules.StageThreshold(stage + 1) / 10) + "%" + ": " + RNRules.Title(this.m_gang, stage + 1) + ".", 26, n"Regular", RNUi.Grey());
       }
       if street.HasContract(this.m_gang) {
-        this.Line("CONTRACT ON V: hit squads, their turf attacks on sight, their streets sell you out, vendors there charge more, bounty hunters, your crew at risk. Lifted below " + ToString(RNHeatRules.ContractEndsAt()) + ".", 28, n"Semi-Bold", RNUi.Red());
+        this.Line("CONTRACT ON V: hit squads, their turf attacks on sight, their streets sell you out, vendors there charge more, bounty hunters, your crew at risk. Lifted below " + ToString(RNHeatRules.ContractEndsAt() / 10) + "%.", 28, n"Semi-Bold", RNUi.Red());
       } else if heat >= RNStreetRules.StageThreshold(5) {
-        this.Line("At " + ToString(RNHeatRules.ContractAt()) + " they put a contract on V.", 26, n"Regular", RNUi.Rgb(255, 160, 70));
+        this.Line("At " + ToString(RNHeatRules.ContractAt() / 10) + "% they put a contract on V.", 26, n"Regular", RNUi.Rgb(255, 160, 70));
       }
       this.Line("Cools when V leaves them alone (faster away from their turf), with a sit-down (CONTACTS), by hurting their enemies at war, or by giving them a lead.", 24, n"Regular", RNUi.Grey());
       this.Line("Anyone with a grudge hunts V whatever the stage.", 26, n"Regular", RNUi.Grey());
       this.Line("V'S STANDING", 30, n"Medium", RNUi.Red());
-      this.Line("Night City: " + RNStreetRules.StandingLabel(RNStreetRules.Standing(city.fear * 100 / RNStreetRules.HeatMax(), city.respect * 100 / RNStreetRules.HeatMax()))
+      this.Line("Night City: " + RNStreetRules.StandingLabel(RNStreetRules.Standing(city.fear / 10, city.respect / 10))
         + "  (fear " + ToString(city.fear) + ", respect " + ToString(city.respect) + ")", 28, n"Regular", RNUi.White());
       let shown = 0;
       for d in street.StandingsFor(this.m_gang) {
