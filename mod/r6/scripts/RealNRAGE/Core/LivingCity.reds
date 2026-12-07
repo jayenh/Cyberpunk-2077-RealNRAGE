@@ -126,6 +126,14 @@ public class RNLivingCity extends ScriptableSystem {
   // LC2c: aftermath scenes waiting for V, and built ones. Not saved.
   private let m_plans: array<ref<RNScenePlan>>;
 
+  // LC3a: harm nobody saw waits here per faction (points of fear, capped), and when V was last identified where.
+  private persistent let m_unseenGang: array<CName>;
+  private persistent let m_unseenPts: array<Int32>;
+  private persistent let m_unseenAt: array<Float>;
+  private persistent let m_idGang: array<CName>;
+  private persistent let m_idDistrict: array<TweakDBID>;
+  private persistent let m_idAt: array<Float>;
+
   // Not saved: looks used by our recent spawns (per gang), and where our street groups stood lately.
   private let m_recentGang: array<CName>;
   private let m_recentLook: array<CName>;
@@ -207,6 +215,95 @@ public class RNLivingCity extends ScriptableSystem {
       }
     }
     return found;
+  }
+
+  // ---- LC3a recognition ----
+
+  // Was V seen by this faction just now? A living member within 45 m whose detection of V is high (spike S2: 0 to 100),
+  // or V was identified by them in this district in the last 2 game hours.
+  public func IdentifiedNow(gang: CName) -> Bool {
+    let game = this.GetGameInstance();
+    let now = GameInstance.GetTimeSystem(game).GetGameTimeStamp();
+    let district = RNStreetSystem.Get(game).CurrentDistrict();
+    let i = 0;
+    while i < ArraySize(this.m_idGang) {
+      if Equals(this.m_idGang[i], gang) && this.m_idDistrict[i] == district && now - this.m_idAt[i] <= RNRecog.RememberHours() * RNRules.Hour() {
+        return true;
+      }
+      i += 1;
+    }
+    let player = GetPlayer(game);
+    if !IsDefined(player) {
+      return true;
+    }
+    for npc in player.GetNPCsAroundObject(RNRecog.WitnessRange()) {
+      if IsDefined(npc) && !npc.IsDead() {
+        let rec = TweakDBInterface.GetCharacterRecord(npc.GetRecordID());
+        if IsDefined(rec) && Equals(rec.Affiliation().EnumName(), gang) {
+          let senses = npc.GetSensesComponent();
+          if IsDefined(senses) && senses.GetDetection(player.GetEntityID()) >= RNRecog.SeenAt() {
+            this.NoteIdentified(gang, district, now);
+            return true;
+          }
+        }
+      }
+    }
+    return false;
+  }
+
+  private func NoteIdentified(gang: CName, district: TweakDBID, now: Float) -> Void {
+    ArrayPush(this.m_idGang, gang);
+    ArrayPush(this.m_idDistrict, district);
+    ArrayPush(this.m_idAt, now);
+    while ArraySize(this.m_idGang) > RNRecog.MaxIdentified() {
+      ArrayErase(this.m_idGang, 0);
+      ArrayErase(this.m_idDistrict, 0);
+      ArrayErase(this.m_idAt, 0);
+    }
+    RNLog("recognition: " + NameToString(gang) + " identified V in " + RNStreetSystem.DistrictName(district));
+  }
+
+  // What a harm to a faction counts for: all of it (plus what was pooled) if V was seen, nothing (pooled) if not.
+  public func Recognise(gang: CName, fear: Int32, respect: Int32) -> ref<RNHarm> {
+    let out = new RNHarm();
+    out.fear = fear;
+    out.respect = respect;
+    if !this.On(RNLC.Recognition()) || !RNRules.IsNemesisFaction(gang) {
+      return out;
+    }
+    let now = GameInstance.GetTimeSystem(this.GetGameInstance()).GetGameTimeStamp();
+    // The pool: per faction, expired after 24 game hours.
+    let p = -1;
+    let i = 0;
+    while i < ArraySize(this.m_unseenGang) {
+      if Equals(this.m_unseenGang[i], gang) {
+        p = i;
+      }
+      i += 1;
+    }
+    if p >= 0 && now - this.m_unseenAt[p] > RNRecog.PoolHours() * RNRules.Hour() {
+      this.m_unseenPts[p] = 0;
+    }
+    if this.IdentifiedNow(gang) {
+      if p >= 0 && this.m_unseenPts[p] > 0 {
+        out.fear += this.m_unseenPts[p];
+        RNLog("recognition: " + ToString(this.m_unseenPts[p]) + " pooled points of fear paid out");
+        this.m_unseenPts[p] = 0;
+      }
+      return out;
+    }
+    if p < 0 {
+      ArrayPush(this.m_unseenGang, gang);
+      ArrayPush(this.m_unseenPts, 0);
+      ArrayPush(this.m_unseenAt, now);
+      p = ArraySize(this.m_unseenGang) - 1;
+    }
+    this.m_unseenPts[p] = Min(RNRecog.PoolCap(), this.m_unseenPts[p] + Max(0, fear));
+    this.m_unseenAt[p] = now;
+    RNLog("recognition: nobody saw V, " + ToString(fear) + " points pooled for " + NameToString(gang) + " (pool " + ToString(this.m_unseenPts[p]) + ")");
+    out.fear = 0;
+    out.respect = Max(0, respect);
+    return out;
   }
 
   // ---- LC2c aftermath scenes ----
@@ -872,6 +969,21 @@ public class RNLivingCity extends ScriptableSystem {
     }
     RNLog("news: no event in the feed makes a headline yet");
   }
+}
+
+// LC3a: what a harm counts for after recognition.
+public class RNHarm {
+  public let fear: Int32;
+  public let respect: Int32;
+}
+
+public abstract class RNRecog {
+  public static func WitnessRange() -> Float { return 45.0; }
+  public static func SeenAt() -> Float { return RNData.Float("LC.SeenAt", 60.0); }
+  public static func RememberHours() -> Float { return 2.0; }
+  public static func PoolHours() -> Float { return 24.0; }
+  public static func PoolCap() -> Int32 { return 30; }
+  public static func MaxIdentified() -> Int32 { return 64; }
 }
 
 // LC2b numbers.
