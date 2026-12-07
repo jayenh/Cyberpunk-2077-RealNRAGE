@@ -873,6 +873,7 @@ public class NemesisDirector extends ScriptableSystem {
   // run more often; hot-heads fight to the end.
   public func OnHurtByV(npc: ref<ScriptedPuppet>) -> Void {
     this.StreetCredFlee(npc);
+    this.BackupOnFight(npc);
     ArrayPush(this.m_hurtHashes, EntityID.GetHash(npc.GetEntityID()));
     if ArraySize(this.m_hurtHashes) > 32 {
       ArrayErase(this.m_hurtHashes, 0);
@@ -944,6 +945,163 @@ public class NemesisDirector extends ScriptableSystem {
       }
     }
     RNLog("street cred " + FloatToStringPrec(cred, 0) + ": " + ToString(ran) + " of the group ran");
+  }
+
+  // ---- Living City LC1c: the backup radio ----
+  // When V starts a fight with a street group, its lowest-ranked living member is the caller. If they are still up after
+  // 8 seconds, backup is on the way: gangers of the gang arrive 45 to 90 seconds later, out of sight, and go for V.
+  // One call per fight, and a gang can call again only after 10 game minutes. Not while a story or side quest is tracked.
+  private let m_callDone: Bool;
+  private let m_fairRecId: Int32;
+  private let m_callIds: array<EntityID>;
+  private let m_callAt: Float;
+  private let m_callGang: CName;
+  private let m_callCoolGang: array<CName>;
+  private let m_callCoolAt: array<Float>;
+  private let m_callCaller: EntityID;
+
+  private func BackupOnFight(npc: ref<ScriptedPuppet>) -> Void {
+    let game = this.GetGameInstance();
+    let lc = RNLivingCity.Get(game);
+    if !this.m_hasStreet || this.m_callDone || !IsDefined(lc) || !lc.On(RNLC.Backup()) || !ArrayContains(this.m_streetIds, npc.GetEntityID()) {
+      return;
+    }
+    this.m_callDone = true;
+    let core = RealNRAGESystem.Get(game);
+    // The caller: the lowest rank among the living (plain gangers count as rank 1), the first found.
+    let caller: ref<ScriptedPuppet>;
+    let low = 99;
+    for id in this.m_streetIds {
+      let who = GameInstance.FindEntityByID(game, id) as ScriptedPuppet;
+      if IsDefined(who) && !who.IsDead() && !ScriptedPuppet.IsDefeated(who) {
+        let rec = core.RecordForEntity(id);
+        let rank = IsDefined(rec) ? rec.rank : 1;
+        if rank < low {
+          low = rank;
+          caller = who;
+        }
+      }
+    }
+    if !IsDefined(caller) {
+      return;
+    }
+    this.m_callCaller = caller.GetEntityID();
+    this.m_callGang = this.m_streetFaction;
+    let cb = new RNBackupCheck();
+    cb.director = this;
+    GameInstance.GetDelaySystem(game).DelayCallback(cb, RNBackupRules.CallerSeconds(), false);
+    RNLog("backup: caller picked, rank " + ToString(low));
+  }
+
+  public func BackupCheck() -> Void {
+    let game = this.GetGameInstance();
+    let lc = RNLivingCity.Get(game);
+    let who = GameInstance.FindEntityByID(game, this.m_callCaller) as ScriptedPuppet;
+    if !IsDefined(who) || who.IsDead() || ScriptedPuppet.IsDefeated(who) {
+      RNLog("backup: the caller was downed in time, nobody comes");
+      return;
+    }
+    let core = RealNRAGESystem.Get(game);
+    let now = core.Now();
+    let i = 0;
+    while i < ArraySize(this.m_callCoolGang) {
+      if Equals(this.m_callCoolGang[i], this.m_callGang) && now - this.m_callCoolAt[i] < RNBackupRules.CooldownHours() * RNRules.Hour() {
+        RNLog("backup: this gang called too recently");
+        return;
+      }
+      i += 1;
+    }
+    ArrayPush(this.m_callCoolGang, this.m_callGang);
+    ArrayPush(this.m_callCoolAt, now);
+    if lc.On(RNLC.BackupNotice()) {
+      let text = new RNTalkText();
+      RNNotifyGang(game, this.m_callGang, text.Pick(RNLines.BackupCall()));
+    }
+    let arrive = new RNBackupArrive();
+    arrive.director = this;
+    GameInstance.GetDelaySystem(game).DelayCallback(arrive, RandRangeF(RNBackupRules.ArriveMin(), RNBackupRules.ArriveMax()), false);
+  }
+
+  public func BackupArrive() -> Void {
+    let game = this.GetGameInstance();
+    let player = GetPlayer(game);
+    let lc = RNLivingCity.Get(game);
+    if !IsDefined(player) || !IsDefined(lc) || lc.StoryBusy() || RNInMenu(game) {
+      RNLog("backup: not now (menu or a story objective is active)");
+      return;
+    }
+    let gang = this.m_callGang;
+    let none: array<ref<NemesisRecord>>;
+    let count = RandRange(2, 4);
+    let records = this.StreetGangerRecords(gang, none, count);
+    let vPos = player.GetWorldPosition();
+    let des = GameInstance.GetDynamicEntitySystem();
+    let lane: Vector4;
+    if RealNRAGESystem.Get(game).VehiclesOn() && this.RoadNear(vPos, 150.0, true, lane) {
+      let toV = Vector4.Normalize(vPos - lane);
+      let ids: array<EntityID>;
+      let k = 0;
+      while k < count {
+        let m = new DynamicEntitySpec();
+        m.recordID = records[k];
+        m.position = new Vector4(lane.X + toV.X * (5.0 + Cast<Float>(k) * 1.5), lane.Y + toV.Y * (5.0 + Cast<Float>(k) * 1.5), lane.Z + 0.3, 1.0);
+        m.orientation = Quaternion.BuildFromDirectionVector(toV, new Vector4(0.0, 0.0, 1.0, 0.0));
+        m.persistState = false;
+        m.persistSpawn = false;
+        m.tags = [n"RealNRAGE", n"RealNRAGE.Hunt", n"RealNRAGE.Backup", n"RealNRAGE.Call"];
+        let id = des.CreateEntity(m);
+        ArrayPush(ids, id);
+        ArrayPush(this.m_callIds, id);
+        k += 1;
+      }
+      this.BeginArrival(ids, lane, vPos, gang, n"RealNRAGE.Call", 0);
+      this.m_callAt = this.RealNow();
+      RNLog("backup: " + ToString(count) + " " + NameToString(gang) + " arrive by vehicle");
+      return;
+    }
+    let spot: Vector4;
+    if !RNSpawnSpot.Find(game, player, 70.0, 110.0, spot) {
+      RNLog("backup: no hidden spot, nobody comes");
+      return;
+    }
+    let toV2 = Vector4.Normalize(vPos - spot);
+    let j = 0;
+    while j < count {
+      let m2 = new DynamicEntitySpec();
+      m2.recordID = records[j];
+      m2.position = this.Snap(new Vector4(spot.X + Cast<Float>(j) * 1.3, spot.Y, spot.Z, 1.0), spot);
+      m2.orientation = Quaternion.BuildFromDirectionVector(toV2, new Vector4(0.0, 0.0, 1.0, 0.0));
+      m2.persistState = false;
+      m2.persistSpawn = false;
+      m2.tags = [n"RealNRAGE", n"RealNRAGE.Hunt", n"RealNRAGE.Backup", n"RealNRAGE.Call"];
+      ArrayPush(this.m_callIds, des.CreateEntity(m2));
+      j += 1;
+    }
+    this.m_callAt = this.RealNow();
+    RNLog("backup: " + ToString(count) + " " + NameToString(gang) + " arrive on foot, " + FloatToStringPrec(Vector4.Distance(vPos, spot), 0) + " m out");
+  }
+
+  // Backup that has done its job (V gone, or ten minutes passed) is removed.
+  private func TickCalls(vPos: Vector4) -> Void {
+    if ArraySize(this.m_callIds) == 0 {
+      return;
+    }
+    let game = this.GetGameInstance();
+    let old = this.RealNow() - this.m_callAt > RNBackupRules.StayMinutes() * 60.0;
+    let far = true;
+    for id in this.m_callIds {
+      let e = GameInstance.FindEntityByID(game, id) as ScriptedPuppet;
+      if IsDefined(e) && !e.IsDead() && Vector4.Distance(e.GetWorldPosition(), vPos) < 300.0 {
+        far = false;
+      }
+    }
+    if old || far {
+      let des = GameInstance.GetDynamicEntitySystem();
+      for id in this.m_callIds {
+        des.DeleteEntity(id);
+      }
+      ArrayClear(this.m_callIds);
+    }
   }
 
   public func FinishEscape(e: ref<NemesisEscape>) -> Void {
@@ -2316,6 +2474,20 @@ public class NemesisDirector extends ScriptableSystem {
       due.returnAt = now + RNStreetRules.PostponeHours() * RNRules.Hour();
       RNLog("hunt put off (" + RNStreetRules.StandingLabel(RNStreetRules.Standing(here.fear, here.respect)) + " here): " + due.Name());
       return true;
+    }
+    // Living City (LC1c, fair warning): a hunt led by rank 3 or higher is announced by a text at least 2 game minutes
+    // before the squad turns up, so the boss always speaks first.
+    let lcFair = RNLivingCity.Get(this.GetGameInstance());
+    if due.rank >= 3 && IsDefined(lcFair) && lcFair.On(RNLC.Backup()) {
+      if this.m_fairRecId == due.id {
+        this.m_fairRecId = 0;
+      } else {
+        this.m_fairRecId = due.id;
+        due.returnAt = now + 120.0;
+        street.Send(RNTextKind.Taunt(), due.id, 0, due.gang);
+        RNLog("hunt: fair warning sent by " + due.Name() + ", the squad follows in 2 game minutes");
+        return true;
+      }
     }
     // Under a contract, people V knows are too scared to warn V.
     let informant = street.HasContract(due.gang) ? null : street.AnyInformant();
@@ -3924,6 +4096,7 @@ public class NemesisDirector extends ScriptableSystem {
     this.m_streetNoticed = false;
     this.m_streetHostile = false;
     this.m_credDone = false;
+    this.m_callDone = false;
     this.StartStreetWatch();
     let names = "";
     for m in named {
@@ -4242,6 +4415,7 @@ public class NemesisDirector extends ScriptableSystem {
 
   // Every tick: the group goes once V is well away (bodies too). Named members still alive go back to waiting.
   private func TickStreet(core: ref<RealNRAGESystem>, vPos: Vector4) -> Void {
+    this.TickCalls(vPos);
     this.TickWar();
     this.TickDrive();
     this.TickTraffic(core, vPos);
@@ -4976,6 +5150,26 @@ public class NemesisEscape extends DelayCallback {
   public func Call() -> Void {
     if IsDefined(this.director) {
       this.director.FinishEscape(this);
+    }
+  }
+}
+
+public class RNBackupCheck extends DelayCallback {
+  public let director: wref<NemesisDirector>;
+
+  public func Call() -> Void {
+    if IsDefined(this.director) {
+      this.director.BackupCheck();
+    }
+  }
+}
+
+public class RNBackupArrive extends DelayCallback {
+  public let director: wref<NemesisDirector>;
+
+  public func Call() -> Void {
+    if IsDefined(this.director) {
+      this.director.BackupArrive();
     }
   }
 }

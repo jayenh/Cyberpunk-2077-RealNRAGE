@@ -138,6 +138,28 @@ public class RNLivingCity extends ScriptableSystem {
     this.RepDecay(core.Now());
   }
 
+  // Q9: no hostile Living City spawns while a main-story or side-quest objective is tracked (gigs, street stories and
+  // NCPD jobs are fine). Spike S8 confirmed the tracked quest's type can be read.
+  public func StoryBusy() -> Bool {
+    let jm = GameInstance.GetJournalManager(this.GetGameInstance());
+    let e = jm.GetTrackedEntry();
+    if !IsDefined(e) {
+      return false;
+    }
+    let walk: wref<JournalEntry> = e;
+    let n = 0;
+    while IsDefined(walk) && n < 8 {
+      let q = walk as JournalQuest;
+      if IsDefined(q) {
+        let t = q.GetType();
+        return Equals(t, gameJournalQuestType.MainQuest) || Equals(t, gameJournalQuestType.SideQuest) || Equals(t, gameJournalQuestType.MinorQuest);
+      }
+      walk = jm.GetParentEntry(walk);
+      n += 1;
+    }
+    return false;
+  }
+
   // ---- LC1b district reputation ----
 
   private func RepIndex(district: TweakDBID, create: Bool) -> Int32 {
@@ -336,6 +358,15 @@ public class RNLivingCity extends ScriptableSystem {
     }
     RNLog("news: no event in the feed makes a headline yet");
   }
+}
+
+// LC1c numbers.
+public abstract class RNBackupRules {
+  public static func CallerSeconds() -> Float { return 8.0; }
+  public static func CooldownHours() -> Float { return 10.0 / 60.0; }
+  public static func ArriveMin() -> Float { return RNData.Float("LC.BackupMinSeconds", 45.0); }
+  public static func ArriveMax() -> Float { return RNData.Float("LC.BackupMaxSeconds", 90.0); }
+  public static func StayMinutes() -> Float { return 10.0; }
 }
 
 // LC1b numbers.
