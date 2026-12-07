@@ -11,7 +11,8 @@ See [docs/PLAN.md](docs/PLAN.md).
 
 > [!IMPORTANT]
 > **Requirements:** Cyberpunk 2077 **2.5** on PC, plus **RED4ext**, **redscript 0.5.32** (not 1.0.x), **Codeware**,
-> **TweakXL** and **ArchiveXL**. Cyber Engine Tweaks is optional. Without them the mod will not load, or loses features: see
+> **TweakXL** (strongly recommended: without it gangs at war won't fight and the mod's own records are missing) and **ArchiveXL**.
+> Cyber Engine Tweaks is optional. See
 > **[Requirements](#requirements)** for the tested versions and download links before you install.
 
 > **Early development: expect rough edges.** RealNRAGE is playable for testing, but it is a work in progress and not
@@ -26,9 +27,9 @@ See [docs/PLAN.md](docs/PLAN.md).
 
 ## Latest changes
 
-The last five builds on GitHub, newest first (Build 32 goes out with the next push). **State**: **Working** means seen working in a play test; **Needs testing** means built and checked by the compiler but not yet confirmed in game. Every earlier build is in **[CHANGELOG.md](CHANGELOG.md)**.
+The last five builds on GitHub, newest first. **State**: **Working** means seen working in a play test; **Needs testing** means built and checked by the compiler but not yet confirmed in game. Every earlier build is in **[CHANGELOG.md](CHANGELOG.md)**.
 
-### Build 32 (next push, not yet on GitHub): the game's own assets do the work
+### Build 32 (2026-12-07): the game's own assets do the work
 
 | Feature | State |
 | --- | --- |
@@ -148,7 +149,7 @@ confirmed in game; **Needs testing** means built but not yet confirmed.
 
 | Feature | What it does | State |
 | --- | --- | --- |
-| Heat | A meter per faction, shown as a percentage, in five stages (10, 25, 45 and 70 percent) that match the rank colours. The Heat speed setting (fast, normal, slow) makes gains and cooling bigger or smaller without changing the bar. Heat decides which ranks are about, how tough ordinary gangers are and who can be questioned. Hurting someone V has a lead on raises it a lot; killing ordinary gangers raises it a little (capped per minute). | Working |
+| Heat | A meter per faction, shown as a percentage, in five stages (10, 25, 45 and 70 percent) that match the rank colours. The Heat speed setting (fast, normal, slow) makes gains and cooling bigger or smaller without changing the bar. Heat decides which ranks are about, how tough ordinary gangers are and who can be questioned. Hurting someone V has a lead on raises it a lot; killing ordinary gangers raises it a little (capped per minute). Leave a gang alone for 12 game hours and it cools (1% every 6 game hours on its turf, 2% elsewhere, at Normal; sleeping counts) and sends no new hunts until you hurt one of theirs again; fighting off its hunts doesn't restart that wait. | Working (cooling and quiet gangs: Needs testing) |
 | Fixer heat texts | When a gang's heat changes stage, the fixer who knows that gang texts V: Wakako for the Tyger Claws, Regina for Maelstrom, the Scavengers and the Mox, Padre for the Valentinos, El Capitan for 6th Street, Mr. Hands for the Animals, Voodoo Boys and Barghest, Dakota for the Wraiths, Dino for Militech and the NCPD, Rogue for Arasaka (only fixers already in V's phone; Regina stands in). | Needs testing |
 | Street groups | Now and then a few of a local faction's gangers stand on the street (a circle or two knots facing in, named members up to the heat colour, never a head). They watch V when V comes near and only turn hostile if V provokes them. Most smoke, drink, use a phone, squat or lean on a bat (the game's own idles), stop to watch V and go back to it; with Street Cred presence some give up on the spot (hands up, kneel, cower). | Working (idles: Needs testing) |
 | Full heat | At 90 percent a faction puts a contract on V: hit squads, turf hostile on sight, sell-outs, dearer vendors, bounty hunters, hostages. It lifts below 70 percent. Ways down: lay low, a sit-down through a fixer, work for their enemies at war, give them a lead on a rival, send a defector home. | Working (parts) |
@@ -279,7 +280,8 @@ You play the game as normal. The mod reacts to what you do to gangers; there are
 - At a vendor, pick **Ask about the news** (free) or **Buy information** (a lead, 750 eddies, 600 from an informant,
   once a day each) from their choices, or **R** / **hold R** where the control hints show them. The more heat the gangs
   around them have, the likelier they won't talk.
-- Leads appear in CONTACTS. Track one and a cyan "!" appears on the map; select it and Track Waypoint for a route. Go there and the
+- Leads appear in CONTACTS. Track one and it becomes a journal quest with a quest pin on the map (with the Living City switch
+  **Journal jobs** off, a cyan "!" instead; select it and Track Waypoint for a route). Go there and the
   person is waiting with their people. Factions may also send you leads themselves, with a reward.
 
 **Heat and the street**
@@ -334,7 +336,7 @@ compact keyboard without Insert, Del or the page keys, bind those hotkeys to oth
 | End | A headline (`rn_dev_headline`) |
 | PgDn | An NCPD raid on the nearest raidable hideout (`rn_dev_raid`) |
 | `-` | The faction that hates V most goes to war with its main rival, then the streets move on once (`rn_dev_war`) |
-| (unbound) | Bind in the overlay if needed: `rn_hunt_now` (angriest nemesis hunts V now), `rn_promote` (climbs a rank), `rn_open_seat` (a head dies), `rn_boss_test` (next faction's head comes after V), `rn_dev_informants`, `rn_dev_standing` (+10 fear), `rn_world_tick` (one round of off-screen life), `rn_dev_text`, `rn_dev_drive` / `rn_dev_drive_bike` (drive test, log `drive test:`), `rn_dev_lucky` (next left-for-dead survives), `rn_dump` (every record to the log), `rn_clear` (delete every record in this save) |
+| (unbound) | Bind in the overlay if needed: `rn_hunt_now` (angriest nemesis hunts V now), `rn_promote` (climbs a rank), `rn_open_seat` (a head dies), `rn_boss_test` (next faction's head comes after V), `rn_dev_informants`, `rn_dev_standing` (+10 fear), `rn_world_tick` (one round of off-screen life), `rn_dev_text`, `rn_dev_drive` / `rn_dev_drive_bike` (drive test, log `drive test:`), `rn_dev_lucky` (next left-for-dead survives), `rn_dev_heat_text` (the fixer's text for a heat stage change of the angriest faction, now), `rn_dump` (every record to the log), `rn_clear` (delete every record in this save) |
 | (unbound) | `rn_hierarchy` / `rn_hierarchy_next`: old developer hierarchy window / next faction in it |
 
 ## Status
@@ -347,7 +349,7 @@ compact keyboard without Insert, Del or the page keys, bind those hotkeys to oth
 | 3 | A city that moves without V: wars, hideouts and turf, ties and revenge, betrayal, minds, rumours, news; full heat; stories; downed interrogation; talking to vendors; heat decides who is about | Mostly working in game; long-save performance check still to do |
 | 4 | NPC consistency (named-role NPCs keep an identity, remember V, hold opinions, talk and spread rumours; romance is one part), then polish and the Nexus release. Local AI and voice are out of scope | Built; people, texts and settings working, rest needs testing; Nexus release polish still to do |
 | 5 | Data layer (TweakXL files for wars, car lists, tuning and own records; an ArchiveXL archive for looks, idle spots and journal jobs) plus vehicles: hunts, clashes and gang traffic by car or bike, civilian traffic clean-up | Hunts by car working; Build 32 data layer built, needs testing |
-| 6 | Possible later: jack-in odds and burn-out risk that depend on V's Netrunner skill | Idea |
+| 6 | Jack-in odds that depend on V's Intelligence and cyberdeck | Done in Build 31 |
 
 Design notes and play test results: [docs/PHASE1.md](docs/PHASE1.md), [docs/PHASE2.md](docs/PHASE2.md), [docs/PHASE3.md](docs/PHASE3.md). Dev PC setup: [docs/SETUP.md](docs/SETUP.md).
 

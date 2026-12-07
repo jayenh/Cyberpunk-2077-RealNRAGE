@@ -7,7 +7,7 @@ How each system works is in `docs/` (PLAN, PHASE1 to PHASE5, LIVING_CITY).
 **State**: **Working**: seen working in a play test. **Needs testing**: built and checked by the compiler, not yet
 confirmed in game. **Replaced in Build N**: changed later, see that build. **Removed**: taken out.
 
-### Build 32 (next release, not yet on GitHub): the game's own assets do the work
+### Build 32 (2026-12-07): the game's own assets do the work
 
 | Feature | State |
 | --- | --- |

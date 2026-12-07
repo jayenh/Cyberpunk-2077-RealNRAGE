@@ -317,6 +317,15 @@ defector home). Laying low: per 6-game-hour turn after 12 quiet game hours, 2 po
 (doubled from 1 / 2, James 2026-12-07 23:14; `Heat.LayLowOnTurf` / `LayLowOffTurf`): fast 2% / 4%, normal 1% / 2%,
 slow 0.6% / 1.2% a turn. Gold (70%) to grey at normal: about 15 game days on their turf, 7.5 elsewhere. Sleeping and
 skipped time count: the world tick catches up missed hours, up to 24 a tick.
+Quiet gangs (James 23:16): once those 12 game hours have passed, the gang sends no new hunts until V hurts one of theirs
+again (`RNHeatRules.IsQuiet`, `Hunt.QuietAfterLayLow`); a hunt under way plays out, grudges are kept. Hunt fights
+(James 23:24): harm to what the gang sent (the hunt's people and their bodies, unless it was a camp or rescue V went
+to; gang traffic hostile on sight when V first hit it) adds heat but leaves `lastHurt` alone, logged `(hunt fight,
+timer kept)` (`RNHeatRules.GangsMove`, `Heat.HuntFightsKeepTimer`). Harm nobody saw adds nothing and wakes nobody.
+Fixer heat texts (James 23:03): a stage change, up or down, settles 3 game minutes, then the fixer who knows the gang
+(`RNFixer.Home`; Regina stands in for fixers V hasn't met) texts V from `tools/gen/dialogue.py` pools `HeatUp1-4` /
+`HeatDown0-3` per fixer (3 lines each, Regina 8 plus 3 stand-in lines), one per gang per game hour, never one of the
+fixer's last 3 lines for that change (`RNHeatTextRules`, `Heat.FixerTexts`).
 `RNHeatRules.SelfTest` checks the 1x / 5x / 10x gain ratios and that cooling is never slower than gains; the start-up
 log prints one line per speed with both.
 
