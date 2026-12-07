@@ -202,7 +202,9 @@ game folder. The previous install is in `_RealNRAGE_old\`.
 8. Gang traffic (play test 22:00): a gang car or bike that the mod sends (log `vehicle: bike for 1 (gang traffic, ...)`)
    now drives the game's own traffic lanes (log `... s, joining traffic`), with no off-road shortcuts. Hit it, or a rider,
    with a melee weapon: the riders turn on V at once (log `gang traffic: V hit the 6th Street bike (cause N), 1 rider(s)
-   hostile`).
+   hostile`). Gang traffic now comes about every 1.5 to 2 minutes when it rolls (60% every 90 s) and may start 40 m away.
+   Ramming: in your car, bump a gang car once (log `V's vehicle bumped the ... (1)`): nothing; bump it again within 15 s
+   (`(2)`): its riders turn on V. Start-up log: `gang traffic self-test passed`.
 
 ## 7. Languages and line tidy-up (step 7)
 

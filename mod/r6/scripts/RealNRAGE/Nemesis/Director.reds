@@ -2240,7 +2240,7 @@ public class NemesisDirector extends ScriptableSystem {
       gang = warHere[RandRange(0, ArraySize(warHere))];
     }
     let lane: Vector4;
-    if !this.RoadNear(vPos, 70.0, true, lane) {
+    if !this.RoadNear(vPos, RNGangTrafficRules.MinDistance(), true, lane) {
       RNLog("gang traffic: no road out of sight for the " + RNRules.FactionName(gang));
       return;
     }
@@ -5305,6 +5305,45 @@ public class NemesisDirector extends ScriptableSystem {
       let asNpc = npc as NPCPuppet;
       if IsDefined(asNpc) && asNpc.IsBoss() {
         BossHealthBarGameController.ReevaluateBossHealthBar(asNpc, player);
+      }
+    }
+  }
+
+  // A vehicle bumped another (Hooks/BumpHook.reds). V's vehicle bumping gang traffic twice within 15 s is ramming:
+  // its riders turn on V, as for a hit (James 22:04). One crash sends several events, so bumps a second apart count once.
+  public func OnVehicleBump(car: ref<VehicleObject>, other: ref<GameObject>) -> Void {
+    if ArraySize(this.m_arrivals) == 0 || !IsDefined(car) || !IsDefined(other) {
+      return;
+    }
+    let player = GetPlayer(this.GetGameInstance());
+    if !IsDefined(player) || !VehicleComponent.IsMountedToVehicle(this.GetGameInstance(), player) {
+      return;
+    }
+    let vCar = GetMountedVehicle(player);
+    if !IsDefined(vCar) {
+      return;
+    }
+    let gangCar: EntityID;
+    if vCar.GetEntityID() == other.GetEntityID() {
+      gangCar = car.GetEntityID();
+    } else if vCar.GetEntityID() == car.GetEntityID() {
+      gangCar = other.GetEntityID();
+    } else {
+      return;
+    }
+    let now = this.RealNow();
+    for a in this.m_arrivals {
+      if a.mode == 2 && !a.angry && a.car == gangCar {
+        let n = ArraySize(a.bumps);
+        if n > 0 && now - a.bumps[n - 1] < RNGangTrafficRules.BumpGap() {
+          return;
+        }
+        ArrayPush(a.bumps, now);
+        RNLog("gang traffic: V's vehicle bumped the " + RNRules.FactionName(a.gang) + (a.bike ? " bike" : " car") + " (" + ToString(ArraySize(a.bumps)) + ")");
+        if RNGangTrafficRules.Rammed(a.bumps, now) {
+          this.OnTrafficHit(car.GetEntityID() == gangCar ? car : other, RNCause.Unknown());
+        }
+        return;
       }
     }
   }
