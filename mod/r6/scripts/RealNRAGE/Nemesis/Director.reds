@@ -1966,14 +1966,16 @@ public class NemesisDirector extends ScriptableSystem {
 
   // A vehicle appears on the lane point and carries ids (mounted by TickArrivals). The people were already created at
   // the lane. mode: 0 to V, 1 to dest (a place), 2 gang traffic.
-  private func BeginArrival(ids: array<EntityID>, lane: Vector4, dest: Vector4, gang: CName, tag: CName, mode: Int32, opt bike: Bool) -> Void {
+  private func BeginArrival(ids: array<EntityID>, lane: Vector4, dest: Vector4, gang: CName, tag: CName, mode: Int32, opt bike: Bool, opt vehicle: TweakDBID) -> ref<RNArrival> {
     if ArraySize(ids) == 0 {
-      return;
+      return null;
     }
     let a = new RNArrival();
     a.bike = ArraySize(ids) == 1 && (bike || RandRange(0, 100) < 35);
     let b = new DynamicEntitySpec();
-    if a.bike {
+    if TDBID.IsValid(vehicle) {
+      b.recordID = vehicle;
+    } else if a.bike {
       b.recordID = RNData.Bike(gang);
     } else {
       let cars = RNData.Cars(gang);
@@ -2002,8 +2004,9 @@ public class NemesisDirector extends ScriptableSystem {
     }
     ArrayPush(this.m_arrivals, a);
     this.ScheduleArrivals();
-    RNLog("vehicle: " + (a.bike ? "bike" : "car") + " for " + ToString(ArraySize(a.riders)) + " (" + (mode == 0 ? "to V" : (mode == 1 ? "to a street group" : "gang traffic")) + ", "
+    RNLog("vehicle: " + (a.bike ? "bike" : "car") + " for " + ToString(ArraySize(a.riders)) + " (" + (mode == 0 ? "to V" : (mode == 1 ? "to a street group" : (mode == 3 ? "civilian traffic" : "gang traffic"))) + ", "
       + NameToString(gang) + "), " + FloatToStringPrec(Vector4.Distance(lane, dest), 0) + " m out");
+    return a;
   }
 
   private func ScheduleArrivals() -> Void {
@@ -2121,7 +2124,17 @@ public class NemesisDirector extends ScriptableSystem {
       }
       let driver = GameInstance.FindEntityByID(game, a.riders[0]) as ScriptedPuppet;
       let driverIn = IsDefined(driver) && VehicleComponent.IsMountedToVehicle(game, driver);
-      if (driverIn || t > 20.0) && a.mode == 2 && RNData.Int("Street.TrafficJoinLanes", 1) != 0 {
+      if a.mode == 3 && !driverIn && t > 12.0 {
+        // A civilian record that can't get on a bike: both go, and that record is not used again.
+        ArrayPush(this.m_civBad, a.riderRec);
+        for r in a.riders {
+          des.DeleteEntity(r);
+        }
+        des.DeleteEntity(a.car);
+        RNLog("civilian bikes: the rider never got on, removed (record skipped from now on)");
+        return true;
+      }
+      if (driverIn || t > 20.0) && a.mode >= 2 && RNData.Int("Street.TrafficJoinLanes", 1) != 0 {
         // Gang traffic joins the game's own traffic (the lanes, junctions and lights civilian cars use), as a taxi set
         // free does (DelamainTaxiComponent.GoToFreeRoam). Driving to a point cut corners and went off-road on bikes
         // (play test 22:00). Street.TrafficJoinLanes 0 brings back the drive-to-point.
@@ -2161,14 +2174,14 @@ public class NemesisDirector extends ScriptableSystem {
         return true;
       }
       let away = Vector4.Distance(car.GetWorldPosition(), vpos);
-      if a.mode == 2 {
-        // Gang traffic: on the road until far from V, or after a long time (the gangers go with it).
+      if a.mode >= 2 {
+        // Gang traffic and civilian bikes: on the road until far from V, or after a long time (the riders go with it).
         if (t > 60.0 && away > 220.0) || t > 480.0 {
           for r in a.riders {
             des.DeleteEntity(r);
           }
           des.DeleteEntity(a.car);
-          RNLog("vehicle: gang traffic removed");
+          RNLog(a.mode == 3 ? "civilian bikes: removed, " + FloatToStringPrec(away, 0) + " m from V" : "vehicle: gang traffic removed");
           return true;
         }
         return false;
@@ -2218,10 +2231,107 @@ public class NemesisDirector extends ScriptableSystem {
     return false;
   }
 
+  private func ArrivalsOf(mode: Int32) -> Int32 {
+    let n = 0;
+    for a in this.m_arrivals {
+      if a.mode == mode {
+        n += 1;
+      }
+    }
+    return n;
+  }
+
+  // Civilian riders: crowd records of the civilian kind, grown-ups, not light crowd (they can't drive); built once.
+  // Records seen to fail getting on a bike (m_civBad) are left out.
+  private let m_civRiders: array<TweakDBID>;
+  private let m_civBad: array<TweakDBID>;
+  private let m_nextCivBikeAt: Float;
+
+  private func CivRider() -> TweakDBID {
+    if ArraySize(this.m_civRiders) == 0 {
+      let drivers: array<TweakDBID>;
+      let others: array<TweakDBID>;
+      for record in TweakDBInterface.GetRecords(n"gamedataCharacter_Record") {
+        let c = record as Character_Record;
+        if IsDefined(c) && c.IsCrowd() && !c.IsChild() && !c.IsLightCrowd() && IsDefined(c.Affiliation())
+          && Equals(c.Affiliation().EnumName(), n"Civilian") && IsDefined(c.CharacterType()) && Equals(c.CharacterType().Type(), gamedataNPCType.Human) {
+          if IsDefined(c.Driving()) {
+            ArrayPush(drivers, c.GetID());
+          } else {
+            ArrayPush(others, c.GetID());
+          }
+        }
+      }
+      this.m_civRiders = ArraySize(drivers) > 0 ? drivers : others;
+      RNLog("civilian bikes: " + ToString(ArraySize(drivers)) + " civilian driver records, " + ToString(ArraySize(others)) + " other civilian crowd records; using " + ToString(ArraySize(this.m_civRiders)));
+    }
+    let n = ArraySize(this.m_civRiders);
+    let tries = 0;
+    while n > 0 && tries < 8 {
+      let id = this.m_civRiders[RandRange(0, n)];
+      if !ArrayContains(this.m_civBad, id) {
+        return id;
+      }
+      tries += 1;
+    }
+    let none: TweakDBID;
+    return none;
+  }
+
+  // Civilian bikes in the traffic (James 22:09): a roll every Traffic.CivBikeGapSeconds; a plain bike with a civilian rider
+  // starts on a lane out of V's sight and joins the game's own traffic, then goes once far from V.
+  private func TickCivBikes(core: ref<RealNRAGESystem>, vPos: Vector4) -> Void {
+    if this.RealNow() < this.m_nextCivBikeAt {
+      return;
+    }
+    this.m_nextCivBikeAt = this.RealNow() + RNCivBikeRules.GapSeconds();
+    if !RNCivBikeRules.On() || RandRange(0, 100) >= RNCivBikeRules.Percent() {
+      return;
+    }
+    let game = this.GetGameInstance();
+    let player = GetPlayer(game);
+    if !IsDefined(player) || player.IsInCombat() {
+      return;
+    }
+    let lc = RNLivingCity.Get(game);
+    let why = RNCivBikeRules.Why(true, this.ArrivalsOf(3), RNSpawnSpot.SafeHere(game, player), IsDefined(lc) && lc.StoryBusy());
+    if NotEquals(why, "") {
+      RNLog("civilian bikes: skipped, " + why);
+      return;
+    }
+    let rider = this.CivRider();
+    if !TDBID.IsValid(rider) {
+      RNLog("civilian bikes: skipped, no civilian rider record");
+      return;
+    }
+    let lane: Vector4;
+    if !this.RoadNear(vPos, RNCivBikeRules.MinDistance(), true, lane) {
+      RNLog("civilian bikes: skipped, no lane out of sight");
+      return;
+    }
+    let bikes = RNCivBikeRules.Bikes();
+    let bike = bikes[RandRange(0, ArraySize(bikes))];
+    let toV = Vector4.Normalize(vPos - lane);
+    let m = new DynamicEntitySpec();
+    m.recordID = rider;
+    m.position = new Vector4(lane.X + toV.X * 5.0, lane.Y + toV.Y * 5.0, lane.Z + 0.3, 1.0);
+    m.orientation = Quaternion.BuildFromDirectionVector(toV, new Vector4(0.0, 0.0, 1.0, 0.0));
+    m.persistState = false;
+    m.persistSpawn = false;
+    m.tags = [n"RealNRAGE", n"RealNRAGE.CivBike"];
+    let ids: array<EntityID>;
+    ArrayPush(ids, GameInstance.GetDynamicEntitySystem().CreateEntity(m));
+    let a = this.BeginArrival(ids, lane, vPos, n"Civilian", n"RealNRAGE.CivBike", 3, true, bike);
+    if IsDefined(a) {
+      a.riderRec = rider;
+      RNLog("civilian bikes: spawned at " + FloatToStringPrec(Vector4.Distance(lane, vPos), 0) + " m (" + ToString(this.ArrivalsOf(3)) + " near V)");
+    }
+  }
+
   // Gang traffic (James 14:46): now and then a gang car with two gangers drives the road around V and on, far away, then goes.
   // They are hostile to V but unaware, like a street group (the Street tag, see OnHuntAttached).
   private func TickTraffic(core: ref<RealNRAGESystem>, vPos: Vector4) -> Void {
-    if !core.VehiclesOn() || ArraySize(this.m_arrivals) > 2 || this.RealNow() < this.m_nextTrafficAt {
+    if !core.VehiclesOn() || ArraySize(this.m_arrivals) - this.ArrivalsOf(3) > 2 || this.RealNow() < this.m_nextTrafficAt {
       return;
     }
     let player = GetPlayer(this.GetGameInstance());
@@ -5155,6 +5265,7 @@ public class NemesisDirector extends ScriptableSystem {
     this.TickWar();
     this.TickDrive();
     this.TickTraffic(core, vPos);
+    this.TickCivBikes(core, vPos);
     // Log 20:45: a group that stayed 17 minutes held every hunt back. After 8 minutes a calm group (nobody turned on V) leaves too.
     let stale = this.m_hasStreet && !this.m_streetHostile && this.RealNow() - this.m_streetSince > 480.0;
     if !this.m_hasStreet || (Vector4.Distance(vPos, this.m_streetAt) < RNStreetRules.StreetGroupLeaveDistance() && !stale) {

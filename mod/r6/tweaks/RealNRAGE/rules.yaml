@@ -30,6 +30,14 @@ RealNRAGE.Street.TrafficMinDistance: 40
 # Ramming: this many bumps from V's vehicle within this many seconds turn a gang car's riders on V.
 RealNRAGE.Street.TrafficRamBumps: 2
 RealNRAGE.Street.TrafficRamSeconds: 15
+# Civilian bikes in the game's traffic (James 22:09): 1 on, 0 off. A roll every CivBikeGapSeconds (real) at CivBikePercent;
+# at most CivBikeMax near V; a plain bike (Kusanagi, Arch, Apollo) with a civilian rider starts on a lane out of sight at
+# least CivBikeMinDistance m away and joins the game's own traffic. None in safe places, combat or story scenes.
+RealNRAGE.Traffic.CivBikes: 1
+RealNRAGE.Traffic.CivBikeGapSeconds: 60
+RealNRAGE.Traffic.CivBikePercent: 50
+RealNRAGE.Traffic.CivBikeMax: 3
+RealNRAGE.Traffic.CivBikeMinDistance: 50
 # Gang traffic riders go for V only at this heat stage of their gang or more (or with a contract on V).
 RealNRAGE.Street.TrafficHostileStage: 2
 RealNRAGE.Street.WarBoostPercent: 160

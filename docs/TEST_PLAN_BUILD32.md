@@ -208,6 +208,11 @@ game folder. The previous install is in `_RealNRAGE_old\`.
 9. Enemy cooling (James 22:09): with a gang at some heat (say Maelstrom), kill several of its enemies (Tyger Claws) inside
    a minute. Maelstrom drops 1% for a named member or 0.5% for an ordinary one at Normal, and no more than 1% in that
    minute; the rest logs `heat: Maelstrom enemy cooling capped this minute (...)`.
+10. Civilian bikes (James 22:09): drive or walk around a city district for a few minutes. Start-up log: `civilian bikes
+   self-test passed`; first roll: `civilian bikes: N civilian driver records, ...`. About every two minutes
+   `civilian bikes: spawned at N m`, then `vehicle: driver is in after N s, joining traffic`: a plain bike with a civilian
+   rider rides with the other traffic (lanes, lights, no shortcuts), never in gang colours. Shoot near it: the rider
+   reacts like any civilian. Far away: `civilian bikes: removed`. Look for `the rider never got on` (a bad record).
 
 ## 7. Languages and line tidy-up (step 7)
 
