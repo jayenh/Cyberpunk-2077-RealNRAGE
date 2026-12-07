@@ -9,8 +9,11 @@ It is a ground-up rewrite, for Night City, of the design of the owner's RDR2 mod
 content is taken from the RDR2 mod or the mods it was built from** (enRAGE, RealNPCs): only the ideas carry over.
 See [docs/PLAN.md](docs/PLAN.md).
 
-> **Early development.** Playable for testing, not released. Back up your saves first. Found a problem? Open an issue
-> and attach the two log files named under [Reporting a problem](#reporting-a-problem).
+> **Early development: expect rough edges.** RealNRAGE is playable for testing, but it is a work in progress and not
+> yet released. Systems may not always behave the way they are described, some features are untested in the full game
+> (the tables below say which), and bugs, odd spawns and the occasional crash are to be expected. Please back up your
+> saves before you play. If something goes wrong, open an issue and attach the two log files named under
+> [Reporting a problem](#reporting-a-problem). Reports from other players make this better.
 
 **Contents:** [Latest changes](#latest-changes) · [Features](#features) · [Requirements](#requirements) ·
 [Installation](#installation) · [Playing](#playing) · [Settings](#settings) · [Developer keys](#developer-keys-cyber-engine-tweaks) ·
@@ -34,6 +37,12 @@ The newest builds, newest first. **Needs testing** means built and checked by th
 | **Jack-in odds** follow V's Intelligence and cyberdeck | Needs testing |
 | **NCPD that picks sides**: raids on gangs that do not pay, and a paid tip-off in CONTACTS | Needs testing |
 | **Corp crackdowns** on gangs at war with Arasaka or Militech | Needs testing |
+| **Quest-aware spawns**: hunts, lead camps and street groups wait while you are actively on a main or side quest objective; a quest that is only tracked as "go here to start" does not hold anything back | Needs testing |
+| **Crew arrive on a call**: in about 6 of 10 hunts a crew member texts "I'm on my way" in their gang's voice, then turns up about 10 seconds later | Needs testing |
+| **Escapes always survive**: a cloaked ganger who gets away lives, hardened and adapted to what hurt them | Needs testing |
+| **Vendors greet you**: step up to a vendor and they may say something first (what they remember of you, the district's mood or the latest news) | Needs testing |
+| **Respec uses the game's own reset**, so perks refund properly and looted cyberware capacity is kept | Needs testing |
+| **Fixes**: a fixer lead is never the person you just beat (it paid out at once), interrogation hints wrap, no hunts or prompts while you play Johnny, news no longer reports promotions, settings pages have a page bar | Needs testing |
 
 Details and decisions: [docs/LIVING_CITY.md](docs/LIVING_CITY.md). Every part has a switch in CONTACTS > Settings > Living City switches.
 

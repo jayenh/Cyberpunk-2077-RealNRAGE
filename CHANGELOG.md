@@ -12,6 +12,10 @@ Branch `living-city/lc1`. Full description and decisions in `docs/LIVING_CITY.md
 - Event kinds 46 to 51 (Wake, Raid, Crackdown, TipOff, PrivateContract, BackupCalled). New saved arrays are capped and start empty.
 - "will remember you" shows for rank 2+ only. Dev keys `rn_dev_headline`, `rn_dev_contract`, `rn_dev_raid`.
 - `rules.yaml` gets `RealNRAGE.LC.*` tunables.
+- Quest-aware gate: hunts, lead camps and street groups wait only while V is on an active main or side quest objective (`RNLivingCity.StoryBusy`).
+- Crew come on 60% of hunts, as a text in their gang's voice (13 pools in `tools/gen/dialogue.py`), 10 s before they spawn. Gangers who cloak and escape survive without a roll and adapt.
+- Vendors greet V unprompted from the talk prompt (the interaction-layer hooks never fire for vendors); subtitle names are resolved.
+- Respec runs the game's own `ResetNewPerks` and `ResetAttributes` (with its `CanSellNewPerks` check). A fixer lead is never the member just downed. Fear panel hints wrap. No hunts or prompts while V is a replacer (Johnny). News no longer reports step-ups. SETTINGS has a page bar.
 
 ## Build 30 (2026-12-06): faster ticks, smaller saves, dead code removed
 
