@@ -190,8 +190,10 @@ game folder. The previous install is in `_RealNRAGE_old\`.
    - **In the log:** `job watch: bounty job on NAME failed (killed in a feud)` or `... done (...)`.
 5. Notification key: Settings > Controls shows Open notification = T and Pocket radio = Z. Accept a fixer's job:
    T on the new-mission pop-up tracks it and Z no longer clashes.
-6. Fear panel wording: look at a downed ganger. The panel at the bottom left says `[F] Interrogate     [Hold F] Jack in`
-   (no more "Ask"); after a refusal the second line says "scare them more to interrogate again".
+6. Questioning on the crouch key (James 21:00): look at a downed ganger. The panel at the bottom left says
+   `[C] Interrogate     [Hold C] Jack in` (no more "Ask"), and the hints on the right show C. Tap C: V crouches and asks.
+   Hold C (under half a second): V crouches and jacks in. Press C again to stand. Away from a downed ganger, C only
+   crouches as normal. After a refusal the second line says "scare them more to interrogate again".
 7. Fixer offer caps: take a fixer's job and keep downing gangers. No second offer comes while it is open; the log shows
    `jobs: offer skipped, a fixer job is still open`. After it is paid or failed, the next offer waits at least 90 game
    minutes (`too soon after the last offer`), the same fixer 3 game hours (`this fixer is resting`), and no more than 3

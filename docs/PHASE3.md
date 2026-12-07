@@ -161,7 +161,7 @@ After Shadow of Mordor: fewer, more memorable enemies whose history with V carri
 ## Intel from downed gangers (James, 12:23)
 
 Look at a ganger who is down but alive (knocked out, not dead), within 2.5 m, out of combat and on foot: the game's own
-game's control hints on the right show **[F] Interrogate** and **[Hold F] Jack in** (after a refusal only Jack in is offered, James 14:36) (`Nemesis/Downed.reds`; James
+game's control hints on the right show **[C] Interrogate** and **[Hold C] Jack in** (the crouch key, James 21:00; it was F) (after a refusal only Jack in is offered, James 14:36) (`Nemesis/Downed.reds`; James
 12:59). A first try in the choice widget on R fought the game's [R] Pick Up Body prompt and flickered. F does nothing
 else on a body, and it is the grab key elsewhere.
 
@@ -208,7 +208,7 @@ From the play tests between 12:17 and 13:26.
 | Found | Fix |
 | --- | --- |
 | The "is down / make sure" message guided the player | Removed: V only sees them drop (James: never guide the player) |
-| The downed-ganger prompt on R flickered against the game's [R] Pick Up Body | **[F] Interrogate / [Hold F] Jack in** in the game's control hints on the right |
+| The downed-ganger prompt on R flickered against the game's [R] Pick Up Body | **[C] Interrogate / [Hold C] Jack in** (was F) in the game's control hints on the right |
 | R and F prompts did nothing | The game sends no press event for these actions: a tap acts on release, a hold on the game's own hold-complete event (0.3 s) |
 | Vendor choices inside a scene conversation (Claire) couldn't be picked and vanished on scroll | Such vendors show **[R]** news / **[Hold R]** information in the control hints instead |
 | Vendor talk had no visible lines | The mod draws its own subtitle line on the HUD |
@@ -250,8 +250,8 @@ Decisions:
 ## Fear and intimidation (James 14:01, 15:43, 16:04)
 
 > **To rework later (James 20:44, 2026-12-07):** the whole questioning system on downed gangers (fear panel,
-> Interrogate / Jack in / Recruit, their keys and odds) is to be reworked later in the project. Keys today: [F]
-> Interrogate, [Hold F] Jack in, [1] Recruit; F is also the game's loot key on the body.
+> Interrogate / Jack in / Recruit, their keys and odds) is to be reworked later in the project. Keys today: [C]
+> Interrogate, [Hold C] Jack in (the game's crouch toggle, so V crouches too; James 21:00), [1] Recruit.
 
 Looking at a downed ganger in reach shows a panel at the bottom left (`Nemesis/Fear.reds`, rules in `Core/Fear.reds`):
 the ganger's name, a fear meter (0 to 100) and one word for how likely they are to talk. The chance is shown as words,
@@ -268,10 +268,10 @@ a plain ganger's entity hash), the same every time V meets them (`RNFearProfile`
 | What each can ever add | Aiming at most 8 to 33, hits 6 to 31, chrome 4 to 19, per person. Pointing a gun and waiting only gets so far. |
 | Resistance | 10 per rank, up to 25 for their own loyalty, up to 20 for how much they hate V, +20 for a deep grudge (hate 60 or more), -10 if V once spared them. |
 | Chance | fear - resistance + 30, between 5% and 95%. |
-| Never talk | 8% of plain gangers and 4% more per rank can't be broken: the chance is always 0. Only Hold F (jack in) works on them. |
+| Never talk | 8% of plain gangers and 4% more per rank can't be broken: the chance is always 0. Only Hold C (jack in) works on them. |
 | Threats | Aiming a weapon at them (about 2.5 a second on average), a cyberarm out (Mantis Blades, Gorilla Arms, Nanowires, Projectile Launcher: about 1.8 a second), each hit (4 to 14). Fear cools 0.6 a second toward where it started. |
-| [F] Interrogate | One roll at the chance shown. A refusal costs 10 fear and shuts the ask until fear has risen 12 above where it was; [Hold F] Jack in is always there. |
-| [Hold F] Jack in | Unchanged: always talks, the burnout risk applies. |
+| [C] Interrogate | One roll at the chance shown. A refusal costs 10 fear and shuts the ask until fear has risen 12 above where it was; [Hold C] Jack in is always there. |
+| [Hold C] Jack in | Unchanged: always talks, the burnout risk applies. |
 | Breaking | A captive in the BREAKING band who talks also gives one extra: their eddies (100 a rank + 0-99), the place the faction keeps its cash (350 a rank + up to 297, paid at once), or the number of guards at the lead's hideout (the camp really has that many). |
 
 Not built yet: a spoken threat key, shots fired near them, a non-lethal quickhack, surrender, and the reaction of nearby
@@ -293,7 +293,7 @@ Their dossier line reads, for example, "Came back with shielded synapses and a r
 | --- | --- |
 | Gun shots did nothing | Every shot V fires while looking at the captive counts like a hit (4 to 14 times how they take hits, same cap). Counted from the player's right-hand weapon state going to Shoot. |
 | A melee hit killed them | A melee blow (Melee, QuickMelee, StrongMelee, Direct) on the captive the panel is on is flagged `DealNoDamage` (`Hooks/HitHook.reds`): it frightens, it doesn't hurt. Shots still can kill. |
-| F is also the loot key | Chosen by James: the panel and F / Hold F only appear for a body with nothing left to loot (`ScriptedPuppet.IsContainer()` false). V loots first, then asks. |
+| F is also the loot key (moved to C, James 21:00) | Chosen by James: the panel and F / Hold F only appear for a body with nothing left to loot (`ScriptedPuppet.IsContainer()` false). V loots first, then asks. |
 
 
 ### Heat pace and loot hold (James 16:24-16:26)

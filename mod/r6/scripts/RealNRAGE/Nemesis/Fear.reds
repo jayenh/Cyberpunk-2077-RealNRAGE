@@ -98,7 +98,7 @@ public class RNFearPanel extends inkLogicController {
   }
 
   // band: 0 holding out, 1 wavering, 2 breaking.
-  public func Update(name: String, fear: Float, band: Int32, canAsk: Bool, askAgain: Bool) -> Void {
+  public func Update(name: String, fear: Float, band: Int32, canAsk: Bool, askAgain: Bool, key: String) -> Void {
     this.m_name.SetText(StrUpper(name));
     let w = MaxF(1.0, RNFearPanel.BarWidth() * ClampF(fear, 0.0, 100.0) / 100.0);
     this.m_fill.SetSize(new Vector2(w, 14.0));
@@ -114,16 +114,16 @@ public class RNFearPanel extends inkLogicController {
     this.m_word.SetTintColor(colour);
     this.m_word.SetText(RNFearRules.BandWord(band));
     if canAsk {
-      this.m_hint.SetText("[F] Interrogate     [Hold F] Jack in");
+      this.m_hint.SetText("[" + key + "] Interrogate     [Hold " + key + "] Jack in");
       this.m_hint2.SetText("Aim at them or show chrome to scare them. Don't shoot or hit: they are barely alive");
     } else if band >= 3 {
-      this.m_hint.SetText("[Hold F] Jack in");
+      this.m_hint.SetText("[Hold " + key + "] Jack in");
       this.m_hint2.SetText("They will not talk, whatever you do to them");
     } else if askAgain {
-      this.m_hint.SetText("[Hold F] Jack in");
+      this.m_hint.SetText("[Hold " + key + "] Jack in");
       this.m_hint2.SetText("They refused: scare them more to interrogate again");
     } else {
-      this.m_hint.SetText("[Hold F] Jack in");
+      this.m_hint.SetText("[Hold " + key + "] Jack in");
       this.m_hint2.SetText("");
     }
     this.m_root.SetVisible(true);
