@@ -25,6 +25,13 @@ RealNRAGE.Street.WarBoostPercent: 160
 RealNRAGE.Street.WarPickPercent: 65
 RealNRAGE.Street.WarCooldownPercent: 60
 
+# Our own records (Core/OwnRecords.reds, needs TweakXL): survivors' tactics weapons and gang-head boss bodies under the
+# gang's own name. 0 = use the game's records as before.
+RealNRAGE.Records.Own: 1
+# Gang vehicles keep their gang colours: 1 = the faction's own livery copies (Core/TrafficTweak.reds) come first;
+# 0 = only the lists below.
+RealNRAGE.Cars.UseLiveries: 1
+
 # Cars a faction parks at the kerb (Settings > Gang vehicles). Add or swap any Vehicle record. A faction without a list
 # of its own uses RealNRAGE.Cars.Default.
 RealNRAGE.Cars.Default: [ Vehicle.v_standard2_archer_quartz, Vehicle.v_standard2_makigai_maimai, Vehicle.v_standard2_thorton_colby, Vehicle.v_standard2_villefort_cortes, Vehicle.v_standard2_archer_hella, Vehicle.v_standard25_mahir_supron ]

@@ -3,8 +3,22 @@ module RealNRAGE.Core
 // "New chrome": the game's own character records per gang, by tier (1 plain ganger .. 4 elite; Tyger Claws also 5)
 // and body (female records end in _wa/_wba). Picked from the game's record names by their tier markers
 // (grunt1/grunt2, _rare, _elite). The director checks each record exists before using one.
+// Data layer: the same lists are written to r6/tweaks/RealNRAGE/chrome.yaml (RealNRAGE.Chrome.<Gang>.T<tier><M|F>), so
+// players can edit them; the built-in lists below are the fallback when TweakXL is absent or a list is missing.
 public abstract class RNChrome {
   public static func Tier(gang: CName, tier: Int32, female: Bool) -> array<TweakDBID> {
+    let data = TweakDBInterface.GetForeignKeyArray(TDBID.Create(RNChrome.DataKey(gang, tier, female)));
+    if ArraySize(data) > 0 {
+      return data;
+    }
+    return RNChrome.BuiltIn(gang, tier, female);
+  }
+
+  public static func DataKey(gang: CName, tier: Int32, female: Bool) -> String {
+    return "RealNRAGE.Chrome." + NameToString(gang) + ".T" + ToString(tier) + (female ? "F" : "M");
+  }
+
+  public static func BuiltIn(gang: CName, tier: Int32, female: Bool) -> array<TweakDBID> {
     if Equals(gang, n"TygerClaws") && tier == 1 && !female {
       return [t"Character.lch_tyger_claws_biker1_melee1_baseball_ma", t"Character.lch_tyger_claws_biker1_melee1_tireiron_ma", t"Character.lch_tyger_claws_biker1_ranged1_nue_ma", t"Character.lch_tyger_claws_biker1_ranged1_saratoga_ma"];
     }

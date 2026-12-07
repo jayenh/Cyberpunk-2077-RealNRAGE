@@ -1261,8 +1261,9 @@ public class NemesisDirector extends ScriptableSystem {
   }
 
   // ---- Living City LC3b: adaptive tactics ----
-  // A survivor changes how they fight by how V downed them. Spike S7 showed giving an NPC a weapon is unreliable, so the
-  // choices are stat-only (the spec's fallback): closing in = faster and tougher, keeping range = better aim,
+  // A survivor changes how they fight by how V downed them. Spike S7 showed giving an NPC a weapon at run time is
+  // unreliable, so the weapon comes from our own record copies (a shotgun to close in, a rifle to keep range; picked
+  // in SpawnHunt, Core/OwnRecords.reds) and the rest is stats: closing in = faster and tougher, keeping range = better aim,
   // a hack = a netrunner escort, fire/shock/toxin = an antidote (more resistance), explosion = blast plating.
   private func ApplyTactics(npc: ref<ScriptedPuppet>, rec: ref<NemesisRecord>) -> Void {
     let lc = RNLivingCity.Get(npc.GetGame());
@@ -1919,7 +1920,7 @@ public class NemesisDirector extends ScriptableSystem {
     a.bike = ArraySize(ids) == 1 && RandRange(0, 100) < 35;
     let b = new DynamicEntitySpec();
     if a.bike {
-      b.recordID = Equals(gang, n"TygerClaws") ? t"Vehicle.v_sportbike2_arch_tyger" : t"Vehicle.v_sportbike3_brennan_apollo";
+      b.recordID = RNData.Bike(gang);
     } else {
       let cars = RNData.Cars(gang);
       b.recordID = cars[RandRange(0, ArraySize(cars))];
@@ -2212,7 +2213,7 @@ public class NemesisDirector extends ScriptableSystem {
     let v = player.GetWorldPosition();
     let b = new DynamicEntitySpec();
     let cars = RNData.Cars(n"TygerClaws");
-    b.recordID = bike ? t"Vehicle.v_sportbike2_arch_tyger" : cars[0];
+    b.recordID = bike ? RNData.Bike(n"TygerClaws") : cars[0];
     b.position = new Vector4(road.point.X, road.point.Y, road.point.Z + 0.5, 1.0);
     b.orientation = Quaternion.BuildFromDirectionVector(Vector4.Normalize(v - road.point), new Vector4(0.0, 0.0, 1.0, 0.0));
     b.persistState = false;
@@ -4185,6 +4186,16 @@ public class NemesisDirector extends ScriptableSystem {
         RNLog("boss: " + rec.Name() + " fights as " + TDBID.ToStringDEBUG(boss));
       } else {
         RNLog("boss: no boss body for " + NameToString(rec.gang) + (rec.female ? " (female)" : " (male)") + ", " + rec.Name() + " keeps his own record");
+      }
+    } else {
+      // A survivor's tactics bring the weapon for them (Core/OwnRecords.reds): our copy of his record, same body and look.
+      let lc = RNLivingCity.Get(this.GetGameInstance());
+      if IsDefined(lc) && lc.On(RNLC.Adaptive()) {
+        let armed = RNOwnRecords.ForTactics(rec);
+        if armed != rec.recordID {
+          spec.recordID = armed;
+          RNLog("tactics: " + rec.Name() + " comes armed as " + TDBID.ToStringDEBUG(armed));
+        }
       }
     }
     this.m_bossTest = false;

@@ -589,6 +589,7 @@ public class RNStreetSystem extends ScriptableSystem {
   public func OnAttach() -> Void {
     // The street rules' own self-test runs inside RNRules.SelfTest (Core/System.reds OnAttach).
     RNLog("traffic rules self-test: " + (RNTrafficRules.SelfTest() ? "all passed" : "FAILED"));
+    RNLog("own records self-test: " + (RNOwnRecords.SelfTest() ? "all passed" : "FAILED"));
   }
 
   private func Now() -> Float {
