@@ -163,6 +163,7 @@ public class RNLivingCity extends ScriptableSystem {
     RNTurfLook.SelfTest();
     RNNight.SelfTest();
     RNContract.SelfTest();
+    RNIntelMode.SelfTest();
   }
 
   // ---- switches ----

@@ -3302,12 +3302,12 @@ public class NemesisDirector extends ScriptableSystem {
       // James 16:41: a jack-in guarantees nothing. A burnout gives no intel at all; with no burnout, the higher they
       // stand the likelier the ICE keeps what they know from V.
       let burn = RandRange(0, 100);
-      let risk = RNIntelMode.BurnoutPercent(rank);
+      let risk = RNJackSkill.Burnout(game, rank);
       burned = burn < risk;
       RNLog("jack-in burnout roll " + ToString(burn) + " < " + ToString(risk) + "?");
       if !burned {
         let got = RandRange(0, 100);
-        let chance = RNIntelMode.JackInIntelPercent(rank);
+        let chance = RNJackSkill.Intel(game, rank);
         jackIntel = got < chance;
         RNLog("jack-in intel roll " + ToString(got) + " < " + ToString(chance) + "?");
         if !jackIntel {
