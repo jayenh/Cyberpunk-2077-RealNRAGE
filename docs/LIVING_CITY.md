@@ -39,7 +39,8 @@ phone, vendors, prices), not mod windows. Nothing here was compiled in game: the
 - Crowd variety beyond our own spawns (spike S9 fallback: the game's crowd is untouched).
 - Wakes use plain gangers, not named members; no lead shard on aftermath bodies; no NEWS tag in the WORLD feed.
 - Gang gear bonus for gangs allied with a corp; new epithets for adaptations.
-- Gang vehicles reacting to weapon hits and the "2 bumps in 15 s" ramming rule; gang cars following traffic rules (vehicles stay experimental).
+- Built since (play test 22:00, James 22:04): gang traffic reacts to any hit and to ramming (2 bumps in 15 s), and joins the game's own traffic lanes.
+- Built (James 22:09): civilian motorbikes in the game's traffic, added by the mod (`TickCivBikes`), as the traffic mix itself is world data.
 - Backup arrives 70-110 m out (not 150 m) from a road or foot spot out of sight; the car option needs "Gang vehicles" on.
 - The road-spawn bug (enemies standing on roads) belongs to the main build thread; the spawn code here uses the same `RoadNear` checks.
 

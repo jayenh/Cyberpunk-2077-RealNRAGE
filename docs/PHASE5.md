@@ -45,3 +45,24 @@ Built in Build 21 (2026-12-06), in game testing pending; steps 1 to 3 are done, 
 - **Built:** `Core/TrafficTweak.reds`, a TweakXL `ScriptableTweak` (compiled only where TweakXL is installed, `@if(ModuleExists("TweakXL"))`). When TweakXL applies tweaks it finds every `Vehicle.v_*` record named like a gang livery (`_tyger`, `_tyger_claw`, `_corpo`, other gang suffixes) whose plain twin exists, and copies the twin's appearance, template, display name, UI data, tags and affiliation onto it. Civilian traffic can no longer show gang liveries; the Tyger sport bikes become the plain Kusanagi and Arch, so civilians ride plain bikes. Police, quest (`q`/`sq`/`mq`), saved (`cs_`) and hackable copies are left alone. Switch off with `RealNRAGE.Traffic.CleanGangLivery: 0` in `rules.yaml` and restart.
 - Side effect: the game's own gang NPCs in those liveries look plain too (their cars were the same records).
 - Unverified in game: that TweakXL accepts `SetFlat` on existing vehicle records at this point and that the game builds traffic from the changed records. The log line `traffic tweak: N gang-livery vehicle records now look like their plain versions` and the census (now with affiliations) show whether it worked.
+
+## Build 32: the data layer build (2026-12-07)
+
+James's picks (17:28): existing fixers first for texts; journal jobs replace the lead pin and the on-screen notices;
+name-free line pools first, a text-swap hook later. Every feature was weighed as script, data or a mix.
+
+| Step | Built | Data or script | Why |
+| --- | --- | --- | --- |
+| 1 | Own records: livery copies, weapon copies for adapted survivors, boss bodies, chrome lists | Data (TweakXL), script picks | The engine paints and equips from records; swapping weapons at run time was unreliable (S7) |
+| 2 | Asset pipeline (`tools/assets`, `tools/pack.ps1`); ArchiveXL required | Data | Looks, workspots and journal entries are resources, not records |
+| 3 | Looks shared per gang and body; faces kept on promotion | Data, script checks | The engine picks looks from the template; script only chooses and checks |
+| 4 | Street life idles, a kneeling hostage, giving up | Mix: an anchor entity of ours carries the game's workspots; script plays them | No new animation; each workspot kept only for rigs that hold every idle it loops (the D2 T-pose lesson) |
+| 5 | Props at scenes and held hideouts | Script (vanilla templates by path) | Nothing to author; graffiti left out (no effect of its own) |
+| 6 | Journal jobs and fixer phone threads | Mix: journal entries in data, script switches them | Journal text is fixed at build time, so lines are name-free; who and where are on the pin and in our menus |
+| 7 | Every game language, line checks, test keys | Data (onscreens per language) | English fallback so no language sees bare keys; see LOCALIZATION.md |
+
+Not built: scars and bandages on survivors (new mesh components, needs authoring and in-game checks); a text-swap
+hook for named journal lines (later, per James's pick). Interrogation poses cannot play on downed captives (the
+game's defeated state), so poses are used for hostages and for giving up instead.
+
+Test plan: [TEST_PLAN_BUILD32.md](TEST_PLAN_BUILD32.md).

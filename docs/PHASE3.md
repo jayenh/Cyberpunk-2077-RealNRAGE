@@ -161,7 +161,7 @@ After Shadow of Mordor: fewer, more memorable enemies whose history with V carri
 ## Intel from downed gangers (James, 12:23)
 
 Look at a ganger who is down but alive (knocked out, not dead), within 2.5 m, out of combat and on foot: the game's own
-game's control hints on the right show **[F] Interrogate** and **[Hold F] Jack in** (after a refusal only Jack in is offered, James 14:36) (`Nemesis/Downed.reds`; James
+game's control hints on the right show **[5] Interrogate** and **[Hold 5] Jack in** (James 22:00; it was F, then C) (after a refusal only Jack in is offered, James 14:36) (`Nemesis/Downed.reds`; James
 12:59). A first try in the choice widget on R fought the game's [R] Pick Up Body prompt and flickered. F does nothing
 else on a body, and it is the grab key elsewhere.
 
@@ -186,7 +186,7 @@ doesn't come back until two thirds of its pool has been used.
 
 | | |
 | --- | --- |
-| News | 100 eddies. One thing V hasn't heard yet: who is hunting V, a contract on V, how the local gang feels about V, or the last 72 game hours of the world (V's kills, feud kills, step-ups, arrests, wars, hideouts changing hands, betrayals, defections). News about the gangs around here comes up 70% of the time when there is some. Nothing new: free. |
+| News | Free (was 100 eddies; James 2026-12-07: it gives no lead). One thing V hasn't heard yet: who is hunting V, a contract on V, how the local gang feels about V, or the last 72 game hours of the world (V's kills, feud kills, step-ups, arrests, wars, hideouts changing hands, betrayals, defections). News about the gangs around here comes up 70% of the time when there is some. Nothing new: free. |
 | Information | A lead (rank 2 to 4, never the head) on the hottest gang around here if they have one, else on the gang that hates V most. 750 eddies, 600 from an informant; one per vendor per game day. The lead is exposed and gets a hideout; track it in CONTACTS. Nothing to sell: free. |
 | Refusal | 5% + 12% per heat stage of the hottest gang here, +25% if that gang has a contract on V, minus like/4, fear/5, and 15% for an informant (0 to 90%). A vendor who refused stays shut for 2 game hours. Nothing is paid. |
 
@@ -196,6 +196,10 @@ Decisions:
 3. **Never a word about someone V thinks is dead** (hidden survivals stay hidden), and no news from before 72 h.
 4. **Our choices are added beside the game's own** in the widget (also for the downed prompt now), never replacing them.
 5. **Talking counts as a visit**, so vendors V talks to get to know V and can become informants.
+6. **Tried and dropped (2026-12-07): our own group in the vendor's choice box.** A throwaway test put **Ask about the news**
+   and **Buy information** as a separate group (titled with the vendor's role) under the vendor's own line ("Could use a
+   drink"). In game it showed, but it did not work: it sat beside the vendor's own choice with its own F, and could not
+   be used (James 22:39). The test was removed and never committed; vendors stay on the behaviour above. Revisit later.
 
 Checked in the game: `Character_Record.VendorID()` finds vendors in the world, and the [R] fallback works at the
 Afterlife (13:18: news bought, charged). Not checked yet: which layers ordinary vendors raise (`talk: vendor ... layer`
@@ -208,7 +212,7 @@ From the play tests between 12:17 and 13:26.
 | Found | Fix |
 | --- | --- |
 | The "is down / make sure" message guided the player | Removed: V only sees them drop (James: never guide the player) |
-| The downed-ganger prompt on R flickered against the game's [R] Pick Up Body | **[F] Interrogate / [Hold F] Jack in** in the game's control hints on the right |
+| The downed-ganger prompt on R flickered against the game's [R] Pick Up Body | **[5] Interrogate / [Hold 5] Jack in** (was F, then C) in the game's control hints on the right |
 | R and F prompts did nothing | The game sends no press event for these actions: a tap acts on release, a hold on the game's own hold-complete event (0.3 s) |
 | Vendor choices inside a scene conversation (Claire) couldn't be picked and vanished on scroll | Such vendors show **[R]** news / **[Hold R]** information in the control hints instead |
 | Vendor talk had no visible lines | The mod draws its own subtitle line on the HUD |
@@ -249,6 +253,10 @@ Decisions:
 
 ## Fear and intimidation (James 14:01, 15:43, 16:04)
 
+> **To rework later (James 20:44, 2026-12-07):** the whole questioning system on downed gangers (fear panel,
+> Interrogate / Jack in / Recruit, their keys and odds) is to be reworked later in the project. Keys today: [5]
+> Interrogate, [Hold 5] Jack in (the game's Keyboard_5 action: keyboard only, no controller button; James 22:00), [1] Recruit.
+
 Looking at a downed ganger in reach shows a panel at the bottom left (`Nemesis/Fear.reds`, rules in `Core/Fear.reds`):
 the ganger's name, a fear meter (0 to 100) and one word for how likely they are to talk. The chance is shown as words,
 not a number: **HOLDING OUT** (chance under 35%), **WAVERING** (35 to 64%), **BREAKING** (65% or more), and
@@ -264,10 +272,10 @@ a plain ganger's entity hash), the same every time V meets them (`RNFearProfile`
 | What each can ever add | Aiming at most 8 to 33, hits 6 to 31, chrome 4 to 19, per person. Pointing a gun and waiting only gets so far. |
 | Resistance | 10 per rank, up to 25 for their own loyalty, up to 20 for how much they hate V, +20 for a deep grudge (hate 60 or more), -10 if V once spared them. |
 | Chance | fear - resistance + 30, between 5% and 95%. |
-| Never talk | 8% of plain gangers and 4% more per rank can't be broken: the chance is always 0. Only Hold F (jack in) works on them. |
+| Never talk | 8% of plain gangers and 4% more per rank can't be broken: the chance is always 0. Only Hold 5 (jack in) works on them. |
 | Threats | Aiming a weapon at them (about 2.5 a second on average), a cyberarm out (Mantis Blades, Gorilla Arms, Nanowires, Projectile Launcher: about 1.8 a second), each hit (4 to 14). Fear cools 0.6 a second toward where it started. |
-| [F] Ask | One roll at the chance shown. A refusal costs 10 fear and shuts the ask until fear has risen 12 above where it was; [Hold F] Jack in is always there. |
-| [Hold F] Jack in | Unchanged: always talks, the burnout risk applies. |
+| [5] Interrogate | One roll at the chance shown. A refusal costs 10 fear and shuts the ask until fear has risen 12 above where it was; [Hold 5] Jack in is always there. |
+| [Hold 5] Jack in | Unchanged: always talks, the burnout risk applies. |
 | Breaking | A captive in the BREAKING band who talks also gives one extra: their eddies (100 a rank + 0-99), the place the faction keeps its cash (350 a rank + up to 297, paid at once), or the number of guards at the lead's hideout (the camp really has that many). |
 
 Not built yet: a spoken threat key, shots fired near them, a non-lethal quickhack, surrender, and the reaction of nearby
@@ -289,12 +297,37 @@ Their dossier line reads, for example, "Came back with shielded synapses and a r
 | --- | --- |
 | Gun shots did nothing | Every shot V fires while looking at the captive counts like a hit (4 to 14 times how they take hits, same cap). Counted from the player's right-hand weapon state going to Shoot. |
 | A melee hit killed them | A melee blow (Melee, QuickMelee, StrongMelee, Direct) on the captive the panel is on is flagged `DealNoDamage` (`Hooks/HitHook.reds`): it frightens, it doesn't hurt. Shots still can kill. |
-| F is also the loot key | Chosen by James: the panel and F / Hold F only appear for a body with nothing left to loot (`ScriptedPuppet.IsContainer()` false). V loots first, then asks. |
+| F is also the loot key (moved to C at 21:00, then 5 at 22:00) | Chosen by James: the panel and F / Hold F only appear for a body with nothing left to loot (`ScriptedPuppet.IsContainer()` false). V loots first, then asks. |
 
 
 ### Heat pace and loot hold (James 16:24-16:26)
 - Heat builds at half speed: `RNStreetSystem.Shift` halves fear gained and respect lost (rounded up, so a small gain still counts). Lay-low cooling is halved too (`RNHeatRules.CoolPerTurn` 1 on their turf, 2 elsewhere). Positive respect is untouched.
-- Loot hold: `Hooks/LootHoldHook.reds` clears the game's loot choices ("Loot" and the "QualityRange_*" layers) on a downed nemesis-faction ganger until V has talked, jacked in or been refused (`NemesisDirector.WithholdLoot`). The fear panel and F / Hold F now show regardless of loot. Unverified in game: whether the loot prompt reappears at once after the interaction. Delete the hook file to undo.
+- Loot hold: `Hooks/LootHoldHook.reds` clears the game's loot choices ("Loot" and the "QualityRange_*" layers) on a downed nemesis-faction ganger until V has talked, jacked in or been refused (`NemesisDirector.WithholdLoot`). The fear panel and F / Hold F now show regardless of loot. Unverified in game: whether the loot prompt reappears at once after the interaction. Delete the hook file to undo. Off by default since questioning moved to C (James 21:02): the loot prompt shows at once, F loots and C interrogates; `Talk.HoldLoot: 1` in rules.yaml brings the hold back.
+
+### Heat speed scale (James 21:04 on 2026-12-06, checked 19:50 on 2026-12-07)
+The bar is a fixed 1000 units (0.1% each). Every gain and every cooling step is in points of the old 1-100 bar (after
+the halving above) and is multiplied once by `RNHeatRules.UnitsPerPoint` = 1000 / bar size: fast 100 = 10 units
+(1% a point, the old system), normal 500 = 2 units (0.2%, 5x slower), slow 1000 = 1 unit (0.1%, 10x slower). Stage
+cut-offs (10, 25, 45, 70%) and the contract (90%, ends below 70%) are shares of the bar, not scaled again, so they
+take 5x / 10x as many points at normal / slow. A sit-down drops a stage at every speed.
+Cooling has its own softer scale (`RNHeatRules.CoolUnits`, rules `Heat.CoolFast` 10 / `CoolNormal` 5 / `CoolSlow` 3
+units per point): 1x / 2x / about 3.3x slower than the old system, so heat is slow to build but never takes all day to
+shed. It covers every way down (`RNStreetSystem.Cool`: laying low, work for them, giving someone up, sending a
+defector home). Laying low: per 6-game-hour turn after 12 quiet game hours, 2 points on their turf, 4 elsewhere
+(doubled from 1 / 2, James 2026-12-07 23:14; `Heat.LayLowOnTurf` / `LayLowOffTurf`): fast 2% / 4%, normal 1% / 2%,
+slow 0.6% / 1.2% a turn. Gold (70%) to grey at normal: about 15 game days on their turf, 7.5 elsewhere. Sleeping and
+skipped time count: the world tick catches up missed hours, up to 24 a tick.
+Quiet gangs (James 23:16): once those 12 game hours have passed, the gang sends no new hunts until V hurts one of theirs
+again (`RNHeatRules.IsQuiet`, `Hunt.QuietAfterLayLow`); a hunt under way plays out, grudges are kept. Hunt fights
+(James 23:24): harm to what the gang sent (the hunt's people and their bodies, unless it was a camp or rescue V went
+to; gang traffic hostile on sight when V first hit it) adds heat but leaves `lastHurt` alone, logged `(hunt fight,
+timer kept)` (`RNHeatRules.GangsMove`, `Heat.HuntFightsKeepTimer`). Harm nobody saw adds nothing and wakes nobody.
+Fixer heat texts (James 23:03): a stage change, up or down, settles 3 game minutes, then the fixer who knows the gang
+(`RNFixer.Home`; Regina stands in for fixers V hasn't met) texts V from `tools/gen/dialogue.py` pools `HeatUp1-4` /
+`HeatDown0-3` per fixer (3 lines each, Regina 8 plus 3 stand-in lines), one per gang per game hour, never one of the
+fixer's last 3 lines for that change (`RNHeatTextRules`, `Heat.FixerTexts`).
+`RNHeatRules.SelfTest` checks the 1x / 5x / 10x gain ratios and that cooling is never slower than gains; the start-up
+log prints one line per speed with both.
 
 ### Lead pin GPS (James 16:30)
 The lead pin uses `BountyHuntVariant`, so its map tooltip reads "GUN FOR HIRE: Neutralize the target" (that IS our pin). `Hooks/LeadPinTrackHook.reds` tracks it as the player's waypoint (GPS + minimap) as soon as it is selected on the map.

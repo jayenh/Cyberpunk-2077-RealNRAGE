@@ -167,6 +167,26 @@ registerHotkey("rn_dev_raid", "Dev: NCPD raids the nearest raidable hideout now 
     local d = director(); if d then d:DevLivingCity(2) end
 end)
 
+registerHotkey("rn_dev_fixer_job", "Dev: a fixer passes on a gang's bounty now (journal jobs: phone thread)", function()
+    local d = director(); if d then d:DevLivingCity(3) end
+end)
+
+registerHotkey("rn_dev_heat_text", "Dev: the fixer text for a heat stage change of the angriest faction, now (one stage up, or down from gold)", function()
+    local d = director(); if d then d:DevLivingCity(7) end
+end)
+
+registerHotkey("rn_dev_scene", "Dev: an aftermath scene 20 m ahead (killing, arrest, takeover in turn), with its props", function()
+    local d = director(); if d then d:DevLivingCity(4) end
+end)
+
+registerHotkey("rn_dev_hostage", "Dev: a crew member is taken hostage now (needs crew: rn_dev_crew)", function()
+    local d = director(); if d then d:DevLivingCity(5) end
+end)
+
+registerHotkey("rn_dev_surrender", "Dev: everyone in the street group gives up (street life poses)", function()
+    local d = director(); if d then d:DevLivingCity(6) end
+end)
+
 registerHotkey("rn_dev_street", "Dev: a street group of a local faction turns up near V now", function()
     local d = director(); if d then d:DevStreet() end
 end)

@@ -61,6 +61,12 @@ public abstract class RNBosses {
   // The boss body for this head, the same one every time he comes (picked by his id). False: he has none and
   // fights in his own record.
   public static func Pick(gang: CName, female: Bool, recId: Int32, out id: TweakDBID) -> Bool {
+    // Our own boss copies first (Core/OwnRecords.reds): the same bodies under the gang's own name.
+    let own = RNOwnRecords.Bosses(gang, female);
+    if ArraySize(own) > 0 {
+      id = own[recId % ArraySize(own)];
+      return true;
+    }
     let valid: array<TweakDBID>;
     for c in RNBosses.Candidates(gang, female) {
       let r = TweakDBInterface.GetCharacterRecord(c);

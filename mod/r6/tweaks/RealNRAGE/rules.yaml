@@ -19,29 +19,55 @@ RealNRAGE.Street.JobLeadPercent: 8
 RealNRAGE.Street.HuntCarPercent: 25
 RealNRAGE.Street.ClashCarPercent: 20
 RealNRAGE.Street.WarClashCarPercent: 50
-RealNRAGE.Street.TrafficPercent: 35
-RealNRAGE.Street.TrafficGapSeconds: 240
+RealNRAGE.Street.TrafficPercent: 60
+RealNRAGE.Street.TrafficGapSeconds: 90
+# Gang traffic on a bike (one rider) this often, else a car with two.
+RealNRAGE.Street.TrafficBikePercent: 40
+# 1 = gang traffic joins the game's own traffic lanes; 0 = it drives towards a point near V (cut corners on bikes).
+RealNRAGE.Street.TrafficJoinLanes: 1
+# Gang traffic starts on a lane out of V's sight at least this many metres away (was 70; James 22:04: closer).
+RealNRAGE.Street.TrafficMinDistance: 40
+# Ramming: this many bumps from V's vehicle within this many seconds turn a gang car's riders on V.
+RealNRAGE.Street.TrafficRamBumps: 2
+RealNRAGE.Street.TrafficRamSeconds: 15
+# Civilian bikes in the game's traffic (James 22:09): 1 on, 0 off. A roll every CivBikeGapSeconds (real) at CivBikePercent;
+# at most CivBikeMax near V; a plain bike (Kusanagi, Arch, Apollo) with a civilian rider starts on a lane out of sight at
+# least CivBikeMinDistance m away and joins the game's own traffic. None in safe places, combat or story scenes.
+RealNRAGE.Traffic.CivBikes: 1
+RealNRAGE.Traffic.CivBikeGapSeconds: 60
+RealNRAGE.Traffic.CivBikePercent: 50
+RealNRAGE.Traffic.CivBikeMax: 3
+RealNRAGE.Traffic.CivBikeMinDistance: 50
+# Gang traffic riders go for V only at this heat stage of their gang or more (or with a contract on V).
+RealNRAGE.Street.TrafficHostileStage: 2
 RealNRAGE.Street.WarBoostPercent: 160
 RealNRAGE.Street.WarPickPercent: 65
 RealNRAGE.Street.WarCooldownPercent: 60
 
+# Our own records (Core/OwnRecords.reds, needs TweakXL): survivors' tactics weapons and gang-head boss bodies under the
+# gang's own name. 0 = use the game's records as before.
+RealNRAGE.Records.Own: 1
+# Gang vehicles keep their gang colours: 1 = the faction's own livery copies (Core/TrafficTweak.reds) come first;
+# 0 = only the lists below.
+RealNRAGE.Cars.UseLiveries: 1
+
 # Cars a faction parks at the kerb (Settings > Gang vehicles). Add or swap any Vehicle record. A faction without a list
-# of its own uses RealNRAGE.Cars.Default.
-RealNRAGE.Cars.Default: [ Vehicle.v_standard2_archer_quartz, Vehicle.v_standard2_makigai_maimai, Vehicle.v_standard2_thorton_colby, Vehicle.v_standard2_villefort_cortes, Vehicle.v_standard2_archer_hella, Vehicle.v_standard25_mahir_supron ]
-RealNRAGE.Cars.TygerClaws: [ Vehicle.v_standard2_makigai_maimai, Vehicle.v_sport2_quadra_type66 ]
-RealNRAGE.Cars.Maelstrom: [ Vehicle.v_standard2_thorton_colby, Vehicle.v_standard2_archer_hella ]
-RealNRAGE.Cars.Valentinos: [ Vehicle.v_standard2_villefort_cortes, Vehicle.v_standard2_archer_quartz ]
-RealNRAGE.Cars.SixthStreet: [ Vehicle.v_standard2_archer_quartz, Vehicle.v_standard2_thorton_colby ]
-RealNRAGE.Cars.Animals: [ Vehicle.v_standard2_thorton_colby, Vehicle.v_standard25_mahir_supron ]
-RealNRAGE.Cars.VoodooBoys: [ Vehicle.v_standard25_mahir_supron, Vehicle.v_standard2_archer_hella ]
-RealNRAGE.Cars.Scavengers: [ Vehicle.v_standard2_thorton_colby, Vehicle.v_standard2_villefort_cortes ]
-RealNRAGE.Cars.Wraiths: [ Vehicle.v_standard2_archer_quartz, Vehicle.v_sport2_quadra_type66 ]
-RealNRAGE.Cars.Arasaka: [ Vehicle.v_standard25_villefort_columbus_arasaka, Vehicle.v_standard2_villefort_cortes_arasaka ]
+# of its own uses RealNRAGE.Cars.Default. Keep the t"..." around each record: TweakXL needs it to know these are record ids.
+RealNRAGE.Cars.Default: [ t"Vehicle.v_standard2_archer_quartz", t"Vehicle.v_standard2_makigai_maimai", t"Vehicle.v_standard2_thorton_colby", t"Vehicle.v_standard2_villefort_cortes", t"Vehicle.v_standard2_archer_hella", t"Vehicle.v_standard25_mahir_supron" ]
+RealNRAGE.Cars.TygerClaws: [ t"Vehicle.v_standard2_makigai_maimai", t"Vehicle.v_sport2_quadra_type66" ]
+RealNRAGE.Cars.Maelstrom: [ t"Vehicle.v_standard2_thorton_colby", t"Vehicle.v_standard2_archer_hella" ]
+RealNRAGE.Cars.Valentinos: [ t"Vehicle.v_standard2_villefort_cortes", t"Vehicle.v_standard2_archer_quartz" ]
+RealNRAGE.Cars.SixthStreet: [ t"Vehicle.v_standard2_archer_quartz", t"Vehicle.v_standard2_thorton_colby" ]
+RealNRAGE.Cars.Animals: [ t"Vehicle.v_standard2_thorton_colby", t"Vehicle.v_standard25_mahir_supron" ]
+RealNRAGE.Cars.VoodooBoys: [ t"Vehicle.v_standard25_mahir_supron", t"Vehicle.v_standard2_archer_hella" ]
+RealNRAGE.Cars.Scavengers: [ t"Vehicle.v_standard2_thorton_colby", t"Vehicle.v_standard2_villefort_cortes" ]
+RealNRAGE.Cars.Wraiths: [ t"Vehicle.v_standard2_archer_quartz", t"Vehicle.v_sport2_quadra_type66" ]
+RealNRAGE.Cars.Arasaka: [ t"Vehicle.v_standard25_villefort_columbus_arasaka", t"Vehicle.v_standard2_villefort_cortes_arasaka" ]
 # Barghest has no verified livery record yet (James 19:54): plain cars until the census shows the real names.
-RealNRAGE.Cars.Barghest: [ Vehicle.v_standard2_thorton_colby, Vehicle.v_standard25_mahir_supron, Vehicle.v_standard2_archer_quartz ]
-RealNRAGE.Cars.Militech: [ Vehicle.v_utility4_militech_behemoth ]
-RealNRAGE.Cars.Mox: [ Vehicle.v_standard25_mahir_mox ]
-RealNRAGE.Cars.NCPD: [ Vehicle.v_standard3_chevalier_emperor_police, Vehicle.v_standard2_archer_hella_police_prevention ]
+RealNRAGE.Cars.Barghest: [ t"Vehicle.v_standard2_thorton_colby", t"Vehicle.v_standard25_mahir_supron", t"Vehicle.v_standard2_archer_quartz" ]
+RealNRAGE.Cars.Militech: [ t"Vehicle.v_utility4_militech_behemoth" ]
+RealNRAGE.Cars.Mox: [ t"Vehicle.v_standard25_mahir_mox" ]
+RealNRAGE.Cars.NCPD: [ t"Vehicle.v_standard3_chevalier_emperor_police", t"Vehicle.v_standard2_archer_hella_police_prevention" ]
 
 # Gang-liveried vehicle records (for example the Tyger Claws Quartz or Kusanagi bike) take the look of their plain
 # versions, so civilian traffic never drives gang cars and bikes. 0 switches it off (restart the game).
@@ -54,9 +80,54 @@ RealNRAGE.Hunts.MinutesFrequent: 5
 RealNRAGE.Hunts.MinutesNormal: 10
 RealNRAGE.Hunts.MinutesInfrequent: 20
 RealNRAGE.Hunts.PoolPerGang: 2
+# Heat speed: the bar on the old 1-100 scale. Every heat gain and cooling step is in old-scale points worth
+# 1000 / size units of the fixed 1000-unit bar: fast 100 = the old system (1% a point), normal 500 = 5x slower (0.2%),
+# slow 1000 = 10x slower (0.1%). Stage cut-offs and the contract mark are percentages and are not scaled again.
+# Use sizes that divide 1000 (the start-up log shows the result per speed).
+# Arrival at a tracked lead's hideout (play test 20:25): within SpawnDistance metres they are placed when the spot is
+# out of V's sight or behind V, or in view but InViewMinDistance or more away; closer and in view, after WaitSeconds
+# (real) at the latest. Every decision is logged as "camp: ...".
+RealNRAGE.Camp.SpawnDistance: 150.0
+RealNRAGE.Camp.InViewMinDistance: 100.0
+RealNRAGE.Camp.WaitSeconds: 20.0
 RealNRAGE.Heat.BarFast: 100
 RealNRAGE.Heat.BarNormal: 500
 RealNRAGE.Heat.BarSlow: 1000
+# Cooling (laying low, and every other way down) has its own softer scale: bar units per old-scale point (10 = the
+# old system). Normal 5 = 2x slower, slow 3 = about 3.3x slower. Keep each at least the gain value (10 / 2 / 1).
+RealNRAGE.Heat.CoolFast: 10
+RealNRAGE.Heat.CoolNormal: 5
+RealNRAGE.Heat.CoolSlow: 3
+# Laying low: points of cooling per 6-game-hour turn once V has left a gang alone for 12 game hours (sleeping and
+# skipped time count), on their turf / elsewhere. At normal (5 units a point) 1% / 2% a turn; fast 2% / 4%, slow
+# 0.6% / 1.2%. Doubled from 1 / 2 (James 23:14).
+RealNRAGE.Heat.LayLowOnTurf: 2
+RealNRAGE.Heat.LayLowOffTurf: 4
+# Once V has left a gang alone for those 12 game hours, the gang sends no new hunts until V hurts one of theirs again
+# (James 23:16). 0 switches this off.
+RealNRAGE.Hunt.QuietAfterLayLow: 1
+# Fighting off what a gang sends (a hunt and everyone with it, contract hit squads, bounty hunters, gang traffic that
+# attacked on sight) still adds heat but does not restart that 12-hour wait: it was the gang's move (James 23:24).
+# Camps V tracks, rescues, street groups, clashes and anything V starts do restart it. 0 switches this off.
+RealNRAGE.Heat.HuntFightsKeepTimer: 1
+# An ordinary ganger V kills: this many old-scale points for their gang (+1 rare or officer, +2 elite), at most
+# OrdinaryKillCapPerMinute points per gang per real minute. Already after the halving every gain gets, then scaled by
+# Heat speed: one kill is 1% at fast, 0.2% at normal, 0.1% at slow (rare 2x, elite 3x). 0 = off.
+RealNRAGE.Heat.OrdinaryKill: 1
+# Cap 5 points = 1% a minute at normal, 5% fast, 0.5% slow (James 22:14; was 4 = 0.8%).
+RealNRAGE.Heat.OrdinaryKillCapPerMinute: 5
+# V downs a member of a gang: every gang at war with them cools by this many cooling points (James 22:09; was 4 for a
+# kill, 3 for a down). One point is 0.5% of the bar at normal, 1% at fast, 0.3% at slow. Named member killed,
+# ordinary ganger killed, anyone only downed; at most EnemyCoolCapPerMinute points per gang per real minute.
+RealNRAGE.Heat.EnemyCoolNamed: 2
+RealNRAGE.Heat.EnemyCoolOrdinary: 1
+RealNRAGE.Heat.EnemyCoolDowned: 1
+RealNRAGE.Heat.EnemyCoolCapPerMinute: 2
+# Fixer texts when a gang's heat moves to another stage (James 23:03): 1 on, 0 off. A change waits a few game minutes
+# so a run of kills sends one text, and each gang gets at most one stage text per game hour.
+RealNRAGE.Heat.FixerTexts: 1
+RealNRAGE.Heat.FixerTextSettleMinutes: 3.0
+RealNRAGE.Heat.FixerTextGapMinutes: 60.0
 # The same member does not hunt again for this many game minutes after their last hunt began (at normal; half at
 # frequent, double at infrequent).
 RealNRAGE.Hunts.MemberGapGameMinutes: 60
@@ -64,10 +135,22 @@ RealNRAGE.Hunts.MemberGapGameMinutes: 60
 # 1 = after a talk with a vendor the talk choices come back at once; 0 = V walks off and back (safer: a crash was seen
 # opening a vendor's inventory right after buying info).
 RealNRAGE.Talk.RefreshChoices: 0
+# Hide the loot prompt on a downed ganger until V has interrogated, jacked in or been refused (1), or show it at once
+# (0, default since questioning moved to C: F loots, C interrogates; James 21:02).
+RealNRAGE.Talk.HoldLoot: 0
 
 # Leads V holds: most at once (the oldest cold one drops), and game hours before an unfollowed lead goes cold.
 RealNRAGE.Leads.Max: 8
 RealNRAGE.Leads.ExpireGameHours: 24
+
+# Fixer job offers (game time; James 20:51): fixer jobs V may hold at once (offered and unanswered, or taken and not
+# done), game minutes before an unanswered offer lapses (as if V passed, no penalty), game hours a fixer rests after
+# a job ends or is passed, game minutes between any two offers, and offers per game day. Same defaults in code.
+RealNRAGE.Jobs.MaxOpen: 1
+RealNRAGE.Jobs.OfferExpireMinutes: 240
+RealNRAGE.Jobs.FixerCooldownHours: 3
+RealNRAGE.Jobs.GapMinutes: 90
+RealNRAGE.Jobs.MaxPerDay: 3
 
 # Living City (Core/LivingCity.reds). Every value has the same default in code; delete a line to get it back.
 # News: at most this many headlines a day, and game hours between two.
@@ -91,3 +174,8 @@ RealNRAGE.LC.BackupMaxSeconds: 90.0
 # Percent per slow world turn (every few game hours) that a member offers a private contract / NCPD raids an unpaid hideout.
 RealNRAGE.LC.ContractPercent: 3
 RealNRAGE.LC.RaidPercent: 4
+
+# Street life (Settings > Living City > Street life): chance in percent that a street group member smokes, drinks,
+# squats or the like while they wait, and that a ganger who loses their nerve gives up on the spot instead of running.
+RealNRAGE.StreetLife.IdlePercent: 70
+RealNRAGE.StreetLife.SurrenderPercent: 50

@@ -1,233 +1,325 @@
 # Changelog
 
-Every update that reached GitHub, newest at the top, oldest at the bottom. Each build is one merged pull request
-(or the first commit), with the date it went out. The README shows only the latest builds; this file has them all.
-Details of how each system works are in `docs/` (PLAN, PHASE1, PHASE2, PHASE3).
+Every build that reached GitHub, newest at the top, back to the first commit, in the same format as the README's
+Latest changes (the README shows only the last five). Each build is one merged pull request, with the date it went out.
+How each system works is in `docs/` (PLAN, PHASE1 to PHASE5, LIVING_CITY).
 
-## Build 31 (Living City, unreleased)
+**State**: **Working**: seen working in a play test. **Needs testing**: built and checked by the compiler, not yet
+confirmed in game. **Replaced in Build N**: changed later, see that build. **Removed**: taken out.
 
-Branch `living-city/lc1`. Full description and decisions in `docs/LIVING_CITY.md`. Not yet tested in game.
-- New `Core/LivingCity.reds` (system `RNLivingCity`): news, district reputation, Street Cred presence, backup radio, turf-led street groups, night shift, wakes, aftermath scenes, recognition, adaptive tactics, private contracts and debts, gang-aware NCPD with tip-offs, corp crackdowns. Seventeen switches in CONTACTS > Settings.
-- Jack-in odds depend on V's Intelligence and cyberdeck (`RNJackSkill`).
-- Event kinds 46 to 51 (Wake, Raid, Crackdown, TipOff, PrivateContract, BackupCalled). New saved arrays are capped and start empty.
-- "will remember you" shows for rank 2+ only. Dev keys `rn_dev_headline`, `rn_dev_contract`, `rn_dev_raid`.
-- `rules.yaml` gets `RealNRAGE.LC.*` tunables.
-- Quest-aware gate: hunts, lead camps and street groups wait only while V is on an active main or side quest objective (`RNLivingCity.StoryBusy`).
-- Crew come on 60% of hunts, as a text in their gang's voice (13 pools in `tools/gen/dialogue.py`), 10 s before they spawn. Gangers who cloak and escape survive without a roll and adapt.
-- Vendors greet V unprompted from the talk prompt (the interaction-layer hooks never fire for vendors); subtitle names are resolved.
-- Respec runs the game's own `ResetNewPerks` and `ResetAttributes` (with its `CanSellNewPerks` check). A fixer lead is never the member just downed. Fear panel hints wrap. No hunts or prompts while V is a replacer (Johnny). News no longer reports step-ups. SETTINGS has a page bar.
+### Build 32 (2026-12-07): the game's own assets do the work
 
-## Build 30 (2026-12-06): faster ticks, smaller saves, dead code removed
+| Feature | State |
+| --- | --- |
+| **Gang cars keep their colours**: the mod's gang cars and bikes use their own copies of the gang liveries, so they stay painted while civilian traffic is plain | Needs testing |
+| **Survivors bring the right weapon**: one adapted to guns comes with a shotgun, one adapted to blades or blunt hits with a rifle | Needs testing |
+| **Boss bodies with the gang's own title**, for every gang, male and female | Needs testing |
+| **Faces kept on promotion**: a promoted nemesis keeps their face and outfit (every look of a gang shared across its bodies) | Needs testing |
+| **Street life**: street gangers smoke, drink, use a phone, squat or lean on a bat, stop to watch V and go back to it; a captive hostage kneels | Needs testing |
+| **Giving up**: with Street Cred presence, half the gangers who lose their nerve put their hands up, kneel or cower instead of running | Needs testing |
+| **Scenes with props**: police tape and crime-scene lights at a killing, tape at an arrest, bottles and litter where a gang took a hideout; litter at held hideouts near V | Needs testing |
+| **Jobs in the journal**: leads, bounties, contracts and hostages are minor quests with a quest pin, completed or failed by what happens; no more pop-ups for them | Needs testing |
+| **Fixers text the job**: a fixer's bounty arrives in their own phone thread, V replies yes or no, and the fixer confirms the payment there | Needs testing |
+| **Every game language** gets the journal and phone lines (English until translated, never bare keys); lines are checked for stray spaces and length | Needs testing |
+| **ArchiveXL is now required** (it loads the mod's asset archive) | Needs testing |
+| **Jobs when the target is dealt with elsewhere**: a job stays open while its target is free (it follows them to a new hideout); if you get them another way (another hunt, a street fight, or they join your crew) it completes and pays; if someone else kills them, NCPD arrest them or their own betray them, the job fails and the fixer texts you that someone beat you to it | Needs testing |
+| **Camp arrival (play test 20:25)**: a tracked lead or fixer target is placed at their hideout from 150 m when the spot is out of sight or behind you, or still 100 m+ off in view; closer and in view, within 20 seconds at the latest (`Camp.*` in `rules.yaml`, every decision logged). Members stand apart, take idles, and notice you through the game's own awareness. Tracking a lead again while their camp is out keeps the job quest | Needs testing |
+| **Fixes after the first test**: a tracked lead's camp now turns up (the lead's own journal quest held it back), only one lead quest at a time, street idles no longer end the moment they start, gang traffic sometimes comes by bike and comes more often, TweakXL reads the chrome and car lists (they were skipped) | Needs testing |
+| **Drop leads** in CONTACTS > LEADS: one at a time, or every lead you aren't tracking (asks first) | Needs testing |
+| **News from vendors is free**; only information (a lead) costs | Needs testing |
+| **Heat in the log**: every change of a gang's heat is a `heat:` line, with the reason and any stage change | Needs testing |
+| **From a friend's play test**: killing ordinary gangers adds a little heat (capped per minute); a lead's hideout no longer moves when you track them again, and they turn up even if you tracked them close by; gang traffic only attacks on sight at heat stage 2 or with a contract; a lead pushed out by the 8-lead limit is announced; the log says why no hunt started | Needs testing |
+| **Questioning on the 5 key**: on a downed ganger, tap 5 to Interrogate (was Ask) and hold 5 to Jack in, so F is left for looting. Keyboard only for now | Needs testing |
+| **Loot straight away**: the loot prompt shows at once on a downed ganger, next to the questioning hints | Needs testing |
+| **Fixer offers**: one fixer job at a time; an unanswered offer lapses after 4 game hours; 90 game minutes between offers, 3 a game day at most, and a fixer rests 3 game hours after a job (`Jobs.*` in rules.yaml) | Needs testing |
+| **Gang traffic drives like traffic**: gang cars and bikes join the game's own traffic lanes instead of driving their own route; they come more often (a roll every 90 seconds at 60%) and closer (from 40 m, out of sight) | Needs testing |
+| **Hitting gang traffic starts a fight**: any hit by V on a gang vehicle or its riders (a blade or a fist included) makes them hostile; so does ramming them twice within 15 seconds | Needs testing |
+| **Enemy cooling**: downing a gang's member cools the gangs at war with them by 0.5% (1% for a named member killed) at Normal, at most 1% per gang a minute (`Heat.EnemyCool*`) | Needs testing |
+| **Ordinary kills add a little more heat**: the cap is now 1% per gang a minute at Normal (was 0.8%) | Needs testing |
+| **Civilian bikes in traffic**: now and then a plain bike with a civilian rider joins the game's own traffic out of sight (at most 3 near V; `Traffic.CivBike*`, `CivBikes: 0` off) | Needs testing |
+| **Fixes after play test 22:21**: a tracked story objective far away or with no usable marker ("meet them tomorrow evening") no longer holds back hunts, lead camps, backup and civilian bikes (the log says why in a `story gate:` line); the civilian bikes self-test no longer fails; boss bodies are no longer remade each time they're checked | Needs testing |
+| **Fixers text heat changes**: when a gang's heat moves to another stage, up or down (grey, green, blue, purple, gold), the fixer who knows that gang texts V in their own voice: calm at the low stages, alarmed at gold, relieved on the way down (3 lines per fixer per change, 8 for Regina, who also stands in for fixers V hasn't met with her own "not my usual crowd" lines: 256 in all; a fixer never repeats one of their last 3 lines for the same change). One text per gang per game hour at most; a run of kills sends one text for where it ended. `Heat.FixerTexts: 0` turns it off | Needs testing |
+| **Laying low cools twice as fast**: leaving a gang alone for 12 game hours now cools it 1% every 6 game hours on their turf and 2% elsewhere at Normal (was 0.5% / 1%); fast 2% / 4%, slow 0.6% / 1.2%. Sleeping and skipping time count (`Heat.LayLowOnTurf` / `LayLowOffTurf`) | Needs testing |
+| **Leave a gang alone and its hunts stop**: once V hasn't hurt a gang for 12 game hours (the same wait that starts laying low), it sends no new hunts until V hurts one of theirs again; a hunt already under way plays out. Logged as `hunts: the <gang> have gone quiet` and `V hurt the <gang> again`. `Hunt.QuietAfterLayLow: 0` turns it off | Needs testing |
+| **Fighting off a hunt doesn't keep a gang awake**: harm to a hunt the gang sent (the nemesis, backup, escort, contract hit squads, bounty hunters) or to gang traffic that attacked on sight still adds heat, but doesn't restart the 12-hour wait; the log says `(hunt fight, timer kept)`. Camps you track, rescues, street groups, clashes and anything you start still restart it. `Heat.HuntFightsKeepTimer: 0` turns it off | Needs testing |
 
-From the code review of 2026-12-06 (safe wins only; no saved fields added or removed).
-- Bug: `PruneDead` ran when the news feed size was a multiple of 20, but the feed is capped at 150, so pruning stopped for good once it filled and off-screen deaths piled up in the save. It now runs every 20 new events (a counter) and once on load. The news check is one gathered id list instead of a feed scan per record.
-- `EnsureRoster` counts every rank of a gang in one pass (`RealNRAGESystem.SeatCounts`) and keeps the counts up to date, instead of a full pass over the records for each `CountAt` (about 140 per 10-second tick).
-- Names and nicknames are cached on the record (not saved; `ClearNameCache` when a crew member's name faction changes). `PickName` builds candidate names from the lists it already fetched instead of rebuilding three 100-name lists per comparison.
-- The downed-ganger and vendor talk prompts share one 4 Hz poll and one look-at query (`NemesisDirector.PollPrompts`).
-- `RNLooks` holds at most 96 loaded templates, oldest let go first.
-- `NemesisRecord.ServesIn(gang)` replaces nine copies of the same member filter.
-- The street rules self-test no longer runs twice at load.
-- Self-test `rank 3 needs 25` used the pre-Build 28 heat scale (0 to 100) and failed on every start since Build 28 (seen in the 22:20 log); it now checks 25% via `HeatPct(25)`. Game logic was already right.
-- Removed unused code: `ConfirmDead`, `StreetTurnsHostile`, `WasBurned`, `NewRecord` (the Phase 0 spike maker), `HuntFreq`, `ShowSeconds`, `RNFate.Defected`, `HitMin`, `HitMax`, `StreetAngerLimit`, `DimRed`, `Header`, `RNScreenOpen`, `HubId` and `HoldSeconds` (downed and talk), `InNews`; the shot listener of the downed prompt (shots stopped adding fear in Build 27); unused fields `hitK`, `hitGained`, `m_driveBike`, `m_nextTargetAt`, `m_rescueCrewId`, `m_streetCrowded`, `m_shots`, `m_pressedAt`, `m_content`.
+Test plan: [docs/TEST_PLAN_BUILD32.md](docs/TEST_PLAN_BUILD32.md). Languages: [docs/LOCALIZATION.md](docs/LOCALIZATION.md). Details: [docs/PHASE5.md](docs/PHASE5.md).
 
-## Build 30 (2026-12-07): nobody stands on the road
+### Build 31 (2026-12-07): Living City, the city reacts
 
-- James 23:58: gangers were spawning on roads and standing there. New `RNSpawnSpot.OnRoad` (a short path through the point meets one of the game's traffic lanes, the probe `RoadNear` already uses) and `OffRoadPoint`. Spawn spots from `RNSpawnSpot.Find` (hunts, street groups, clashes), camp spots (`StreetLevel`) and snapped backup points must be off the road. Riders who get out of a gang car for a street clash, or never got in, and are on a road walk to the nearest walkable point off it (`AIMoveToCommand`, log `off road:`). Hunters arriving by car are left to go for V.
+| Feature | State |
+| --- | --- |
+| **News headlines** for big gang events, mentioned by vendors | Needs testing |
+| **District reputation**: shops charge more or less by what V did there; one line on WORLD | Needs testing |
+| **Street Cred presence and backup radio**: weak gangers flee a famous V, callers radio for backup, a boss texts a warning before a hunt | Needs testing |
+| **Turf, night shift, wakes and aftermath scenes**: the district's holder is who V meets, more gang life at night, mourners at a lieutenant's wake, scenes of off-screen killings and raids | Needs testing |
+| **Recognition**: harm nobody saw leaves no heat; seen harm does | Needs testing |
+| **Adaptive survivors** (speed, range, resistances, a netrunner escort) | Needs testing |
+| **Private contracts and debts**: an ambitious lieutenant offers a job on the seat above; unseen kills earn a debtor | Needs testing |
+| **Jack-in odds** follow V's Intelligence and cyberdeck | Needs testing |
+| **NCPD that picks sides**: raids on gangs that do not pay, and a paid tip-off in CONTACTS | Needs testing |
+| **Corp crackdowns** on gangs at war with Arasaka or Militech | Needs testing |
+| **Quest-aware spawns**: hunts, lead camps and street groups wait while you are actively on a main or side quest objective; a quest that is only tracked as "go here to start" does not hold anything back | Needs testing |
+| **Crew arrive on a call**: in about 6 of 10 hunts a crew member texts "I'm on my way" in their gang's voice, then turns up about 10 seconds later | Needs testing |
+| **Escapes always survive**: a cloaked ganger who gets away lives, hardened and adapted to what hurt them | Needs testing |
+| **Vendors greet you**: step up to a vendor and they may say something first (what they remember of you, the district's mood or the latest news) | Needs testing |
+| **Respec uses the game's own reset**, so perks refund properly and looted cyberware capacity is kept | Needs testing |
+| **Fixes**: a fixer lead is never the person you just beat (it paid out at once), interrogation hints wrap, no hunts or prompts while you play Johnny, news no longer reports promotions, settings pages have a page bar | Needs testing |
 
-## Build 29 (2026-12-06): hunts stay out of apartments
+Details and decisions: [docs/LIVING_CITY.md](docs/LIVING_CITY.md). Every part has a switch in CONTACTS > Settings > Living City switches.
 
-- Log 17:27 (James): Thor's hunt spawned outside V's default apartment (Megabuilding H10) and walked in, because the game reports that flat as zone 1 and plain "LittleChina". `RNSpawnSpot.SafeHere` now also counts the game's own safe interior area (`SafeAreaManager.IsPointInSafeArea` together with `IsEntityInInteriorArea`, the check its crowd AI uses). The area and safe-place log lines print the new flag (`safe interior true/false`) so it can be confirmed.
+### Build 30 (2026-12-07): nobody stands on the road
 
-## Build 28 (2026-12-06): fixers pass on gang jobs, heat speed, vendor voices
+| Feature | State |
+| --- | --- |
+| **Gang members no longer spawn on roads**: hunts, street groups, clashes and camps pick spots off the traffic lanes, and anyone who gets out of a gang car onto the road walks to the pavement | Needs testing |
 
-- Fixer layer: when V hurts a gang's enemy, the gang's job (the lead and its reward) now reaches V as a text from the fixer of the district V is in, not from the gang. Regina Jones Watson, Wakako Okada Westbrook, Padre Heywood, Dino Dinovic City Center, El Capitan Santo Domingo, Mr. Hands Pacifica and Dogtown, Dakota Smith the Badlands, Rogue anywhere else. Each has 8 lines in their own voice (`FixerRegina` etc. in tools/gen/dialogue.py). New text kind 23; the old gang-sent kind 11 still reads for old saves.
-- Heat speed setting (CONTACTS > Settings): fast, normal, slow. City-wide heat is stored on a fixed bar of 1000 units (0.1 percent each) and shown as a percentage, so the bar never changes and switching speed keeps the percentage. The setting only scales each gain and cooling step: 1000 / bar size (100, 500 or 1000) = 10, 2 or 1 units per point. Stages at 10, 25, 45 and 70 percent, contract at 90, lifted below 70. District standing stays 0 to 100. Older saves (0 to 100) are converted once on load (x10, same percentage).
-- Named vendors have private line pools (Viktor, Claire, Misty, Yoko) and the generic vendor lines got Night City slang.
+### Build 30 (2026-12-06): faster ticks, smaller saves, dead code removed
 
-## Build 27 (2026-12-06): calmer hunts, safer interrogation, tidier leads
+| Feature | State |
+| --- | --- |
+| **Saves stop growing**: gang members who die off-screen are cleared from the save again once nobody remembers them. The clean-up had stopped for good once the news feed filled up; older saves are cleaned when they load | Needs testing |
+| **Lighter background work**: the 10-second tick counts each gang's ranks in one pass, names are worked out once instead of every time they're shown, the downed-ganger and vendor prompts share one check, and gang look templates no longer all stay loaded | Working |
+| **Unused code removed** (left over from earlier builds); nothing you can see should change | Working |
+| **Rules self-test fixed**: one check still used the old 0 to 100 heat scale from before Build 28 and logged `1 FAILED` at start-up; the game itself was unaffected | Needs testing |
 
-- RNSpawnSpot.Busy: a dialogue or scene (scene tier 2+) or a shop area (name contains Shop, Store, Clinic or Vendor) holds back hunts, camps and street groups, and for 30 s after.
-- Interrogation: hits and shots no longer add fear (a downed ganger dies to anything); aiming and chrome do. The panel hint says so.
-- Snap (backup and squad placement) needs the point to be level with the spot, under the same cover and a short walk away; street clash points must be reachable from V.
-- Named vendors (Viktor, Claire, Misty, Yoko) have 16 private pools each (refusals, price, news intro, leads, memories, rumours); `RNLines.Voice(who, generic)` swaps pools, so nobody else uses them and they use no generic lines.
-- Generic vendor lines (about 137) rewritten with Night City slang (choom, preem, gonk, eddies, flatline, chrome); placeholders and meanings unchanged.
-- Leads: `Leads.Max` 8, `Leads.ExpireGameHours` 24, one faction-sent lead per faction per game hour; new persistent field `leadAt` on records.
-- Named shop owners Viktor, Claire, Misty and Yoko: first-meeting and refusal pools (generated, `tools/gen/dialogue.py`).
-- Hub row top 1370 to 1450.
+### Build 29 (2026-12-06): hunts stay out of apartments
 
-## Build 26 (2026-12-06): crew recruiting, Arasaka and Barghest cars
+| Feature | State |
+| --- | --- |
+| **No hunt starts while V is in an apartment**: the default Megabuilding apartment was not seen as safe (the game calls it a public zone), so a hunt spawned at the door. The mod now also uses the game's own safe-interior check | Needs testing |
 
-- New **[1] Recruit** hint on a downed named ganger: a low, fear-based chance (RNStreetRules.RecruitPercent, 6% at most) to join V's crew; one offer each; a refusal costs fear.
-- Crew cap is 4 (RNStreetRules.MaxCrew), also for defection after sparing.
-- Lead and reward notices stay up at least 14 s.
-- Car lists: Arasaka (Columbus, Cortes Arasaka records), Barghest (plain Colby, Supron, Quartz).
-- Vendor talk: the choice refresh after a talk is off by default (`RealNRAGE.Talk.RefreshChoices`), after a crash opening a vendor's inventory.
+### Build 28 (2026-12-06): fixers pass on gang jobs, heat speed, vendor voices
 
-## Build 25 (2026-12-06): faction vehicles, no overlapping spawns
+| Feature | State |
+| --- | --- |
+| **Fixers pass on gang jobs**: when you hurt a gang's enemy, the gang's lead and reward reach you as a text from the fixer of the district you're in (Regina Jones, Wakako Okada, Padre, Dino Dinovic, El Capitan, Mr. Hands, Dakota Smith; Rogue elsewhere), each in their own voice | Needs testing |
+| **Heat speed setting** (CONTACTS > Settings): fast, normal or slow. The heat bar and its percentages never change and your heat stays at the same percentage when you switch; the setting only changes how big each gain and each cooling step is (a bar of 100, 500 or 1000 points; sizes in `rules.yaml` as `Heat.BarFast`, `BarNormal`, `BarSlow`). Stages sit at 10, 25, 45 and 70 percent, a contract at 90. GANGS and the sit-down text show percentages (GANGS to a tenth, so a slow bar still shows each change). Every gain and cooling step goes through the speed once: fast is the old 1-100 system, normal 5x slower, slow 10x slower; cooling has its own softer scale (`Heat.CoolFast/CoolNormal/CoolSlow`: 1x, 2x and about 3.3x slower); the start-up log prints this per speed and a self-test checks it | Working |
 
-- Militech, Mox and NCPD have their own car lists in rules.yaml (`RealNRAGE.Cars.Militech`, `.Mox`, `.NCPD`); before, they used the civilian default list. Arasaka and Barghest still use it.
-- Backup gangers spawn on an evenly spaced ring 3 to 4 m around the nemesis (was a random offset up to 3 m, which could land on him or on each other).
+### Build 27 (2026-12-06): calmer hunts, safer interrogation, tidier leads
 
-## Build 24 (2026-12-06): hunt timing and a pool of two per gang
+| Feature | State |
+| --- | --- |
+| **Nothing is sent after V during a dialogue, a scene or a shop visit**, nor for 30 seconds after (no hunts, camps or street groups; crew only comes with a hunt) | Needs testing |
+| **Hit no longer scares a downed ganger**: they have almost no health, so a fist, bat or bullet could end the talk. Fear comes from aiming and chrome only, and the panel says not to shoot | Needs testing |
+| **Spawns must be reachable on foot**: a spawned person is placed only where a short walk leads to the spawn spot (no overhangs beside bridges); street clashes check the walk to V too | Needs testing |
+| **Leads**: at most 8 open leads (the oldest unfollowed one drops), an unfollowed lead goes cold after 24 game hours, and a faction offers at most one lead per game hour (`Leads.Max`, `Leads.ExpireGameHours`) | Needs testing |
+| **Viktor, Claire, Misty and Yoko speak in their own voices for everything**: first meeting, refusals, prices, news, leads, memories of V. Their lines are used only by them (about 300 lines) | Needs testing |
+| **Vendor talk has Night City flavour**: street vendors and every other line pool use slang (choom, preem, gonk, eddies, flatline) | Needs testing |
+| **Hub buttons sit a little lower** so the Inventory and Character dropdowns no longer cover them | Needs testing |
 
-- After a hunt starts: a cooldown in game minutes, then the next hunt starts at a random moment within the next window of real minutes, then repeat. New Settings > Hunt frequency: frequent 5, normal 10, infrequent 20 (Hunts.MinutesFrequent / Normal / Infrequent) for both. Event density no longer changes hunts.
-- The same member cannot hunt again until Hunts.MemberGapGameMinutes (60 at normal, half at frequent, double at infrequent) after their last hunt began.
-- Each gang lets two members hunt at once (Hunts.PoolPerGang); the rest queue, oldest first (`queuedAt` on the record), and go to the back after a hunt. Hunters already out count against the two.
-- A member standing in a street group is never sent as a hunter. Seats, returns and street presence are unchanged.
+### Build 26 (2026-12-06): crew recruiting, Arasaka and Barghest cars
 
-## Build 23 (2026-12-06): README rewrite, civilian traffic, longer notices
+| Feature | State |
+| --- | --- |
+| **Recruit a downed ganger**: a new control hint, **[1] Recruit**, offers a place in your crew. The chance comes from their fear and is always low (6% at most, less for higher ranks, never for faction heads, none if hate outweighs fear). One offer per ganger; a refusal costs them some fear | Needs testing |
+| **Crew is capped at 4** (was 6); this also applies to defection after sparing | Needs testing |
+| **Lead and reward popups stay up longer** (at least 14 seconds) | Needs testing |
+| **Arasaka and Barghest vehicles**: Arasaka uses its Columbus and Cortes records; Barghest uses the plain Colby, Supron and Quartz (civilians still drive them). Militech, Mox and NCPD got theirs in Build 25 | Needs testing |
+| **Vendor talk no longer re-fills the vendor's choices after a purchase** (a crash was seen opening a vendor's inventory right after buying info); `Talk.RefreshChoices` in rules.yaml switches it back on | Needs testing |
 
-- Civilian traffic clean-up: `Core/TrafficTweak.reds` (a TweakXL tweak) makes gang-livery vehicle records look like their plain twins, so civilians never drive gang-liveried cars or bikes. Off switch: `RealNRAGE.Traffic.CleanGangLivery: 0` in rules.yaml.
-- On-screen notices stay up 2 seconds longer (7 to 16 s).
-- README rewritten: Latest changes, a Features section (updated every build), Requirements, Installation with the installer, Settings, Reporting a problem.
-- The traffic census log line now includes each vehicle record's affiliation.
+### Build 25 (2026-12-06): faction vehicles, no overlapping spawns
 
-## Build 22 (2026-12-06): camps on open ground
+| Feature | State |
+| --- | --- |
+| **Militech, Mox and NCPD drive their own vehicles** (the Militech truck, the Mox Mahir, police cars) instead of the civilian cars. Arasaka and Barghest still need verified vehicle names | Needs testing |
+| **Backup no longer spawns on top of the nemesis**: it stands on an evenly spaced ring 3 to 4 m around him, clear of the squad member | Needs testing |
 
-- A lead's camp is placed on open ground at about V's level (no roof above, within 6 m of V's height), searched on rings round the hideout, and the hideout moves there. Found from a friend's log: the camp stood inside or on top of a building and nobody was visible.
-- The log line `camp spot:` shows the hideout, the snapped point, the chosen point and whether each is street level.
+### Build 24 (2026-12-06): hunt timing and a pool of two per gang
 
-## Build 21 (2026-12-06): headers, sent leads, war presence
+| Feature | State |
+| --- | --- |
+| **Hunts come at a random moment**: after a hunt starts there is a cooldown (game minutes), then the next one starts at a random moment in the next window (real minutes), then the cycle repeats. New setting **Hunt frequency**: frequent 5, normal 10, infrequent 20 minutes for both (numbers in `rules.yaml`) | Needs testing |
+| **The same member does not loop**: after a hunt begins they cannot hunt again for an hour of game time at normal (half at frequent, double at infrequent), and go to the back of their gang's queue | Needs testing |
+| **At most two hunters per gang at a time**: other members queue (oldest first) and wait their turn; a member who has hunted, however it ended, goes to the back of the queue. It does not stop them returning to their seat or appearing on the map | Needs testing |
+| **Nobody already on the map hunts**: a gang member standing in a street group is never sent as a hunter (no duplicate, no despawn and respawn) | Needs testing |
 
-- Notices about a gang start with its name as a header line; faction texts too.
-- A lead a faction sends (a job for hurting its enemy) now shows in LEADS with the sender and a reward, paid once when the target is beaten or killed.
-- Street groups are more frequent where a gang at war has a presence (Street.WarBoostPercent 160, WarPickPercent 65, WarCooldownPercent 60 in rules.yaml).
-- Driving test keys are F2 and F7. Roads are found by probing the game's traffic lanes (the police road info is empty unless police are active).
-- Vehicles (Settings > Gang vehicles): hunts (25%), clash rivals (20%, 50% at war) arrive by car or bike from a lane out of sight; gang cars with two gangers drive the roads near V (every 4 min, 35%). Percentages in rules.yaml. Civilian traffic census in the log ("traffic census:").
-- CONTACTS is five paged boxes: crew, people, leads, deals, messages. Left and right pairs are equal; pad: left/right pages, LT/RT changes box.
-- Settings > Respec V: refunds every perk and attribute point (asks first).
+### Build 23 (2026-12-06): README rewrite, civilian traffic, longer notices
 
-## Build 20 (2026-12-05): Phase 5, data layer plus script
+| Feature | State |
+| --- | --- |
+| **README rewritten**: Latest changes, a Features section kept up to date every build, then Requirements, Installation and the rest | Working |
+| **Civilian traffic clean-up**: gang-livery vehicle records (Tyger Claws, corpo...) look like their plain twins, so civilians never drive gang cars and the Tyger bikes become plain civilian bikes (needs TweakXL; off switch in `rules.yaml`) | Needs testing |
+| **Traffic census shows each vehicle's affiliation** (`traffic census: <record> affiliation <gang>`) | Needs testing |
+| **Notices stay up 2 seconds longer** (7 to 16 s depending on length), so long lead texts can be read | Needs testing |
 
-- TweakXL data layer (r6/tweaks/RealNRAGE): war bands per gang, hostile rival pairs, police neutral to them, per-faction car lists and the density and clash numbers. TweakXL is optional: the script has the same numbers built in.
-- Street-group clashes follow the war state (65% when at war, 30% otherwise); at war both sides are put in their war bands so the game's AI fights.
-- Gang cars at the kerb, experimental, off by default (Settings > Gang vehicles).
-- Details and what is not built: docs/PHASE5.md.
+### Build 22 (2026-12-06): camps on open ground
 
-## Build 19 (2026-12-05): Phase 4 complete
+| Feature | State |
+| --- | --- |
+| **Lead camps stand on open ground**: the spot is checked for open sky and V's level, searched round the hideout, and the hideout moves there (a friend's test found the camp inside or on top of a building) | Needs testing |
 
-- Opinions fade (like toward 0 by 1 and fear by 2 each 6 game hours; informants keep their like) and goodwill spreads between neighbours.
-- SETTINGS hub button and tab: event density (normal/low/high), fondness ON/OFF, text pop-ups ON/OFF, all saved.
-- Light fondness: close vendors send warm and "miss you" texts and greet V warmly (60 new lines). No scenes, nothing forced.
+### Build 21 (2026-12-06): headers, sent leads, war presence
 
-## Build 18 (2026-12-05): spikes removed
+| Feature | State |
+| --- | --- |
+| **Gang header on notices**: hierarchy changes, deaths, escapes, revenge, wars and faction texts start with the gang's name (for example "Tyger Claws:") | Needs testing |
+| **Leads sent by a faction**: a faction that thanks you for hurting its enemy now puts the lead in LEADS ("The Valentinos sent you this") with a reward in eddies, paid once when you take the target down | Working: shows in LEADS and the faction paid the reward |
+| **War shows on the street**: where a gang at war has a presence, street groups come about 60% more often, war gangs are picked first, and the wait between groups is 40% shorter (data: `rules.yaml`) | Needs testing |
+| **CONTACTS in five paged boxes**: crew and people on the left, leads in the middle, deals and messages on the right, each with its own pages | Working |
+| **Respec V** in Settings: refunds every attribute point and perk (asks first) | Working |
+| **Roads found through the traffic lanes**: the police "nearest road" was empty in normal play, so the driving test and parked cars never ran | Working: F2 and F7 vehicles arrive and the driver gets in |
+| **Hunters, clash rivals and gang traffic by vehicle** (Settings > Gang vehicles ON): hunts sometimes arrive by car or bike from a lane you can't see; street clashes (more at war) bring the rivals by vehicle; gang cars drive the roads near you | Working: a hunt arrived by car from out of sight. Clashes by vehicle and gang cars in traffic need testing |
+| **Traffic census**: the log lists every vehicle record the game puts in civilian traffic, the first step to keeping gang-specific vehicles away from civilians | Needs testing |
+| **Driving test keys moved**: F2 (car) and F7 (bike) instead of End and Insert | Working |
 
-- The Phase 0 spike code (`Spikes/`, the F2/F7 spawn keys, the downed-NPC reports) and the Phase 5 TweakXL spike file are gone. The mod no longer needs or reads TweakXL. Nothing else changed.
+### Build 20 (2026-12-05): Phase 5, data layer plus script
 
-## Build 17 (2026-12-05): safe-space fixes
+| Feature | State |
+| --- | --- |
+| **Data layer (TweakXL)**: war bands per gang, hostile rival pairs, police neutral to them, car lists, density and clash numbers, all editable in `r6/tweaks/RealNRAGE/*.yaml` | Working: the war-band records load |
+| **War shows on the street**: clashes follow the war state (65% at war, 30% otherwise) and both sides join their war bands so the game's own AI fights | Working: a Maelstrom and Tyger Claws fight was logged; how police react is not checked |
+| **Gang cars at the kerb** (Settings > Gang vehicles, off by default, experimental, per-faction lists from data) | Not working until Build 21 (the road lookup was empty); retest |
+| **TweakXL is recommended**: without it the mod uses the same numbers built in, but war bands (gangs fighting each other) need it | Needs testing |
+| **Not built**: cars driving in to arrive, cars in traffic (need driving AI that cannot be tested without the game) | Future |
 
-- **Hunts hold until the game reports V's zone.** Right after a load the zone reads "unset"; nothing spawns until it reports a real one (a hunt used to start while V was already in an apartment).
-- **Hunters give up in a safe place.** If V stays in a safe zone (apartment, Lizzie's, the Afterlife) for 6 seconds, an active hunt is called off, so a hunt that started in the corridor no longer follows V indoors.
-- The hunt log line now shows V's zone at start (2 = safe).
+### Build 19 (2026-12-05): Phase 4 complete: people, settings, fondness
 
-## Build 16 (2026-12-05): Phase 4 start, spawn safety, pacing
+| Feature | State |
+| --- | --- |
+| **Opinions fade**: every 6 game hours like and fear drift toward neutral (informants keep theirs); a well-liked person passes goodwill to a neighbour in their district | Needs testing (slow to see) |
+| **SETTINGS button** under the row of three on the hub, opening a Settings tab | Working |
+| **Event density** (normal / low / high): stretches the gaps between hunts, events and street groups 1x / 2x / 0.6x; saved | Needs testing |
+| **Text pop-ups** ON/OFF (texts stay in CONTACTS) | Needs testing |
+| **Light fondness**: close vendors (like 70+, 6+ visits) send warm texts, miss V after 5 days and greet V warmly; switch off in Settings; texts and greetings only, 60 new lines | Needs testing |
 
-- **Phase 4 begins: people remember V.** Named characters (Claire at the Afterlife and others) keep the game's own name; only unnamed vendors get generated names. Vendors remember being hurt or helped (word spreads through the district), set prices by opinion (friends up to 10% off, wronged up to 15% more), and open with a line that fits what they remember. 170 new non-repeating lines.
-- **Texts and favours.** Informants text thanks; friends ask a favour (hurt a named faction within 18 hours, 400 eddies) and pay. Texts show "Text from NAME" over the message, wrap to a narrow block, stay up 5 to 14 seconds and play the phone sound. 47 new lines.
-- **Spawns.** Street groups spawn 32-55 m away and camps at 110 m (the ground was not loaded further out); backup, squads and street members are snapped onto the navmesh (some hung in the air). Nothing spawns in game-safe zones (apartments, Lizzie's, the Afterlife), for 2 seconds after a load, or for 15-75 seconds after leaving a safe place.
-- **Pacing.** One hunt at most every 5 minutes, any event start holds the next for 3 minutes (all in real time), calm street groups leave after 8 minutes. The off-screen world ticks hourly with each chance divided by 6 and a self-correcting pace, so the average is unchanged but events come one at a time.
-- **Dev key** PgUp (`rn_dev_text`): a test text from a vendor.
+### Build 18 (2026-12-05): spikes removed
 
-## Build 15 (2026-12-05): hub button spacing
+| Feature | State |
+| --- | --- |
+| **Early test code removed**: the Phase 0 spike code (`Spikes/`, the F2/F7 spawn keys, the downed-NPC reports) and the TweakXL spike file are gone. Nothing you can see changed | Working |
+| **TweakXL no longer needed** | Replaced in Build 20 (the TweakXL data layer) |
 
-- GANGS / WORLD / CONTACTS buttons spaced about 105 apart and centred in the empty band above SKIP TIME (the button art draws about 495 wide whatever size is set, so the earlier gaps vanished).
+### Build 17 (2026-12-05): safe-space fixes
 
-## Build 14 (2026-12-05): characters, infighting, queues, vendor names
+| Feature | State |
+| --- | --- |
+| **Hunts wait until the game reports V's zone**: right after a load the zone reads "unset", so nothing spawns until a real zone is reported (a hunt used to start while V was already in an apartment) | Working |
+| **Hunters give up in a safe place**: if V stays 6 seconds in an apartment, Lizzie's or the Afterlife, an active hunt is called off | Working (apartment door fixed in Build 29) |
+| **The hunt log line shows V's zone** at the start (2 = safe) | Working |
 
-- **Hub buttons** placed by their own margins on a canvas (a horizontal panel drew each button as wide as slot plus gap, so
-  they touched): 410 wide, 70 apart, centred between SKIP TIME and DATABASE.
-- **Vendors have names** (made from their id, nothing saved): CONTACTS lists "Hana Mori, Clothing Vendor". Leads no longer say
-  "a None hideout" once their hideout was cleared.
-- **An emptied gang draws its head out**: when ranks 2 to 4 have nobody active (hidden survivors count as absent), the head
-  may hunt V without a lead or the last heat stage.
-- **Returning survivors act in character**: by temper and loyalty they either hunt V at once (no truce, postponing or
-  warning) or quietly take their seat back; ambitious ones come back a rank higher.
-- **Infighting** in gangs, off-screen, more likely at the bottom (12 / 8 / 4 / 2 % per world turn by rank): the loser drops a
-  rank and someone from below steps up; nobody dies and nobody drops from the bottom rank. Heads are never part of it.
-- **Characters change**: beatings, cheated deaths, infights, feuds and a tie's death shift temper, loyalty and ambition.
-- **Heads are untouched by world events that don't involve V** (arrests, feuds, off-screen deaths, betrayal).
-- **Handing over a crew member**: 25% chance the gang kills them for good; if the old gang's bottom rank is full they queue
-  for a place, with a message when they queue and when they join.
-- Making sure of a body rolls survival silently; hunts wait while a street group is about; plan: local AI and voice dropped,
-  Phase 4 is NPC consistency.
+### Build 16 (2026-12-05): Phase 4 start, spawn safety, pacing
 
-## Build 13 (2026-12-05): spacing, hunts and street groups, no sure deaths
+| Feature | State |
+| --- | --- |
+| **People remember V**: named characters (Claire at the Afterlife and others) keep the game's own name; only unnamed vendors get generated names. Vendors remember being hurt or helped (word spreads through the district), set prices by opinion (friends up to 10% off, wronged up to 15% more) and open with a line that fits (170 new lines) | Working |
+| **Texts and favours**: informants text thanks; friends ask a favour (hurt a named faction within 18 hours, 400 eddies) and pay. Texts show "Text from NAME", stay up 5 to 14 seconds and play the phone sound (47 new lines) | Working |
+| **Spawn safety**: street groups 32 to 55 m away, camps at 110 m, backup and squads snapped onto the navmesh; nothing spawns in safe zones, for 2 seconds after a load, or for 15 to 75 seconds after leaving a safe place | Working (camp distance replaced in Build 32) |
+| **Pacing**: one hunt at most every 5 minutes, any event start holds the next for 3 minutes, calm street groups leave after 8 minutes; the off-screen world ticks hourly with smaller chances, so events come one at a time | Replaced in Build 24 (hunt timing) |
+| **Dev key** PgUp (`rn_dev_text`): a test text from a vendor | Working |
 
-- **Hub buttons** GANGS / WORLD / CONTACTS: 410 wide with 45 gaps, centred between SKIP TIME and DATABASE, so they no
-  longer touch each other or DATABASE. The menu content is centred in the menu space.
-- **A hunt waits for the street group**: no hunt starts while a street group the mod spawned is about, so a hunter
-  squad and a street group no longer fight each other on arrival. Gangs already in the world are left alone.
-- **Making sure of a body still rolls survival**: standing over a body used to settle it as dead with an "is dead"
-  message; it now rolls survival silently like every other kill, so nobody is ever sure to be dead and V is told nothing.
-- Tried and removed: showing the game's personal link cable on V's wrist before a jack-in result (the cable could not be
-  shown without a device and broke jacking in). A real jack-in animation stays on the backlog.
+### Build 15 (2026-12-05): hub button spacing
 
-## Build 12 (2026-12-05): spawn spots, CONTACTS button, jack-in odds
+| Feature | State |
+| --- | --- |
+| **GANGS / WORLD / CONTACTS buttons** spaced about 105 apart and centred in the empty band above SKIP TIME | Working (moved lower in Build 27) |
 
-- **Spawn rework.** Hunters, street groups and rival clashes now appear on V's own level, under the same kind of cover as V,
-  out of sight, with a walkable route to V, and never inside a building above or below. The direction is random all
-  round V; behind V is only a fallback.
-- **CONTACTS button** on the main menu hub: GANGS, WORLD, CONTACTS, in that order.
-- **Jack-in is harder**: intel chance 55% minus 8% per rank (minimum 15%). Burnout still gives no intel.
-- **No spoilers**: the "is down, not out" message after a beating is gone.
-- **Loot stays hidden** while the fear panel still offers a question after a refusal, and returns once the interrogation is done.
-- README and docs: this changelog, builds split in the README.
+### Build 14 (2026-12-05): characters, infighting, queues, vendor names
 
-## Build 11 (2026-12-05, PR #10): a living world
+| Feature | State |
+| --- | --- |
+| **Hub buttons** placed on a canvas so they no longer touch | Replaced in Build 15 |
+| **Vendors have names** (made from their id, nothing saved): CONTACTS lists "Hana Mori, Clothing Vendor". Leads no longer say "a None hideout" once their hideout was cleared | Working |
+| **An emptied gang draws its head out**: when ranks 2 to 4 have nobody active, the head may hunt V without a lead or the last heat stage | Working |
+| **Returning survivors act in character**: by temper and loyalty they hunt V at once or quietly take their seat back; ambitious ones come back a rank higher | Working |
+| **Infighting**, off-screen and more likely at the bottom (12 / 8 / 4 / 2% per world turn by rank): the loser drops a rank and someone from below steps up; nobody dies and heads are never part of it | Working |
+| **Characters change**: beatings, cheated deaths, infights, feuds and a tie's death shift temper, loyalty and ambition | Working |
+| **Heads are untouched by world events that don't involve V** (arrests, feuds, off-screen deaths, betrayal) | Working |
+| **Handing over a crew member**: 25% chance the gang kills them for good; if the old gang's bottom rank is full they queue for a place, with a message when they queue and when they join | Working |
+| **Making sure of a body rolls survival silently**; hunts wait while a street group is about | Working |
 
-- Fights V witnesses between factions count: they sour relations, show in WORLD as BRAWL and can name a lead.
-- Street groups come more often, sometimes with a rival gang arriving to fight them.
-- Nobody is sure to be dead: even certain kills roll survival silently.
-- The loot prompt returns straight after an interrogation. The lead route starts when the map opens (no hover needed).
+### Build 13 (2026-12-05): spacing, hunts and street groups, no sure deaths
 
-## Build 10 (2026-12-05, PR #9): fear, jack-in gamble, heat pace
+| Feature | State |
+| --- | --- |
+| **Hub buttons** 410 wide with 45 gaps, centred between SKIP TIME and DATABASE; menu content centred | Replaced in Build 14 |
+| **A hunt waits for the street group**: no hunt starts while a street group the mod spawned is about, so hunters and a street group no longer fight on arrival | Working |
+| **Making sure of a body still rolls survival**: nobody is ever sure to be dead and V is told nothing | Working |
+| **Personal link cable on V's wrist before a jack-in result**: could not be shown without a device and broke jacking in | Removed |
 
-- **Fear and intimidation**: a panel on a downed ganger with a fear meter and a word (HOLDING OUT / WAVERING / BREAKING /
-  WON'T TALK). Aiming, shots, hits and chrome raise fear; each person has their own random, capped profile and some never talk.
-  A captive who breaks can also give eddies, a stash or the guard count at a hideout.
-- **Jack-in is a gamble**: a burnout (Synapse Burnout animation) gives no intel and need not kill; survivors adapt to it.
-- Street groups are hostile but unaware, so the game's own awareness indicator decides when they notice V.
-- Heat builds at half speed and cools at half speed.
-- Loot prompt waits for the fear interaction. Lead pin reads "Lead: name" and tracks for GPS when selected on the map.
+### Build 12 (2026-12-05): spawn spots, CONTACTS button, jack-in odds
 
-## Build 9 (2026-12-05, PR #8): heat decides who is about
+| Feature | State |
+| --- | --- |
+| **Spawn rework**: hunters, street groups and rival clashes appear on V's own level, under the same kind of cover, out of sight, with a walkable route to V, never inside a building above or below; random direction all round V | Working (refined in Builds 27 and 30) |
+| **CONTACTS button** on the main menu hub: GANGS, WORLD, CONTACTS | Working |
+| **Jack-in is harder**: intel chance 55% minus 8% per rank (at least 15%); burnout gives no intel | Replaced in Build 31 (odds follow Intelligence and cyberdeck) |
+| **No spoilers**: the "is down, not out" message after a beating is gone | Working |
+| **Loot stays hidden** while the fear panel still offers a question | Replaced in Build 32 (loot shows at once) |
 
-- Street groups with named members up to the heat colour; questioning reveals only the next rank up; anyone revealed can
-  always be tracked. Street groups stand in circles or knots facing each other, with varied gangers.
-- Vendor talk subtitle moved under the choices with the speaker's own name. Tracked leads always get a pin.
-- Leads never hide out on top of V; CONTACTS gives distance and direction. Jack-in stays available after a refusal.
+### Build 11 (2026-12-05, PR #10): a living world
 
-## Build 8 (2026-12-05, PR #7): Phase 2 and 3 in one go
+| Feature | State |
+| --- | --- |
+| **Fights V witnesses between factions count**: they sour relations, show in WORLD as BRAWL and can name a lead | Working |
+| **Street groups come more often**, sometimes with a rival gang arriving to fight them | Working |
+| **Nobody is sure to be dead**: even certain kills roll survival silently | Working |
+| **The loot prompt returns straight after an interrogation** | Replaced in Build 32 (loot shows at once) |
+| **The lead route starts when the map opens** (no hover needed) | Working |
 
-- **Stories**: unconfirmed kills with body checks, hidden survivals (PRESUMED DEAD), comebacks with adaptations and 355
-  earned titles, escapes, vacant seats, heirs who start at the bottom.
-- **Phase 3 world**: relations and wars, hideout raids and resettling, ties and revenge, betrayal, defection, rumours.
-- **Full heat**: contracts, hit squads, bounty hunters, hostages, dearer vendors, and ways to bring heat down.
-- **Talking to vendors**: news (100 eddies) and bought leads (750), over 400 non-repeating lines, refusals by local heat.
-- Interrogating downed gangers with [F] / [Hold F]; cyan lead pins on the map and minimap; hand over a crew member.
-- Leads hole up at hideouts learned from the game's own gangers; notices wait for the menus to close and go in WORLD.
+### Build 10 (2026-12-05, PR #9): fear, jack-in gamble, heat pace
 
-## Build 7 (2026-12-04, PR #6): GANGS and WORLD redesign
+| Feature | State |
+| --- | --- |
+| **Fear and intimidation**: a panel on a downed ganger with a fear meter and a word (HOLDING OUT / WAVERING / BREAKING / WON'T TALK). Each person has their own capped profile and some never talk; one who breaks can also give eddies, a stash or the guard count at a hideout | Working (keys changed in Build 32) |
+| **Shots and hits raise fear** | Replaced in Build 27 (aiming and chrome only) |
+| **Jack-in is a gamble**: a burnout (Synapse Burnout animation) gives no intel and need not kill; survivors adapt to it | Working |
+| **Street groups are hostile but unaware**, so the game's own awareness decides when they notice V | Working |
+| **Heat builds and cools at half speed** | Replaced in Build 28 (heat speed setting) |
+| **Lead pin reads "Lead: name"** and tracks for GPS when selected on the map | Working |
 
-- Game-style menu section with GANGS and WORLD pages, faction tabs, fixed card layout on every tab, controller support.
-- WORLD feed with filters and clickable standings.
+### Build 9 (2026-12-05, PR #8): heat decides who is about
 
-## Build 6 (2026-12-04, PR #5): all gangs and the hierarchy
+| Feature | State |
+| --- | --- |
+| **Street groups with named members up to the heat colour**; questioning reveals only the next rank up; anyone revealed can always be tracked | Working |
+| **Street groups stand in circles or knots** facing each other, with varied gangers | Working |
+| **Vendor talk subtitle** under the choices with the speaker's own name; tracked leads always get a pin | Working |
+| **Leads never hide out on top of V**; CONTACTS gives distance and direction; jack-in stays available after a refusal | Working |
 
-- 13 factions (Arasaka, Militech and NCPD included), pyramid hierarchy with seat-gated climbing, rank-coloured nameplate frame.
-- Off-screen life every six game hours: feuds, arrests, deaths, renown and merit.
-- GANGS screen first version, ~125 names per faction, chrome per rank. Corporate hierarchies fixed.
+### Build 8 (2026-12-05, PR #7): Phase 2 and 3 in one go
 
-## Build 5 (2026-12-04, PR #4): the Tyger Claws loop
+| Feature | State |
+| --- | --- |
+| **Stories**: unconfirmed kills with body checks, hidden survivals (PRESUMED DEAD), comebacks with adaptations and 355 earned titles, escapes, vacant seats, heirs who start at the bottom | Working |
+| **A world that moves**: relations and wars, hideout raids and resettling, ties and revenge, betrayal, defection, rumours | Working |
+| **Full heat**: contracts, hit squads, bounty hunters, hostages, dearer vendors, and ways to bring heat down | Working |
+| **Talking to vendors**: news and bought leads (750 eddies), over 400 non-repeating lines, refusals by local heat | Working (news free since Build 32) |
+| **Interrogating downed gangers** with [F] / [Hold F] | Replaced in Build 32 (the 5 key) |
+| **Cyan lead pins** on the map and minimap; hand over a crew member | Working |
+| **Leads hole up at hideouts** learned from the game's own gangers; notices wait for the menus to close and go in WORLD | Working |
 
-- First nemesis loop: a ganger V beats can survive, rank up, return with new chrome and hunt V.
-- Nameplates with name, rank and scars; centred health bar; hunters set up once.
+### Build 7 (2026-12-04, PR #6): GANGS and WORLD redesign
 
-## Builds 2 to 4 (2026-12-04, PRs #2, #3): first play tests
+| Feature | State |
+| --- | --- |
+| **Game-style menu section** with GANGS and WORLD pages, faction tabs, the same card layout on every tab, controller support | Working |
+| **WORLD feed** with filters and clickable standings | Working |
 
-- Compile fixes found by linting against the game's scripts; redscript pinned to 0.5.32.
-- No duplicate on respawn; mod log goes to CET's gamelog.log; dev hotkeys moved off F5 and F9.
+### Build 6 (2026-12-04, PR #5): all gangs and the hierarchy
 
-## Build 1 (2026-12-04, PR #1): skeleton
+| Feature | State |
+| --- | --- |
+| **13 factions** (Arasaka, Militech and NCPD included), a pyramid hierarchy with seat-gated climbing, a rank-coloured nameplate frame | Working |
+| **Off-screen life every six game hours**: feuds, arrests, deaths, renown and merit | Working (hourly with smaller chances since Build 16) |
+| **GANGS screen** first version, about 125 names per faction, chrome per rank; corporate hierarchies fixed | Working |
 
-- Phase 0: repository skeleton, dev setup and three spikes (spawn, persistence, nameplate).
+### Build 5 (2026-12-04, PR #4): the Tyger Claws loop
+
+| Feature | State |
+| --- | --- |
+| **First nemesis loop**: a ganger V beats can survive, rank up, return with new chrome and hunt V | Working |
+| **Nameplates** with name, rank and scars; a centred health bar | Working |
+
+### Builds 2 to 4 (2026-12-04, PRs #2, #3): first play tests
+
+| Feature | State |
+| --- | --- |
+| **Compile fixes** found by checking against the game's scripts; redscript pinned to 0.5.32 | Working |
+| **No duplicate on respawn**; the mod log goes to CET's `gamelog.log`; dev keys moved off F5 and F9 | Working |
+
+### Build 1 (2026-12-04, PR #1): skeleton
+
+| Feature | State |
+| --- | --- |
+| **Phase 0**: repository skeleton, dev setup and three early experiments (spawn, persistence, nameplate) | Removed in Build 18 |

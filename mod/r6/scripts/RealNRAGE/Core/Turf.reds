@@ -37,6 +37,16 @@ public class RNRelation {
   public persistent let since: Float;
 }
 
+// Arrival at a tracked lead's hideout (Director.CampPoll; rules.yaml Camp.*).
+public abstract class RNCampRules {
+  // V within this of the hideout: they may be placed.
+  public static func SpawnDistance() -> Float { return RNData.Float("Camp.SpawnDistance", 150.0); }
+  // Closer than this with the spot in V's view: wait for it to be out of sight or behind V...
+  public static func InViewMinDistance() -> Float { return RNData.Float("Camp.InViewMinDistance", 100.0); }
+  // ...for at most this many real seconds, then place them anyway.
+  public static func WaitSeconds() -> Float { return RNData.Float("Camp.WaitSeconds", 20.0); }
+}
+
 // Pure rules, no game calls (self-tested).
 public abstract class RNTurfRules {
   // Two hideouts closer than this are the same place.

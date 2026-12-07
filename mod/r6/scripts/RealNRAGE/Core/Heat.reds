@@ -25,9 +25,10 @@ public abstract class RNHeatRules {
     return had ? heat >= RNHeatRules.ContractEndsAt() : heat >= RNHeatRules.ContractAt();
   }
 
-  // Lay low: per world turn with no harm done to them, heat drains this much (double away from their turf).
+  // Lay low: per 6-hour world turn with no harm done to them for 12 game hours, heat drains this many points (each
+  // CoolUnits of the bar), double away from their turf. Doubled from 1 / 2 (James 23:14).
   public static func CoolPerTurn(onTheirTurf: Bool) -> Int32 {
-    return onTheirTurf ? 1 : 2;
+    return onTheirTurf ? Max(0, RNData.Int("Heat.LayLowOnTurf", 2)) : Max(0, RNData.Int("Heat.LayLowOffTurf", 4));
   }
   // Heat gained is slowed by this: halved, rounded up, so a small gain still counts (a negative or zero stays as is).
   public static func Slow(n: Int32) -> Int32 {
@@ -35,6 +36,18 @@ public abstract class RNHeatRules {
   }
   // Harm in the last this many game hours stops the draining.
   public static func QuietHours() -> Float { return 12.0; }
+  // Once V has left a gang alone that long, the gang sends no new hunts until V hurts one of theirs again (James 23:16).
+  public static func QuietStopsHunts() -> Bool { return RNData.Int("Hunt.QuietAfterLayLow", 1) != 0; }
+  // Fighting off what a gang sent (hunts, their squads, traffic that attacked on sight) does not restart the wait.
+  public static func HuntFightsKeepTimer() -> Bool { return RNData.Int("Heat.HuntFightsKeepTimer", 1) != 0; }
+  // Whether harm to someone counts as the gang's move: one of a hunt the gang sent (not a camp or rescue V went to),
+  // a body left from one, or a rider of gang traffic that was hostile on sight before V touched it.
+  public static func GangsMove(inHunt: Bool, vWentToThem: Bool, leftFromHunt: Bool, onSightRider: Bool) -> Bool {
+    return (inHunt && !vWentToThem) || leftFromHunt || onSightRider;
+  }
+  public static func IsQuiet(now: Float, lastHurt: Float) -> Bool {
+    return now - lastHurt >= RNHeatRules.QuietHours() * RNRules.Hour();
+  }
 
   // A heat value cooled by n: fear falls toward 0, hatred (negative respect) toward 0.
   public static func CoolFear(fear: Int32, n: Int32) -> Int32 {
@@ -54,9 +67,19 @@ public abstract class RNHeatRules {
     return 6 * heat;
   }
 
-  // Working for them: V downs a member of a faction they are at war with.
-  public static func WorkFearDrop(killed: Bool) -> Int32 { return killed ? 4 : 3; }
-  public static func WorkRespect(killed: Bool) -> Int32 { return killed ? 3 : 2; }
+  // Working for them: V downs a member of a faction they are at war with. Smaller and capped since James 22:09 (one
+  // Tyger Claw took 2% off Maelstrom, ten times a Maelstrom kill's gain): cooling-scale points, so at Normal 1 point is
+  // 0.5% of the bar (Fast 1%, Slow 0.3%). Named member killed 2, ordinary killed 1, only downed 1; at most
+  // EnemyCoolCapPerMinute points per gang per real minute. rules.yaml Heat.EnemyCool*.
+  public static func WorkFearDrop(named: Bool, killed: Bool) -> Int32 {
+    if !killed {
+      return Max(0, RNData.Int("Heat.EnemyCoolDowned", 1));
+    }
+    return named ? Max(0, RNData.Int("Heat.EnemyCoolNamed", 2)) : Max(0, RNData.Int("Heat.EnemyCoolOrdinary", 1));
+  }
+  public static func EnemyCoolCap() -> Int32 { return Max(0, RNData.Int("Heat.EnemyCoolCapPerMinute", 2)); }
+  // What is left of a drop of pts once used points already went this minute (never below 0).
+  public static func TrimToCap(pts: Int32, used: Int32, cap: Int32) -> Int32 { return Max(0, Min(pts, cap - used)); }
   // Every this many jobs, they send V a lead on their enemy.
   public static func JobsPerLead() -> Int32 { return 3; }
 
@@ -103,11 +126,67 @@ public abstract class RNHeatRules {
     return none;
   }
 
+  // The Heat speed setting (0 normal, 1 fast, 2 slow) as a bar size on the old 1-100 scale: fast 100 is the old
+  // system, normal 500 five times slower, slow 1000 ten times slower (James 19:50, 2026-12-07).
+  public static func BarSize(pace: Int32) -> Int32 {
+    if pace == 1 { return RNData.Int("Heat.BarFast", 100); }
+    if pace == 2 { return RNData.Int("Heat.BarSlow", 1000); }
+    return RNData.Int("Heat.BarNormal", 500);
+  }
+  // Units of the fixed 1000-unit bar one old-scale point is worth: 1000 / bar size (10, 2, 1). Every gain and every
+  // cooling step is in old-scale points and goes through this once; stage cut-offs and the contract mark are
+  // percentages of the bar and are not scaled again (that would slow things twice).
+  public static func UnitsPerPoint(barSize: Int32) -> Int32 {
+    return Max(1, 1000 / Max(barSize, 1));
+  }
+  // Cooling has its own, softer scale (James 19:50: slow, but never frustrating): bar units per old-scale point of
+  // cooling, fast 10 (the old system), normal 5 (2x slower), slow 3 (about 3.3x slower). Gains keep 10 / 2 / 1.
+  public static func CoolUnits(pace: Int32) -> Int32 {
+    if pace == 1 { return Max(1, RNData.Int("Heat.CoolFast", 10)); }
+    if pace == 2 { return Max(1, RNData.Int("Heat.CoolSlow", 3)); }
+    return Max(1, RNData.Int("Heat.CoolNormal", 5));
+  }
+  // How many times slower than the old 1-100 system a bar size is.
+  public static func Slowdown(barSize: Int32) -> Float {
+    return 10.0 / Cast<Float>(RNHeatRules.UnitsPerPoint(barSize));
+  }
+  public static func SpeedLine(pace: Int32, name: String) -> String {
+    let size = RNHeatRules.BarSize(pace);
+    let u = RNHeatRules.UnitsPerPoint(size);
+    let c = RNHeatRules.CoolUnits(pace);
+    // Laying low off their turf from stage 2 (10%) to 0: steps of CoolPerTurn(false) points, 6 game hours each.
+    let per = Max(1, RNHeatRules.CoolPerTurn(false) * c);
+    let steps = (RNStreetRules.HeatPct(10) + per - 1) / per;
+    return name + " " + ToString(size) + ": gain " + FloatToStringPrec(Cast<Float>(u) / 10.0, 1) + "% a point ("
+      + FloatToStringPrec(RNHeatRules.Slowdown(size), 1) + "x slower than the old bar), cooling "
+      + FloatToStringPrec(Cast<Float>(c) / 10.0, 1) + "% a point (" + FloatToStringPrec(10.0 / Cast<Float>(c), 1)
+      + "x slower), 10% to 0 laying low in " + ToString(steps * 6) + " game hours";
+  }
+
   public static func SelfTest() -> Int32 {
     let failed = 0;
+    // Fast is the old system, normal 5 times slower, slow 10 times slower.
+    if RNHeatRules.UnitsPerPoint(100) != 10 || RNHeatRules.UnitsPerPoint(500) != 2 || RNHeatRules.UnitsPerPoint(1000) != 1 { failed += 1; }
+    if RNHeatRules.Slowdown(100) != 1.0 || RNHeatRules.Slowdown(500) != 5.0 || RNHeatRules.Slowdown(1000) != 10.0 { failed += 1; }
+    // Cooling is never slower than gains at the same speed (it is the softer scale).
+    let p = 0;
+    while p < 3 {
+      if RNHeatRules.CoolUnits(p) < RNHeatRules.UnitsPerPoint(RNHeatRules.BarSize(p)) { failed += 1; }
+      p += 1;
+    }
+    // A stage takes the same share of the bar at every speed: 10 percent is 100 units.
+    if RNStreetRules.StageThreshold(2) != 100 || RNStreetRules.HeatPct(90) != 900 { failed += 1; }
     if RNHeatRules.HasContract(899, false) || !RNHeatRules.HasContract(900, false) { failed += 1; }
     if !RNHeatRules.HasContract(700, true) || RNHeatRules.HasContract(699, true) { failed += 1; }
+    // Laying low away from their turf is twice as quick as on it.
+    if RNHeatRules.CoolPerTurn(false) != 2 * RNHeatRules.CoolPerTurn(true) { failed += 1; }
     if RNHeatRules.CoolFear(3, 4) != 0 || RNHeatRules.CoolRespect(-3, 4) != 0 || RNHeatRules.CoolRespect(20, 4) != 20 { failed += 1; }
+    if RNHeatRules.TrimToCap(2, 0, 2) != 2 || RNHeatRules.TrimToCap(2, 1, 2) != 1 || RNHeatRules.TrimToCap(1, 2, 2) != 0 || RNHeatRules.TrimToCap(1, 5, 2) != 0 { failed += 1; }
+    // Hunt fights are the gang's move; camps and rescues V went to are V's.
+    if !RNHeatRules.GangsMove(true, false, false, false) || RNHeatRules.GangsMove(true, true, false, false)
+      || !RNHeatRules.GangsMove(false, false, false, true) || RNHeatRules.GangsMove(false, false, false, false) { failed += 1; }
+    // A gang goes quiet 12 game hours after V last hurt one of theirs, not before.
+    if RNHeatRules.IsQuiet(100000.0, 100000.0 - 11.0 * RNRules.Hour()) || !RNHeatRules.IsQuiet(100000.0, 100000.0 - 12.0 * RNRules.Hour()) { failed += 1; }
     if RNHeatRules.SitDownTarget(950) != 450 || RNHeatRules.SitDownTarget(300) != 100 || RNHeatRules.SitDownTarget(50) != 0 { failed += 1; }
     if failed > 0 {
       RNLog("heat rules self-test: " + ToString(failed) + " FAILED");

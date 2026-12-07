@@ -21,6 +21,11 @@ private final func ProcessPipeline(hitEvent: ref<gameHitEvent>, cache: ref<Cache
   let instigator = hitEvent.attackData.GetInstigator();
   let target = hitEvent.target;
   if IsDefined(instigator) && IsDefined(target) && instigator.IsPlayer() && !target.IsPlayer() {
+    // Gang traffic V hit, with anything: its riders turn on V (play test 22:00).
+    let director = NemesisDirector.Get(target.GetGame());
+    if IsDefined(director) {
+      director.OnTrafficHit(target, RNHitCause(hitEvent));
+    }
     let core = RealNRAGESystem.Get(target.GetGame());
     if IsDefined(core) {
       let certain = Equals(hitEvent.attackData.GetAttackType(), gamedataAttackType.ForceKill);

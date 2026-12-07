@@ -6,6 +6,9 @@ dist/
 # Game-side artefacts that must never be committed
 *.redscripts
 *.archive
+# ...except the mod's own asset archive, built by tools/pack.ps1 on a PC: players install straight from the ZIP.
+!mod/archive/pc/mod/RealNRAGE.archive
+build/
 *.dll
 *.exe
 *.log

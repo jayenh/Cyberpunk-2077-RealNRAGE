@@ -15,6 +15,12 @@ for k in cats:
         bad = set(re.findall(r'\{(\w+)\}', x)) - ALLOWED
         assert not bad, "%s: unknown placeholder %s in %r" % (k, bad, x)
         assert '"' not in x and '\\' not in x, "%s: quote or backslash in %r" % (k, x)
+        # Tidy-up rules (Phase 5 step 7): no stray spaces, nothing too long for a pop-up or the talk panel. News
+        # intros end in a space on purpose: the news item follows straight on.
+        assert x.strip(), "%s: empty line" % k
+        assert x == x.lstrip() and "  " not in x, "%s: stray spaces in %r" % (k, x)
+        assert x == x.rstrip() or k.startswith("NewsIntro"), "%s: trailing space in %r" % (k, x)
+        assert len(x) <= 160, "%s: %d characters, keep it under 160: %r" % (k, len(x), x)
     total += len(lst)
 def arr(lst, ind="      "):
     out = []; line = ind
@@ -31,6 +37,22 @@ KINDS = ["MemFirst", "RefuseHeat", "RefuseAgain", "Broke", "NothingNew", "Quiet"
 for w in WHO:
     for kd in KINDS:
         assert kd + w in D, "missing pool " + kd + w
+# Fixer heat-stage pools: contiguous, fixer by fixer, Up1..Up4 then Down0..Down3 (RNLines.FixerHeat counts on it).
+FIXERS = ["Regina", "Wakako", "Padre", "Dino", "Capitan", "Hands", "Dakota", "Rogue"]
+HK = ["Up1", "Up2", "Up3", "Up4", "Down0", "Down1", "Down2", "Down3"]
+hp = ["Heat" + k + w for w in FIXERS for k in HK]
+base = cats.index(hp[0])
+assert cats[base:base + len(hp)] == hp, "heat pools out of order"
+for k in hp:
+    assert len(D[k]) >= 3, "%s: fewer than 3 lines" % k
+    assert all("{gang}" in x for x in D[k]), "%s: every heat line names the {gang}" % k
+sp = ["HeatStandIn" + k for k in HK]
+sb = cats.index(sp[0])
+assert cats[sb:sb + len(sp)] == sp, "stand-in pools out of order"
+for k in sp:
+    assert len(D[k]) >= 3 and all("{gang}" in x for x in D[k]), "%s: 3+ lines, each naming the {gang}" % k
+for k in HK:
+    assert len(D["Heat" + k + "Regina"]) >= 8, "Regina stands in for unmet fixers: 8+ lines per change"
 voice = []
 for wi, w in enumerate(WHO):
     for kd in KINDS:
@@ -71,6 +93,17 @@ public abstract class RNLines {
       case 8: return RNLines.FixerRogue();
     }
     return RNLines.FixerRogue();
+  }
+  // A fixer's heat-stage pool (who as in Fixer): rising into stage 1-4 (up) or cooling into stage 0-3.
+  public static func FixerHeat(who: Int32, up: Bool, stage: Int32) -> Int32 {
+    let w = who >= 1 && who <= 8 ? who : 8;
+    let s = up ? Max(1, Min(4, stage)) - 1 : 4 + Max(0, Min(3, stage));
+    return RNLines.HeatUp1Regina() + (w - 1) * 8 + s;
+  }
+  // Regina's lines when she stands in for a fixer V hasn't met (same stage order as FixerHeat).
+  public static func HeatStandIn(up: Bool, stage: Int32) -> Int32 {
+    let s = up ? Max(1, Min(4, stage)) - 1 : 4 + Max(0, Min(3, stage));
+    return RNLines.HeatStandInUp1() + s;
   }
   public static func Intro(who: Int32) -> Int32 {
     switch who {

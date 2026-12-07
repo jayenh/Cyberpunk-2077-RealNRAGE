@@ -25,7 +25,9 @@ public abstract class RNLC {
   public static func TipOffs() -> Int32 { return 14; }
   public static func Crackdowns() -> Int32 { return 15; }
   public static func CrowdVariety() -> Int32 { return 16; }
-  public static func Count() -> Int32 { return 17; }
+  public static func StreetLife() -> Int32 { return 17; }
+  public static func JournalJobs() -> Int32 { return 18; }
+  public static func Count() -> Int32 { return 19; }
 
   // 2 to the power f (redscript has no shifts).
   public static func Bit(f: Int32) -> Int32 {
@@ -57,6 +59,8 @@ public abstract class RNLC {
       case 14: return "NCPD tip-offs";
       case 15: return "Corp crackdowns";
       case 16: return "Crowd variety";
+      case 17: return "Street life";
+      case 18: return "Journal jobs";
     }
     return "?";
   }
@@ -68,7 +72,7 @@ public abstract class RNLC {
       case 2: return "A famous V makes weak gangers run instead of fight.";
       case 3: return "A caller on a fight radios for backup unless V downs them first.";
       case 4: return "The notice that says backup is coming.";
-      case 5: return "The gang that holds a district is the one V mostly meets there.";
+      case 5: return "The gang that holds a district is the one V mostly meets there; litter marks its hideouts.";
       case 6: return "Some street groups stand guard near their hideout instead of just standing about.";
       case 7: return "More gang life at night, less by day.";
       case 8: return "A crew gathers to mourn when a lieutenant dies.";
@@ -80,6 +84,8 @@ public abstract class RNLC {
       case 14: return "CONTACTS lets V pay NCPD to raid a gang.";
       case 15: return "A gang that fights Arasaka or Militech gets a visit from corp security.";
       case 16: return "Our own gangers avoid the looks the last 20 of their gang used.";
+      case 17: return "Street groups smoke, drink and squat while they wait; a hostage kneels; a ganger may give up. Off: they just stand.";
+      case 18: return "Leads, bounties, contracts and hostages go in the journal with a quest pin; fixers text bounty jobs to the phone with a reply. Off: the old pin and notices.";
     }
     return "";
   }
@@ -125,6 +131,8 @@ public class RNLivingCity extends ScriptableSystem {
 
   // LC2c: aftermath scenes waiting for V, and built ones. Not saved.
   private let m_plans: array<ref<RNScenePlan>>;
+  // Litter at held hideouts near V (Nemesis/Props.reds). Not saved.
+  private let m_hideoutProps: ref<RNHideoutProps>;
 
   // LC3a: harm nobody saw waits here per faction (points of fear, capped), and when V was last identified where.
   private persistent let m_unseenGang: array<CName>;
@@ -157,6 +165,8 @@ public class RNLivingCity extends ScriptableSystem {
   private let m_recentLook: array<CName>;
   private let m_spotAt: array<Float>;
   private let m_spots: array<Vector4>;
+  // Last story-gate verdict written to the log (not saved), so it is logged only when it changes.
+  private let m_storyNote: String;
   private let m_queue: array<ref<RNHeadline>>;
   private let m_text: ref<RNTalkText>;
   private let m_lastReal: Float;
@@ -174,6 +184,13 @@ public class RNLivingCity extends ScriptableSystem {
     RNContract.SelfTest();
     RNNcpd.SelfTest();
     RNIntelMode.SelfTest();
+    RNStreetLifeRules.SelfTest();
+    RNPropRules.SelfTest();
+    RNJobRules.SelfTest();
+    RNGangTrafficRules.SelfTest();
+    RNCivBikeRules.SelfTest();
+    RNStoryGate.SelfTest();
+    RNHeatTextRules.SelfTest();
   }
 
   // ---- switches ----
@@ -198,6 +215,7 @@ public class RNLivingCity extends ScriptableSystem {
     this.HolderTick(core.Now());
     this.WakeTick(core);
     this.SceneTick(core);
+    this.HideoutPropsTick();
     this.ContractExpiry(core);
     this.TipTick(core);
   }
@@ -830,6 +848,43 @@ public class RNLivingCity extends ScriptableSystem {
     }
   }
 
+  // Held hideouts show their gang: litter at the door while V is near (with Turf shows on the street).
+  private func HideoutPropsTick() -> Void {
+    let player = GetPlayer(this.GetGameInstance());
+    if !IsDefined(player) {
+      return;
+    }
+    if !IsDefined(this.m_hideoutProps) {
+      this.m_hideoutProps = new RNHideoutProps();
+    }
+    this.m_hideoutProps.Tick(this.GetGameInstance(), player, this.On(RNLC.Turf()) && !RNInMenu(this.GetGameInstance()));
+  }
+
+  // Dev key (Phase 5 props): an aftermath scene 20 m ahead of V now, a killing, an arrest or a hideout takeover in
+  // turn. It goes like any other scene (6 hours, or V 300 m away).
+  private let m_devScene: Int32;
+  public func DevScene(core: ref<RealNRAGESystem>) -> Void {
+    let game = this.GetGameInstance();
+    let player = GetPlayer(game);
+    if !IsDefined(player) {
+      return;
+    }
+    let fwd = player.GetWorldForward();
+    let plan = new RNScenePlan();
+    plan.kind = this.m_devScene % 3;
+    this.m_devScene += 1;
+    plan.gang = NemesisDirector.Get(game).AngriestFaction(core);
+    plan.other = Equals(plan.gang, n"TygerClaws") ? n"Valentinos" : n"TygerClaws";
+    plan.pos = player.GetWorldPosition() + new Vector4(fwd.X * 20.0, fwd.Y * 20.0, 0.0, 0.0);
+    plan.district = RNStreetSystem.Get(game).CurrentDistrict();
+    plan.at = core.Now();
+    if NemesisDirector.Get(game).BuildScene(plan, core.Now()) {
+      plan.built = true;
+      ArrayPush(this.m_plans, plan);
+    }
+    RNNotify(game, "RealNRAGE (dev): scene kind " + ToString(plan.kind) + " (0 killing, 1 arrest, 2 takeover) 20 m ahead.");
+  }
+
   // ---- LC2b wakes ----
 
   // A member of rank 2 or higher died: 60% a wake is held 2 to 6 game hours later at a hideout of the gang.
@@ -1194,6 +1249,11 @@ public class RNLivingCity extends ScriptableSystem {
     while IsDefined(walk) && n < 8 {
       let q = walk as JournalQuest;
       if IsDefined(q) {
+        // RealNRAGE's own job quests (Nemesis/Journal.reds) are not the story: going after a lead must not hold
+        // the lead's own camp back.
+        if StrBeginsWith(q.GetId(), "rn_job_") {
+          return false;
+        }
         let t = q.GetType();
         if !(Equals(t, gameJournalQuestType.MainQuest) || Equals(t, gameJournalQuestType.SideQuest) || Equals(t, gameJournalQuestType.MinorQuest)) {
           return false;
@@ -1201,19 +1261,29 @@ public class RNLivingCity extends ScriptableSystem {
         if NotEquals(jm.GetEntryState(q), gameJournalEntryState.Active) {
           return false;
         }
+        // Busy only when the tracked objective's marker is known to be close. A distance of 0 or less means the game
+        // has no usable marker (a timed "meet them tomorrow evening" objective read as busy for a whole play test,
+        // 22:21, with its marker 2.2 km off), and an entry that is not an objective can't be measured: neither holds
+        // anything back.
         let obj = e as JournalQuestObjective;
-        if IsDefined(obj) {
-          let d = jm.GetDistanceToNearestMappin(obj);
-          if d > RNStoryGate.StartFarMetres() {
-            return false;
-          }
-        }
-        return true;
+        let d = IsDefined(obj) ? jm.GetDistanceToNearestMappin(obj) : -1.0;
+        let busy = RNStoryGate.Busy(d);
+        this.StoryNote(q.GetId(), d, busy);
+        return busy;
       }
       walk = jm.GetParentEntry(walk);
       n += 1;
     }
     return false;
+  }
+
+  private func StoryNote(questId: String, d: Float, busy: Bool) -> Void {
+    let note = questId + (busy ? " holds" : " free");
+    if NotEquals(note, this.m_storyNote) {
+      this.m_storyNote = note;
+      RNLog("story gate: tracked " + questId + ", marker " + (d > 0.0 ? ToString(Cast<Int32>(d)) + " m" : "unknown")
+        + (busy ? ", V is on it: hunts, camps, backup and bikes wait" : ", too far or unknown: nothing held back"));
+    }
   }
 
   // ---- LC1b district reputation ----
@@ -1813,4 +1883,16 @@ public abstract class RNNcpd {
 public abstract class RNStoryGate {
   // A tracked objective whose nearest marker is farther than this is "go here to start": nothing is held back.
   public static func StartFarMetres() -> Float { return 300.0; }
+  // d is the distance to the tracked objective's nearest marker, 0 or less when unknown.
+  public static func Busy(d: Float) -> Bool { return d > 0.0 && d <= RNStoryGate.StartFarMetres(); }
+  public static func SelfTest() -> Void {
+    let failed = 0;
+    failed += RNRules.Expect("story gate: close marker holds", RNStoryGate.Busy(50.0) ? 1 : 0, 1);
+    failed += RNRules.Expect("story gate: far marker does not", RNStoryGate.Busy(2200.0) ? 1 : 0, 0);
+    failed += RNRules.Expect("story gate: unknown distance does not", RNStoryGate.Busy(0.0) ? 1 : 0, 0);
+    failed += RNRules.Expect("story gate: no objective does not", RNStoryGate.Busy(-1.0) ? 1 : 0, 0);
+    if failed == 0 {
+      RNLog("story gate self-test passed");
+    }
+  }
 }

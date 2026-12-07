@@ -63,10 +63,11 @@ function Check-Requirements([string]$dir) {
         @{ Name = 'RED4ext';   Path = 'bin\x64\winmm.dll' },
         @{ Name = 'redscript'; Path = 'engine\tools\scc.exe' },
         @{ Name = 'Codeware';  Path = 'red4ext\plugins\Codeware' },
-        @{ Name = 'TweakXL';   Path = 'red4ext\plugins\TweakXL' }
+        @{ Name = 'TweakXL';   Path = 'red4ext\plugins\TweakXL' },
+        @{ Name = 'ArchiveXL'; Path = 'red4ext\plugins\ArchiveXL' }
     )
     $missing = @($checks | Where-Object { -not (Test-Path (Join-Path $dir $_.Path)) })
-    if ($missing.Count -eq 0) { Write-Host 'Requirements look installed (RED4ext, redscript, Codeware, TweakXL).'; return $true }
+    if ($missing.Count -eq 0) { Write-Host 'Requirements look installed (RED4ext, redscript, Codeware, TweakXL, ArchiveXL).'; return $true }
     Write-Host ''
     Write-Host 'These requirements were not found in that game folder:' -ForegroundColor Yellow
     foreach ($m in $missing) { Write-Host "  - $($m.Name)" }
@@ -114,7 +115,7 @@ try {
     # 2. Uninstall
     if ($Uninstall) {
         if (-not (Ask 'Remove RealNRAGE from this game folder? (your saves are not touched)')) { Wait-AndExit 0 }
-        foreach ($rel in 'r6\scripts\RealNRAGE', 'r6\tweaks\RealNRAGE', 'bin\x64\plugins\cyber_engine_tweaks\mods\RealNRAGE-dev') {
+        foreach ($rel in 'r6\scripts\RealNRAGE', 'r6\tweaks\RealNRAGE', 'archive\pc\mod\RealNRAGE.archive', 'archive\pc\mod\RealNRAGE.archive.xl', 'bin\x64\plugins\cyber_engine_tweaks\mods\RealNRAGE-dev') {
             $p = Join-Path $GameDir $rel
             if (Test-Path $p) { Remove-Item -Recurse -Force $p; Write-Host "  removed $rel" }
         }
@@ -151,7 +152,7 @@ try {
         Write-Host "This installs RealNRAGE (version $short) into the game folder above."
         Write-Host 'The code you are about to install is public, you can read it here:'
         Write-Host "  $repoUrl/tree/$newSha"
-        Write-Host 'Requirements: RED4ext, redscript 0.5.32 (not 1.0.x), Codeware, TweakXL.'
+        Write-Host 'Requirements: RED4ext, redscript 0.5.32 (not 1.0.x), Codeware, TweakXL, ArchiveXL.'
         if (-not (Check-Requirements $GameDir)) { Write-Host 'Skipped. Nothing was changed.'; Wait-AndExit 0 }
         if (-not (Ask 'Install now?')) { Write-Host 'Skipped. Nothing was changed.'; Wait-AndExit 0 }
     }

@@ -30,6 +30,8 @@ this order:
 | 2 | [redscript](https://github.com/jac3km4/redscript/releases/tag/v0.5.32) | **0.5.32** (`redscript-v0.5.32-windows.zip`). Not 1.0.x: redscript 1.0.4 rejects Codeware 1.21.6's own scripts at launch | `engine\`, `r6\config\` |
 | 3 | [Cyber Engine Tweaks](https://www.nexusmods.com/cyberpunk2077/mods/107) | 1.38.1 | `bin\x64\plugins\` |
 | 4 | [Codeware](https://www.nexusmods.com/cyberpunk2077/mods/7780) | 1.21.6 | `red4ext\plugins\Codeware\` |
+| 5 | [TweakXL](https://www.nexusmods.com/cyberpunk2077/mods/4197) | 1.12.2 | `red4ext\plugins\TweakXL\` |
+| 6 | [ArchiveXL](https://www.nexusmods.com/cyberpunk2077/mods/4198) | 1.28.13 | `red4ext\plugins\ArchiveXL\` |
 
 Start the game. CET asks you to pick an overlay key on first run (Home or ` are common). Load a save and check:
 
@@ -37,7 +39,21 @@ Start the game. CET asks you to pick an overlay key on first run (Home or ` are 
 - `red4ext\logs\red4ext.log` lists Codeware as loaded;
 - `r6\logs\redscript_rCURRENT.log` ends without errors.
 
-Later phases may add TweakXL, ArchiveXL, Mod Settings and RedFileSystem. This file will say when.
+TweakXL (data files) and ArchiveXL (the asset archive) are required since the data-layer build.
+
+### Building the asset archive
+
+`mod\archive\pc\mod\RealNRAGE.archive` is built from the sources in `tools\assets\` with the
+[WolvenKit CLI](https://github.com/WolvenKit/WolvenKit/releases) 9.1.x (`WolvenKit.Console-9.1.1.zip`), on a Windows PC:
+
+```powershell
+.\tools\pack.ps1 -WolvenKit "<path>\WolvenKit.CLI.exe" -GameDir "<game folder>"
+```
+
+It writes WolvenKit JSON into `build\json`, converts it, and packs `RealNRAGE.archive` plus the generated
+`RealNRAGE.archive.xl` into `mod\archive\pc\mod\`. Commit the rebuilt archive with the source change: players install
+straight from the repository ZIP. The cloud cannot run WolvenKit; there, change the sources and say the archive needs
+a rebuild.
 
 The developer keys (CET overlay > Bindings > RealNRAGE-dev) are listed in the README. Avoid F5 and F9 (the game's
 quick save and quick load), F11 and F12 (Steam), and the navigation keys.

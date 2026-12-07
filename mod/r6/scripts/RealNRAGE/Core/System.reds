@@ -117,6 +117,7 @@ public class RealNRAGESystem extends ScriptableSystem {
     RNLog("system attached, " + ToString(ArraySize(this.m_records)) + " records");
     let failed = RNRules.SelfTest();
     RNLog("rules self-test: " + (failed == 0 ? "all passed" : ToString(failed) + " FAILED"));
+    RNLog("heat: " + RNHeatRules.SpeedLine(1, "fast") + "; " + RNHeatRules.SpeedLine(0, "normal") + "; " + RNHeatRules.SpeedLine(2, "slow"));
   }
 
   public func OnRestored(saveVersion: Int32, gameVersion: Int32) -> Void {
@@ -410,10 +411,11 @@ public class RealNRAGESystem extends ScriptableSystem {
   // How many heat units (a thousandth of the bar) one point of gain or cooling is worth: 1000 / the setting's bar size
   // (fast 100 -> 10, normal 500 -> 2, slow 1000 -> 1).
   public func HeatMult() -> Int32 {
-    let size = RNData.Int("Heat.BarNormal", 500);
-    if this.m_heatPace == 1 { size = RNData.Int("Heat.BarFast", 100); }
-    if this.m_heatPace == 2 { size = RNData.Int("Heat.BarSlow", 1000); }
-    return Max(1, 1000 / Max(size, 1));
+    return RNHeatRules.UnitsPerPoint(RNHeatRules.BarSize(this.m_heatPace));
+  }
+  // Bar units per old-scale point of cooling at the current Heat speed (RNHeatRules.CoolUnits).
+  public func HeatCoolMult() -> Int32 {
+    return RNHeatRules.CoolUnits(this.m_heatPace);
   }
   public func CycleHeatPace() -> Void {
     this.m_heatPace = (this.m_heatPace + 1) % 3;
