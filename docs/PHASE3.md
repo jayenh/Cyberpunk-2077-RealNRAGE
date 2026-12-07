@@ -196,6 +196,10 @@ Decisions:
 3. **Never a word about someone V thinks is dead** (hidden survivals stay hidden), and no news from before 72 h.
 4. **Our choices are added beside the game's own** in the widget (also for the downed prompt now), never replacing them.
 5. **Talking counts as a visit**, so vendors V talks to get to know V and can become informants.
+6. **Tried and dropped (2026-12-07): our own group in the vendor's choice box.** A throwaway test put **Ask about the news**
+   and **Buy information** as a separate group (titled with the vendor's role) under the vendor's own line ("Could use a
+   drink"). In game it showed, but it did not work: it sat beside the vendor's own choice with its own F, and could not
+   be used (James 22:39). The test was removed and never committed; vendors stay on the behaviour above. Revisit later.
 
 Checked in the game: `Character_Record.VendorID()` finds vendors in the world, and the [R] fallback works at the
 Afterlife (13:18: news bought, charged). Not checked yet: which layers ordinary vendors raise (`talk: vendor ... layer`
