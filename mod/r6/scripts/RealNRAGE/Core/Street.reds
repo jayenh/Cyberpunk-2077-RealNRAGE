@@ -883,6 +883,11 @@ public class RNStreetSystem extends ScriptableSystem {
     return out;
   }
 
+  // V has left this gang alone for the lay-low wait (12 game hours): it sends no new hunts (switch Hunt.QuietAfterLayLow).
+  public func HuntsQuiet(gang: CName) -> Bool {
+    return RNHeatRules.QuietStopsHunts() && RNHeatRules.IsQuiet(RealNRAGESystem.Get(this.GetGameInstance()).Now(), this.CityStanding(gang).lastHurt);
+  }
+
   public func CityStanding(gang: CName) -> ref<RNStanding> {
     return this.StandingAt(gang, TDBID.None());
   }

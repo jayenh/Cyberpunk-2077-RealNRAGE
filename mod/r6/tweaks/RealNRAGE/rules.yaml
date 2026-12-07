@@ -103,6 +103,9 @@ RealNRAGE.Heat.CoolSlow: 3
 # 0.6% / 1.2%. Doubled from 1 / 2 (James 23:14).
 RealNRAGE.Heat.LayLowOnTurf: 2
 RealNRAGE.Heat.LayLowOffTurf: 4
+# Once V has left a gang alone for those 12 game hours, the gang sends no new hunts until V hurts one of theirs again
+# (James 23:16). 0 switches this off.
+RealNRAGE.Hunt.QuietAfterLayLow: 1
 # An ordinary ganger V kills: this many old-scale points for their gang (+1 rare or officer, +2 elite), at most
 # OrdinaryKillCapPerMinute points per gang per real minute. Already after the halving every gain gets, then scaled by
 # Heat speed: one kill is 1% at fast, 0.2% at normal, 0.1% at slow (rare 2x, elite 3x). 0 = off.

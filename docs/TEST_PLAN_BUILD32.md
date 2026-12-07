@@ -228,6 +228,10 @@ game folder. The previous install is in `_RealNRAGE_old\`.
 13. Laying low (James 23:14): leave a gang with some heat alone for 12 game hours, then sleep or skip 12 hours more.
    Log: `heat: <gang> X% -> Y% (laying low)` lines only at stage changes, so check GANGS: at Normal it drops 1% every
    6 game hours on their turf and 2% elsewhere. Start-up log `Normal 500: ... 10% to 0 laying low in 30 game hours`.
+14. Quiet gangs stop hunting (James 23:16): with a nemesis waiting in some gang, leave that gang alone for 12 game hours
+   (sleep). Log: `hunts: the <gang> have gone quiet ...`; no hunt from them after that (if nobody else is due, the
+   `hunt: skipped because` line counts them as `in gangs V has left alone`). Hurt one of theirs (a street ganger is
+   enough, if seen): `hunts: V hurt the <gang> again`, and their hunts can come again.
 
 ## 7. Languages and line tidy-up (step 7)
 

@@ -67,6 +67,8 @@ public class NemesisDirector extends ScriptableSystem {
   private let m_ecPts: array<Int32>;
   // The last hunt gate logged, so each reason is one line, not one per tick.
   private let m_huntWhy: String;
+  // Gangs V has left alone for the lay-low wait, as last logged (not saved).
+  private let m_quietGangs: array<CName>;
   // Records V has hit this session while they were revealed (heat for the first hit only).
   private let m_hurtRevealed: array<Int32>;
   // A street group out now (James, 13:59): ordinary gangers hanging out with named members up to the heat colour.
@@ -2900,6 +2902,7 @@ public class NemesisDirector extends ScriptableSystem {
       this.HuntWhy("V is on a story objective");
       return;
     }
+    this.NoteQuietGangs();
     // One hunt at a time with a cooldown, then a random moment in the next window (James 17:06, 2026-12-06).
     let windowOpen = this.HuntWindowOpen(core);
     let due = windowOpen ? this.NextDue(core) : null;
@@ -4403,7 +4406,7 @@ public class NemesisDirector extends ScriptableSystem {
       return false;
     }
     return rec.alive && !rec.IsSpike() && rec.hate > 0 && rec.state == RNState.Waiting() && rec.returnAt <= now
-      && !rec.Pending() && this.HasReason(rec) && this.MayHunt(rec) && !ArrayContains(this.m_streetRecIds, rec.id);
+      && !rec.Pending() && !RNStreetSystem.Get(this.GetGameInstance()).HuntsQuiet(rec.gang) && this.HasReason(rec) && this.MayHunt(rec) && !ArrayContains(this.m_streetRecIds, rec.id);
   }
 
   // Each gang lets two members hunt at a time; the rest queue, oldest first, and wait their turn (a member who has
@@ -4451,15 +4454,37 @@ public class NemesisDirector extends ScriptableSystem {
 
   // Why nobody is due when the hunt window is open: hunts need a member with a reason to come (a grudge, revenge, a
   // bounty or a contract; README "nobody hunts V without a reason"), heat alone sends nobody.
+  // One log line when a gang goes quiet (no new hunts) and when V's harm wakes it again.
+  private func NoteQuietGangs() -> Void {
+    let street = RNStreetSystem.Get(this.GetGameInstance());
+    for f in RNRules.NemesisFactions() {
+      let quiet = street.HuntsQuiet(f);
+      if quiet && !ArrayContains(this.m_quietGangs, f) {
+        ArrayPush(this.m_quietGangs, f);
+        // Only gangs with some heat are worth a line (at a load every untouched gang is quiet).
+        if street.Heat(f) > 0 {
+          RNLog("hunts: the " + RNRules.FactionName(f) + " have gone quiet (V left them alone 12 game hours): no new hunts until V hurts one of theirs");
+        }
+      } else if !quiet && ArrayContains(this.m_quietGangs, f) {
+        ArrayRemove(this.m_quietGangs, f);
+        RNLog("hunts: V hurt the " + RNRules.FactionName(f) + " again: their hunts can start again");
+      }
+    }
+  }
+
   private func NobodyDueWhy(core: ref<RealNRAGESystem>) -> String {
     let now = core.Now();
     let grudge = 0;
     let resting = 0;
     let queued = 0;
+    let quiet = 0;
+    let street = RNStreetSystem.Get(this.GetGameInstance());
     for r in core.Records() {
       if r.alive && !r.IsSpike() && !r.crew && r.hate > 0 && r.state == RNState.Waiting() {
         grudge += 1;
-        if r.returnAt > now || (r.huntedAt > 0.0 && now - r.huntedAt < this.MemberGap(core)) {
+        if street.HuntsQuiet(r.gang) {
+          quiet += 1;
+        } else if r.returnAt > now || (r.huntedAt > 0.0 && now - r.huntedAt < this.MemberGap(core)) {
           resting += 1;
         } else if this.IsDue(r, now) {
           queued += 1;
@@ -4472,7 +4497,8 @@ public class NemesisDirector extends ScriptableSystem {
     if queued > 0 {
       return ToString(queued) + " due but their gangs already have two out";
     }
-    return ToString(grudge) + " hold a grudge, " + ToString(resting) + " still recovering or resting; the rest have no reason or no heat to come out";
+    return ToString(grudge) + " hold a grudge, " + ToString(quiet) + " of them in gangs V has left alone 12 game hours, " + ToString(resting)
+      + " still recovering or resting; the rest have no reason or no heat to come out";
   }
 
   // Dev key: bring the next nemesis now, whatever the clock says.

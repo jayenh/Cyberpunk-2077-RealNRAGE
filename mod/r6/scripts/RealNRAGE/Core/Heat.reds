@@ -36,6 +36,11 @@ public abstract class RNHeatRules {
   }
   // Harm in the last this many game hours stops the draining.
   public static func QuietHours() -> Float { return 12.0; }
+  // Once V has left a gang alone that long, the gang sends no new hunts until V hurts one of theirs again (James 23:16).
+  public static func QuietStopsHunts() -> Bool { return RNData.Int("Hunt.QuietAfterLayLow", 1) != 0; }
+  public static func IsQuiet(now: Float, lastHurt: Float) -> Bool {
+    return now - lastHurt >= RNHeatRules.QuietHours() * RNRules.Hour();
+  }
 
   // A heat value cooled by n: fear falls toward 0, hatred (negative respect) toward 0.
   public static func CoolFear(fear: Int32, n: Int32) -> Int32 {
@@ -170,6 +175,8 @@ public abstract class RNHeatRules {
     if RNHeatRules.CoolPerTurn(false) != 2 * RNHeatRules.CoolPerTurn(true) { failed += 1; }
     if RNHeatRules.CoolFear(3, 4) != 0 || RNHeatRules.CoolRespect(-3, 4) != 0 || RNHeatRules.CoolRespect(20, 4) != 20 { failed += 1; }
     if RNHeatRules.TrimToCap(2, 0, 2) != 2 || RNHeatRules.TrimToCap(2, 1, 2) != 1 || RNHeatRules.TrimToCap(1, 2, 2) != 0 || RNHeatRules.TrimToCap(1, 5, 2) != 0 { failed += 1; }
+    // A gang goes quiet 12 game hours after V last hurt one of theirs, not before.
+    if RNHeatRules.IsQuiet(100000.0, 100000.0 - 11.0 * RNRules.Hour()) || !RNHeatRules.IsQuiet(100000.0, 100000.0 - 12.0 * RNRules.Hour()) { failed += 1; }
     if RNHeatRules.SitDownTarget(950) != 450 || RNHeatRules.SitDownTarget(300) != 100 || RNHeatRules.SitDownTarget(50) != 0 { failed += 1; }
     if failed > 0 {
       RNLog("heat rules self-test: " + ToString(failed) + " FAILED");
