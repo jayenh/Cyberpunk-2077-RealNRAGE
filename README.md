@@ -29,6 +29,12 @@ The newest builds, newest first. **Needs testing** means built and checked by th
 | **Unused code removed** (left over from earlier builds); nothing you can see should change | Working |
 | **Rules self-test fixed**: one check still used the old 0 to 100 heat scale from before Build 28 and logged `1 FAILED` at start-up; the game itself was unaffected | Needs testing |
 
+### Build 30 (2026-12-07): nobody stands on the road
+
+| Feature | State |
+| --- | --- |
+| **Gang members no longer spawn on roads**: hunts, street groups, clashes and camps pick spots off the traffic lanes, and anyone who gets out of a gang car onto the road walks to the pavement | Needs testing |
+
 ### Build 29 (2026-12-06): hunts stay out of apartments
 
 | Feature | State |
