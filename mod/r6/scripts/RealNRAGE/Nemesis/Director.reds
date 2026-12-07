@@ -331,6 +331,14 @@ public class NemesisDirector extends ScriptableSystem {
     }
     let byV = core.WasHitByV(npc.GetEntityID());
     let rec = core.RecordForEntity(npc.GetEntityID());
+    if byV && killed && (!IsDefined(rec) || (!rec.crew && !rec.IsSpike())) {
+      // Living City (LC1b): the district notices what V does there.
+      let lcRep = RNLivingCity.Get(npc.GetGame());
+      let victimGang = IsDefined(rec) ? rec.gang : TweakDBInterface.GetCharacterRecord(npc.GetRecordID()).Affiliation().EnumName();
+      if IsDefined(lcRep) && (RNRules.IsNemesisFaction(victimGang) || npc.IsCharacterCivilian()) {
+        lcRep.NoteDowned(IsDefined(rec), !RNRules.IsNemesisFaction(victimGang));
+      }
+    }
     if byV && (!IsDefined(rec) || (!rec.crew && !rec.IsSpike())) {
       let downed = IsDefined(rec) ? rec.gang : TweakDBInterface.GetCharacterRecord(npc.GetRecordID()).Affiliation().EnumName();
       if RNRules.IsNemesisFaction(downed) {
@@ -864,6 +872,7 @@ public class NemesisDirector extends ScriptableSystem {
   // Every hit V lands: a named nemesis below a quarter health may try to run, once a fight. Cold, calculating ones
   // run more often; hot-heads fight to the end.
   public func OnHurtByV(npc: ref<ScriptedPuppet>) -> Void {
+    this.StreetCredFlee(npc);
     ArrayPush(this.m_hurtHashes, EntityID.GetHash(npc.GetEntityID()));
     if ArraySize(this.m_hurtHashes) > 32 {
       ArrayErase(this.m_hurtHashes, 0);
@@ -905,6 +914,36 @@ public class NemesisDirector extends ScriptableSystem {
     e.recId = rec.id;
     e.cause = core.HitCause(npc.GetEntityID());
     GameInstance.GetDelaySystem(npc.GetGame()).DelayCallback(e, 4.0, false);
+  }
+
+  // Living City (LC1b): when V first hurts a member of a street group, the weakest of them may lose their nerve if V is
+  // famous enough (Street Cred 35 or more). Heads, hunters and mourners are never in a street group.
+  private let m_credDone: Bool;
+
+  private func StreetCredFlee(npc: ref<ScriptedPuppet>) -> Void {
+    let game = this.GetGameInstance();
+    let lc = RNLivingCity.Get(game);
+    if !this.m_hasStreet || this.m_credDone || !IsDefined(lc) || !lc.On(RNLC.CredPresence()) || !ArrayContains(this.m_streetIds, npc.GetEntityID()) {
+      return;
+    }
+    this.m_credDone = true;
+    let player = GetPlayer(game);
+    let cred = GameInstance.GetStatsSystem(game).GetStatValue(Cast<StatsObjectID>(player.GetEntityID()), gamedataStatType.StreetCred);
+    let core = RealNRAGESystem.Get(game);
+    let ran = 0;
+    for id in this.m_streetIds {
+      let who = GameInstance.FindEntityByID(game, id) as ScriptedPuppet;
+      if IsDefined(who) && !who.IsDead() && !ScriptedPuppet.IsDefeated(who) && who != npc {
+        let rec = core.RecordForEntity(id);
+        let rank = IsDefined(rec) ? rec.rank : 1;
+        let free = !IsDefined(rec) || (rec.rank < 3 && !rec.crew);
+        if free && RandRange(0, 100) < RNRep.FleePercent(cred, rank) {
+          NPCPuppet.ChangeHighLevelState(who, gamedataNPCHighLevelState.Fear);
+          ran += 1;
+        }
+      }
+    }
+    RNLog("street cred " + FloatToStringPrec(cred, 0) + ": " + ToString(ran) + " of the group ran");
   }
 
   public func FinishEscape(e: ref<NemesisEscape>) -> Void {
@@ -3884,6 +3923,7 @@ public class NemesisDirector extends ScriptableSystem {
     this.m_streetAt = spot;
     this.m_streetNoticed = false;
     this.m_streetHostile = false;
+    this.m_credDone = false;
     this.StartStreetWatch();
     let names = "";
     for m in named {

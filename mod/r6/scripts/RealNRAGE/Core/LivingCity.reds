@@ -97,6 +97,12 @@ public class RNLivingCity extends ScriptableSystem {
   private persistent let m_lastScan: Float;
   private persistent let m_lastCat: Int32;
 
+  // LC1b: what each district thinks of V (shops, bars). Capped at 40 districts; the decay clock is saved.
+  private persistent let m_repDistrict: array<TweakDBID>;
+  private persistent let m_repRespect: array<Int32>;
+  private persistent let m_repFear: array<Int32>;
+  private persistent let m_repDecayAt: Float;
+
   // Not saved.
   private let m_queue: array<ref<RNHeadline>>;
   private let m_text: ref<RNTalkText>;
@@ -108,6 +114,7 @@ public class RNLivingCity extends ScriptableSystem {
   public func OnRestored(saveVersion: Int32, gameVersion: Int32) -> Void {
     RNLog("living city: switches off mask " + ToString(this.m_off) + ", " + ToString(this.m_headlinesToday) + " headlines today");
     RNLCRules.SelfTest();
+    RNRep.SelfTest();
   }
 
   // ---- switches ----
@@ -128,6 +135,109 @@ public class RNLivingCity extends ScriptableSystem {
 
   public func Tick(core: ref<RealNRAGESystem>) -> Void {
     this.NewsTick(core);
+    this.RepDecay(core.Now());
+  }
+
+  // ---- LC1b district reputation ----
+
+  private func RepIndex(district: TweakDBID, create: Bool) -> Int32 {
+    if !TDBID.IsValid(district) {
+      return -1;
+    }
+    let i = 0;
+    while i < ArraySize(this.m_repDistrict) {
+      if this.m_repDistrict[i] == district {
+        return i;
+      }
+      i += 1;
+    }
+    if !create || ArraySize(this.m_repDistrict) >= RNRep.MaxDistricts() {
+      return -1;
+    }
+    ArrayPush(this.m_repDistrict, district);
+    ArrayPush(this.m_repRespect, 0);
+    ArrayPush(this.m_repFear, 0);
+    return ArraySize(this.m_repDistrict) - 1;
+  }
+
+  public func AddRep(district: TweakDBID, respect: Int32, fear: Int32) -> Void {
+    if !this.On(RNLC.Reputation()) {
+      return;
+    }
+    let i = this.RepIndex(district, true);
+    if i < 0 {
+      return;
+    }
+    this.m_repRespect[i] = RNRules.Clamp(this.m_repRespect[i] + respect, -100, 100);
+    this.m_repFear[i] = RNRules.Clamp(this.m_repFear[i] + fear, 0, 100);
+    RNLog("reputation: " + RNStreetSystem.DistrictName(district) + " respect " + ToString(this.m_repRespect[i]) + " fear " + ToString(this.m_repFear[i]));
+  }
+
+  public func RepRespect(district: TweakDBID) -> Int32 {
+    let i = this.RepIndex(district, false);
+    return i < 0 ? 0 : this.m_repRespect[i];
+  }
+
+  public func RepFear(district: TweakDBID) -> Int32 {
+    let i = this.RepIndex(district, false);
+    return i < 0 ? 0 : this.m_repFear[i];
+  }
+
+  // What a district's shops charge V relative to the usual (1.0).
+  public func PriceFactor(district: TweakDBID) -> Float {
+    if !this.On(RNLC.Reputation()) {
+      return 1.0;
+    }
+    return RNRep.PriceFactor(this.RepRespect(district), this.RepFear(district));
+  }
+
+  // The WORLD page's one line.
+  public func RepLine(district: TweakDBID) -> String {
+    return RNStreetSystem.DistrictName(district) + ": " + RNRep.Word(this.RepRespect(district), this.RepFear(district));
+  }
+
+  private func RepDecay(now: Float) -> Void {
+    if this.m_repDecayAt == 0.0 {
+      this.m_repDecayAt = now;
+      return;
+    }
+    let step = RNRep.DecayHours() * RNRules.Hour();
+    let n = 0;
+    while now - this.m_repDecayAt >= step && n < 40 {
+      this.m_repDecayAt += step;
+      n += 1;
+      let i = 0;
+      while i < ArraySize(this.m_repDistrict) {
+        this.m_repRespect[i] = RNRep.TowardZero(this.m_repRespect[i]);
+        this.m_repFear[i] = RNRep.TowardZero(this.m_repFear[i]);
+        i += 1;
+      }
+    }
+  }
+
+  // The feed events that change a district's mind, at V's current district.
+  public func OnEvent(e: ref<RNEvent>) -> Void {
+    let district = RNStreetSystem.Get(this.GetGameInstance()).CurrentDistrict();
+    if e.kind == RNEventKind.Job() {
+      this.AddRep(district, 3, 0);
+    } else if e.kind == RNEventKind.HideoutCleared() {
+      this.AddRep(district, 3, 2);
+    } else if e.kind == RNEventKind.Hostage() && e.detail == 1 {
+      this.AddRep(district, 5, 0);
+    }
+  }
+
+  // V downed someone for good in the district: a ganger (fear), a named member (fear, a little less respect), a civilian
+  // (a lot less respect and some fear). Only things V did.
+  public func NoteDowned(named: Bool, civilian: Bool) -> Void {
+    let district = RNStreetSystem.Get(this.GetGameInstance()).CurrentDistrict();
+    if civilian {
+      this.AddRep(district, -6, 3);
+    } else if named {
+      this.AddRep(district, -1, 4);
+    } else {
+      this.AddRep(district, 0, 2);
+    }
   }
 
   // ---- LC1a news ----
@@ -225,6 +335,75 @@ public class RNLivingCity extends ScriptableSystem {
       i -= 1;
     }
     RNLog("news: no event in the feed makes a headline yet");
+  }
+}
+
+// LC1b numbers.
+public abstract class RNRep {
+  public static func MaxDistricts() -> Int32 { return 40; }
+  public static func DecayHours() -> Float { return 6.0; }
+
+  public static func TowardZero(v: Int32) -> Int32 {
+    if v > 0 { return v - 1; }
+    if v < 0 { return v + 1; }
+    return 0;
+  }
+
+  // -1% per 10 respect; when respect is negative +1% per 10 fear; at most 10% either way.
+  public static func PriceFactor(respect: Int32, fear: Int32) -> Float {
+    let pct = 0;
+    if respect > 0 {
+      pct = -(respect / 10);
+    } else if respect < 0 {
+      pct = fear / 10;
+    }
+    pct = RNRules.Clamp(pct, -10, 10);
+    return 1.0 + Cast<Float>(pct) / 100.0;
+  }
+
+  public static func Word(respect: Int32, fear: Int32) -> String {
+    if respect <= -25 { return "hated"; }
+    if fear >= 30 && fear >= respect { return "feared"; }
+    if respect >= 25 { return "respected"; }
+    return "unknown";
+  }
+
+  // 0 respected, 1 feared, 2 hated, 3 neutral.
+  public static func Mood(respect: Int32, fear: Int32) -> Int32 {
+    let w = RNRep.Word(respect, fear);
+    if Equals(w, "respected") { return 0; }
+    if Equals(w, "feared") { return 1; }
+    if Equals(w, "hated") { return 2; }
+    return 3;
+  }
+
+  // Weak gangers run when a famous V squares up: rank 1 and 2 (Q5: 35 and 45 Street Cred).
+  public static func FleePercent(cred: Float, rank: Int32) -> Int32 {
+    if rank > 2 || rank < 1 {
+      return 0;
+    }
+    if cred >= 45.0 {
+      return rank == 1 ? 40 : 20;
+    }
+    if cred >= 35.0 {
+      return rank == 1 ? 25 : 10;
+    }
+    return 0;
+  }
+
+  public static func SelfTest() -> Int32 {
+    let failed = 0;
+    if AbsF(RNRep.PriceFactor(50, 0) - 0.95) > 0.001 { failed += 1; }
+    if AbsF(RNRep.PriceFactor(100, 0) - 0.9) > 0.001 { failed += 1; }
+    if AbsF(RNRep.PriceFactor(-40, 60) - 1.06) > 0.001 { failed += 1; }
+    if AbsF(RNRep.PriceFactor(-40, 100) - 1.10) > 0.001 { failed += 1; }
+    if RNRep.TowardZero(3) != 2 || RNRep.TowardZero(-3) != -2 || RNRep.TowardZero(0) != 0 { failed += 1; }
+    if !Equals(RNRep.Word(0, 0), "unknown") || !Equals(RNRep.Word(30, 5), "respected") || !Equals(RNRep.Word(0, 40), "feared") || !Equals(RNRep.Word(-30, 40), "hated") { failed += 1; }
+    if RNRep.FleePercent(34.0, 1) != 0 || RNRep.FleePercent(35.0, 1) != 25 || RNRep.FleePercent(45.0, 2) != 20 || RNRep.FleePercent(60.0, 3) != 0 { failed += 1; }
+    if failed > 0 {
+      RNLog("reputation self-test: " + ToString(failed) + " FAILED");
+    }
+    return failed;
   }
 }
 

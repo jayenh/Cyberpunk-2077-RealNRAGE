@@ -213,6 +213,11 @@ public class RNWorldPage extends IScriptable {
     if !IsDefined(core) {
       return;
     }
+    // Living City (LC1b): what the district V is in thinks of V.
+    let lc = RNLivingCity.Get(this.m_game);
+    if IsDefined(lc) && lc.On(RNLC.Reputation()) {
+      RNUi.Text(lc.RepLine(RNStreetSystem.Get(this.m_game).CurrentDistrict()), 28, n"Regular", RNUi.Grey()).Reparent(this.m_standings);
+    }
     let i = 0;
     while i < ArraySize(this.m_gangs) {
       let gang = this.m_gangs[i];

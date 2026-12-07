@@ -330,12 +330,41 @@ public class RNTalk extends IScriptable {
       }
     }
     if cat == 0 {
-      return "";
+      return this.District(core, p);
     }
     if Equals(gang, n"") {
       gang = this.m_director.AngriestFaction(core);
     }
     return RNTalkText.Fill(this.m_text.Pick(cat), "", "", "", gang, n"", RNStreetSystem.DistrictName(p.district), 0) + " ";
+  }
+
+  // Living City (LC1b): when they have nothing personal to say, what the district thinks of V, or the latest big news
+  // there (40% when there was some in the last 24 game hours). Generic voices only; named people keep their own pools.
+  private func District(core: ref<RealNRAGESystem>, p: ref<RNPerson>) -> String {
+    let lc = RNLivingCity.Get(this.m_game);
+    if !IsDefined(lc) || !lc.On(RNLC.Reputation()) || p.named || RandRange(0, 100) >= 35 {
+      return "";
+    }
+    let district = RNStreetSystem.DistrictName(p.district);
+    let day = 24.0 * RNRules.Hour();
+    if RandRange(0, 100) < 40 {
+      let gang = n"";
+      for e in core.Events() {
+        if core.Now() - e.time <= day && RNNews.CatFor(e.kind, e.rank) != 0 {
+          gang = e.gang;
+        }
+      }
+      if NotEquals(gang, n"") {
+        return RNTalkText.Fill(this.m_text.Pick(RNLines.RepNews()), "", "", "", gang, n"", district, 0) + " ";
+      }
+    }
+    let mood = RNRep.Mood(lc.RepRespect(p.district), lc.RepFear(p.district));
+    let cat = RNLines.RepNeutral();
+    if mood == 0 { cat = RNLines.RepRespected(); }
+    if mood == 1 { cat = RNLines.RepFeared(); }
+    if mood == 2 { cat = RNLines.RepHated(); }
+    let hot = this.m_director.AngriestFaction(core);
+    return RNTalkText.Fill(this.m_text.Pick(cat), "", "", "", hot, n"", district, 0) + " ";
   }
 
   // Which of Viktor (1), Claire (2), Misty (3), Yoko (4) this is; 0 for everyone else. Named people only ever use their
