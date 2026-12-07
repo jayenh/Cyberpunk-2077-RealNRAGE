@@ -18,7 +18,17 @@ import wkjson
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 JOURNAL = r"realnrage\journal\jobs.journal"
-LANGUAGES = ["en-us"]
+# The game's text languages. A language with its own text/<lang>.json gets its own onscreens file (untranslated
+# lines fall back to English); every other language reads the English file, so nobody sees bare keys.
+LANGUAGES = ["en-us", "ar-ar", "cz-cz", "de-de", "es-es", "es-mx", "fr-fr", "hu-hu", "it-it", "jp-jp", "kr-kr", "pl-pl",
+             "pt-br", "ru-ru", "th-th", "tr-tr", "ua-ua", "zh-cn", "zh-tw"]
+# Journal and phone text is fixed when the archive is built: no line may name a gang, district or person, since the
+# same line serves every job (the fixers' own names are the game's, on the contact).
+NAMES = ["Tyger", "Maelstrom", "Valentino", "Animals", "Voodoo", "6th Street", "Sixth Street", "Moxes", "Scavs",
+         "Scavenger", "Wraith", "Barghest", "Kabuki", "Watson", "Westbrook", "Japantown", "Heywood", "Pacifica",
+         "Santo Domingo", "Dogtown", "Badlands", "City Center", "Regina", "Wakako", "Padre", "Dino", "Capitan",
+         "Hands", "Dakota", "Rogue"]
+MAX_LEN = 220
 SLOTS = 6
 JOBS = ["bounty", "lead", "contract", "hostage"]
 
@@ -108,9 +118,29 @@ def keys_used():
 
 
 def text(lang):
-    with open(os.path.join(HERE, "text", lang + ".json"), encoding="utf-8") as f:
-        t = {k: v for k, v in json.load(f).items() if not k.startswith("_")}
-    return t
+    """A language's lines ({} if it has no file yet)."""
+    p = os.path.join(HERE, "text", lang + ".json")
+    if not os.path.exists(p):
+        return {}
+    with open(p, encoding="utf-8") as f:
+        return {k: v for k, v in json.load(f).items() if not k.startswith("_")}
+
+
+def check(lang, t, need):
+    """Tidy-up rules for every language file: known keys, name-free, no placeholders, not too long, no stray spaces."""
+    bad = []
+    for k, v in t.items():
+        if k not in need:
+            bad.append("%s: unknown key %s" % (lang, k))
+            continue
+        if "{" in v or "}" in v:
+            bad.append("%s: %s has a placeholder; journal text cannot be filled in" % (lang, k))
+        if lang == "en-us" and any(n.lower() in v.lower() for n in NAMES):
+            bad.append("%s: %s names someone or somewhere: %r" % (lang, k, v))
+        if len(v) > MAX_LEN or v != v.strip() or "  " in v or not v:
+            bad.append("%s: %s is empty, too long or has stray spaces" % (lang, k))
+    if bad:
+        raise SystemExit("journal text:\n  " + "\n  ".join(bad))
 
 
 def build(out_dir, ctx):
@@ -121,13 +151,20 @@ def build(out_dir, ctx):
     if missing:
         raise SystemExit("journal: en-us text lacks " + ", ".join(missing))
     onscreens = []
+    translated = []
+    english_path = r"realnrage\localization\en-us.json"
     for lang in LANGUAGES:
         t = text(lang)
+        check(lang, t, need)
+        if lang != "en-us" and not t:
+            onscreens.append((lang, english_path))
+            continue
         # A line not yet translated falls back to English rather than showing a key.
         rows = {k: t.get(k) or english[k] for k in sorted(need)}
         path = r"realnrage\localization\%s.json" % lang
         wkjson.write(out_dir, path, wkjson.onscreens(rows))
         onscreens.append((lang, path))
-    print("journal: %d job quests, %d fixer threads x %d offers, %d lines, languages %s"
-          % (len(JOBS), len(FIXERS), SLOTS, len(need), ", ".join(LANGUAGES)))
+        translated.append("%s %d/%d" % (lang, len(t), len(need)))
+    print("journal: %d job quests, %d fixer threads x %d offers, %d lines; own text: %s; others read en-us"
+          % (len(JOBS), len(FIXERS), SLOTS, len(need), ", ".join(translated)))
     return {"journal": [JOURNAL], "onscreens": onscreens}

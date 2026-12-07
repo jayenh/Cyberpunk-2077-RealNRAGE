@@ -15,6 +15,12 @@ for k in cats:
         bad = set(re.findall(r'\{(\w+)\}', x)) - ALLOWED
         assert not bad, "%s: unknown placeholder %s in %r" % (k, bad, x)
         assert '"' not in x and '\\' not in x, "%s: quote or backslash in %r" % (k, x)
+        # Tidy-up rules (Phase 5 step 7): no stray spaces, nothing too long for a pop-up or the talk panel. News
+        # intros end in a space on purpose: the news item follows straight on.
+        assert x.strip(), "%s: empty line" % k
+        assert x == x.lstrip() and "  " not in x, "%s: stray spaces in %r" % (k, x)
+        assert x == x.rstrip() or k.startswith("NewsIntro"), "%s: trailing space in %r" % (k, x)
+        assert len(x) <= 160, "%s: %d characters, keep it under 160: %r" % (k, len(x), x)
     total += len(lst)
 def arr(lst, ind="      "):
     out = []; line = ind

@@ -854,6 +854,31 @@ public class RNLivingCity extends ScriptableSystem {
     this.m_hideoutProps.Tick(this.GetGameInstance(), player, this.On(RNLC.Turf()) && !RNInMenu(this.GetGameInstance()));
   }
 
+  // Dev key (Phase 5 props): an aftermath scene 20 m ahead of V now, a killing, an arrest or a hideout takeover in
+  // turn. It goes like any other scene (6 hours, or V 300 m away).
+  private let m_devScene: Int32;
+  public func DevScene(core: ref<RealNRAGESystem>) -> Void {
+    let game = this.GetGameInstance();
+    let player = GetPlayer(game);
+    if !IsDefined(player) {
+      return;
+    }
+    let fwd = player.GetWorldForward();
+    let plan = new RNScenePlan();
+    plan.kind = this.m_devScene % 3;
+    this.m_devScene += 1;
+    plan.gang = NemesisDirector.Get(game).AngriestFaction(core);
+    plan.other = Equals(plan.gang, n"TygerClaws") ? n"Valentinos" : n"TygerClaws";
+    plan.pos = player.GetWorldPosition() + new Vector4(fwd.X * 20.0, fwd.Y * 20.0, 0.0, 0.0);
+    plan.district = RNStreetSystem.Get(game).CurrentDistrict();
+    plan.at = core.Now();
+    if NemesisDirector.Get(game).BuildScene(plan, core.Now()) {
+      plan.built = true;
+      ArrayPush(this.m_plans, plan);
+    }
+    RNNotify(game, "RealNRAGE (dev): scene kind " + ToString(plan.kind) + " (0 killing, 1 arrest, 2 takeover) 20 m ahead.");
+  }
+
   // ---- LC2b wakes ----
 
   // A member of rank 2 or higher died: 60% a wake is held 2 to 6 game hours later at a hideout of the gang.

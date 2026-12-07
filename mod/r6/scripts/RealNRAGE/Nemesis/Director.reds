@@ -3936,14 +3936,62 @@ public class NemesisDirector extends ScriptableSystem {
       lc.DevHeadline(core);
     } else if what == 1 {
       lc.ContractTurn(core, true);
-    } else {
+    } else if what == 2 {
       let list = lc.TipTargets();
       if ArraySize(list) > 0 {
         lc.DoRaid(core, list[0], false);
       } else {
         RNNotify(this.GetGameInstance(), "No raidable hideout (all paid for, in a safe district, or none known).");
       }
+    } else if what == 3 {
+      this.DevFixerJob(core);
+    } else if what == 4 {
+      lc.DevScene(core);
+    } else if what == 5 {
+      this.DevHostage(core);
+    } else if what == 6 {
+      this.DevSurrender();
     }
+  }
+
+  // Data layer test keys (Phase 5). A fixer passes on a gang's bounty now (journal jobs: in the phone).
+  private func DevFixerJob(core: ref<RealNRAGESystem>) -> Void {
+    let turf = RNTurfSystem.Get(this.GetGameInstance());
+    for downed in RNRules.NemesisFactions() {
+      let enemies = turf.Enemies(downed);
+      let from = ArraySize(enemies) > 0 ? enemies[0] : (Equals(downed, n"TygerClaws") ? n"Valentinos" : n"TygerClaws");
+      let lead = this.InformantLead(core, downed);
+      if IsDefined(lead) && !lead.tracked {
+        lead.exposed = true;
+        lead.sentBy = from;
+        lead.bounty = 300 + 150 * lead.rank;
+        this.AssignHideout(core, lead, new Vector4(0.0, 0.0, 0.0, 1.0), false);
+        RNStreetSystem.Get(this.GetGameInstance()).SendFixerJob(lead.id, from);
+        this.NoteLeadSent(from, core.Now());
+        RNLog("dev: fixer job on " + lead.Describe() + " for the " + RNRules.FactionName(from));
+        return;
+      }
+    }
+    RNNotify(this.GetGameInstance(), "RealNRAGE (dev): nobody to put a bounty on.");
+  }
+
+  // One of V's crew is taken hostage by the faction that hates V most (needs a crew member: rn_dev_crew).
+  private func DevHostage(core: ref<RealNRAGESystem>) -> Void {
+    if !this.JumpCrew(core, this.AngriestFaction(core), true) {
+      RNNotify(this.GetGameInstance(), "RealNRAGE (dev): no hostage taken (no crew, one already held, or no captor with a hideout).");
+    }
+  }
+
+  // Everyone still standing in the street group gives up where they are (street life poses).
+  private func DevSurrender() -> Void {
+    let n = 0;
+    for id in this.m_streetIds {
+      let npc = GameInstance.FindEntityByID(this.GetGameInstance(), id) as ScriptedPuppet;
+      if IsDefined(npc) && !npc.IsDead() && !ScriptedPuppet.IsDefeated(npc) && this.Life().Surrender(npc, true) {
+        n += 1;
+      }
+    }
+    RNNotify(this.GetGameInstance(), "RealNRAGE (dev): " + ToString(n) + " gave up" + (this.m_hasStreet ? "." : " (no street group: press rn_dev_street first)."));
   }
 
   // LC3c: the employer of an unseen contract kill moves up if a seat is free.
@@ -5123,21 +5171,21 @@ public class NemesisDirector extends ScriptableSystem {
   }
 
   // The faction jumps one of V's crew and holds them at one of its hideouts until morning.
-  private func JumpCrew(core: ref<RealNRAGESystem>, f: CName) -> Void {
-    if RandRange(0, 100) >= RNHeatRules.JumpPercent() {
-      return;
+  private func JumpCrew(core: ref<RealNRAGESystem>, f: CName, opt force: Bool) -> Bool {
+    if !force && RandRange(0, 100) >= RNHeatRules.JumpPercent() {
+      return false;
     }
     let crew: array<ref<NemesisRecord>>;
     for r in core.Records() {
       if r.alive && r.crew {
         if r.IsHostage() {
-          return; // one at a time
+          return false; // one at a time
         }
         ArrayPush(crew, r);
       }
     }
     if ArraySize(crew) == 0 {
-      return;
+      return false;
     }
     let captor: ref<NemesisRecord>;
     for r in core.Records() {
@@ -5147,7 +5195,7 @@ public class NemesisDirector extends ScriptableSystem {
       }
     }
     if !IsDefined(captor) || !this.AssignHideout(core, captor, new Vector4(0.0, 0.0, 0.0, 1.0), false) {
-      return;
+      return false;
     }
     let c = crew[RandRange(0, ArraySize(crew))];
     c.hostageOf = f;
@@ -5160,6 +5208,7 @@ public class NemesisDirector extends ScriptableSystem {
     core.AddEvent(RNEventKind.Hostage(), f, n"", c.id, captor.id, captor.rank, 0);
     RNStreetSystem.Get(this.GetGameInstance()).SendVariant(RNTextKind.Hostage(), captor.id, 0, f, c.id);
     RNLog("contract: the " + RNRules.FactionName(f) + " jumped " + c.Name() + ", held by " + captor.Name());
+    return true;
   }
 
   public func Hostage(core: ref<RealNRAGESystem>) -> ref<NemesisRecord> {

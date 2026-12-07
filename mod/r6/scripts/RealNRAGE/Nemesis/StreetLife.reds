@@ -132,8 +132,8 @@ public class RNStreetLife extends IScriptable {
   }
 
   // A ganger who lost their nerve: true when they give up here (hands up, kneeling or cowering) instead of running.
-  public func Surrender(npc: ref<ScriptedPuppet>) -> Bool {
-    if !this.On() || !IsDefined(npc) || RandRange(0, 100) >= RNStreetLifeRules.SurrenderPercent() {
+  public func Surrender(npc: ref<ScriptedPuppet>, opt force: Bool) -> Bool {
+    if !this.On() || !IsDefined(npc) || !force && RandRange(0, 100) >= RNStreetLifeRules.SurrenderPercent() {
       return false;
     }
     let player = GetPlayer(this.m_game);

@@ -46,3 +46,21 @@ journal:
 localization:
   onscreens:
     en-us: realnrage\localization\en-us.json
+    ar-ar: realnrage\localization\en-us.json
+    cz-cz: realnrage\localization\en-us.json
+    de-de: realnrage\localization\en-us.json
+    es-es: realnrage\localization\en-us.json
+    es-mx: realnrage\localization\en-us.json
+    fr-fr: realnrage\localization\en-us.json
+    hu-hu: realnrage\localization\en-us.json
+    it-it: realnrage\localization\en-us.json
+    jp-jp: realnrage\localization\en-us.json
+    kr-kr: realnrage\localization\en-us.json
+    pl-pl: realnrage\localization\en-us.json
+    pt-br: realnrage\localization\en-us.json
+    ru-ru: realnrage\localization\en-us.json
+    th-th: realnrage\localization\en-us.json
+    tr-tr: realnrage\localization\en-us.json
+    ua-ua: realnrage\localization\en-us.json
+    zh-cn: realnrage\localization\en-us.json
+    zh-tw: realnrage\localization\en-us.json
