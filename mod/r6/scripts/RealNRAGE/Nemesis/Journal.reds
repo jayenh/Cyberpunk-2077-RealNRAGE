@@ -61,6 +61,34 @@ public abstract class RNJobRules {
     return RNJobRules.Entry(fixer, slot, "reply") + "/s" + ToString(slot) + (yes ? "_yes" : "_no");
   }
 
+  // What an open job does when its person changed outside it (James 20:43: no time limit, but the target may be dealt
+  // with by someone else). 0 keep, 1 done, 2 failed.
+  //   bounty, lead, contract: still free and alive -> keep (promoted, demoted, moved hideout: the pin follows);
+  //     joined V's crew, or killed by V some other way (another hunt, a street fight) -> done;
+  //     dead any other way (rival gang, NCPD, feud, betrayal, off-screen), arrested, or gone -> failed.
+  //   hostage (the job is about V's crew member): alive -> keep; dead or gone -> failed.
+  public static func Outcome(kind: Int32, exists: Bool, alive: Bool, crew: Bool, fate: Int32) -> Int32 {
+    if !exists {
+      return 2;
+    }
+    if kind == RNJobKind.Hostage() {
+      return alive ? 0 : 2;
+    }
+    if alive {
+      return crew ? 1 : 0;
+    }
+    return fate == RNFate.KilledByV() || fate == RNFate.JoinedV() ? 1 : 2;
+  }
+
+  // A fixer's word when someone else got to the target first (no names: any target, any fixer).
+  public static func BeatenToIt(n: Int32) -> String {
+    switch n % 3 {
+      case 0: return "Somebody got there before you. Job's off.";
+      case 1: return "Target's out of the picture, and not by your hand. No pay this time.";
+    }
+    return "Word is someone beat you to it. Forget that one.";
+  }
+
   public static func NextSlot(last: Int32) -> Int32 { return last >= RNJobRules.Slots() || last < 1 ? 1 : last + 1; }
 
   public static func SelfTest() -> Void {
@@ -69,6 +97,15 @@ public abstract class RNJobRules {
     failed += RNRules.Expect("jobs: choice path", Equals(RNJobRules.Choice(3, 2, true), "contacts/sebastian_padre_perez/rn_street_work/s2_reply/s2_yes") ? 1 : 0, 1);
     failed += RNRules.Expect("jobs: slots wrap", RNJobRules.NextSlot(6) * 10 + RNJobRules.NextSlot(0), 11);
     failed += RNRules.Expect("jobs: next slot", RNJobRules.NextSlot(2), 3);
+    failed += RNRules.Expect("jobs: target alive keeps", RNJobRules.Outcome(1, true, true, false, RNFate.Alive()), 0);
+    failed += RNRules.Expect("jobs: target joined V", RNJobRules.Outcome(1, true, true, true, RNFate.Alive()), 1);
+    failed += RNRules.Expect("jobs: killed by V elsewhere", RNJobRules.Outcome(2, true, false, false, RNFate.KilledByV()), 1);
+    failed += RNRules.Expect("jobs: killed by a rival", RNJobRules.Outcome(1, true, false, false, RNFate.KilledInFeud()), 2);
+    failed += RNRules.Expect("jobs: arrested", RNJobRules.Outcome(3, true, false, false, RNFate.Arrested()), 2);
+    failed += RNRules.Expect("jobs: betrayed", RNJobRules.Outcome(1, true, false, false, RNFate.Betrayed()), 2);
+    failed += RNRules.Expect("jobs: record gone", RNJobRules.Outcome(2, false, false, false, RNFate.Alive()), 2);
+    failed += RNRules.Expect("jobs: hostage alive in crew", RNJobRules.Outcome(4, true, true, true, RNFate.Alive()), 0);
+    failed += RNRules.Expect("jobs: hostage dead", RNJobRules.Outcome(4, true, false, true, RNFate.KilledInFeud()), 2);
     if failed == 0 {
       RNLog("journal jobs self-test passed");
     }
@@ -164,6 +201,34 @@ public class RNJobs extends ScriptableSystem {
     this.m_open[i] = recId;
     RNLog("journal: " + RNJobKind.Name(kind) + " job open for #" + ToString(recId));
     return true;
+  }
+
+  // The record an open job of this kind is about, 0 if none.
+  public func OpenRec(kind: Int32) -> Int32 {
+    this.Fill();
+    return this.m_open[kind - 1];
+  }
+
+  // The fixer (1-8) whose job is about recId, 0 if none.
+  public func FixerOf(recId: Int32) -> Int32 {
+    this.Fill();
+    let i = 0;
+    while i < ArraySize(this.m_jobRec) {
+      if recId != 0 && this.m_jobRec[i] == recId {
+        return i + 1;
+      }
+      i += 1;
+    }
+    return 0;
+  }
+
+  // The job about recId is over without pay: the fixer forgets it (no "paid" text later).
+  public func Release(recId: Int32) -> Void {
+    let f = this.FixerOf(recId);
+    if f > 0 {
+      this.m_jobRec[f - 1] = 0;
+      this.m_jobSlot[f - 1] = 0;
+    }
   }
 
   public func IsOpen(kind: Int32) -> Bool {

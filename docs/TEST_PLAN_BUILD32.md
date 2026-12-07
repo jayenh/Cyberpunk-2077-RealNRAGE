@@ -184,6 +184,12 @@ game folder. The previous install is in `_RealNRAGE_old\`.
    - **In the log:** `camp: NAME waits ...` lines while the spot is in view, then `camp: placing ...`; `street life:` lines.
 3. Untrack and track again while their camp is out, then beat the lead.
    - **In the log:** `journal: lead job done`.
+4. With a fixer's job open, let the target be dealt with elsewhere (hard to force: watch the log over a long session).
+   - **Look for:** a text from the fixer that someone beat you to it, and the quest failed; or the quest done if you
+     got them another way.
+   - **In the log:** `job watch: bounty job on NAME failed (killed in a feud)` or `... done (...)`.
+5. Notification key: Settings > Controls shows Open notification = T and Pocket radio = Z. Accept a fixer's job:
+   T on the new-mission pop-up tracks it and Z no longer clashes.
 
 ## 7. Languages and line tidy-up (step 7)
 

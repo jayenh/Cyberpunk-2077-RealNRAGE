@@ -2572,6 +2572,7 @@ public class NemesisDirector extends ScriptableSystem {
       this.CheckContracts(core);
       // In a flashback V is Johnny: no hunts, crew or street groups, and no interrogation (the menus are shut too).
       if !player.IsReplacer() {
+        this.WatchJobs(core);
         this.TickHunt(core, player);
       }
       // After the hunt check, so a survivor who can come for V now does (play test 12:15: `]` set his return time to
@@ -5715,6 +5716,50 @@ public class NemesisDirector extends ScriptableSystem {
           this.NoteLeadSent(e, core.Now());
         }
       }
+    }
+  }
+
+  // Open jobs whose person changed outside the job (James 20:43): done, failed with a word from the fixer, or kept
+  // (RNJobRules.Outcome). Runs every tick, before the lead pin would quietly drop a job whose target is gone.
+  private func WatchJobs(core: ref<RealNRAGESystem>) -> Void {
+    let jobs = RNJobs.Get(this.GetGameInstance());
+    if !IsDefined(jobs) {
+      return;
+    }
+    let kind = 1;
+    while kind <= RNJobKind.Count() {
+      let id = jobs.OpenRec(kind);
+      if id != 0 {
+        let rec = core.FindRecord(id);
+        let out = RNJobRules.Outcome(kind, IsDefined(rec), IsDefined(rec) && rec.alive, IsDefined(rec) && rec.crew,
+          IsDefined(rec) ? rec.fate : RNFate.Alive());
+        if out != 0 {
+          let who = IsDefined(rec) ? rec.Name() : "#" + ToString(id);
+          let why = IsDefined(rec) ? (rec.alive ? "joined V's crew" : RNFate.Label(rec.fate)) : "record gone";
+          RNLog("job watch: " + RNJobKind.Name(kind) + " job on " + who + " " + (out == 1 ? "done" : "failed") + " (" + why + ")");
+          if out == 1 {
+            jobs.Close(id, true);
+            if IsDefined(rec) {
+              this.PayBounty(rec);
+            }
+          } else {
+            let f = jobs.FixerOf(id);
+            jobs.Close(id, false);
+            jobs.Release(id);
+            if IsDefined(rec) {
+              rec.sentBy = n"";
+              rec.bounty = 0;
+            }
+            if f > 0 {
+              RNNotify(this.GetGameInstance(), "Text from " + RNFixer.Name(f) + "
+" + RNJobRules.BeatenToIt(id));
+            } else if kind != RNJobKind.Hostage() {
+              RNNotify(this.GetGameInstance(), "Lead gone cold: " + who + " (" + why + ").");
+            }
+          }
+        }
+      }
+      kind += 1;
     }
   }
 
