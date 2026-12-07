@@ -193,7 +193,8 @@ game folder. The previous install is in `_RealNRAGE_old\`.
 6. Questioning on the crouch key (James 21:00): look at a downed ganger. The panel at the bottom left says
    `[C] Interrogate     [Hold C] Jack in` (no more "Ask"), and the hints on the right show C. Tap C: V crouches and asks.
    Hold C (under half a second): V crouches and jacks in. Press C again to stand. Away from a downed ganger, C only
-   crouches as normal. After a refusal the second line says "scare them more to interrogate again".
+   crouches as normal. After a refusal the second line says "scare them more to interrogate again". The game's loot
+   prompt shows at once next to it: F loots, C still interrogates (`Talk.HoldLoot: 0`; no `loot: withheld` in the log).
 7. Fixer offer caps: take a fixer's job and keep downing gangers. No second offer comes while it is open; the log shows
    `jobs: offer skipped, a fixer job is still open`. After it is paid or failed, the next offer waits at least 90 game
    minutes (`too soon after the last offer`), the same fixer 3 game hours (`this fixer is resting`), and no more than 3

@@ -298,7 +298,7 @@ Their dossier line reads, for example, "Came back with shielded synapses and a r
 
 ### Heat pace and loot hold (James 16:24-16:26)
 - Heat builds at half speed: `RNStreetSystem.Shift` halves fear gained and respect lost (rounded up, so a small gain still counts). Lay-low cooling is halved too (`RNHeatRules.CoolPerTurn` 1 on their turf, 2 elsewhere). Positive respect is untouched.
-- Loot hold: `Hooks/LootHoldHook.reds` clears the game's loot choices ("Loot" and the "QualityRange_*" layers) on a downed nemesis-faction ganger until V has talked, jacked in or been refused (`NemesisDirector.WithholdLoot`). The fear panel and F / Hold F now show regardless of loot. Unverified in game: whether the loot prompt reappears at once after the interaction. Delete the hook file to undo.
+- Loot hold: `Hooks/LootHoldHook.reds` clears the game's loot choices ("Loot" and the "QualityRange_*" layers) on a downed nemesis-faction ganger until V has talked, jacked in or been refused (`NemesisDirector.WithholdLoot`). The fear panel and F / Hold F now show regardless of loot. Unverified in game: whether the loot prompt reappears at once after the interaction. Delete the hook file to undo. Off by default since questioning moved to C (James 21:02): the loot prompt shows at once, F loots and C interrogates; `Talk.HoldLoot: 1` in rules.yaml brings the hold back.
 
 ### Heat speed scale (James 21:04 on 2026-12-06, checked 19:50 on 2026-12-07)
 The bar is a fixed 1000 units (0.1% each). Every gain and every cooling step is in points of the old 1-100 bar (after

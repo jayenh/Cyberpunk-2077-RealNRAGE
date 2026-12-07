@@ -95,6 +95,9 @@ RealNRAGE.Hunts.MemberGapGameMinutes: 60
 # 1 = after a talk with a vendor the talk choices come back at once; 0 = V walks off and back (safer: a crash was seen
 # opening a vendor's inventory right after buying info).
 RealNRAGE.Talk.RefreshChoices: 0
+# Hide the loot prompt on a downed ganger until V has interrogated, jacked in or been refused (1), or show it at once
+# (0, default since questioning moved to C: F loots, C interrogates; James 21:02).
+RealNRAGE.Talk.HoldLoot: 0
 
 # Leads V holds: most at once (the oldest cold one drops), and game hours before an unfollowed lead goes cold.
 RealNRAGE.Leads.Max: 8

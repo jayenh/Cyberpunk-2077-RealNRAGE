@@ -3354,6 +3354,11 @@ public class NemesisDirector extends ScriptableSystem {
   // The game's loot prompt on a downed ganger waits until V has finished with the interrogation (James 16:24):
   // true while they may still be questioned and have not refused. Talking, jacking in or a refusal frees the loot.
   public func WithholdLoot(npc: ref<ScriptedPuppet>) -> Bool {
+    // Off by default since questioning moved to the crouch key (James 21:02: F loots at once, C interrogates);
+    // rules.yaml Talk.HoldLoot 1 brings the old hold back.
+    if RNData.Int("Talk.HoldLoot", 0) == 0 {
+      return false;
+    }
     if !IsDefined(npc) || npc.IsDead() || !ScriptedPuppet.IsDefeated(npc) {
       return false;
     }
