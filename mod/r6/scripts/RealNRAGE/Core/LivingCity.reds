@@ -70,7 +70,7 @@ public abstract class RNLC {
       case 2: return "A famous V makes weak gangers run instead of fight.";
       case 3: return "A caller on a fight radios for backup unless V downs them first.";
       case 4: return "The notice that says backup is coming.";
-      case 5: return "The gang that holds a district is the one V mostly meets there.";
+      case 5: return "The gang that holds a district is the one V mostly meets there; litter marks its hideouts.";
       case 6: return "Some street groups stand guard near their hideout instead of just standing about.";
       case 7: return "More gang life at night, less by day.";
       case 8: return "A crew gathers to mourn when a lieutenant dies.";
@@ -128,6 +128,8 @@ public class RNLivingCity extends ScriptableSystem {
 
   // LC2c: aftermath scenes waiting for V, and built ones. Not saved.
   private let m_plans: array<ref<RNScenePlan>>;
+  // Litter at held hideouts near V (Nemesis/Props.reds). Not saved.
+  private let m_hideoutProps: ref<RNHideoutProps>;
 
   // LC3a: harm nobody saw waits here per faction (points of fear, capped), and when V was last identified where.
   private persistent let m_unseenGang: array<CName>;
@@ -178,6 +180,7 @@ public class RNLivingCity extends ScriptableSystem {
     RNNcpd.SelfTest();
     RNIntelMode.SelfTest();
     RNStreetLifeRules.SelfTest();
+    RNPropRules.SelfTest();
   }
 
   // ---- switches ----
@@ -202,6 +205,7 @@ public class RNLivingCity extends ScriptableSystem {
     this.HolderTick(core.Now());
     this.WakeTick(core);
     this.SceneTick(core);
+    this.HideoutPropsTick();
     this.ContractExpiry(core);
     this.TipTick(core);
   }
@@ -832,6 +836,18 @@ public class RNLivingCity extends ScriptableSystem {
       }
       i -= 1;
     }
+  }
+
+  // Held hideouts show their gang: litter at the door while V is near (with Turf shows on the street).
+  private func HideoutPropsTick() -> Void {
+    let player = GetPlayer(this.GetGameInstance());
+    if !IsDefined(player) {
+      return;
+    }
+    if !IsDefined(this.m_hideoutProps) {
+      this.m_hideoutProps = new RNHideoutProps();
+    }
+    this.m_hideoutProps.Tick(this.GetGameInstance(), player, this.On(RNLC.Turf()) && !RNInMenu(this.GetGameInstance()));
   }
 
   // ---- LC2b wakes ----

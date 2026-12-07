@@ -1199,6 +1199,8 @@ public class NemesisDirector extends ScriptableSystem {
         }
       }
     }
+    // The game's own props for the scene (Nemesis/Props.reds); they go with it.
+    RNProps.Scene(game, plan.kind, spot, plan.ids);
     if ArraySize(bodies) > 0 {
       let kill = new RNSceneKill();
       kill.game = game;
