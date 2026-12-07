@@ -1626,3 +1626,95 @@ D["DebtWarning"] = [
     "Watch the street, V. The {gang} have your name. I wanted you to hear it from me. - {nick}",
     "Don't say where you heard it, V: the {gang} are coming for you. - {nick}",
 ]
+
+D["CrewTygerClaws"] = [
+    "I'm on my way, V. Honour first, then the knives.",
+    "Hold on. I'm coming with the family's blessing.",
+    "Ten seconds, V. Nobody touches you without answering to the Claws.",
+    "Stay alive. I bring steel and manners.",
+    "On my way. Let them learn what loyalty costs.",
+]
+D["CrewValentinos"] = [
+    "Aguanta, V. Voy en camino, mano.",
+    "I'm coming, hermano. Nobody hits family on our streets.",
+    "Ten seconds. Bring the cross, I bring the lead.",
+    "Don't die on me, V. The Valentinos are on their way.",
+    "On my way, compa. Dios los perdone, yo no.",
+]
+D["CrewMaelstrom"] = [
+    "Hang on, V. I'm coming in hot and chromed up.",
+    "Ten seconds. Let's turn them into spare parts.",
+    "On my way, choom. Bring a big magazine.",
+    "Don't start the party without me. Maelstrom is rolling in.",
+    "Coming, V. I've got new hardware to test on someone.",
+]
+D["CrewAnimals"] = [
+    "I'm on my way, V. Gonna break something.",
+    "Ten seconds. Keep 'em busy so I can hit 'em.",
+    "Coming! Don't kill them all before I get there.",
+    "Hold on, V. The pack is coming and it's hungry.",
+    "On my way. Save one for me. A big one.",
+]
+D["CrewVoodooBoys"] = [
+    "I'm coming, V. The net told me you need a friend.",
+    "Ten seconds. Their cameras are already mine.",
+    "On my way. Stay close to the shadows, I'll do the rest.",
+    "Hold the line, V. Voodoo is routing through to you.",
+    "Coming. Let me open the door to their nightmares.",
+]
+D["CrewSixthStreet"] = [
+    "On my way, V. Fly the flag, hold your ground.",
+    "Ten seconds, soldier. Sixth Street never leaves a man behind.",
+    "I'm coming. Stay behind cover and keep the line.",
+    "Hold tight, V. The veterans are on the move.",
+    "Hang on. The block is yours. I'm bringing the rest of it.",
+]
+D["CrewScavengers"] = [
+    "Hang on, V. I'm coming. I'll strip what's left after.",
+    "Ten seconds. Keep them breathing till I get there. Spare parts.",
+    "On my way, chum. Don't spill the good bits.",
+    "Coming! Save their chrome for me.",
+    "Hold on, V. The Scavs are on their way. Bring a bag.",
+]
+D["CrewTheMox"] = [
+    "I'm on my way, V. Nobody hurts one of ours.",
+    "Ten seconds. We look out for our own.",
+    "Hold on, sister. The Mox are coming.",
+    "On my way. They picked the wrong night.",
+    "Coming, V. Stay up. I'll make them regret it.",
+]
+D["CrewWraiths"] = [
+    "On my way, V. Keep the engine warm.",
+    "Ten seconds. Dust and gunfire, my favourite.",
+    "Hold on, choom. The Wraiths ride in.",
+    "Coming. Nobody leaves the badlands alive without a fight.",
+    "I'm rolling in, V. Stay low and keep the dust up.",
+]
+D["CrewBarghest"] = [
+    "On my way, V. Contract is contract.",
+    "Ten seconds. Securing your position.",
+    "Moving to your location. Hold until contact.",
+    "Squad inbound. Keep your head down, V.",
+    "ETA ten seconds. Rules of engagement are off.",
+]
+D["CrewArasaka"] = [
+    "Understood. I will be there shortly, V.",
+    "Ten seconds. Your enemies are an inconvenience to the corporation.",
+    "Moving to assist. Please remain alive.",
+    "Dispatched. We handle this discreetly.",
+    "On my way. This will be tidy.",
+]
+D["CrewMilitech"] = [
+    "Copy that, V. On my way. Fire team inbound.",
+    "Ten seconds. Hold the position.",
+    "Moving in. Watch your sectors.",
+    "Inbound with support, V. Stay frosty.",
+    "ETA ten. Weapons free.",
+]
+D["CrewNCPD"] = [
+    "Dispatch copies, V. Unit en route.",
+    "Ten seconds. Off the record, but I'm coming.",
+    "On my way. Keep it contained.",
+    "Hold on, V. I'll cover you. Don't ask me how this looks on paper.",
+    "Coming. Don't make me explain this to the Captain.",
+]

@@ -47,3 +47,5 @@ phone, vendors, prices), not mod windows. Nothing here was compiled in game: the
 
 Fixed: interrogation hints wrap in the fear panel; Respec uses the game's own reset (`ResetNewPerks` + `ResetAttributes`, with its `CanSellNewPerks` check), which leaves looted cyberware capacity shards alone; a fixer job never picks the member V has just downed (it was paid on the spot with no lead); no hunts, crew, street groups or prompts while V is Johnny (`IsReplacer`).
 Open (options given to James): hunts or crew in the middle of story missions, crew spawn delay, cloaked fleeing gangers.
+
+Built after James's answers (10:10): hunts, camps and street groups wait while V is on an active main or side quest objective (a tracked quest that is not active, or whose nearest marker is over 300 m away, does not count); crew come in 60% of hunts, as a text in their gang's voice (13 pools of 5, `Crew<Gang>`) 4 s after the hunter notice, arriving 10 s later; a ganger who cloaks and gets away survives without a roll, with the same hardening and adaptation as a survival roll. Gang traffic is not gated by quests yet.

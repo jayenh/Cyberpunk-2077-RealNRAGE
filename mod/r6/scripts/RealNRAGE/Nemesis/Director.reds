@@ -1343,6 +1343,9 @@ public class NemesisDirector extends ScriptableSystem {
     rec.origin = RNOrigin.Fought();
     rec.returnAt = core.Now() + Cast<Float>(RNRules.ReturnDelayHours(rec.hate)) * RNRules.Hour();
     rec.AddStory(RNStoryKind.Escaped(), e.cause, district, core.Now(), true, 0);
+    // Escaping is surviving, no roll (James 10:10): the same hardening and adaptation as after a survival roll.
+    rec.Nudge(-6, 0, 4);
+    this.SurvivalAftermath(core, rec, e.cause, district);
     core.AddEvent(RNEventKind.Escaped(), rec.gang, n"", rec.id, 0, rec.rank, e.cause);
     RNLog("escaped: " + rec.Describe());
     RNNotifyGang(game, rec.gang, rec.Known() + " got away.");
@@ -2694,13 +2697,18 @@ public class NemesisDirector extends ScriptableSystem {
         this.m_leadArmed = true;
         RNLog("lead armed: V is " + FloatToStringPrec(away, 0) + " m from hideout #" + ToString(h.id));
       }
-      if IsDefined(h) && this.m_leadArmed && away < RNTurfRules.CampSpawnDistance() {
+      if IsDefined(h) && this.m_leadArmed && away < RNTurfRules.CampSpawnDistance() && !RNLivingCity.Get(this.GetGameInstance()).StoryBusy() {
         this.StartCamp(core, player, lead, h);
         return;
       }
     }
 
     if player.IsInCombat() || VehicleComponent.IsMountedToVehicle(this.GetGameInstance(), player) {
+      return;
+    }
+    // On a story or side-quest objective nothing new is sent after V (James 10:10).
+    let lcGate = RNLivingCity.Get(this.GetGameInstance());
+    if IsDefined(lcGate) && lcGate.StoryBusy() {
       return;
     }
     // One hunt at a time with a cooldown, then a random moment in the next window (James 17:06, 2026-12-06).
@@ -3595,6 +3603,54 @@ public class NemesisDirector extends ScriptableSystem {
     RNLog("crew: " + rec.Name() + " died fighting for V");
   }
 
+  // Crew do not always come, and not at once (James 10:10): 60% of hunts, a text in their gang's voice 4 s after the
+  // hunter notice ("I'm on my way!"), and they arrive 10 s after that.
+  private let m_crewCaller: Int32;
+
+  private func CallCrew(core: ref<RealNRAGESystem>) -> Void {
+    let pool: array<ref<NemesisRecord>>;
+    for r in core.Records() {
+      if r.alive && r.crew && !r.IsHostage() {
+        ArrayPush(pool, r);
+      }
+    }
+    if ArraySize(pool) == 0 && ArraySize(this.m_crewRecIds) == 0 {
+      return;
+    }
+    if RandRange(0, 100) >= RNData.Int("Crew.ComePercent", 60) {
+      RNLog("crew: not this time");
+      return;
+    }
+    this.m_crewCaller = ArraySize(pool) > 0 ? pool[RandRange(0, ArraySize(pool))].id : 0;
+    let call = new RNCrewCall();
+    call.director = this;
+    call.stage = 0;
+    GameInstance.GetDelaySystem(this.GetGameInstance()).DelayCallback(call, 4.0, false);
+  }
+
+  public func CrewCallStep(stage: Int32) -> Void {
+    let game = this.GetGameInstance();
+    let core = RealNRAGESystem.Get(game);
+    let player = GetPlayer(game);
+    if !IsDefined(player) || this.m_huntRecId == 0 || RNInMenu(game) {
+      return;
+    }
+    if stage == 0 {
+      let caller = core.FindRecord(this.m_crewCaller);
+      if IsDefined(caller) && caller.alive {
+        let text = new RNTalkText();
+        let gang = caller.formerGang;
+        RNNotify(game, caller.Nick() + ":\n" + text.Pick(RNCrewVoice.For(gang)));
+      }
+      let call = new RNCrewCall();
+      call.director = this;
+      call.stage = 1;
+      GameInstance.GetDelaySystem(game).DelayCallback(call, 10.0, false);
+      return;
+    }
+    this.SpawnCrew(core, player);
+  }
+
   // Crew who come to back V up when a hunter arrives, a few metres from V.
   private func SpawnCrew(core: ref<RealNRAGESystem>, player: ref<PlayerPuppet>) -> Void {
     let des = GameInstance.GetDynamicEntitySystem();
@@ -4079,7 +4135,7 @@ public class NemesisDirector extends ScriptableSystem {
     if byCar {
       this.BeginArrival(this.m_huntIds, lane, player.GetWorldPosition(), rec.gang, n"RealNRAGE.Hunt", 0);
     }
-    this.SpawnCrew(core, player);
+    this.CallCrew(core);
     if back {
       this.EnsureRoster(core);
     }
@@ -5499,6 +5555,38 @@ public class RNBackupCheck extends DelayCallback {
     if IsDefined(this.director) {
       this.director.BackupCheck();
     }
+  }
+}
+
+public class RNCrewCall extends DelayCallback {
+  public let director: wref<NemesisDirector>;
+  public let stage: Int32;
+
+  public func Call() -> Void {
+    if IsDefined(this.director) {
+      this.director.CrewCallStep(this.stage);
+    }
+  }
+}
+
+public abstract class RNCrewVoice {
+  // The pool of "on my way" lines for a gang's persona.
+  public static func For(gang: CName) -> Int32 {
+    switch NameToString(gang) {
+      case "TygerClaws": return RNLines.CrewTygerClaws();
+      case "Valentinos": return RNLines.CrewValentinos();
+      case "Maelstrom": return RNLines.CrewMaelstrom();
+      case "Animals": return RNLines.CrewAnimals();
+      case "VoodooBoys": return RNLines.CrewVoodooBoys();
+      case "SixthStreet": return RNLines.CrewSixthStreet();
+      case "Scavengers": return RNLines.CrewScavengers();
+      case "TheMox": return RNLines.CrewTheMox();
+      case "Wraiths": return RNLines.CrewWraiths();
+      case "Barghest": return RNLines.CrewBarghest();
+      case "Arasaka": return RNLines.CrewArasaka();
+      case "Militech": return RNLines.CrewMilitech();
+    }
+    return RNLines.CrewNCPD();
   }
 }
 

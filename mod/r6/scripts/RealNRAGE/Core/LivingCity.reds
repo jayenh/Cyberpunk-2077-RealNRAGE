@@ -1179,8 +1179,10 @@ public class RNLivingCity extends ScriptableSystem {
     }
   }
 
-  // Q9: no hostile Living City spawns while a main-story or side-quest objective is tracked (gigs, street stories and
-  // NCPD jobs are fine). Spike S8 confirmed the tracked quest's type can be read.
+  // Q9 (James 10:10): no hostile spawns, hunts or mod events while V is actually on a main-story or side-quest
+  // objective (gigs, street stories and NCPD jobs are fine). A quest that is only tracked as "go here to start the next
+  // mission" does not count: the tracked objective's nearest marker is far away (RNStoryGate.StartFarMetres), or the
+  // quest is not active yet. Spike S8: the tracked quest's type can be read. Unverified in game.
   public func StoryBusy() -> Bool {
     let jm = GameInstance.GetJournalManager(this.GetGameInstance());
     let e = jm.GetTrackedEntry();
@@ -1193,7 +1195,20 @@ public class RNLivingCity extends ScriptableSystem {
       let q = walk as JournalQuest;
       if IsDefined(q) {
         let t = q.GetType();
-        return Equals(t, gameJournalQuestType.MainQuest) || Equals(t, gameJournalQuestType.SideQuest) || Equals(t, gameJournalQuestType.MinorQuest);
+        if !(Equals(t, gameJournalQuestType.MainQuest) || Equals(t, gameJournalQuestType.SideQuest) || Equals(t, gameJournalQuestType.MinorQuest)) {
+          return false;
+        }
+        if NotEquals(jm.GetEntryState(q), gameJournalEntryState.Active) {
+          return false;
+        }
+        let obj = e as JournalQuestObjective;
+        if IsDefined(obj) {
+          let d = jm.GetDistanceToNearestMappin(obj);
+          if d > RNStoryGate.StartFarMetres() {
+            return false;
+          }
+        }
+        return true;
       }
       walk = jm.GetParentEntry(walk);
       n += 1;
@@ -1793,4 +1808,9 @@ public abstract class RNNcpd {
       RNLog("SELF-TEST FAILED: RNNcpd");
     }
   }
+}
+
+public abstract class RNStoryGate {
+  // A tracked objective whose nearest marker is farther than this is "go here to start": nothing is held back.
+  public static func StartFarMetres() -> Float { return 300.0; }
 }
