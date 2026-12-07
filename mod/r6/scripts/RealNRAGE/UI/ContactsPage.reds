@@ -375,6 +375,7 @@ public class RNContactsPage extends IScriptable {
       case 6: ok = director.SendBack(this.m_ids[row]); break;
       case 7: ok = director.PayRansom(this.m_ids[row]); break;
       case 12: ok = director.Respec(); break;
+      case 31: ok = RNLivingCity.Get(this.m_game).AcceptContract(director); break;
     }
     GameInstance.GetAudioSystem(this.m_game).Play(ok ? n"ui_menu_onpress" : n"ui_menu_error");
     this.Fill();
@@ -670,6 +671,19 @@ public class RNContactsPage extends IScriptable {
       }
       t += 1;
     }
+    // LC3c: a member's private job offer.
+    let lcCon = RNLivingCity.Get(this.m_game);
+    if lcCon.HasOpenOffer() {
+      let from = core.FindRecord(lcCon.ContractFrom());
+      let tgt = core.FindRecord(lcCon.ContractTarget());
+      if IsDefined(from) && IsDefined(tgt) {
+        shownDeals += 1;
+        if this.Take(3) {
+          this.Action(col, "Take " + from.Nick() + "'s job: " + ToString(lcCon.ContractPay()) + " eddies",
+            "Take out " + RNRules.Title(tgt.gang, tgt.rank) + " " + tgt.Name() + " without being seen. " + from.Nick() + " owes you after.", 31, from.id, from.gang);
+        }
+      }
+    }
     // Pay-offs: the angriest waiting nemeses.
     let picked: array<Int32>;
     let p = 0;
@@ -813,7 +827,7 @@ public class RNContactsPage extends IScriptable {
     if i < 0 || i >= ArraySize(this.m_rows) {
       return;
     }
-    if (this.m_kinds[i] >= 2 && this.m_kinds[i] <= 7) || this.m_kinds[i] == 12 {
+    if (this.m_kinds[i] >= 2 && this.m_kinds[i] <= 7) || this.m_kinds[i] == 12 || this.m_kinds[i] == 31 {
       this.OpenConfirm(i);
       return;
     }

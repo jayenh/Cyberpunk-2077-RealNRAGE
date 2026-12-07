@@ -134,6 +134,16 @@ public class RNLivingCity extends ScriptableSystem {
   private persistent let m_idDistrict: array<TweakDBID>;
   private persistent let m_idAt: array<Float>;
 
+  // LC3c: one private contract at a time (from = the member who offers it, target = the seat above) and who owes V.
+  private persistent let m_conFrom: Int32;
+  private persistent let m_conTarget: Int32;
+  private persistent let m_conUntil: Float;
+  private persistent let m_conPay: Int32;
+  private persistent let m_conState: Int32; // 0 none, 1 offered, 2 accepted
+  private persistent let m_debtIds: array<Int32>;
+  private persistent let m_debtFree: array<Bool>;
+  private let m_debtWarned: Int32;
+
   // Not saved: looks used by our recent spawns (per gang), and where our street groups stood lately.
   private let m_recentGang: array<CName>;
   private let m_recentLook: array<CName>;
@@ -152,6 +162,7 @@ public class RNLivingCity extends ScriptableSystem {
     RNRep.SelfTest();
     RNTurfLook.SelfTest();
     RNNight.SelfTest();
+    RNContract.SelfTest();
   }
 
   // ---- switches ----
@@ -176,6 +187,7 @@ public class RNLivingCity extends ScriptableSystem {
     this.HolderTick(core.Now());
     this.WakeTick(core);
     this.SceneTick(core);
+    this.ContractExpiry(core);
   }
 
   // ---- LC2b night shift ----
@@ -215,6 +227,211 @@ public class RNLivingCity extends ScriptableSystem {
       }
     }
     return found;
+  }
+
+  // ---- LC3c private contracts and debts ----
+
+  public func DebtorOf(gang: CName) -> ref<NemesisRecord> {
+    let core = RealNRAGESystem.Get(this.GetGameInstance());
+    for id in this.m_debtIds {
+      let r = core.FindRecord(id);
+      if IsDefined(r) && r.Active() && Equals(r.gang, gang) {
+        return r;
+      }
+    }
+    return null;
+  }
+
+  public func HasOpenOffer() -> Bool { return this.m_conState == 1; }
+  public func ContractFrom() -> Int32 { return this.m_conFrom; }
+  public func ContractTarget() -> Int32 { return this.m_conTarget; }
+  public func ContractPay() -> Int32 { return this.m_conPay; }
+  public func ContractState() -> Int32 { return this.m_conState; }
+
+  private func ClearContract() -> Void {
+    this.m_conFrom = 0;
+    this.m_conTarget = 0;
+    this.m_conState = 0;
+    this.m_conPay = 0;
+  }
+
+  private func ContractExpiry(core: ref<RealNRAGESystem>) -> Void {
+    if this.m_conState != 0 && core.Now() > this.m_conUntil {
+      core.AddEvent(RNEventKind.PrivateContract(), n"", n"", this.m_conFrom, this.m_conTarget, 0, 4);
+      RNLog("contract: expired");
+      this.ClearContract();
+    }
+    // Debts end with the debtor.
+    let i = ArraySize(this.m_debtIds) - 1;
+    while i >= 0 {
+      let r = core.FindRecord(this.m_debtIds[i]);
+      if !IsDefined(r) || !r.Active() {
+        ArrayErase(this.m_debtIds, i);
+        ArrayErase(this.m_debtFree, i);
+      }
+      i -= 1;
+    }
+  }
+
+  // On the slow world turn: an ambitious, disloyal member offers V a job on the seat above.
+  public func ContractTurn(core: ref<RealNRAGESystem>, force: Bool) -> Void {
+    if !this.On(RNLC.Contracts()) || this.m_conState != 0 {
+      return;
+    }
+    if !force && RandRange(0, 100) >= RNContract.OfferPercent() {
+      return;
+    }
+    let street = RNStreetSystem.Get(this.GetGameInstance());
+    let offerer: ref<NemesisRecord>;
+    let target: ref<NemesisRecord>;
+    for r in core.Records() {
+      if !IsDefined(offerer) && r.Active() && !r.crew && !r.IsSpike() && r.rank >= 1 && r.rank <= 3 && r.state != RNState.Hunting()
+        && RNContract.Wants(r.Ambition(), r.Loyalty(), street.FactionStage(r.gang)) {
+        for t in core.Records() {
+          if !IsDefined(target) && t.Active() && !t.crew && !t.IsSpike() && Equals(t.gang, r.gang) && t.rank == r.rank + 1
+            && t.rank < RNRules.MaxRank() && t.state != RNState.Hunting() {
+            target = t;
+          }
+        }
+        if IsDefined(target) {
+          offerer = r;
+        }
+      }
+    }
+    if !IsDefined(offerer) {
+      return;
+    }
+    this.m_conFrom = offerer.id;
+    this.m_conTarget = target.id;
+    this.m_conState = 1;
+    this.m_conPay = RNContract.Pay(target.rank);
+    this.m_conUntil = core.Now() + RNContract.OfferHours() * RNRules.Hour();
+    if !IsDefined(this.m_text) {
+      this.m_text = new RNTalkText();
+    }
+    let text = RNTalkText.Fill(this.m_text.Pick(RNLines.ContractOffer()), offerer.Nick(), target.Name(), RNRules.Title(target.gang, target.rank), target.gang, n"", "", this.m_conPay);
+    core.AddEvent(RNEventKind.PrivateContract(), offerer.gang, n"", offerer.id, target.id, 0, 0);
+    RNNotify(this.GetGameInstance(), "Text from " + offerer.Nick() + "\n" + text);
+    RNLog("contract: " + offerer.Describe() + " offers " + target.Describe() + " for " + ToString(this.m_conPay));
+  }
+
+  // CONTACTS: V takes the job. The target becomes a lead.
+  public func AcceptContract(director: ref<NemesisDirector>) -> Bool {
+    if this.m_conState != 1 {
+      return false;
+    }
+    let core = RealNRAGESystem.Get(this.GetGameInstance());
+    let t = core.FindRecord(this.m_conTarget);
+    if !IsDefined(t) || !t.Active() {
+      this.ClearContract();
+      return false;
+    }
+    t.exposed = true;
+    director.AssignHideout(core, t, new Vector4(0.0, 0.0, 0.0, 1.0), false);
+    this.m_conState = 2;
+    core.AddEvent(RNEventKind.PrivateContract(), t.gang, n"", this.m_conFrom, t.id, 0, 1);
+    RNNotify(this.GetGameInstance(), "Contract taken: " + t.Name() + " is on your map.");
+    return true;
+  }
+
+  public func IgnoreContract() -> Void {
+    if this.m_conState == 1 {
+      this.ClearContract();
+    }
+  }
+
+  // The director calls this when V downs or kills someone. Returns true if it was the contract target and nobody saw
+  // V (heat must not rise for that kill).
+  public func ContractResolve(core: ref<RealNRAGESystem>, rec: ref<NemesisRecord>, killed: Bool, director: ref<NemesisDirector>) -> Bool {
+    if this.m_conState != 2 || rec.id != this.m_conTarget {
+      return false;
+    }
+    let employer = core.FindRecord(this.m_conFrom);
+    let seen = this.IdentifiedNow(rec.gang);
+    let line = "";
+    if !IsDefined(this.m_text) {
+      this.m_text = new RNTalkText();
+    }
+    if !IsDefined(employer) || !employer.Active() {
+      this.ClearContract();
+      return false;
+    }
+    if seen {
+      core.AddEvent(RNEventKind.PrivateContract(), rec.gang, n"", employer.id, rec.id, 0, 3);
+      line = RNTalkText.Fill(this.m_text.Pick(RNLines.ContractDeny()), employer.Nick(), rec.Name(), RNRules.Title(rec.gang, rec.rank), rec.gang, n"", "", 0);
+      RNNotify(this.GetGameInstance(), "Text from " + employer.Nick() + "\n" + line);
+      RNLog("contract: V was seen, " + employer.Nick() + " denies it");
+      this.ClearContract();
+      return false;
+    }
+    GameInstance.GetTransactionSystem(this.GetGameInstance()).GiveMoney(GetPlayer(this.GetGameInstance()), this.m_conPay, n"money");
+    core.AddEvent(RNEventKind.PrivateContract(), rec.gang, n"", employer.id, rec.id, 0, 2);
+    line = RNTalkText.Fill(this.m_text.Pick(RNLines.ContractThanks()), employer.Nick(), rec.Name(), RNRules.Title(rec.gang, rec.rank), rec.gang, n"", "", 0);
+    RNNotify(this.GetGameInstance(), "Text from " + employer.Nick() + "\n" + line + "\n(" + ToString(this.m_conPay) + " eddies)");
+    if ArraySize(this.m_debtIds) < RNContract.MaxDebtors() && !ArrayContains(this.m_debtIds, employer.id) {
+      ArrayPush(this.m_debtIds, employer.id);
+      ArrayPush(this.m_debtFree, true);
+    }
+    RNLog("contract: done unseen, " + employer.Describe() + " owes V");
+    director.ContractStepUp(core, employer);
+    this.ClearContract();
+    return true;
+  }
+
+  // V harmed a debtor: the debt is void.
+  public func DebtVoid(recId: Int32) -> Void {
+    let i = ArraySize(this.m_debtIds) - 1;
+    while i >= 0 {
+      if this.m_debtIds[i] == recId {
+        ArrayErase(this.m_debtIds, i);
+        ArrayErase(this.m_debtFree, i);
+      }
+      i -= 1;
+    }
+  }
+
+  // Before a hunt from this gang: a debtor texts V a warning, once per hunt. True if sent (the hunt waits a few minutes).
+  public func DebtWarn(gang: CName, hunter: ref<NemesisRecord>) -> Bool {
+    if !this.On(RNLC.Contracts()) || this.m_debtWarned == hunter.id {
+      return false;
+    }
+    let d = this.DebtorOf(gang);
+    if !IsDefined(d) || d.id == hunter.id {
+      return false;
+    }
+    this.m_debtWarned = hunter.id;
+    if !IsDefined(this.m_text) {
+      this.m_text = new RNTalkText();
+    }
+    let line = RNTalkText.Fill(this.m_text.Pick(RNLines.DebtWarning()), d.Nick(), hunter.Name(), RNRules.Title(gang, hunter.rank), gang, n"", "", 0);
+    RNNotify(this.GetGameInstance(), "Text from " + d.Nick() + "\n" + line);
+    return true;
+  }
+
+  public func FreeSitDown(gang: CName) -> Bool {
+    let core = RealNRAGESystem.Get(this.GetGameInstance());
+    let i = 0;
+    while i < ArraySize(this.m_debtIds) {
+      let r = core.FindRecord(this.m_debtIds[i]);
+      if IsDefined(r) && Equals(r.gang, gang) && this.m_debtFree[i] {
+        return true;
+      }
+      i += 1;
+    }
+    return false;
+  }
+
+  public func UseFreeSitDown(gang: CName) -> Void {
+    let core = RealNRAGESystem.Get(this.GetGameInstance());
+    let i = 0;
+    while i < ArraySize(this.m_debtIds) {
+      let r = core.FindRecord(this.m_debtIds[i]);
+      if IsDefined(r) && Equals(r.gang, gang) && this.m_debtFree[i] {
+        this.m_debtFree[i] = false;
+        return;
+      }
+      i += 1;
+    }
   }
 
   // ---- LC3a recognition ----
@@ -819,7 +1036,15 @@ public class RNLivingCity extends ScriptableSystem {
     if !this.On(RNLC.Reputation()) {
       return 1.0;
     }
-    return RNRep.PriceFactor(this.RepRespect(district), this.RepFear(district));
+    let f = RNRep.PriceFactor(this.RepRespect(district), this.RepFear(district));
+    // A debtor's turf charges V a tenth less.
+    if this.On(RNLC.Contracts()) && ArraySize(this.m_debtIds) > 0 {
+      let holder = this.HolderOf(district);
+      if NotEquals(holder, n"") && this.DebtorOf(holder) != null {
+        f = f * RNContract.DebtPriceFactor();
+      }
+    }
+    return f;
   }
 
   // The WORLD page's one line.
@@ -1301,5 +1526,25 @@ public abstract class RNNews {
       return "a merc called V";
     }
     return "an unidentified merc";
+  }
+}
+
+// LC3c rules.
+class RNContract {
+  public static func OfferPercent() -> Int32 { return RNData.Int("LC.ContractPercent", 3); }
+  public static func OfferHours() -> Float { return 48.0; }
+  public static func MinAmbition() -> Int32 { return 70; }
+  public static func MaxLoyalty() -> Int32 { return 30; }
+  public static func MaxStage() -> Int32 { return 2; }
+  public static func MaxDebtors() -> Int32 { return 16; }
+  public static func DebtPriceFactor() -> Float { return 0.9; }
+  public static func Pay(targetRank: Int32) -> Int32 { return 2000 + 1500 * targetRank; }
+  public static func Wants(ambition: Int32, loyalty: Int32, stage: Int32) -> Bool {
+    return ambition >= RNContract.MinAmbition() && loyalty <= RNContract.MaxLoyalty() && stage <= RNContract.MaxStage();
+  }
+  public static func SelfTest() -> Void {
+    if RNContract.Pay(2) != 5000 || !RNContract.Wants(80, 20, 2) || RNContract.Wants(80, 40, 1) || RNContract.Wants(60, 10, 1) || RNContract.Wants(80, 10, 3) {
+      RNLog("SELF-TEST FAILED: RNContract");
+    }
   }
 }

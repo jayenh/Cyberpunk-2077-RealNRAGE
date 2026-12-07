@@ -521,8 +521,15 @@ public class NemesisDirector extends ScriptableSystem {
     let wasHunting = rec.id == this.m_huntRecId;
     let now = core.Now();
     let street = RNStreetSystem.Get(npc.GetGame());
+    // LC3c: a contract kill nobody saw stirs nothing; harming a debtor voids the debt.
+    let cleanKill = false;
+    if byV {
+      let lcCon = RNLivingCity.Get(npc.GetGame());
+      lcCon.DebtVoid(rec.id);
+      cleanKill = lcCon.ContractResolve(core, rec, killed, this);
+    }
     // Someone V had a lead on: beating or killing them stirs the whole faction (James, 13:59).
-    if byV && rec.exposed {
+    if byV && rec.exposed && !cleanKill {
       let more = killed ? RNStreetRules.FearForKillingRevealed(rec.rank) : RNStreetRules.FearForBeatingRevealed(rec.rank);
       street.Shift(rec.gang, more, 0);
       RNLog("revealed " + rec.Name() + (killed ? " killed" : " beaten") + ": " + RNRules.FactionName(rec.gang) + " heat +" + ToString(more)
@@ -1584,6 +1591,7 @@ public class NemesisDirector extends ScriptableSystem {
       RNWorldSim.Turn(this, core, this.GetGameInstance(), slow, slices);
       if slow {
         this.InformantTips(core);
+        RNLivingCity.Get(this.GetGameInstance()).ContractTurn(core, false);
         RNStreetSystem.Get(this.GetGameInstance()).DriftTurn();
         this.HeatTurn(core);
       }
@@ -2688,6 +2696,12 @@ public class NemesisDirector extends ScriptableSystem {
       RNLog("hunt put off (" + RNStreetRules.StandingLabel(RNStreetRules.Standing(here.fear, here.respect)) + " here): " + due.Name());
       return true;
     }
+    // Living City (LC3c): a debtor in the hunter's gang warns V first.
+    let lcDebt = RNLivingCity.Get(this.GetGameInstance());
+    if IsDefined(lcDebt) && lcDebt.DebtWarn(due.gang, due) {
+      due.returnAt = now + 300.0;
+      return true;
+    }
     // Living City (LC1c, fair warning): a hunt led by rank 3 or higher is announced by a text at least 2 game minutes
     // before the squad turns up, so the boss always speaks first.
     let lcFair = RNLivingCity.Get(this.GetGameInstance());
@@ -3721,6 +3735,9 @@ public class NemesisDirector extends ScriptableSystem {
   // A sit-down through a fixer: tribute, plus more the hotter the faction is (Core/Heat.reds).
   public func TributeCost(gang: CName) -> Int32 {
     let heat = RNStreetSystem.Get(this.GetGameInstance()).Heat(gang);
+    if RNLivingCity.Get(this.GetGameInstance()).FreeSitDown(gang) {
+      return 0;
+    }
     return RNStreetRules.TributeCost(this.FactionHate(RealNRAGESystem.Get(this.GetGameInstance()), gang)) + RNHeatRules.SitDownExtra(heat);
   }
 
@@ -3729,9 +3746,13 @@ public class NemesisDirector extends ScriptableSystem {
     let core = RealNRAGESystem.Get(this.GetGameInstance());
     let street = RNStreetSystem.Get(this.GetGameInstance());
     let cost = this.TributeCost(gang);
-    if !this.Pay(cost) {
+    if cost > 0 && !this.Pay(cost) {
       RNNotify(this.GetGameInstance(), "Not enough eddies: the " + RNRules.FactionName(gang) + " want " + ToString(cost) + ".");
       return false;
+    }
+    if cost == 0 {
+      RNLivingCity.Get(this.GetGameInstance()).UseFreeSitDown(gang);
+      RNLog("diplomacy: free sit-down (a debtor's favour)");
     }
     let head: ref<NemesisRecord>;
     for r in core.Records() {
@@ -3758,6 +3779,11 @@ public class NemesisDirector extends ScriptableSystem {
     street.Send(RNTextKind.Truce(), IsDefined(head) ? head.id : 0, 0, gang);
     RNLog("diplomacy: paid " + ToString(cost) + " tribute to the " + RNRules.FactionName(gang));
     return true;
+  }
+
+  // LC3c: the employer of an unseen contract kill moves up if a seat is free.
+  public func ContractStepUp(core: ref<RealNRAGESystem>, rec: ref<NemesisRecord>) -> Void {
+    this.ClimbIfSeat(core, rec);
   }
 
   public func PayOffCost(rec: ref<NemesisRecord>) -> Int32 {
