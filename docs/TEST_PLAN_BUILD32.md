@@ -173,6 +173,18 @@ game folder. The previous install is in `_RealNRAGE_old\`.
 5. If no hunt comes for a while.
    - **In the log:** `hunt: skipped because ...` says why.
 
+## 6d. Play test 20:25 (camps and fixer jobs)
+
+1. Take a fixer's job (reply yes) while close to the hideout, and walk straight there.
+   - **Look for:** the target and their people are there; beating or killing the target completes the quest.
+   - **In the log:** `camp: placing NAME (#ID, bounty) at hideout #ID, V N m off, REASON`, then `journal: bounty job done`.
+2. Track a lead from further off and drive there.
+   - **Look for:** nobody pops up in front of V; members stand apart, some in idles; they react when they notice V
+     (the game's awareness indicator), not only when V fires.
+   - **In the log:** `camp: NAME waits ...` lines while the spot is in view, then `camp: placing ...`; `street life:` lines.
+3. Untrack and track again while their camp is out, then beat the lead.
+   - **In the log:** `journal: lead job done`.
+
 ## 7. Languages and line tidy-up (step 7)
 
 1. Switch the game's text language to another language (for example Deutsch) and open the phone thread and journal

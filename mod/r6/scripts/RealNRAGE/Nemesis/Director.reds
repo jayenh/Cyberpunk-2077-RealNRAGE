@@ -51,9 +51,12 @@ public class NemesisDirector extends ScriptableSystem {
   private let m_leadPin: NewMappinID;
   private let m_leadPinRec: Int32;
   private let m_leadPinHideout: Int32;
-  // V has been away from the pinned hideout since it was pinned: they are only placed there when V comes to it,
-  // not around V the moment V tracks them (play test 13:22: the only Tyger Claws hideout was next to V).
-  private let m_leadArmed: Bool;
+  // Arrival at a tracked lead's hideout (CampPoll, once a real second): since when V has been in range with the spot
+  // in view, and the last reason logged for waiting.
+  private let m_campWaitSince: Float;
+  private let m_campPollAt: Float;
+  private let m_campLogAt: Float;
+  private let m_campWhy: String;
   // Heat from ordinary kills, per gang, capped per real minute (not saved).
   private let m_okGang: array<CName>;
   private let m_okAt: array<Float>;
@@ -317,6 +320,7 @@ public class NemesisDirector extends ScriptableSystem {
     if IsDefined(this.m_talkPrompt) {
       this.m_talkPrompt.Poll(look);
     }
+    this.CampPoll();
     this.StartPromptPoll();
   }
 
@@ -1807,6 +1811,35 @@ public class NemesisDirector extends ScriptableSystem {
 
   // James 20:57: backup, squad and crew placed a few metres off a spawn point were off the navmesh, so some hung in the air.
   // Every offset spawn position is snapped onto the walkable navmesh (within 6 m); if there is none, the original point is used.
+  // A spot about rad metres from centre at angle ang, on the navmesh and at least 1.5 m from every spot in taken.
+  // Tries eight angles (and a wider ring), then the bare ring point: never the centre itself.
+  private func SpreadSpot(centre: Vector4, ang: Float, rad: Float, taken: array<Vector4>) -> Vector4 {
+    let k = 0;
+    while k < 8 {
+      let a = ang + Cast<Float>(k) * 0.785;
+      let r = rad + Cast<Float>(k / 4) * 1.5;
+      let c = centre;
+      c.X += r * CosF(a);
+      c.Y += r * SinF(a);
+      let s = this.Snap(c, centre);
+      let clear = true;
+      for t in taken {
+        if Vector4.Distance(s, t) < 1.5 {
+          clear = false;
+        }
+      }
+      if clear {
+        return s;
+      }
+      k += 1;
+    }
+    let p = centre;
+    p.X += rad * CosF(ang);
+    p.Y += rad * SinF(ang);
+    RNLog("spawn: no clear navmesh spot round the group, using the ring point");
+    return p;
+  }
+
   private func Snap(p: Vector4, fallback: Vector4) -> Vector4 {
     let nav = GameInstance.GetNavigationSystem(this.GetGameInstance());
     let r = nav.FindPointInSphereOnlyHumanNavmesh(p, 6.0, NavGenAgentSize.Human, false);
@@ -2723,23 +2756,8 @@ public class NemesisDirector extends ScriptableSystem {
     if this.RealNow() < this.m_calmAt {
       return;
     }
-    let lead = this.TrackedLead(core);
-    if IsDefined(lead) && lead.hideout != 0 && lead.state != RNState.Hunting() {
-      let h = RNTurfSystem.Get(this.GetGameInstance()).FindHideout(lead.hideout);
-      let away = IsDefined(h) ? Vector4.Distance(vPos, h.Position()) : 0.0;
-      if IsDefined(h) && !this.m_leadArmed && (away > RNTurfRules.CampSpawnDistance() + 30.0
-          || away > 40.0 && RNSpawnSpot.OutOfSight(this.GetGameInstance(), player, h.Position())) {
-        this.m_leadArmed = true;
-        RNLog("lead armed: V is " + FloatToStringPrec(away, 0) + " m from hideout #" + ToString(h.id));
-      }
-      if IsDefined(h) && this.m_leadArmed && away < RNTurfRules.CampSpawnDistance() && RNLivingCity.Get(this.GetGameInstance()).StoryBusy() {
-        this.HuntWhy("the tracked lead's camp waits: V is on a story objective");
-      }
-      if IsDefined(h) && this.m_leadArmed && away < RNTurfRules.CampSpawnDistance() && !RNLivingCity.Get(this.GetGameInstance()).StoryBusy() {
-        this.StartCamp(core, player, lead, h);
-        return;
-      }
-    }
+    // The tracked lead's camp is placed by CampPoll (once a real second, play test 20:25), not here: this tick
+    // runs every 10 s and its 3-minute gap after any hunt kept a camp from coming at all.
 
     if player.IsInCombat() || VehicleComponent.IsMountedToVehicle(this.GetGameInstance(), player) {
       return;
@@ -2973,6 +2991,13 @@ public class NemesisDirector extends ScriptableSystem {
     this.EnsureTicking();
     // Pin (or unpin) now rather than on the next tick, so the map shows it as soon as the menu closes.
     this.UpdateLeadPin(core, this.TrackedRecord(core));
+    // Tracked again while they are out at their camp (play test 20:11: untrack and track again lost the job, so
+    // beating them closed nothing): the job quest comes back.
+    if rec.tracked && this.m_huntIsTarget && this.m_huntRecId == rec.id {
+      let jobs = RNJobs.Get(this.GetGameInstance());
+      jobs.Open(this.JobKindFor(rec), rec.id);
+      jobs.OnlyLead(this.JobKindFor(rec), rec.id);
+    }
     RNLog((rec.tracked ? "tracking " : "stopped tracking ") + rec.Describe() + ", hideout #" + ToString(rec.hideout)
       + ", pin " + ToString(this.m_leadPin.value));
     return true;
@@ -3107,8 +3132,7 @@ public class NemesisDirector extends ScriptableSystem {
     // Journal jobs (Nemesis/Journal.reds): the lead is a minor quest with a quest pin; otherwise the bounty marker.
     // A pin on a fixed spot needs a static mappin definition: the dynamic one only draws when it follows an object
     // (play test 12:29: "Marked on the map" but no pin).
-    let kind = NotEquals(lead.sentBy, n"") ? RNJobKind.Bounty()
-      : (RNLivingCity.Get(this.GetGameInstance()).ContractTarget() == lead.id ? RNJobKind.Contract() : RNJobKind.Lead());
+    let kind = this.JobKindFor(lead);
     let jobsNow = RNJobs.Get(this.GetGameInstance());
     let journal = jobsNow.Open(kind, lead.id);
     jobsNow.OnlyLead(kind, lead.id);
@@ -3116,7 +3140,7 @@ public class NemesisDirector extends ScriptableSystem {
     let pos = h.Position();
     pos.Z += 2.0;
     this.m_leadPin = mappins.RegisterMappin(pin, pos);
-    this.m_leadArmed = false;
+    this.m_campWaitSince = 0.0;
     this.m_pinTracked = false;
     ArrayClear(this.m_pinDrawnLogged);
     let first = this.m_leadPinRec != lead.id;
@@ -3133,6 +3157,85 @@ public class NemesisDirector extends ScriptableSystem {
           + this.HideoutText(lead) + ". Marked on your map.");
       }
     }
+  }
+
+  // Arrival at the tracked lead's hideout (play test 20:25, 2026-12-07: a fixer's target never came, a lead came late).
+  // Once a real second: within Camp.SpawnDistance of the hideout they are placed when the spot is out of V's sight or
+  // behind V, or in view but still Camp.InViewMinDistance or more away (too far to see them appear); closer and in
+  // view, after Camp.WaitSeconds at the latest. No "go away first" step: a target V walks straight up to still comes.
+  private func CampPoll() -> Void {
+    if this.RealNow() - this.m_campPollAt < 1.0 {
+      return;
+    }
+    this.m_campPollAt = this.RealNow();
+    let game = this.GetGameInstance();
+    let player = GetPlayer(game);
+    let core = RealNRAGESystem.Get(game);
+    if !IsDefined(player) || !IsDefined(core) || player.IsReplacer() || this.m_huntRecId != 0 || !this.m_loadWaited
+        || RNInMenu(game) || RNSpawnSpot.Zone(game, player) == 0 || RNSpawnSpot.SafeHere(game, player) {
+      return;
+    }
+    let lead = this.TrackedLead(core);
+    if !IsDefined(lead) || lead.hideout == 0 || lead.state == RNState.Hunting() {
+      this.m_campWaitSince = 0.0;
+      return;
+    }
+    let h = RNTurfSystem.Get(game).FindHideout(lead.hideout);
+    if !IsDefined(h) {
+      return;
+    }
+    let away = Vector4.Distance(player.GetWorldPosition(), h.Position());
+    if away > RNCampRules.SpawnDistance() {
+      this.m_campWaitSince = 0.0;
+      return;
+    }
+    if RNSpawnSpot.Busy(game, player) || this.RealNow() < this.m_calmAt {
+      this.CampWhy(lead, away, "V is in a conversation or scene");
+      return;
+    }
+    if RNLivingCity.Get(game).StoryBusy() {
+      this.HuntWhy("the tracked lead's camp waits: V is on a story objective");
+      this.CampWhy(lead, away, "V is on a story objective");
+      return;
+    }
+    if this.m_campWaitSince <= 0.0 {
+      this.m_campWaitSince = this.RealNow();
+    }
+    let waited = this.RealNow() - this.m_campWaitSince;
+    let why = "";
+    if RNSpawnSpot.OutOfSight(game, player, h.Position()) {
+      why = "out of sight";
+    } else if RNSpawnSpot.Behind(player, h.Position()) {
+      why = "behind V";
+    } else if away >= RNCampRules.InViewMinDistance() {
+      why = "in view, far enough off";
+    } else if waited >= RNCampRules.WaitSeconds() {
+      why = "in view, placed after waiting " + FloatToStringPrec(waited, 0) + " s";
+    }
+    if Equals(why, "") {
+      this.CampWhy(lead, away, "the spot is in V's view");
+      return;
+    }
+    RNLog("camp: placing " + lead.Name() + " (#" + ToString(lead.id) + ", " + RNJobKind.Name(this.JobKindFor(lead)) + ") at hideout #"
+      + ToString(h.id) + ", V " + FloatToStringPrec(away, 0) + " m off, " + why);
+    this.m_campWaitSince = 0.0;
+    this.m_campWhy = "";
+    this.StartCamp(core, player, lead, h);
+  }
+
+  // Why the camp is not placed yet, logged when it changes and every 10 real seconds while it holds.
+  private func CampWhy(lead: ref<NemesisRecord>, away: Float, why: String) -> Void {
+    if NotEquals(why, this.m_campWhy) || this.RealNow() - this.m_campLogAt > 10.0 {
+      this.m_campWhy = why;
+      this.m_campLogAt = this.RealNow();
+      RNLog("camp: " + lead.Name() + " waits, V " + FloatToStringPrec(away, 0) + " m off: " + why);
+    }
+  }
+
+  // The journal job a tracked lead is: a fixer's bounty, the contract target, or V's own lead.
+  private func JobKindFor(lead: ref<NemesisRecord>) -> Int32 {
+    return NotEquals(lead.sentBy, n"") ? RNJobKind.Bounty()
+      : (RNLivingCity.Get(this.GetGameInstance()).ContractTarget() == lead.id ? RNJobKind.Contract() : RNJobKind.Lead());
   }
 
   // V is near the tracked lead's hideout: they and their people are there, not expecting V.
@@ -4398,6 +4501,11 @@ public class NemesisDirector extends ScriptableSystem {
     // enough, and each one gets a look no other member of the hunt has.
     let usedRecs: array<TweakDBID>;
     let usedLooks: array<CName>;
+    let taken: array<Vector4>;
+    ArrayPush(taken, spot);
+    if !hunting {
+      this.Life().Camp(this.m_huntNemesisId, spec.recordID, spot, spec.orientation);
+    }
     ArrayPush(usedRecs, rec.recordID);
     ArrayPush(usedLooks, spec.appearanceName);
     while i < backup {
@@ -4414,14 +4522,18 @@ public class NemesisDirector extends ScriptableSystem {
       // evenly spread (and clear of the squad member's spot at +4 m on the X axis), never at a random offset.
       let ang = 0.9 + (6.2831 - 1.8) * (Cast<Float>(i) + 0.5) / Cast<Float>(backup) + RandRangeF(-0.1, 0.1);
       let rad = 3.0 + RandRangeF(0.0, 1.0);
-      b.position.X += rad * CosF(ang);
-      b.position.Y += rad * SinF(ang);
-      b.position = this.Snap(b.position, spot);
+      // Play test 20:25: two spawned inside each other (the snap failed and fell back to the leader's spot).
+      b.position = this.SpreadSpot(spot, ang, rad, taken);
+      ArrayPush(taken, b.position);
       b.orientation = spec.orientation;
       b.persistState = false;
       b.persistSpawn = false;
       b.tags = hunting ? [n"RealNRAGE", n"RealNRAGE.Hunt", n"RealNRAGE.Backup"] : [n"RealNRAGE", n"RealNRAGE.Hunt", n"RealNRAGE.Backup", n"RealNRAGE.Target"];
-      ArrayPush(this.m_huntIds, des.CreateEntity(b));
+      let bid = des.CreateEntity(b);
+      ArrayPush(this.m_huntIds, bid);
+      if !hunting {
+        this.Life().Camp(bid, b.recordID, b.position, b.orientation);
+      }
       i += 1;
     }
 
@@ -4451,9 +4563,9 @@ public class NemesisDirector extends ScriptableSystem {
       if NotEquals(mate.appearance, n"") {
         m.appearanceName = mate.appearance;
       }
-      m.position = spot;
-      m.position.X += 4.0;
-      m.position = this.Snap(m.position, spot);
+      let both: array<Vector4>;
+      ArrayPush(both, spot);
+      m.position = this.SpreadSpot(spot, 0.0, 4.0, both);
       m.orientation = facing;
       m.persistState = false;
       m.persistSpawn = false;
@@ -5060,6 +5172,7 @@ public class NemesisDirector extends ScriptableSystem {
 
   private func EndHunt(despawnNow: Bool) -> Void {
     this.Life().End(1);
+    this.Life().End(3);
     if this.m_pin.value != 0ul {
       GameInstance.GetMappinSystem(this.GetGameInstance()).UnregisterMappin(this.m_pin);
       this.m_pin.value = 0ul;
@@ -5154,7 +5267,11 @@ public class NemesisDirector extends ScriptableSystem {
     if IsDefined(player) && tags.IsTagged(npc.GetEntityID(), n"RealNRAGE.Street") && this.TrafficMayAttack(npc) {
       npc.GetAttitudeAgent().SetAttitudeTowards(player.GetAttitudeAgent(), EAIAttitude.AIA_Hostile);
     }
-    // A tracked lead doesn't know V is coming: he fights when V starts it.
+    // A tracked lead's camp (play test 20:25: they stood passive until V fired): hostile to V in the game's own sense
+    // but unaware, like a street group, so the game's detection decides when they notice V.
+    if IsDefined(player) && tags.IsTagged(npc.GetEntityID(), n"RealNRAGE.Target") {
+      npc.GetAttitudeAgent().SetAttitudeTowards(player.GetAttitudeAgent(), EAIAttitude.AIA_Hostile);
+    }
     if IsDefined(player) && !tags.IsTagged(npc.GetEntityID(), n"RealNRAGE.Target") && !tags.IsTagged(npc.GetEntityID(), n"RealNRAGE.Street") {
       npc.GetAttitudeAgent().SetAttitudeTowards(player.GetAttitudeAgent(), EAIAttitude.AIA_Hostile);
       TargetTrackingExtension.InjectThreat(npc, player);

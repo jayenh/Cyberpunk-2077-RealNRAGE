@@ -69,6 +69,12 @@ RealNRAGE.Hunts.PoolPerGang: 2
 # 1000 / size units of the fixed 1000-unit bar: fast 100 = the old system (1% a point), normal 500 = 5x slower (0.2%),
 # slow 1000 = 10x slower (0.1%). Stage cut-offs and the contract mark are percentages and are not scaled again.
 # Use sizes that divide 1000 (the start-up log shows the result per speed).
+# Arrival at a tracked lead's hideout (play test 20:25): within SpawnDistance metres they are placed when the spot is
+# out of V's sight or behind V, or in view but InViewMinDistance or more away; closer and in view, after WaitSeconds
+# (real) at the latest. Every decision is logged as "camp: ...".
+RealNRAGE.Camp.SpawnDistance: 150.0
+RealNRAGE.Camp.InViewMinDistance: 100.0
+RealNRAGE.Camp.WaitSeconds: 20.0
 RealNRAGE.Heat.BarFast: 100
 RealNRAGE.Heat.BarNormal: 500
 RealNRAGE.Heat.BarSlow: 1000

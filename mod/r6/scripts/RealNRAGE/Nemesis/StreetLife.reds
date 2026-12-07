@@ -124,6 +124,14 @@ public class RNStreetLife extends IScriptable {
     this.Add(npc, record, at, facing, RNStreetLifeRules.Idle(RandRange(0, 100)), 0);
   }
 
+  // A tracked lead's camp at their hideout (kind 3): an idle, ended like a street group's by a fight or a hurt.
+  public func Camp(npc: EntityID, record: TweakDBID, at: Vector4, facing: Quaternion) -> Void {
+    if !this.On() || RandRange(0, 100) >= RNStreetLifeRules.IdlePercent() {
+      return;
+    }
+    this.Add(npc, record, at, facing, RNStreetLifeRules.Idle(RandRange(0, 100)), 3);
+  }
+
   // A crew member held hostage kneels until V reaches them.
   public func Hostage(npc: EntityID, record: TweakDBID, at: Vector4, facing: Quaternion) -> Void {
     if this.On() {
