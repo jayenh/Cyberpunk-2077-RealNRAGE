@@ -107,5 +107,6 @@ for f in order:
         for b in "mf":
             lst=d[f].get(f"{t}{b}",[])
             if not lst: continue
-            y.append('RealNRAGE.Chrome.%s.T%d%s: [ %s ]'%(f,t,b.upper(),", ".join('Character.%s'%x for x in lst)))
+            # t"..." marks each entry as a record id: a new flat needs an explicit type (TweakXL: "Ambiguous definition").
+            y.append('RealNRAGE.Chrome.%s.T%d%s: [ %s ]'%(f,t,b.upper(),", ".join('t"Character.%s"'%x for x in lst)))
 open(MOD+'/r6/tweaks/RealNRAGE/chrome.yaml','w').write("\n".join(y)+"\n")

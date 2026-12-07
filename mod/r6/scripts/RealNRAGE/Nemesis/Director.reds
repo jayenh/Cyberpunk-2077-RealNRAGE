@@ -1920,12 +1920,12 @@ public class NemesisDirector extends ScriptableSystem {
 
   // A vehicle appears on the lane point and carries ids (mounted by TickArrivals). The people were already created at
   // the lane. mode: 0 to V, 1 to dest (a place), 2 gang traffic.
-  private func BeginArrival(ids: array<EntityID>, lane: Vector4, dest: Vector4, gang: CName, tag: CName, mode: Int32) -> Void {
+  private func BeginArrival(ids: array<EntityID>, lane: Vector4, dest: Vector4, gang: CName, tag: CName, mode: Int32, opt bike: Bool) -> Void {
     if ArraySize(ids) == 0 {
       return;
     }
     let a = new RNArrival();
-    a.bike = ArraySize(ids) == 1 && RandRange(0, 100) < 35;
+    a.bike = ArraySize(ids) == 1 && (bike || RandRange(0, 100) < 35);
     let b = new DynamicEntitySpec();
     if a.bike {
       b.recordID = RNData.Bike(gang);
@@ -2166,13 +2166,14 @@ public class NemesisDirector extends ScriptableSystem {
     if !IsDefined(player) || RNSpawnSpot.SafeHere(this.GetGameInstance(), player) {
       return;
     }
-    this.m_nextTrafficAt = this.RealNow() + Cast<Float>(RNData.Int("Street.TrafficGapSeconds", 240)) * core.GapFactor();
-    if RandRange(0, 100) >= RNData.Int("Street.TrafficPercent", 35) {
+    this.m_nextTrafficAt = this.RealNow() + Cast<Float>(RNData.Int("Street.TrafficGapSeconds", 150)) * core.GapFactor();
+    if RandRange(0, 100) >= RNData.Int("Street.TrafficPercent", 50) {
       return;
     }
     let street = RNStreetSystem.Get(this.GetGameInstance());
     let here = street.FactionsHere();
     if ArraySize(here) == 0 {
+      RNLog("gang traffic: no gang has turf here");
       return;
     }
     let gang = RNLivingCity.Get(this.GetGameInstance()).PickGang(here, core.Now());
@@ -2182,14 +2183,18 @@ public class NemesisDirector extends ScriptableSystem {
     }
     let lane: Vector4;
     if !this.RoadNear(vPos, 70.0, true, lane) {
+      RNLog("gang traffic: no road out of sight for the " + RNRules.FactionName(gang));
       return;
     }
+    // A bike carries one (James 19:31: no bikes at all, since two riders always meant a car).
+    let bike = RandRange(0, 100) < RNData.Int("Street.TrafficBikePercent", 40);
+    let riders = bike ? 1 : 2;
     let none: array<ref<NemesisRecord>>;
-    let records = this.StreetGangerRecords(gang, none, 2);
+    let records = this.StreetGangerRecords(gang, none, riders);
     let toV = Vector4.Normalize(vPos - lane);
     let ids: array<EntityID>;
     let k = 0;
-    while k < 2 {
+    while k < riders && k < ArraySize(records) {
       let m = new DynamicEntitySpec();
       m.recordID = records[k];
       m.position = new Vector4(lane.X + toV.X * (5.0 + Cast<Float>(k) * 1.5), lane.Y + toV.Y * (5.0 + Cast<Float>(k) * 1.5), lane.Z + 0.3, 1.0);
@@ -2200,7 +2205,7 @@ public class NemesisDirector extends ScriptableSystem {
       ArrayPush(ids, GameInstance.GetDynamicEntitySystem().CreateEntity(m));
       k += 1;
     }
-    this.BeginArrival(ids, lane, vPos, gang, n"RealNRAGE.Traffic", 2);
+    this.BeginArrival(ids, lane, vPos, gang, n"RealNRAGE.Traffic", 2, bike);
   }
 
   public func DevDrive(bike: Bool) -> Void {
@@ -2867,6 +2872,53 @@ public class NemesisDirector extends ScriptableSystem {
     return this.TrackedRecord(core);
   }
 
+  // CONTACTS > LEADS (James 19:31): V drops a lead they don't want. It leaves the list, its journal quest and pin go,
+  // and a fixer's bounty on them is off. Nothing else about them changes (they still remember V).
+  public func DropLead(recId: Int32) -> Bool {
+    let core = RealNRAGESystem.Get(this.GetGameInstance());
+    let rec = core.FindRecord(recId);
+    if !IsDefined(rec) || !rec.exposed || rec.crew {
+      return false;
+    }
+    this.ForgetLead(rec);
+    this.UpdateLeadPin(core, this.TrackedRecord(core));
+    RNLog("lead dropped by V: " + rec.Describe());
+    return true;
+  }
+
+  // Every lead V is not tracking right now (clears out old ones, from older builds too). How many went.
+  public func DropIdleLeads() -> Int32 {
+    let core = RealNRAGESystem.Get(this.GetGameInstance());
+    let n = 0;
+    for r in core.Records() {
+      if r.exposed && !r.tracked && !r.crew {
+        this.ForgetLead(r);
+        n += 1;
+      }
+    }
+    RNLog("leads dropped by V: " + ToString(n));
+    return n;
+  }
+
+  public func IdleLeadCount() -> Int32 {
+    let n = 0;
+    for r in RealNRAGESystem.Get(this.GetGameInstance()).Records() {
+      if r.Active() && r.exposed && !r.tracked && !r.crew {
+        n += 1;
+      }
+    }
+    return n;
+  }
+
+  private func ForgetLead(rec: ref<NemesisRecord>) -> Void {
+    RNJobs.Get(this.GetGameInstance()).Forget(rec.id);
+    rec.exposed = false;
+    rec.tracked = false;
+    rec.leadAt = 0.0;
+    rec.sentBy = n"";
+    rec.bounty = 0;
+  }
+
   // V answered a fixer's job in the phone: go after them (Track toggles, so only if not tracked already).
   public func TrackFromPhone(recId: Int32) -> Void {
     let rec = RealNRAGESystem.Get(this.GetGameInstance()).FindRecord(recId);
@@ -3041,7 +3093,9 @@ public class NemesisDirector extends ScriptableSystem {
     // (play test 12:29: "Marked on the map" but no pin).
     let kind = NotEquals(lead.sentBy, n"") ? RNJobKind.Bounty()
       : (RNLivingCity.Get(this.GetGameInstance()).ContractTarget() == lead.id ? RNJobKind.Contract() : RNJobKind.Lead());
-    let journal = RNJobs.Get(this.GetGameInstance()).Open(kind, lead.id);
+    let jobsNow = RNJobs.Get(this.GetGameInstance());
+    let journal = jobsNow.Open(kind, lead.id);
+    jobsNow.OnlyLead(kind, lead.id);
     let pin = RNJobs.Pin(journal);
     let pos = h.Position();
     pos.Z += 2.0;
@@ -5100,7 +5154,7 @@ public class NemesisDirector extends ScriptableSystem {
       let city = street.CityStanding(f);
       if core.Now() - city.lastHurt >= RNHeatRules.QuietHours() * RNRules.Hour() && street.Heat(f) > 0 {
         let ds = turf.Districts(f);
-        street.Cool(f, RNHeatRules.CoolPerTurn(ArrayContains(ds, here)), 0);
+        street.Cool(f, RNHeatRules.CoolPerTurn(ArrayContains(ds, here)), 0, true);
       }
       if city.contract {
         this.SellOut(core, street, f);

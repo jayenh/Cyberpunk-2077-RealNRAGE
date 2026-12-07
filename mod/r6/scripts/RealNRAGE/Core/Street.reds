@@ -711,8 +711,10 @@ public class RNStreetSystem extends ScriptableSystem {
     let city = this.StandingAt(gang, TDBID.None());
     // The city-wide bar is in units: each point of gain is worth 1000 / bar size units (the Heat speed setting).
     let mult = RealNRAGESystem.Get(this.GetGameInstance()).HeatMult();
+    let was = this.Heat(gang);
     city.fear = RNRules.Clamp(city.fear + df * mult, 0, RNStreetRules.HeatMax());
     city.respect = RNRules.Clamp(city.respect + dr * mult, -RNStreetRules.HeatMax(), RNStreetRules.HeatMax());
+    this.LogHeat(gang, was, "fear " + ToString(dFear) + " respect " + ToString(dRespect) + (fearIn < dFear ? " (partly unseen)" : (fearIn > dFear ? " (plus pooled)" : "")));
     if df > 0 || dr < 0 {
       city.lastHurt = RealNRAGESystem.Get(this.GetGameInstance()).Now();
     }
@@ -1119,11 +1121,28 @@ public class RNStreetSystem extends ScriptableSystem {
     }
   }
 
-  public func Cool(gang: CName, n: Int32, respect: Int32) -> Void {
+  public func Cool(gang: CName, n: Int32, respect: Int32, opt quietLog: Bool) -> Void {
     let city = this.CityStanding(gang);
     let mult = RealNRAGESystem.Get(this.GetGameInstance()).HeatMult();
+    let was = this.Heat(gang);
     city.fear = RNHeatRules.CoolFear(city.fear, n * mult);
     city.respect = RNRules.Clamp(RNHeatRules.CoolRespect(city.respect, n * mult) + respect * mult, -RNStreetRules.HeatMax(), RNStreetRules.HeatMax());
+    // Laying low cools every turn: only a stage change is worth a line then.
+    if !quietLog || RNStreetRules.Stage(was) != RNStreetRules.Stage(this.Heat(gang)) {
+      this.LogHeat(gang, was, quietLog ? "laying low" : "cooled " + ToString(n));
+    }
+  }
+
+  // One line per change of a faction's city-wide heat, so a play test log shows the whole story of the bar.
+  private func LogHeat(gang: CName, was: Int32, why: String) -> Void {
+    let now = this.Heat(gang);
+    if now == was {
+      return;
+    }
+    let s0 = RNStreetRules.Stage(was);
+    let s1 = RNStreetRules.Stage(now);
+    RNLog("heat: " + NameToString(gang) + " " + FloatToStringPrec(Cast<Float>(was) / 10.0, 1) + "% -> "
+      + FloatToStringPrec(Cast<Float>(now) / 10.0, 1) + "% (" + why + ")" + (s0 != s1 ? ", stage " + ToString(s0) + " -> " + ToString(s1) : ""));
   }
 
   // A faction with a contract on V that holds a hideout in V's district (n"" if none).

@@ -38,6 +38,10 @@ The newest builds, newest first. **Needs testing** means built and checked by th
 | **Fixers text the job**: a fixer's bounty arrives in their own phone thread, V replies yes or no, and the fixer confirms the payment there | Needs testing |
 | **Every game language** gets the journal and phone lines (English until translated, never bare keys); lines are checked for stray spaces and length | Needs testing |
 | **ArchiveXL is now required** (it loads the mod's asset archive) | Needs testing |
+| **Fixes after the first test**: a tracked lead's camp now turns up (the lead's own journal quest held it back), only one lead quest at a time, street idles no longer end the moment they start, gang traffic sometimes comes by bike and comes more often, TweakXL reads the chrome and car lists (they were skipped) | Needs testing |
+| **Drop leads** in CONTACTS > LEADS: one at a time, or every lead you aren't tracking (asks first) | Needs testing |
+| **News from vendors is free**; only information (a lead) costs | Needs testing |
+| **Heat in the log**: every change of a gang's heat is a `heat:` line, with the reason and any stage change | Needs testing |
 
 Test plan: [docs/TEST_PLAN_BUILD32.md](docs/TEST_PLAN_BUILD32.md). Languages: [docs/LOCALIZATION.md](docs/LOCALIZATION.md). Details: [docs/PHASE5.md](docs/PHASE5.md).
 
@@ -230,9 +234,9 @@ confirmed in game; **Needs testing** means built but not yet confirmed.
 | --- | --- | --- |
 | Interrogation | Grab a ganger and hold them 3 seconds, or look at a downed one: **F** questions them (they may refuse), **hold F** jacks in (a gamble: intel 55% minus 8% per rank, at least 15%; the burn-out may kill them or leave them a new scar). They only give up the next rank up, and only once the heat has reached their colour. | Working |
 | Fear | While you question someone a panel shows how they are holding up (Holding out, Wavering, Breaking), moved by aiming, chrome and hits. Some people never talk; a broken captive may also offer a stash, eddies or a guard count. | Working |
-| Leads | A lead holes up at a hideout. Track one in CONTACTS and it becomes a minor quest in the journal with a quest pin on the map and minimap (Living City switch **Journal jobs**; off, the old cyan "!"). Go there and they wait with their people. The camp stands on open ground, not in a building. Bounties, contracts and hostages are journal quests too. | Working (journal: Needs testing) |
+| Leads | A lead holes up at a hideout. Track one in CONTACTS and it becomes a minor quest in the journal with a quest pin on the map and minimap (Living City switch **Journal jobs**; off, the old cyan "!"). Go there and they wait with their people. The camp stands on open ground, not in a building. Bounties, contracts and hostages are journal quests too. Leads you don't want can be dropped in CONTACTS (one, or all you aren't tracking). | Working (journal: Needs testing) |
 | Leads sent by factions | A faction that wants V's help against its enemy sends the job through the fixer of the district V is in (Regina Jones, Wakako Okada, Padre, Dino Dinovic, El Capitan, Mr. Hands, Dakota Smith; Rogue elsewhere), each in their own voice, and a lead goes into LEADS ("The Valentinos sent you this") and pays eddies once V takes the target down. With **Journal jobs** on the offer comes in the fixer's own phone thread (Street work): reply yes to track it, and the fixer confirms the payment there. Only fixers already in V's phone are used. | Working (phone: Needs testing) |
-| Talking to vendors | A vendor's own choices get **Ask about the news** (100 eddies) and **Buy information** (a lead on a ranked gang member, 750, or 600 from an informant, once a day). More heat around them means more refusals; 400+ lines that don't repeat. Scene-based vendors (Claire) use **R** / **hold R** hints instead. | Working |
+| Talking to vendors | A vendor's own choices get **Ask about the news** (free) and **Buy information** (a lead on a ranked gang member, 750, or 600 from an informant, once a day). More heat around them means more refusals; 400+ lines that don't repeat. Scene-based vendors (Claire) use **R** / **hold R** hints instead. | Working |
 | Informants | Keep trading with a vendor and they become an informant: a warning before a hunter comes, and now and then a lead. | Working |
 | Diplomacy | A sit-down with a faction through a fixer, or paying one nemesis to drop their grudge. | Working |
 
@@ -250,7 +254,7 @@ confirmed in game; **Needs testing** means built but not yet confirmed.
 | Feature | What it does | State |
 | --- | --- | --- |
 | Arrivals by vehicle | With **Gang vehicles** ON, hunts sometimes arrive by car or bike from a lane V can't see; the driver is in within seconds and they get out near V. | Working |
-| Clashes, parked cars, gang traffic | Street clashes (more at war) bring rivals by vehicle, street groups park a car at the kerb, and gang cars drive the roads near V, in their gang's colours (the mod's own copies of the liveries). | Needs testing |
+| Clashes, parked cars, gang traffic | Street clashes (more at war) bring rivals by vehicle, street groups park a car at the kerb, and gang cars and bikes drive the roads near V, in their gang's colours (the mod's own copies of the liveries). | Needs testing |
 | Civilian traffic | Civilians no longer drive gang-liveried cars or bikes: at start-up TweakXL makes every gang-livery vehicle record (Tyger Claws, corpo...) look like its plain twin, so the Tyger bikes become plain bikes in traffic too. Switch off with `RealNRAGE.Traffic.CleanGangLivery: 0` in `rules.yaml`. The log shows `traffic tweak:` and a `traffic census:` list with affiliations. | Needs testing |
 
 ### Menus and settings
@@ -343,7 +347,7 @@ You play the game as normal. The mod reacts to what you do to gangers; there are
 **Getting information**
 - Grab a ganger (the game's grab) and hold them about 3 seconds to question them. Or knock them out and look at them close:
   **F** questions them (they may refuse), **hold F** jacks in (a gamble; a burn-out may kill them).
-- At a vendor, pick **Ask about the news** (100 eddies) or **Buy information** (a lead, 750 eddies, 600 from an informant,
+- At a vendor, pick **Ask about the news** (free) or **Buy information** (a lead, 750 eddies, 600 from an informant,
   once a day each) from their choices, or **R** / **hold R** where the control hints show them. The more heat the gangs
   around them have, the likelier they won't talk.
 - Leads appear in CONTACTS. Track one and a cyan "!" appears on the map; select it and Track Waypoint for a route. Go there and the

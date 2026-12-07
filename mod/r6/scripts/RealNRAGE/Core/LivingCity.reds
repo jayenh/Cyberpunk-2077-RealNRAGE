@@ -1243,6 +1243,11 @@ public class RNLivingCity extends ScriptableSystem {
     while IsDefined(walk) && n < 8 {
       let q = walk as JournalQuest;
       if IsDefined(q) {
+        // RealNRAGE's own job quests (Nemesis/Journal.reds) are not the story: going after a lead must not hold
+        // the lead's own camp back.
+        if StrBeginsWith(q.GetId(), "rn_job_") {
+          return false;
+        }
         let t = q.GetType();
         if !(Equals(t, gameJournalQuestType.MainQuest) || Equals(t, gameJournalQuestType.SideQuest) || Equals(t, gameJournalQuestType.MinorQuest)) {
           return false;

@@ -192,6 +192,44 @@ public class RNJobs extends ScriptableSystem {
     return closed;
   }
 
+  // Only one lead is tracked at a time: a bounty, lead or contract quest about anyone else goes (play test 19:16:
+  // the Lead quest stayed open after a fixer's bounty took over).
+  public func OnlyLead(kind: Int32, recId: Int32) -> Void {
+    this.Fill();
+    let k = RNJobKind.Bounty();
+    while k <= RNJobKind.Contract() {
+      if k != kind && this.m_open[k - 1] != 0 && this.m_open[k - 1] != recId {
+        this.Drop(k);
+      }
+      k += 1;
+    }
+  }
+
+  // V dropped the lead on recId (CONTACTS): its job quest goes quietly, and a fixer waiting for V's reply about
+  // them stops waiting.
+  public func Forget(recId: Int32) -> Void {
+    this.Fill();
+    let k = RNJobKind.Bounty();
+    while k <= RNJobKind.Contract() {
+      if recId != 0 && this.m_open[k - 1] == recId {
+        this.Drop(k);
+      }
+      k += 1;
+    }
+    let f = 0;
+    while f < ArraySize(this.m_waitRec) {
+      if this.m_waitRec[f] == recId {
+        this.m_waitRec[f] = 0;
+        this.m_waitSlot[f] = 0;
+      }
+      if this.m_jobRec[f] == recId {
+        this.m_jobRec[f] = 0;
+        this.m_jobSlot[f] = 0;
+      }
+      f += 1;
+    }
+  }
+
   // V stopped going after them (untracked, or the lead went cold): the quest goes away without a fuss.
   public func Drop(kind: Int32) -> Void {
     this.Fill();

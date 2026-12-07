@@ -15,6 +15,7 @@ Branch `data-layer/build`, on top of Build 31. Not yet tested in game; test plan
 - Journal jobs (`Nemesis/Journal.reds`, `realnrage\journal\jobs.journal`): minor quests with quest pins for leads, bounties, contracts and hostages; a "Street work" thread under each fixer with reply choices and the payment line. Only fixers already in the phone are used. Saved state is Int32 arrays only. Switch 18.
 - Languages: journal and phone lines reach all 19 game languages (English fallback); `docs/LOCALIZATION.md`. Line checks in `journal.py` and `gendialogue.py`.
 - Dev keys `rn_dev_fixer_job`, `rn_dev_scene`, `rn_dev_hostage`, `rn_dev_surrender`.
+- After the first play test (19:31): `RNLivingCity.StoryBusy` ignores our own `rn_job_*` quests (the tracked lead quest kept the camp from spawning at its own hideout); `RNJobs.OnlyLead` closes the other lead quest when another lead is tracked; street-life poses end on combat or a hit, not on the hostile attitude every street ganger has from spawn (the end reason is now logged); gang traffic: 40% bikes with one rider (two riders always meant a car before), every 150 s at 50% (was 240 s, 35%), and a log line when nothing could come; chrome.yaml and rules.yaml car lists use `t"..."` entries so TweakXL accepts them; CONTACTS > LEADS can drop one lead or every untracked lead (with confirmation; drops its journal quest and fixer bounty); news at vendors is free; every heat change is logged (`heat: Gang a% -> b% (why)`; laying low only on a stage change).
 
 ## Build 31 (Living City, unreleased)
 

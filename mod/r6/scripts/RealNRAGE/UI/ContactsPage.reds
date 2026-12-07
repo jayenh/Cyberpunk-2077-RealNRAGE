@@ -33,6 +33,7 @@ public class RNContactsPage extends IScriptable {
   private let m_settings: ref<inkVerticalPanel>;
   // Actionable rows: 1 track lead, 2 sit-down (tribute), 3 pay off, 4 buy a lead from an informant,
   // 5 give a lead up to their enemy, 6 hand a crew member back to their old gang, 7 pay a hostage's ransom. 2..7 ask to confirm.
+  // LEADS also has 40 drop every lead not tracked, 41 drop mode on/off, 42 drop this lead (40 and 42 ask to confirm).
   private let m_rows: array<wref<inkCanvas>>;
   private let m_kinds: array<Int32>;
   private let m_ids: array<Int32>;
@@ -268,6 +269,8 @@ public class RNContactsPage extends IScriptable {
   private let m_settingsMode: Bool;
   // 0 the main settings, 1 and 2 the Living City switches (two pages: the panel only holds about twelve rows).
   private let m_lcPage: Int32;
+  // LEADS in drop mode: selecting a lead offers to drop it instead of tracking it.
+  private let m_dropMode: Bool;
 
   // Settings pages: 0 the main settings, 1 and 2 the Living City switches. The bar at the bottom pages them.
   private func GoSettingsPage(page: Int32) -> Void {
@@ -307,7 +310,19 @@ public class RNContactsPage extends IScriptable {
     let what = "";
     let effect = "";
     let kind = this.m_kinds[row];
-    if kind == 5 {
+    if kind == 40 {
+      let idle = director.IdleLeadCount();
+      what = "Drop " + ToString(idle) + (idle == 1 ? " lead" : " leads") + " you aren't tracking?";
+      effect = "They leave LEADS, with any journal job and fixer bounty on them. The one you are tracking stays. The people themselves still remember you.";
+    } else if kind == 42 {
+      let rec = core.FindRecord(this.m_ids[row]);
+      if !IsDefined(rec) {
+        return;
+      }
+      what = "Drop the lead on " + rec.Name() + "?";
+      effect = (rec.tracked ? "You stop tracking them; the marker and journal job go." : "It leaves LEADS.")
+        + (NotEquals(rec.sentBy, n"") ? " The " + RNRules.FactionName(rec.sentBy) + "'s bounty on them is off." : "");
+    } else if kind == 5 {
       let rec = core.FindRecord(this.m_ids[row]);
       if !IsDefined(rec) {
         return;
@@ -408,6 +423,8 @@ public class RNContactsPage extends IScriptable {
       case 6: ok = director.SendBack(this.m_ids[row]); break;
       case 7: ok = director.PayRansom(this.m_ids[row]); break;
       case 12: ok = director.Respec(); break;
+      case 40: ok = director.DropIdleLeads() > 0; break;
+      case 42: ok = director.DropLead(this.m_ids[row]); break;
       case 32: ok = RNLivingCity.Get(this.m_game).TipOff(director, this.m_ids[row]); break;
       case 31: ok = RNLivingCity.Get(this.m_game).AcceptContract(director); break;
     }
@@ -459,6 +476,9 @@ public class RNContactsPage extends IScriptable {
 
   public func SetVisible(on: Bool) -> Void {
     this.m_root.SetVisible(on);
+    if !on {
+      this.m_dropMode = false;
+    }
   }
 
   public func Fill() -> Void {
@@ -638,6 +658,26 @@ public class RNContactsPage extends IScriptable {
     let col = this.m_cols[2];
     let n = 0;
     let director = NemesisDirector.Get(this.m_game);
+    // Tidying up (James 19:31): drop mode, and drop everything not tracked. Shown once there is anything to drop.
+    let any = false;
+    for r0 in core.Records() {
+      if r0.Active() && r0.exposed && !r0.crew {
+        any = true;
+      }
+    }
+    if !any {
+      this.m_dropMode = false;
+    }
+    if any {
+      if this.Take(2) {
+        this.Action(col, this.m_dropMode ? "DROPPING LEADS: select one to drop it" : "Drop a lead",
+          this.m_dropMode ? "Select this again to go back to tracking." : "Select, then pick a lead you don't want.", 41, 0, n"", this.m_dropMode);
+      }
+      let idle = director.IdleLeadCount();
+      if idle > 0 && this.Take(2) {
+        this.Action(col, "Drop every lead you aren't tracking (" + ToString(idle) + ")", "Clears out old leads. The one you are tracking stays.", 40, 0, n"");
+      }
+    }
     // Leads a faction sent first (they pay), then the rest.
     let pass = 0;
     while pass < 2 {
@@ -663,7 +703,11 @@ public class RNContactsPage extends IScriptable {
             sub = "The " + RNRules.FactionName(r.sentBy) + " sent you this."
               + (r.bounty > 0 ? " They pay " + ToString(r.bounty) + " eddies when you take " + r.Nick() + " down. " : " ") + sub;
           }
-          this.Action(col, (r.tracked ? "TRACKING  " : "") + RNRules.Title(r.gang, r.rank) + " " + r.Name() + RNWorldPage.Of(r.gang), sub, 1, r.id, r.gang, r.tracked);
+          if this.m_dropMode {
+            sub = "Select to drop this lead.";
+          }
+          this.Action(col, (r.tracked ? "TRACKING  " : "") + RNRules.Title(r.gang, r.rank) + " " + r.Name() + RNWorldPage.Of(r.gang), sub,
+            this.m_dropMode ? 42 : 1, r.id, r.gang, r.tracked);
           }
         }
       }
@@ -869,8 +913,15 @@ public class RNContactsPage extends IScriptable {
     if i < 0 || i >= ArraySize(this.m_rows) {
       return;
     }
-    if (this.m_kinds[i] >= 2 && this.m_kinds[i] <= 7) || this.m_kinds[i] == 12 || this.m_kinds[i] == 31 || this.m_kinds[i] == 32 {
+    if (this.m_kinds[i] >= 2 && this.m_kinds[i] <= 7) || this.m_kinds[i] == 12 || this.m_kinds[i] == 31 || this.m_kinds[i] == 32
+      || this.m_kinds[i] == 40 || this.m_kinds[i] == 42 {
       this.OpenConfirm(i);
+      return;
+    }
+    if this.m_kinds[i] == 41 {
+      this.m_dropMode = !this.m_dropMode;
+      GameInstance.GetAudioSystem(this.m_game).Play(n"ui_menu_onpress");
+      this.Fill();
       return;
     }
     if this.m_kinds[i] == 30 {

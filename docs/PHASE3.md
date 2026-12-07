@@ -186,7 +186,7 @@ doesn't come back until two thirds of its pool has been used.
 
 | | |
 | --- | --- |
-| News | 100 eddies. One thing V hasn't heard yet: who is hunting V, a contract on V, how the local gang feels about V, or the last 72 game hours of the world (V's kills, feud kills, step-ups, arrests, wars, hideouts changing hands, betrayals, defections). News about the gangs around here comes up 70% of the time when there is some. Nothing new: free. |
+| News | Free (was 100 eddies; James 2026-12-07: it gives no lead). One thing V hasn't heard yet: who is hunting V, a contract on V, how the local gang feels about V, or the last 72 game hours of the world (V's kills, feud kills, step-ups, arrests, wars, hideouts changing hands, betrayals, defections). News about the gangs around here comes up 70% of the time when there is some. Nothing new: free. |
 | Information | A lead (rank 2 to 4, never the head) on the hottest gang around here if they have one, else on the gang that hates V most. 750 eddies, 600 from an informant; one per vendor per game day. The lead is exposed and gets a hideout; track it in CONTACTS. Nothing to sell: free. |
 | Refusal | 5% + 12% per heat stage of the hottest gang here, +25% if that gang has a contract on V, minus like/4, fear/5, and 15% for an informant (0 to 90%). A vendor who refused stays shut for 2 game hours. Nothing is paid. |
 

@@ -137,6 +137,27 @@ game folder. The previous install is in `_RealNRAGE_old\`.
 9. Turn **Journal jobs** OFF in settings and press F6.
    - **Look for:** the old pop-up text and the old pin.
 
+## 6b. After the first test (re-test)
+
+1. Track a lead (or take a fixer job) and go to the hideout.
+   - **Look for:** the lead and their people are there.
+   - **In the log:** `camp: NAME placed at hideout #ID`.
+2. Take a fixer job while another lead is tracked.
+   - **Look for:** only one RealNRAGE job quest in the journal.
+3. Street groups (Del).
+   - **Look for:** idles start and stay until a fight.
+   - **In the log:** `street life: rn_...` per member; `ended (combat)` or `ended (hurt)` only once a fight starts.
+4. CONTACTS > LEADS.
+   - Select **Drop every lead you aren't tracking**, confirm: old leads go, the tracked one stays.
+   - Select **Drop a lead**, then a lead, confirm: it goes; its journal quest and pin go if it was tracked.
+5. Gang traffic (Gang vehicles ON), 10 minutes in gang turf.
+   - **Look for:** gang cars and some gang bikes on the roads.
+   - **In the log:** `vehicle: bike for 1 (gang traffic` or `gang traffic: no road out of sight`.
+6. Ask a vendor about the news.
+   - **Look for:** the choice has no price and no eddies are taken.
+7. Fight a gang.
+   - **In the log:** `heat: Gang a% -> b% (fear N respect N)` lines; no TweakXL `Ambiguous definition` errors.
+
 ## 7. Languages and line tidy-up (step 7)
 
 1. Switch the game's text language to another language (for example Deutsch) and open the phone thread and journal

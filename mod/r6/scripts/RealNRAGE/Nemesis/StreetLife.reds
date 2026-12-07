@@ -257,9 +257,10 @@ public class RNStreetLife extends IScriptable {
       if s.state != 3 && (!IsDefined(npc) && s.state != 0 || IsDefined(npc) && (npc.IsDead() || ScriptedPuppet.IsDefeated(npc))) {
         this.Finish(s, true);
       }
-      if s.state != 3 && IsDefined(npc) && IsDefined(player) && this.Hostile(s, npc, player) {
+      let why = s.state != 3 && IsDefined(npc) && IsDefined(player) ? this.Hostile(s, npc, player) : "";
+      if NotEquals(why, "") {
         this.Finish(s, true);
-        RNLog("street life: " + s.activity + " ended, hostile");
+        RNLog("street life: " + s.activity + " ended (" + why + ")");
       }
       if s.state == 1 && s.kind == 1 && IsDefined(player) && IsDefined(npc)
         && Vector4.Distance(player.GetWorldPosition(), npc.GetWorldPosition()) < RNStreetLifeRules.FreeDistance() {
@@ -288,19 +289,23 @@ public class RNStreetLife extends IScriptable {
     }
   }
 
-  private func Hostile(s: ref<RNLifeSlot>, npc: ref<ScriptedPuppet>, player: ref<PlayerPuppet>) -> Bool {
+  // Why this slot's pose should end now ("" if it stays). Street people are hostile to V in the game's own sense from
+  // the moment they spawn (Director.OnHuntAttached: the game's detection decides when they notice V), so their
+  // attitude says nothing; a fight does. Someone who gave up stays down until they are hurt again.
+  private func Hostile(s: ref<RNLifeSlot>, npc: ref<ScriptedPuppet>, player: ref<PlayerPuppet>) -> String {
     if s.kind == 1 {
-      return false;
-    }
-    if Equals(GameObject.GetAttitudeBetween(npc, player), EAIAttitude.AIA_Hostile) {
-      return true;
+      return "";
     }
     if s.kind == 2 {
-      // Hurt again after giving up.
-      return this.Health(npc) < s.health - 1.0;
+      return this.Health(npc) < s.health - 1.0 ? "hurt again" : "";
     }
-    return Equals(npc.GetHighLevelStateFromBlackboard(), gamedataNPCHighLevelState.Combat)
-      || Equals(npc.GetHighLevelStateFromBlackboard(), gamedataNPCHighLevelState.Alerted);
+    if Equals(npc.GetHighLevelStateFromBlackboard(), gamedataNPCHighLevelState.Combat) {
+      return "combat";
+    }
+    if this.Health(npc) < 99.0 {
+      return "hurt";
+    }
+    return "";
   }
 
   // The component for this slot's activity and body on the anchor, falling back to a related activity; n"" if
