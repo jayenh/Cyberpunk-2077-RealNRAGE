@@ -1253,6 +1253,70 @@ public class NemesisDirector extends ScriptableSystem {
     return 1;
   }
 
+  // ---- Living City LC3b: adaptive tactics ----
+  // A survivor changes how they fight by how V downed them. Spike S7 showed giving an NPC a weapon is unreliable, so the
+  // choices are stat-only (the spec's fallback): closing in = faster and tougher, keeping range = better aim,
+  // a hack = a netrunner escort, fire/shock/toxin = an antidote (more resistance), explosion = blast plating.
+  private func ApplyTactics(npc: ref<ScriptedPuppet>, rec: ref<NemesisRecord>) -> Void {
+    let lc = RNLivingCity.Get(npc.GetGame());
+    if rec.adapted == 0 || !IsDefined(lc) || !lc.On(RNLC.Adaptive()) {
+      return;
+    }
+    let stats = GameInstance.GetStatsSystem(npc.GetGame());
+    let id = Cast<StatsObjectID>(npc.GetEntityID());
+    let close = rec.Adapted(RNCause.Gun()) || rec.Adapted(RNCause.Headshot());
+    let range = rec.Adapted(RNCause.Blade()) || rec.Adapted(RNCause.Blunt());
+    if close {
+      stats.AddModifier(id, RPGManager.CreateStatModifier(gamedataStatType.MaxSpeed, gameStatModifierType.Multiplier, 1.2));
+      stats.AddModifier(id, RPGManager.CreateStatModifier(gamedataStatType.Armor, gameStatModifierType.Multiplier, 1.15));
+    }
+    if range {
+      stats.AddModifier(id, RPGManager.CreateStatModifier(gamedataStatType.Accuracy, gameStatModifierType.Multiplier, 1.2));
+    }
+    let r = RNStoryRules.AdaptResist();
+    if rec.Adapted(RNCause.Fire()) {
+      stats.AddModifier(id, RPGManager.CreateStatModifier(gamedataStatType.ThermalResistance, gameStatModifierType.Additive, r * 0.5));
+    }
+    if rec.Adapted(RNCause.Shock()) {
+      stats.AddModifier(id, RPGManager.CreateStatModifier(gamedataStatType.ElectricResistance, gameStatModifierType.Additive, r * 0.5));
+    }
+    if rec.Adapted(RNCause.Toxin()) {
+      stats.AddModifier(id, RPGManager.CreateStatModifier(gamedataStatType.ChemicalResistance, gameStatModifierType.Additive, r * 0.5));
+    }
+    if rec.Adapted(RNCause.Explosion()) {
+      stats.AddModifier(id, RPGManager.CreateStatModifier(gamedataStatType.ExplosionResistance, gameStatModifierType.Additive, 0.15));
+    }
+    RNLog("tactics for " + rec.Name() + ": " + RNTactics.Phrase(rec));
+  }
+
+  // A hack or a burnout brings a netrunner along, a little behind the survivor.
+  private func SpawnEscort(core: ref<RealNRAGESystem>, player: ref<PlayerPuppet>, rec: ref<NemesisRecord>, spot: Vector4) -> Void {
+    let lc = RNLivingCity.Get(this.GetGameInstance());
+    if !IsDefined(lc) || !lc.On(RNLC.Adaptive()) || !(rec.Adapted(RNCause.Hack()) || rec.Adapted(RNCause.Burnout())) {
+      return;
+    }
+    let rid: TweakDBID;
+    let have = false;
+    for s in RNHeatRules.Specials(rec.gang) {
+      if !have && IsDefined(TweakDBInterface.GetCharacterRecord(s)) {
+        rid = s;
+        have = true;
+      }
+    }
+    if !have {
+      return;
+    }
+    let b = new DynamicEntitySpec();
+    b.recordID = rid;
+    b.position = this.Snap(new Vector4(spot.X - 8.0, spot.Y - 6.0, spot.Z, 1.0), spot);
+    b.orientation = Quaternion.BuildFromDirectionVector(Vector4.Normalize(player.GetWorldPosition() - spot), new Vector4(0.0, 0.0, 1.0, 0.0));
+    b.persistState = false;
+    b.persistSpawn = false;
+    b.tags = [n"RealNRAGE", n"RealNRAGE.Hunt", n"RealNRAGE.Backup"];
+    ArrayPush(this.m_huntIds, GameInstance.GetDynamicEntitySystem().CreateEntity(b));
+    RNLog("tactics: " + rec.Name() + " brings a netrunner escort");
+  }
+
   public func FinishEscape(e: ref<NemesisEscape>) -> Void {
     let game = this.GetGameInstance();
     let core = RealNRAGESystem.Get(game);
@@ -3912,6 +3976,7 @@ public class NemesisDirector extends ScriptableSystem {
       spot = new Vector4(lane.X + toV.X * 5.0, lane.Y + toV.Y * 5.0, lane.Z + 0.3, 1.0);
     }
     this.SpawnHunt(core, player, rec, spot, true);
+    this.SpawnEscort(core, player, rec, spot);
     if byCar {
       this.BeginArrival(this.m_huntIds, lane, player.GetWorldPosition(), rec.gang, n"RealNRAGE.Hunt", 0);
     }
@@ -3920,6 +3985,10 @@ public class NemesisDirector extends ScriptableSystem {
       this.EnsureRoster(core);
     }
     core.AddEvent(RNEventKind.Hunting(), rec.gang, n"", rec.id, 0, rec.rank, back ? 1 : 0);
+    let lcT = RNLivingCity.Get(this.GetGameInstance());
+    if IsDefined(lcT) && lcT.On(RNLC.Adaptive()) && rec.adapted != 0 && NotEquals(RNTactics.Phrase(rec), "") && !back {
+      RNNotifyGang(this.GetGameInstance(), rec.gang, rec.Known() + " is back, " + RNTactics.Phrase(rec) + ".");
+    }
     let line = back
       ? rec.Known() + " is alive: \"" + NemesisDirector.ReturnLine(rec) + "\""
       : RNRules.Title(rec.gang, rec.rank) + " " + rec.Known() + " is hunting you.";
@@ -4706,6 +4775,7 @@ public class NemesisDirector extends ScriptableSystem {
       stats.AddModifier(id, RPGManager.CreateStatModifier(gamedataStatType.Health, gameStatModifierType.Multiplier, health));
       stats.AddModifier(id, RPGManager.CreateStatModifier(gamedataStatType.PowerLevel, gameStatModifierType.Additive, RNRules.LevelBonus(rec.rank)));
       this.ApplyAdaptations(npc, rec);
+      this.ApplyTactics(npc, rec);
       RNLog((tags.IsTagged(npc.GetEntityID(), n"RealNRAGE.Street") ? "street member attached: " : "hunter attached: ") + rec.Describe());
     }
     // A street group is hostile to V in the game's own sense but unaware of V: the game's detection decides when

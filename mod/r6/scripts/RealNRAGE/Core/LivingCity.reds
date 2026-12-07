@@ -971,6 +971,28 @@ public class RNLivingCity extends ScriptableSystem {
   }
 }
 
+// LC3b: how a survivor says they changed.
+public abstract class RNTactics {
+  public static func Phrase(rec: ref<NemesisRecord>) -> String {
+    if rec.Adapted(RNCause.Gun()) || rec.Adapted(RNCause.Headshot()) {
+      return "closing in fast, in better armour";
+    }
+    if rec.Adapted(RNCause.Blade()) || rec.Adapted(RNCause.Blunt()) {
+      return "keeping their distance, with better aim";
+    }
+    if rec.Adapted(RNCause.Hack()) || rec.Adapted(RNCause.Burnout()) {
+      return "with a netrunner at their side";
+    }
+    if rec.Adapted(RNCause.Fire()) || rec.Adapted(RNCause.Shock()) || rec.Adapted(RNCause.Toxin()) {
+      return "carrying an antidote";
+    }
+    if rec.Adapted(RNCause.Explosion()) {
+      return "in blast plating";
+    }
+    return "";
+  }
+}
+
 // LC3a: what a harm counts for after recognition.
 public class RNHarm {
   public let fear: Int32;
