@@ -159,6 +159,7 @@ public class RNLivingCity extends ScriptableSystem {
   private let m_spots: array<Vector4>;
   private let m_queue: array<ref<RNHeadline>>;
   private let m_text: ref<RNTalkText>;
+  private let m_lastReal: Float;
 
   public static func Get(game: GameInstance) -> ref<RNLivingCity> {
     return GameInstance.GetScriptableSystemsContainer(game).Get(n"RealNRAGE.Core.RNLivingCity") as RNLivingCity;
@@ -1353,9 +1354,12 @@ public class RNLivingCity extends ScriptableSystem {
       this.m_headlineDay = day;
       this.m_headlinesToday = 0;
     }
-    if this.m_headlinesToday >= RNLCRules.NewsPerDay() || now - this.m_lastHeadline < RNLCRules.NewsGapHours() * RNRules.Hour() {
+    let real = EngineTime.ToFloat(GameInstance.GetEngineTime(this.GetGameInstance()));
+    if this.m_headlinesToday >= RNLCRules.NewsPerDay() || now - this.m_lastHeadline < RNLCRules.NewsGapHours() * RNRules.Hour()
+      || (this.m_lastReal > 0.0 && real - this.m_lastReal < 240.0) {
       return;
     }
+    this.m_lastReal = real;
     // The newest one first.
     let h = this.m_queue[ArraySize(this.m_queue) - 1];
     ArrayErase(this.m_queue, ArraySize(this.m_queue) - 1);
@@ -1662,10 +1666,7 @@ public abstract class RNNews {
       case 2: return rank >= RNLCRules.NewsMinRank() ? RNLines.HeadFeudKill() : 0;
       case 7: return rank >= RNLCRules.NewsMinRank() ? RNLines.HeadDied() : 0;
       case 43: return rank >= RNLCRules.NewsMinRank() ? RNLines.HeadBuried() : 0;
-      case 4:
-        if rank >= 5 { return RNLines.HeadHead(); }
-        if rank == 4 { return RNLines.HeadSecond(); }
-        return 0;
+      // Step-ups (a new lieutenant, a new head) are not news (James 09:37): the WORLD feed tells them, the news does not.
       case 23: return RNLines.HeadWar();
       case 24: return RNLines.HeadPeace();
       case 25: return RNLines.HeadHideout();

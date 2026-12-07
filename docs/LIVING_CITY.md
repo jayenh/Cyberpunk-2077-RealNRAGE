@@ -7,7 +7,7 @@ phone, vendors, prices), not mod windows. Nothing here was compiled in game: the
 
 | Part | What it does | Switch |
 | --- | --- | --- |
-| LC1a News | Big gang events become "N54 NEWS" headline notices (max 4 a day, 2 h apart, 11 categories x 6-7 wordings) and vendors mention them | News headlines |
+| LC1a News | Deaths, wars, peace, hideout takeovers, arrests, betrayals and defections (not step-ups or new leaders) become "N54 NEWS" headline notices (max 4 a day, 2 h apart, 11 categories x 6-7 wordings) and vendors mention them. Vendors also say an unprompted line when V steps up to talk (once per person per 2 game hours) | News headlines |
 | LC1b Reputation | Per-district respect and fear; shop prices move at most -10% / +25%; one line on WORLD | District reputation |
 | LC1c Presence | Street Cred makes weak gangers flee; backup radio (a caller on a fight, 45-90 s, on foot or by car); fair warning text 2 game minutes before a rank 3+ hunt; "will remember you" for rank 2+ only | Street Cred presence, Backup calls, Backup notice |
 | LC2a Turf | The district's holder (by hideouts) supplies 70% of street groups and traffic gangs; guard groups stand near a hideout; no repeat of the last 20 looks per gang | Turf shows on the street, Street activities, Crowd variety |

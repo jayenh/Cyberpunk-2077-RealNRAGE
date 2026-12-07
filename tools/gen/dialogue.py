@@ -1617,10 +1617,12 @@ D["ContractDeny"] = [
     "You were seen. I had no part in this. Don't contact me again. - {nick}",
     "Sloppy. The {gang} know your face now. I never sent that message. - {nick}",
     "I never asked for that. Stay away from the {gang}. - {nick}",
+    "Whoever hired you, it wasn't me. The {gang} know your face now. - {nick}",
 ]
 D["DebtWarning"] = [
     "V. {nick}. The {gang} are sending someone your way. Keep your head down. I owe you this one.",
     "Heads up, V: a crew from the {gang} is looking for you. Consider us even for the favour. - {nick}",
     "I can't stop what's coming, but I can tell you it's coming. - {nick}",
     "Watch the street, V. The {gang} have your name. I wanted you to hear it from me. - {nick}",
+    "Don't say where you heard it, V: the {gang} are coming for you. - {nick}",
 ]

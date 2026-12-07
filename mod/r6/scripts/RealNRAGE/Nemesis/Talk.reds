@@ -162,6 +162,17 @@ public class RNTalk extends IScriptable {
   private let m_heard: array<String>;
   // Filled by NewsItems.
   private let m_items: array<ref<RNNewsItem>>;
+  // Who has been greeted unprompted, and when (not saved).
+  private let m_greetIds: array<Int32>;
+  private let m_greetAt: array<Float>;
+
+  public static func Trim(s: String) -> String {
+    let n = StrLen(s);
+    if n > 0 && Equals(StrMid(s, n - 1, 1), " ") {
+      return StrLeft(s, n - 1);
+    }
+    return s;
+  }
 
   public func Init(director: ref<NemesisDirector>, game: GameInstance) -> Void {
     this.m_director = director;
@@ -300,6 +311,39 @@ public class RNTalk extends IScriptable {
     }
     out.reply = opening + out.reply;
     return out;
+  }
+
+  // An unprompted remark when V steps up to a vendor's talk (once per person per 2 game hours): what they remember of V,
+  // or the district's mood or news. "" when they have nothing to say.
+  public func Greeting(vendorID: TweakDBID, charID: TweakDBID, own: String) -> String {
+    let core = RealNRAGESystem.Get(this.m_game);
+    let street = RNStreetSystem.Get(this.m_game);
+    if !IsDefined(core) || !IsDefined(street) || !IsDefined(this.m_director) {
+      return "";
+    }
+    let p = street.Visit(vendorID, charID, own);
+    if !IsDefined(p) {
+      return "";
+    }
+    let now = core.Now();
+    let i = 0;
+    while i < ArraySize(this.m_greetIds) {
+      if this.m_greetIds[i] == p.id {
+        if now - this.m_greetAt[i] < 2.0 * RNRules.Hour() {
+          return "";
+        }
+        this.m_greetAt[i] = now;
+        return RNTalk.Trim(this.Opening(core, street, p, this.HottestHere()));
+      }
+      i += 1;
+    }
+    ArrayPush(this.m_greetIds, p.id);
+    ArrayPush(this.m_greetAt, now);
+    if ArraySize(this.m_greetIds) > 64 {
+      ArrayErase(this.m_greetIds, 0);
+      ArrayErase(this.m_greetAt, 0);
+    }
+    return RNTalk.Trim(this.Opening(core, street, p, this.HottestHere()));
   }
 
   // What they remember of V, as a line to put before their answer ("" most of the time for a neutral acquaintance).
@@ -944,6 +988,23 @@ public class RNTalkPrompt extends IScriptable {
     let delay = MinF(asked, RNTalkRules.ReplyDelay());
     GameInstance.GetDelaySystem(this.m_game).DelayCallback(answer, delay, false);
     this.m_busyUntil = this.Now() + delay + RNTalkRules.LineSeconds(StrLen(r.reply));
+  }
+
+  // Unprompted remark when V steps up to a vendor (from the talk layer hook).
+  public func Greet(npc: ref<ScriptedPuppet>) -> Void {
+    let vendor = RNTalk.VendorOf(npc);
+    if !IsDefined(npc) || !IsDefined(this.m_talk) || !TDBID.IsValid(vendor) || this.Now() < this.m_busyUntil {
+      return;
+    }
+    let text = this.m_talk.Greeting(vendor, npc.GetRecordID(), npc.GetDisplayName());
+    if StrLen(text) == 0 {
+      return;
+    }
+    let own = npc.GetDisplayName();
+    this.m_lineSeq += 1ul;
+    let secs = RNSubtitle.Say(this.m_game, npc, NotEquals(own, "") ? own : RNTalk.VendorName(vendor), text, 7700120000ul + this.m_lineSeq);
+    this.m_busyUntil = this.Now() + secs;
+    RNLog("talk: greeting from " + RNTalk.VendorName(vendor));
   }
 
   public func Answer(speaker: wref<GameObject>, speakerName: String, text: String) -> Void {
