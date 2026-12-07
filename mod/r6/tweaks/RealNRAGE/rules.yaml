@@ -72,6 +72,11 @@ RealNRAGE.Hunts.PoolPerGang: 2
 RealNRAGE.Heat.BarFast: 100
 RealNRAGE.Heat.BarNormal: 500
 RealNRAGE.Heat.BarSlow: 1000
+# Cooling (laying low, and every other way down) has its own softer scale: bar units per old-scale point (10 = the
+# old system). Normal 5 = 2x slower, slow 3 = about 3.3x slower. Keep each at least the gain value (10 / 2 / 1).
+RealNRAGE.Heat.CoolFast: 10
+RealNRAGE.Heat.CoolNormal: 5
+RealNRAGE.Heat.CoolSlow: 3
 # An ordinary ganger V kills: this many old-scale points for their gang (+1 rare or officer, +2 elite), at most
 # OrdinaryKillCapPerMinute points per gang per real minute. Already after the halving every gain gets, then scaled by
 # Heat speed: one kill is 1% at fast, 0.2% at normal, 0.1% at slow (rare 2x, elite 3x). 0 = off.

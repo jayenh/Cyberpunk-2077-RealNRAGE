@@ -1123,7 +1123,8 @@ public class RNStreetSystem extends ScriptableSystem {
 
   public func Cool(gang: CName, n: Int32, respect: Int32, opt quietLog: Bool) -> Void {
     let city = this.CityStanding(gang);
-    let mult = RealNRAGESystem.Get(this.GetGameInstance()).HeatMult();
+    // Every way down (laying low, work for them, giving someone up, sending a defector home) uses the cooling scale.
+    let mult = RealNRAGESystem.Get(this.GetGameInstance()).HeatCoolMult();
     let was = this.Heat(gang);
     city.fear = RNHeatRules.CoolFear(city.fear, n * mult);
     city.respect = RNRules.Clamp(RNHeatRules.CoolRespect(city.respect, n * mult) + respect * mult, -RNStreetRules.HeatMax(), RNStreetRules.HeatMax());

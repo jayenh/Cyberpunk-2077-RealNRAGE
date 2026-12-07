@@ -116,6 +116,13 @@ public abstract class RNHeatRules {
   public static func UnitsPerPoint(barSize: Int32) -> Int32 {
     return Max(1, 1000 / Max(barSize, 1));
   }
+  // Cooling has its own, softer scale (James 19:50: slow, but never frustrating): bar units per old-scale point of
+  // cooling, fast 10 (the old system), normal 5 (2x slower), slow 3 (about 3.3x slower). Gains keep 10 / 2 / 1.
+  public static func CoolUnits(pace: Int32) -> Int32 {
+    if pace == 1 { return Max(1, RNData.Int("Heat.CoolFast", 10)); }
+    if pace == 2 { return Max(1, RNData.Int("Heat.CoolSlow", 3)); }
+    return Max(1, RNData.Int("Heat.CoolNormal", 5));
+  }
   // How many times slower than the old 1-100 system a bar size is.
   public static func Slowdown(barSize: Int32) -> Float {
     return 10.0 / Cast<Float>(RNHeatRules.UnitsPerPoint(barSize));
@@ -123,8 +130,13 @@ public abstract class RNHeatRules {
   public static func SpeedLine(pace: Int32, name: String) -> String {
     let size = RNHeatRules.BarSize(pace);
     let u = RNHeatRules.UnitsPerPoint(size);
-    return name + " " + ToString(size) + " = " + FloatToStringPrec(Cast<Float>(u) / 10.0, 1) + "% a point, "
-      + FloatToStringPrec(RNHeatRules.Slowdown(size), 1) + "x slower than the old bar";
+    let c = RNHeatRules.CoolUnits(pace);
+    // Laying low off their turf from stage 2 (10%) to 0: steps of 2 points, 6 game hours each.
+    let steps = (RNStreetRules.HeatPct(10) + 2 * c - 1) / (2 * c);
+    return name + " " + ToString(size) + ": gain " + FloatToStringPrec(Cast<Float>(u) / 10.0, 1) + "% a point ("
+      + FloatToStringPrec(RNHeatRules.Slowdown(size), 1) + "x slower than the old bar), cooling "
+      + FloatToStringPrec(Cast<Float>(c) / 10.0, 1) + "% a point (" + FloatToStringPrec(10.0 / Cast<Float>(c), 1)
+      + "x slower), 10% to 0 laying low in " + ToString(steps * 6) + " game hours";
   }
 
   public static func SelfTest() -> Int32 {
@@ -132,6 +144,12 @@ public abstract class RNHeatRules {
     // Fast is the old system, normal 5 times slower, slow 10 times slower.
     if RNHeatRules.UnitsPerPoint(100) != 10 || RNHeatRules.UnitsPerPoint(500) != 2 || RNHeatRules.UnitsPerPoint(1000) != 1 { failed += 1; }
     if RNHeatRules.Slowdown(100) != 1.0 || RNHeatRules.Slowdown(500) != 5.0 || RNHeatRules.Slowdown(1000) != 10.0 { failed += 1; }
+    // Cooling is never slower than gains at the same speed (it is the softer scale).
+    let p = 0;
+    while p < 3 {
+      if RNHeatRules.CoolUnits(p) < RNHeatRules.UnitsPerPoint(RNHeatRules.BarSize(p)) { failed += 1; }
+      p += 1;
+    }
     // A stage takes the same share of the bar at every speed: 10 percent is 100 units.
     if RNStreetRules.StageThreshold(2) != 100 || RNStreetRules.HeatPct(90) != 900 { failed += 1; }
     if RNHeatRules.HasContract(899, false) || !RNHeatRules.HasContract(900, false) { failed += 1; }

@@ -413,6 +413,10 @@ public class RealNRAGESystem extends ScriptableSystem {
   public func HeatMult() -> Int32 {
     return RNHeatRules.UnitsPerPoint(RNHeatRules.BarSize(this.m_heatPace));
   }
+  // Bar units per old-scale point of cooling at the current Heat speed (RNHeatRules.CoolUnits).
+  public func HeatCoolMult() -> Int32 {
+    return RNHeatRules.CoolUnits(this.m_heatPace);
+  }
   public func CycleHeatPace() -> Void {
     this.m_heatPace = (this.m_heatPace + 1) % 3;
   }
