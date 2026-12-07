@@ -51,7 +51,9 @@ public abstract class RNCivBikeRules {
     failed += RNRules.Expect("civ bikes: full", StrLen(RNCivBikeRules.Why(true, RNCivBikeRules.MaxNear(), false, false)) > 0 ? 1 : 0, 1);
     failed += RNRules.Expect("civ bikes: safe", StrLen(RNCivBikeRules.Why(true, 0, true, false)) > 0 ? 1 : 0, 1);
     failed += RNRules.Expect("civ bikes: off", StrLen(RNCivBikeRules.Why(false, 0, false, false)) > 0 ? 1 : 0, 1);
-    failed += RNRules.Expect("civ bikes: three plain bikes", ArraySize(RNCivBikeRules.Bikes()), 3);
+    // Stored first: ArraySize straight on a call result reads an empty temporary (self-test FAIL, play test 22:21).
+    let bikes = RNCivBikeRules.Bikes();
+    failed += RNRules.Expect("civ bikes: three plain bikes", ArraySize(bikes), 3);
     if failed == 0 {
       RNLog("civilian bikes self-test passed");
     }

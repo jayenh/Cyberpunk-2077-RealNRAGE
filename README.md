@@ -58,6 +58,7 @@ The last five builds on GitHub, newest first (Build 32 goes out with the next pu
 | **Enemy cooling**: downing a gang's member cools the gangs at war with them by 0.5% (1% for a named member killed) at Normal, at most 1% per gang a minute (`Heat.EnemyCool*`) | Needs testing |
 | **Ordinary kills add a little more heat**: the cap is now 1% per gang a minute at Normal (was 0.8%) | Needs testing |
 | **Civilian bikes in traffic**: now and then a plain bike with a civilian rider joins the game's own traffic out of sight (at most 3 near V; `Traffic.CivBike*`, `CivBikes: 0` off) | Needs testing |
+| **Fixes after play test 22:21**: a tracked story objective far away or with no usable marker ("meet them tomorrow evening") no longer holds back hunts, lead camps, backup and civilian bikes (the log says why in a `story gate:` line); the civilian bikes self-test no longer fails; boss bodies are no longer remade each time they're checked | Needs testing |
 
 Test plan: [docs/TEST_PLAN_BUILD32.md](docs/TEST_PLAN_BUILD32.md). Languages: [docs/LOCALIZATION.md](docs/LOCALIZATION.md). Details: [docs/PHASE5.md](docs/PHASE5.md).
 

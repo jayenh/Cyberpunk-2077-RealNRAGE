@@ -165,6 +165,8 @@ public class RNLivingCity extends ScriptableSystem {
   private let m_recentLook: array<CName>;
   private let m_spotAt: array<Float>;
   private let m_spots: array<Vector4>;
+  // Last story-gate verdict written to the log (not saved), so it is logged only when it changes.
+  private let m_storyNote: String;
   private let m_queue: array<ref<RNHeadline>>;
   private let m_text: ref<RNTalkText>;
   private let m_lastReal: Float;
@@ -187,6 +189,7 @@ public class RNLivingCity extends ScriptableSystem {
     RNJobRules.SelfTest();
     RNGangTrafficRules.SelfTest();
     RNCivBikeRules.SelfTest();
+    RNStoryGate.SelfTest();
   }
 
   // ---- switches ----
@@ -1257,19 +1260,29 @@ public class RNLivingCity extends ScriptableSystem {
         if NotEquals(jm.GetEntryState(q), gameJournalEntryState.Active) {
           return false;
         }
+        // Busy only when the tracked objective's marker is known to be close. A distance of 0 or less means the game
+        // has no usable marker (a timed "meet them tomorrow evening" objective read as busy for a whole play test,
+        // 22:21, with its marker 2.2 km off), and an entry that is not an objective can't be measured: neither holds
+        // anything back.
         let obj = e as JournalQuestObjective;
-        if IsDefined(obj) {
-          let d = jm.GetDistanceToNearestMappin(obj);
-          if d > RNStoryGate.StartFarMetres() {
-            return false;
-          }
-        }
-        return true;
+        let d = IsDefined(obj) ? jm.GetDistanceToNearestMappin(obj) : -1.0;
+        let busy = RNStoryGate.Busy(d);
+        this.StoryNote(q.GetId(), d, busy);
+        return busy;
       }
       walk = jm.GetParentEntry(walk);
       n += 1;
     }
     return false;
+  }
+
+  private func StoryNote(questId: String, d: Float, busy: Bool) -> Void {
+    let note = questId + (busy ? " holds" : " free");
+    if NotEquals(note, this.m_storyNote) {
+      this.m_storyNote = note;
+      RNLog("story gate: tracked " + questId + ", marker " + (d > 0.0 ? ToString(Cast<Int32>(d)) + " m" : "unknown")
+        + (busy ? ", V is on it: hunts, camps, backup and bikes wait" : ", too far or unknown: nothing held back"));
+    }
   }
 
   // ---- LC1b district reputation ----
@@ -1869,4 +1882,16 @@ public abstract class RNNcpd {
 public abstract class RNStoryGate {
   // A tracked objective whose nearest marker is farther than this is "go here to start": nothing is held back.
   public static func StartFarMetres() -> Float { return 300.0; }
+  // d is the distance to the tracked objective's nearest marker, 0 or less when unknown.
+  public static func Busy(d: Float) -> Bool { return d > 0.0 && d <= RNStoryGate.StartFarMetres(); }
+  public static func SelfTest() -> Void {
+    let failed = 0;
+    failed += RNRules.Expect("story gate: close marker holds", RNStoryGate.Busy(50.0) ? 1 : 0, 1);
+    failed += RNRules.Expect("story gate: far marker does not", RNStoryGate.Busy(2200.0) ? 1 : 0, 0);
+    failed += RNRules.Expect("story gate: unknown distance does not", RNStoryGate.Busy(0.0) ? 1 : 0, 0);
+    failed += RNRules.Expect("story gate: no objective does not", RNStoryGate.Busy(-1.0) ? 1 : 0, 0);
+    if failed == 0 {
+      RNLog("story gate self-test passed");
+    }
+  }
 }

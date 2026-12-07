@@ -203,7 +203,9 @@ public class RNOwnRecordsTweak extends ScriptableTweak {
   }
 
   private func MakeBosses(gang: CName, female: Bool) -> Int32 {
-    if ArraySize(RNOwnRecords.Bosses(gang, female)) > 0 {
+    // Stored first: ArraySize straight on a call result reads an empty temporary.
+    let have = RNOwnRecords.Bosses(gang, female);
+    if ArraySize(have) > 0 {
       return 0;
     }
     let top = this.Top(gang, female);

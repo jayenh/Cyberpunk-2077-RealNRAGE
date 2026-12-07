@@ -213,6 +213,10 @@ game folder. The previous install is in `_RealNRAGE_old\`.
    `civilian bikes: spawned at N m`, then `vehicle: driver is in after N s, joining traffic`: a plain bike with a civilian
    rider rides with the other traffic (lanes, lights, no shortcuts), never in gang colours. Shoot near it: the rider
    reacts like any civilian. Far away: `civilian bikes: removed`. Look for `the rider never got on` (a bad record).
+11. Story gate (play test 22:21): track a story quest whose objective is far off or timed ("Balls to the Wall": meet
+   Paco and Babs tomorrow evening). Log: `story gate: tracked <quest>, marker 2200 m` (or `unknown`) `... nothing held
+   back`, and hunts, camps and civilian bikes carry on. Walk within 300 m of an active objective's marker: `V is on it`,
+   and they wait. Start-up log: `story gate self-test passed` and `civilian bikes self-test passed` (no SELFTEST FAIL).
 
 ## 7. Languages and line tidy-up (step 7)
 
