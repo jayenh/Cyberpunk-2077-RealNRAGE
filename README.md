@@ -260,12 +260,13 @@ Cyberpunk 2077 **2.5** on PC (Steam, GOG or Epic), with these frameworks:
 | [redscript](https://github.com/jac3km4/redscript/releases/tag/v0.5.32) | **0.5.32**. Not 1.0.x yet: 1.0.4 rejects Codeware 1.21.6 at launch | The language the mod is written in |
 | [Codeware](https://www.nexusmods.com/cyberpunk2077/mods/7780) | 1.21.6 | Spawning, game callbacks, UI |
 | [TweakXL](https://www.nexusmods.com/cyberpunk2077/mods/4197) | 1.12.2 | Loads the mod's data files (`r6/tweaks/RealNRAGE/*.yaml`): war bands, gang car lists and tuning numbers. Without it the mod runs on built-in numbers, but gangs at war will not fight each other |
+| [ArchiveXL](https://www.nexusmods.com/cyberpunk2077/mods/4198) | 1.28.13 | **Required.** Loads the mod's asset archive (`archive/pc/mod/RealNRAGE.archive`): gang looks, idle spots, fixer jobs in the journal and texts on the phone |
 | [Cyber Engine Tweaks](https://www.nexusmods.com/cyberpunk2077/mods/107) | 1.38.1 | Optional: only for the developer keys and the mod's log |
 
 ## Installation
 
 1. **Back up your saves**: `%USERPROFILE%\Saved Games\CD Projekt Red\Cyberpunk 2077`.
-2. **Install the requirements** above (RED4ext, redscript, Codeware, TweakXL), by their own instructions. Cyber Engine
+2. **Install the requirements** above (RED4ext, redscript, Codeware, TweakXL, ArchiveXL), by their own instructions. Cyber Engine
    Tweaks is optional but needed for the log file when you report a problem.
 3. **Install the mod with the installer.** On this page click **Code > Download ZIP**, extract it anywhere and
    double-click **`install.bat`**. It will:
@@ -291,7 +292,7 @@ merging folders. (`tools\deploy.ps1` does the same for developers.)
 - **Update:** close the game and run `install.bat` again. If GitHub has a newer version it shows a link to what changed
   and asks before installing anything.
 - **Uninstall:** run `tools\install.ps1 -Uninstall`, or delete `<game>\r6\scripts\RealNRAGE\`,
-  `<game>\r6\tweaks\RealNRAGE\` and, if present, `<game>\bin\x64\plugins\cyber_engine_tweaks\mods\RealNRAGE-dev\`.
+  `<game>\r6\tweaks\RealNRAGE\`, `<game>\archive\pc\mod\RealNRAGE.archive` and `.archive.xl` and, if present, `<game>\bin\x64\plugins\cyber_engine_tweaks\mods\RealNRAGE-dev\`.
   Saves made with the mod are expected to load without it (its saved data is left unused), but this hasn't been
   tested yet: keep your backup.
 
@@ -412,6 +413,9 @@ mod/                 mirrors the game folder; copied into the game as-is
   r6/scripts/RealNRAGE/Hooks/     game hooks, one per file (map pin colour, vendor choices, hub buttons, nameplates...)
   r6/scripts/RealNRAGE/UI/        the GANGS, WORLD and CONTACTS menu screens (MenuScreen, GangPage, WorldPage,
                                   ContactsPage, Widgets, Story: history lines)
+  r6/tweaks/RealNRAGE/            TweakXL data: relations, rules (tuning, car lists), chrome (records per tier)
+  archive/pc/mod/                 RealNRAGE.archive + .archive.xl (ArchiveXL): looks, idle spots, journal and texts;
+                                  built by tools/pack.ps1, committed so the installer gets it
   bin/x64/plugins/cyber_engine_tweaks/mods/RealNRAGE-dev/   developer keys (CET), not for players
 docs/
   images/            screenshots used in this README
@@ -429,6 +433,8 @@ tools/install.ps1    finds the game folder, asks, installs, checks for updates, 
 tools/deploy.ps1     copy mod/ into the game for developers, optionally launching it
 tools/lint.sh        type-check mod/ against the game's compiled scripts, no game needed; also checks every
                      faction has chrome records and names
+tools/assets/        asset sources: Python that writes WolvenKit JSON (looks, idle anchor, journal, text) and the
+                     .archive.xl; tools/pack.ps1 converts and packs them with the WolvenKit CLI
 tools/gen/           generators for Core/Names.reds, Core/Chrome.reds, Core/Epithets.reds (earned titles) and
                      Core/Dialogue.reds (vendor talk lines)
 ```
@@ -437,6 +443,7 @@ tools/gen/           generators for Core/Names.reds, Core/Chrome.reds, Core/Epit
 
 MIT, see [LICENSE](LICENSE). Built on [RED4ext](https://github.com/WopsS/RED4ext),
 [redscript](https://github.com/jac3km4/redscript), [Codeware](https://github.com/psiberx/cp2077-codeware),
-[TweakXL](https://github.com/psiberx/cp2077-tweak-xl) and
+[TweakXL](https://github.com/psiberx/cp2077-tweak-xl), [ArchiveXL](https://github.com/psiberx/cp2077-archive-xl),
+[WolvenKit](https://github.com/WolvenKit/WolvenKit) (build tool) and
 [Cyber Engine Tweaks](https://github.com/maximegmd/CyberEngineTweaks). Cyberpunk 2077 belongs to CD PROJEKT RED.
 This is a fan project, not affiliated with or endorsed by them.

@@ -23,6 +23,13 @@ if (Get-Process -Name 'Cyberpunk2077' -ErrorAction SilentlyContinue) {
     throw 'Close the game first: redscript compiles the scripts when the game starts.'
 }
 
+if (-not (Test-Path (Join-Path $GameDir 'red4ext\plugins\ArchiveXL'))) {
+    Write-Warning 'ArchiveXL is not installed: the mod needs it for its looks, idle spots, jobs and texts.'
+}
+if (-not (Test-Path (Join-Path $source 'archive\pc\mod\RealNRAGE.archive'))) {
+    Write-Warning 'mod\archive\pc\mod\RealNRAGE.archive is missing: run tools\pack.ps1 first.'
+}
+
 $devFolder = 'bin\x64\plugins\cyber_engine_tweaks\mods\RealNRAGE-dev'
 $files = Get-ChildItem -Path $source -Recurse -File
 $copied = 0
