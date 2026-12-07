@@ -85,6 +85,7 @@ public class RNContactsPage extends IScriptable {
     this.m_settingsPanel = RNUi.Panel(root, "SETTINGS", 1295.0, 40.0, 1250.0, 1600.0);
     this.m_settingsPanel.SetVisible(false);
     this.m_settings = this.Column(this.m_settingsPanel);
+    this.AddPager(this.m_settingsPanel, 5);
     this.m_selected = -1;
     this.BuildConfirm(root);
   }
@@ -96,6 +97,11 @@ public class RNContactsPage extends IScriptable {
     ArrayPush(this.m_pageOf, 0);
     ArrayPush(this.m_totals, 0);
     ArrayPush(this.m_counts, 0);
+    this.AddPager(panel, sec);
+  }
+
+  // The Prev / PAGE n / m / Next bar at the bottom of a panel (section 5 is the settings panel's).
+  private func AddPager(panel: ref<inkCompoundWidget>, sec: Int32) -> Void {
     let pager = new inkHorizontalPanel();
     pager.SetAnchor(inkEAnchor.BottomCenter);
     pager.SetAnchorPoint(new Vector2(0.5, 1.0));
@@ -132,6 +138,10 @@ public class RNContactsPage extends IScriptable {
 
   // Pad / arrow keys: page the box that has the focus (the one the selected row is in, or the last one chosen).
   public func PageFocus(step: Int32) -> Void {
+    if this.m_settingsMode {
+      this.GoSettingsPage(this.m_lcPage + step);
+      return;
+    }
     this.GoPage(this.m_focus, this.m_pageOf[this.m_focus] + step);
   }
 
@@ -178,6 +188,11 @@ public class RNContactsPage extends IScriptable {
     let sec: Int32;
     let dir: Int32;
     this.PagerInfo(evt, sec, dir);
+    if sec == 5 {
+      this.GoSettingsPage(this.m_lcPage + (dir == 1 ? 1 : -1));
+      GameInstance.GetAudioSystem(this.m_game).Play(n"ui_menu_onpress");
+      return true;
+    }
     this.m_focus = sec;
     this.GoPage(sec, this.m_pageOf[sec] + (dir == 1 ? 1 : -1));
     GameInstance.GetAudioSystem(this.m_game).Play(n"ui_menu_onpress");
@@ -253,6 +268,24 @@ public class RNContactsPage extends IScriptable {
   private let m_settingsMode: Bool;
   // 0 the main settings, 1 and 2 the Living City switches (two pages: the panel only holds about twelve rows).
   private let m_lcPage: Int32;
+
+  // Settings pages: 0 the main settings, 1 and 2 the Living City switches. The bar at the bottom pages them.
+  private func GoSettingsPage(page: Int32) -> Void {
+    let next = Clamp(page, 0, 2);
+    if next != this.m_lcPage {
+      this.m_lcPage = next;
+      this.m_selected = -1;
+      this.Fill();
+      GameInstance.GetAudioSystem(this.m_game).Play(n"ui_menu_hover");
+    }
+  }
+
+  private func ShowSettingsPager() -> Void {
+    this.m_pageTexts[5].SetText("PAGE " + ToString(this.m_lcPage + 1) + " / 3");
+    this.m_pageTexts[5].SetTintColor(RNUi.Cyan());
+    this.m_prevTabs[5].root.SetVisible(this.m_lcPage > 0);
+    this.m_nextTabs[5].root.SetVisible(this.m_lcPage < 2);
+  }
 
   public func SetSettingsMode(on: Bool) -> Void {
     this.m_settingsMode = on;
@@ -452,6 +485,7 @@ public class RNContactsPage extends IScriptable {
     }
     if this.m_settingsMode {
       this.FillSettings(core);
+      this.ShowSettingsPager();
     } else {
       this.FillCrew(core);
       this.FillPeople(street);
@@ -757,7 +791,6 @@ public class RNContactsPage extends IScriptable {
         this.Action(this.m_settings, RNLC.Label(f) + ": " + (lc.On(f) ? "ON" : "OFF"), RNLC.Help(f) + " Click to switch.", 100 + f, 0, n"");
         f += 1;
       }
-      this.Action(this.m_settings, this.m_lcPage == 1 ? "More Living City switches" : "Back to the main settings", "Click to turn the page.", 30, 0, n"");
       return;
     }
     this.Action(this.m_settings, "Event density: " + core.DensityName(), "How often street groups and world events turn up (hunts have their own setting). Click to change: normal, low, high.", 8, 0, n"");
@@ -767,7 +800,7 @@ public class RNContactsPage extends IScriptable {
     this.Action(this.m_settings, "Gang vehicles: " + (core.VehiclesOn() ? "ON" : "OFF"), "Experimental. Gang cars and bikes: parked by street groups, bringing hunters and rivals, and driving the roads. Click to switch.", 11, 0, n"");
     this.Action(this.m_settings, "Respec V", "Refunds every attribute point and perk so you can spend them again. Free. Asks first.", 12, 0, n"");
     this.Action(this.m_settings, "Text pop-ups: " + (core.PopupsOff() ? "OFF" : "ON"), "Texts always stay in CONTACTS. Click to show or hide the pop-up.", 9, 0, n"");
-    this.Action(this.m_settings, "Living City switches", "News, reputation, backup, turf, wakes, scenes, recognition, contracts, NCPD and more: each on or off. Click to open.", 30, 0, n"");
+    this.Action(this.m_settings, "Living City switches", "News, reputation, backup, turf, wakes, scenes, recognition, contracts, NCPD and more: each on or off. Click to open, or use the page bar below.", 30, 0, n"");
   }
 
   private func FillTexts(street: ref<RNStreetSystem>, core: ref<RealNRAGESystem>) -> Void {
@@ -841,7 +874,7 @@ public class RNContactsPage extends IScriptable {
       return;
     }
     if this.m_kinds[i] == 30 {
-      this.m_lcPage = this.m_lcPage == 1 ? 2 : (this.m_lcPage == 2 ? 0 : 1);
+      this.m_lcPage = 1;
       GameInstance.GetAudioSystem(this.m_game).Play(n"ui_menu_onpress");
       this.Fill();
       return;
