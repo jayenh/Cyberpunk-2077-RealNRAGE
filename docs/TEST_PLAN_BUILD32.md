@@ -223,6 +223,8 @@ game folder. The previous install is in `_RealNRAGE_old\`.
    names the gang. The wording gets more urgent at purple and gold. Let it cool a stage (lay low): a calmer text. A
    second change for the same gang within a game hour waits; a change that ends where it started logs `no text`. Dev
    key `rn_dev_heat_text` (unbound; bind it in the CET overlay) sends one now for the angriest faction.
+   Regina stands in for any fixer not yet in V's phone: the log says `(standing in for Padre)` and some of her
+   lines say so ("not my usual crowd"). Several stand-in texts in a row never repeat one of her last 3 lines.
 
 ## 7. Languages and line tidy-up (step 7)
 

@@ -1766,6 +1766,113 @@ HEAT["Rogue"] = {
         "Rogue. The {gang} are done with you. Lucky.",
     ],
 }
+MORE = {
+    "Up1": [
+        "Regina. Somebody in the {gang} asked who you are. Small question, but questions grow up into problems.",
+        "The {gang} have a new name on the wall, V. Yours. Written small, so far.",
+        "Just keeping you in the loop, choom: the {gang} are curious about you. Curious is fine. Annoyed is not.",
+        "Watson grapevine says the {gang} clocked you. Probably nothing. I still like to know these things first.",
+        "You're on the {gang} radar now, V. A little blip. Don't turn it into a big one.",
+    ],
+    "Up2": [
+        "V, the {gang} have their sergeants asking about you in the noodle bars. That means organised, not angry kids.",
+        "Choom, the {gang} are taking you seriously now. I'd vary your routes for a while.",
+        "I had a {gang} sergeant ask me where you sleep. I didn't tell him. Others might.",
+        "The {gang} are past grumbling, V. They've started making plans. Check your six.",
+        "You've made the {gang} list of people to deal with. Not at the top. Not at the bottom either.",
+    ],
+    "Up3": [
+        "V, the {gang} lieutenants have your picture. I've seen it. It's not a flattering one.",
+        "Listen, choom. The {gang} are moving real muscle against you. Stock up on med kits.",
+        "I've cancelled a gig for you because the {gang} are watching the drop. That's how hot it is.",
+        "The {gang} are hunting you in earnest now, V. I want you alive for the next job. Act like it.",
+        "This is the part where smart mercs lie low. The {gang} have lieutenants on your trail.",
+    ],
+    "Up4": [
+        "V, the {gang} bosses are offering serious eddies for you. I've had three calls already. Get out of sight.",
+        "Regina. I'm not joking now. The {gang} leadership wants you dead. Don't come by the usual places.",
+        "Every {gang} gun in the city has your name on it tonight, V. Find a hole and stay in it.",
+        "Choom, I've seen the {gang} go all in before. Nobody walks away clean. Be the exception, please.",
+        "The {gang} heads have made you personal. Personal is the worst kind. Watch every corner.",
+    ],
+    "Down3": [
+        "The {gang} bosses have stopped paying for your head, V. Their lieutenants would still do it for free.",
+        "Slightly better news: the {gang} have scaled back from all-out. Still too hot for my liking.",
+        "The {gang} have taken the bounty off the top shelf, V. It's still on the shelf, though.",
+        "Regina. The {gang} have calmed down a notch. One notch. Don't spend it all at once.",
+        "You can stop sleeping in your boots, V. Maybe. The {gang} have pulled back their heavy hitters.",
+    ],
+    "Down2": [
+        "The {gang} have downgraded you to a nuisance, choom. I'll take it.",
+        "Their lieutenants have found other things to do. The {gang} still grumble, but that's all.",
+        "Better week, V. The {gang} sergeants mention you less. Let's keep it trending down.",
+        "The {gang} have cooled off. Not forgotten, but cooled. Keep your nose clean.",
+        "Regina. The {gang} are busy with someone else. Good time to finish my jobs, not theirs.",
+    ],
+    "Down1": [
+        "You're a footnote to the {gang} now, V. Footnotes live longer.",
+        "The {gang} only bring you up when they've had a few. That's practically friendship.",
+        "Quiet from the {gang}, choom. Nice to send you a message that isn't bad news.",
+        "The {gang} have lost interest. Mostly. A merc can work with mostly.",
+        "Regina. The {gang} are nearly done with you. Don't give them a reason to start over.",
+    ],
+    "Down0": [
+        "The {gang} have forgotten your face, V. Lucky you. Most don't get that far.",
+        "Clean with the {gang}. I'd frame this message if I were you.",
+        "Regina. Not a whisper about you from the {gang}. That's the best news I've had all week.",
+        "The {gang} have let it go, choom. Go have a drink somewhere they don't drink.",
+        "Done and dusted with the {gang}. Now, about that gig I had for you...",
+    ],
+}
+for _k in MORE:
+    HEAT["Regina"][_k] = HEAT["Regina"][_k] + MORE[_k]
+
+# Regina standing in for a fixer V hasn't met yet: news about a gang that isn't hers. Mixed with her own pool.
+STAND = {
+    "Up1": [
+        "Not my usual crowd, V, but word reached me: the {gang} have started asking about you.",
+        "The {gang} aren't Watson business, but I hear things. They know your name now.",
+        "A friend of a friend says the {gang} noticed you. Outside my turf, but I keep my ear to the ground.",
+    ],
+    "Up2": [
+        "Outside my patch, V, but the {gang} are getting serious about you. Their fixer would tell you the same.",
+        "I don't run with the {gang}, but I know people who do. They say you're on their list now.",
+        "Got this second hand, choom: the {gang} sergeants are after you. Take it seriously anyway.",
+    ],
+    "Up3": [
+        "The {gang} are a long way from Watson, V, and I can still hear them coming for you. That's bad.",
+        "I've no pull with the {gang}, so I can't smooth this. Their lieutenants are hunting you. Be careful.",
+        "News travels, V. The {gang} have put their lieutenants on you. I can't help on their turf.",
+    ],
+    "Up4": [
+        "V, even out of my turf, the {gang} are loud enough to hear. Their bosses want you dead. Hide.",
+        "I've no friends in the {gang} to call off. Their leadership wants you. Get somewhere safe now.",
+        "Word from across town: the {gang} are going all in on you. I can't fix this one. Lie low.",
+    ],
+    "Down3": [
+        "Heard from across town: the {gang} bosses have eased off you. Still dangerous out there.",
+        "Not my crowd, but the {gang} have pulled back their top people. Small mercies, V.",
+        "Second-hand, but good: the {gang} are no longer all in on you. Stay careful on their turf.",
+    ],
+    "Down2": [
+        "My contacts say the {gang} are cooling on you, V. Their fixer would be pleased.",
+        "Outside Watson, but the {gang} lieutenants have moved on. Good.",
+        "Word reached me that the {gang} are calmer about you. Keep it that way.",
+    ],
+    "Down1": [
+        "From what I hear, the {gang} barely remember you now. Nice work, choom.",
+        "The {gang} aren't mine to watch, but I'm told they've lost interest. Good.",
+        "Rumour says the {gang} have other problems now. You're not one of them.",
+    ],
+    "Down0": [
+        "Not my turf, but I hear the {gang} have dropped it entirely. Clean slate, V.",
+        "Word from across town: the {gang} are done with you. Enjoy it.",
+        "The {gang} have let it go, I'm told. One less thing for me to worry about, choom.",
+    ],
+}
+for _k in ["Up1", "Up2", "Up3", "Up4", "Down0", "Down1", "Down2", "Down3"]:
+    D["HeatStandIn" + _k] = STAND[_k]
+
 for _who in ["Regina", "Wakako", "Padre", "Dino", "Capitan", "Hands", "Dakota", "Rogue"]:
     for _k in ["Up1", "Up2", "Up3", "Up4", "Down0", "Down1", "Down2", "Down3"]:
         D["Heat" + _k + _who] = HEAT[_who][_k]

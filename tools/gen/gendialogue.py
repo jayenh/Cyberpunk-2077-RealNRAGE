@@ -46,6 +46,13 @@ assert cats[base:base + len(hp)] == hp, "heat pools out of order"
 for k in hp:
     assert len(D[k]) >= 3, "%s: fewer than 3 lines" % k
     assert all("{gang}" in x for x in D[k]), "%s: every heat line names the {gang}" % k
+sp = ["HeatStandIn" + k for k in HK]
+sb = cats.index(sp[0])
+assert cats[sb:sb + len(sp)] == sp, "stand-in pools out of order"
+for k in sp:
+    assert len(D[k]) >= 3 and all("{gang}" in x for x in D[k]), "%s: 3+ lines, each naming the {gang}" % k
+for k in HK:
+    assert len(D["Heat" + k + "Regina"]) >= 8, "Regina stands in for unmet fixers: 8+ lines per change"
 voice = []
 for wi, w in enumerate(WHO):
     for kd in KINDS:
@@ -92,6 +99,11 @@ public abstract class RNLines {
     let w = who >= 1 && who <= 8 ? who : 8;
     let s = up ? Max(1, Min(4, stage)) - 1 : 4 + Max(0, Min(3, stage));
     return RNLines.HeatUp1Regina() + (w - 1) * 8 + s;
+  }
+  // Regina's lines when she stands in for a fixer V hasn't met (same stage order as FixerHeat).
+  public static func HeatStandIn(up: Bool, stage: Int32) -> Int32 {
+    let s = up ? Max(1, Min(4, stage)) - 1 : 4 + Max(0, Min(3, stage));
+    return RNLines.HeatStandInUp1() + s;
   }
   public static func Intro(who: Int32) -> Int32 {
     switch who {

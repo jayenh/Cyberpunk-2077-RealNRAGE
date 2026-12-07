@@ -260,6 +260,46 @@ public abstract class RNHeatTextRules {
     return RNLines.FixerHeat(fixer, to > from, to - 1);
   }
 
+  // A pick of StandIn() or more is a line from Regina's stand-in pool (a gang whose own fixer V hasn't met).
+  public static func StandIn() -> Int32 { return 50; }
+  public static func Recent() -> Int32 { return 3; }
+
+  // The line a text's variant stands for ("" if the pool is missing).
+  public static func Line(v: Int32) -> String {
+    let pick = RNHeatTextRules.Pick(v);
+    let up = RNHeatTextRules.To(v) > RNHeatTextRules.From(v);
+    let pool = pick >= RNHeatTextRules.StandIn()
+      ? RNDialogue.Lines(RNLines.HeatStandIn(up, RNHeatTextRules.To(v) - 1))
+      : RNDialogue.Lines(RNHeatTextRules.Pool(RNHeatTextRules.Fixer(v), RNHeatTextRules.From(v), RNHeatTextRules.To(v)));
+    let i = pick >= RNHeatTextRules.StandIn() ? pick - RNHeatTextRules.StandIn() : pick;
+    return ArraySize(pool) == 0 ? "" : pool[i % ArraySize(pool)];
+  }
+
+  // Same fixer and same change (direction and stage reached), whatever the gang: the lines it shares.
+  public static func SameChange(a: Int32, b: Int32) -> Bool {
+    return RNHeatTextRules.Fixer(a) == RNHeatTextRules.Fixer(b) && RNHeatTextRules.To(a) == RNHeatTextRules.To(b)
+      && Equals(RNHeatTextRules.To(a) > RNHeatTextRules.From(a), RNHeatTextRules.To(b) > RNHeatTextRules.From(b));
+  }
+
+  // A pick among own (and, standing in, stand-in) lines that is none of recent; any if all are recent.
+  public static func Choose(own: Int32, stand: Int32, recent: array<Int32>) -> Int32 {
+    let all: array<Int32>;
+    let fresh: array<Int32>;
+    let i = 0;
+    while i < own + stand {
+      let c = i < own ? i : RNHeatTextRules.StandIn() + i - own;
+      ArrayPush(all, c);
+      if !ArrayContains(recent, c) {
+        ArrayPush(fresh, c);
+      }
+      i += 1;
+    }
+    if ArraySize(fresh) > 0 {
+      return fresh[RandRange(0, ArraySize(fresh))];
+    }
+    return ArraySize(all) > 0 ? all[RandRange(0, ArraySize(all))] : 0;
+  }
+
   public static func SelfTest() -> Void {
     let failed = 0;
     let v = RNHeatTextRules.Encode(6, 2, 5, 7);
@@ -277,6 +317,21 @@ public abstract class RNHeatTextRules {
       f += 1;
     }
     failed += RNRules.Expect("heat texts: every fixer has 3+ lines per change", small >= 3 ? 1 : 0, 1);
+    let recent = [0, 1, 2];
+    let tries = 0;
+    let clash = 0;
+    while tries < 20 {
+      if ArrayContains(recent, RNHeatTextRules.Choose(4, 0, recent)) {
+        clash += 1;
+      }
+      tries += 1;
+    }
+    failed += RNRules.Expect("heat texts: the last 3 lines are skipped", clash, 0);
+    failed += RNRules.Expect("heat texts: stand-in picks", RNHeatTextRules.Choose(0, 3, recent) >= RNHeatTextRules.StandIn() ? 1 : 0, 1);
+    let regina = RNDialogue.Lines(RNHeatTextRules.Pool(1, 1, 2));
+    let stand = RNDialogue.Lines(RNLines.HeatStandIn(true, 1));
+    failed += RNRules.Expect("heat texts: Regina 8+ and stand-in 3+ per change", ArraySize(regina) >= 8 && ArraySize(stand) >= 3 ? 1 : 0, 1);
+    failed += RNRules.Expect("heat texts: stand-in line read back", StrLen(RNHeatTextRules.Line(RNHeatTextRules.Encode(1, 1, 2, RNHeatTextRules.StandIn() + 1))) > 0 ? 1 : 0, 1);
     failed += RNRules.Expect("heat texts: up and down pools differ", RNHeatTextRules.Pool(1, 2, 3) != RNHeatTextRules.Pool(1, 4, 3) ? 1 : 0, 1);
     failed += RNRules.Expect("heat texts: settle first", RNHeatTextRules.Due(100.0, 90.0, -1.0) ? 1 : 0, 0);
     failed += RNRules.Expect("heat texts: then send", RNHeatTextRules.Due(10000.0, 9000.0, -1.0) ? 1 : 0, 1);
@@ -1307,19 +1362,23 @@ public class RNStreetSystem extends ScriptableSystem {
     if n == 0 {
       return false;
     }
-    // Never the line this fixer used last for the same change.
-    let last = -1;
-    for t in this.m_texts {
-      if t.kind == RNTextKind.FixerHeat() && RNHeatTextRules.Fixer(t.variant) == who
-        && RNHeatTextRules.Pool(who, RNHeatTextRules.From(t.variant), RNHeatTextRules.To(t.variant)) == RNHeatTextRules.Pool(who, from, to) {
-        last = RNHeatTextRules.Pick(t.variant);
+    // Standing in for a fixer V hasn't met, Regina also draws on her stand-in lines ("not my usual crowd").
+    let standing = who != home;
+    let m = standing ? ArraySize(RNDialogue.Lines(RNLines.HeatStandIn(to > from, to - 1))) : 0;
+    // Never one of the last 3 lines this fixer sent for the same change, whichever gang it was about.
+    let key = RNHeatTextRules.Encode(who, from, to, 0);
+    let recent: array<Int32>;
+    let k = ArraySize(this.m_texts) - 1;
+    while k >= 0 && ArraySize(recent) < RNHeatTextRules.Recent() {
+      let t = this.m_texts[k];
+      if t.kind == RNTextKind.FixerHeat() && RNHeatTextRules.SameChange(t.variant, key) {
+        ArrayPush(recent, RNHeatTextRules.Pick(t.variant));
       }
+      k -= 1;
     }
-    let pick = RandRange(0, n);
-    if pick == last && n > 1 {
-      pick = (pick + 1) % n;
-    }
-    RNLog("heat text: " + RNFixer.Name(who) + " on the " + RNRules.FactionName(gang) + ", stage " + ToString(from) + " -> " + ToString(to) + ", line " + ToString(pick));
+    let pick = RNHeatTextRules.Choose(n, m, recent);
+    RNLog("heat text: " + RNFixer.Name(who) + (standing ? " (standing in for " + RNFixer.Name(home) + ")" : "") + " on the "
+      + RNRules.FactionName(gang) + ", stage " + ToString(from) + " -> " + ToString(to) + ", line " + ToString(pick));
     this.SendVariant(RNTextKind.FixerHeat(), 0, 0, gang, RNHeatTextRules.Encode(who, from, to, pick));
     return true;
   }
@@ -1371,11 +1430,7 @@ public class RNStreetSystem extends ScriptableSystem {
       return StrReplaceAll(l, "{cost}", ToString(300 + 150 * r.rank));
     }
     if t.kind == RNTextKind.FixerHeat() {
-      let heat = RNDialogue.Lines(RNHeatTextRules.Pool(RNHeatTextRules.Fixer(t.variant), RNHeatTextRules.From(t.variant), RNHeatTextRules.To(t.variant)));
-      if ArraySize(heat) == 0 {
-        return "";
-      }
-      return StrReplaceAll(heat[RNHeatTextRules.Pick(t.variant) % ArraySize(heat)], "{gang}", RNRules.FactionName(t.gang));
+      return StrReplaceAll(RNHeatTextRules.Line(t.variant), "{gang}", RNRules.FactionName(t.gang));
     }
     if t.kind >= RNTextKind.Thanks() {
       let lines = RNDialogue.Lines(RNStreetRules.TextCategory(t.kind));
