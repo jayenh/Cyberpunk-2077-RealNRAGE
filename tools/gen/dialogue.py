@@ -1424,3 +1424,108 @@ D["FixerRogue"] = [
     "Don't thank me. The {gang} wanted a professional. {title} {nick}, {cost} eddies.",
     "A client, a target, a price: {gang}, {nick} of the {other}, {cost} eddies. Check your Leads and keep your mouth shut.",
 ]
+
+# ---- Living City LC1a: N54 news headlines (James 22:44, 2026-12-06) ----
+# Shown under an "N54 NEWS" header. {merc} is "a merc called V" or "an unidentified merc" (filled in News.reds).
+
+# A senior member died (no killer known).
+D["HeadDied"] = [
+    "{title} {name} of the {gang} found dead in {district}. NCPD calls it gang business and closes the file.",
+    "{district} wakes up to news that {name}, a {title} of the {gang}, is dead. Nobody saw anything.",
+    "The {gang} lose {title} {name}. Body recovered in {district}; cause of death not released.",
+    "{name}, known on the street as a {gang} {title}, is dead. Locals in {district} say the block went quiet overnight.",
+    "Trauma Team confirms no contract for {name} of the {gang}. The {title} died in {district} before anyone called.",
+    "Death notice from {district}: {title} {name}, {gang}. Expect a reshuffle at the top.",
+    "{gang} {title} {name} is gone. Sources in {district} say the crew is already arguing over who's next.",
+]
+# A senior member was killed by a rival gang ({other} did it).
+D["HeadFeudKill"] = [
+    "Gang violence in {district}: {title} {name} of the {gang} killed in a clash with the {other}.",
+    "The {other} claim the scalp of {gang} {title} {name}. {district} braces for payback.",
+    "{name}, a {title} with the {gang}, gunned down in {district}. Witnesses point at the {other}.",
+    "Bodies in {district} after the {other} catch {gang} {title} {name} off guard.",
+    "NCPD reports a fatal shooting in {district}: {title} {name} of the {gang}. The {other} are suspected.",
+    "The {gang} feud with the {other} turns deadly. {title} {name} won't be coming home.",
+    "{district} residents told to stay inside after the {other} kill {gang} {title} {name}.",
+]
+# A senior member V left for dead never came back; the gang buried them.
+D["HeadBuried"] = [
+    "The {gang} bury {title} {name} in {district}. Word is {merc} put them down.",
+    "Funeral in {district} for {gang} {title} {name}. The crew blames {merc}.",
+    "{title} {name} of the {gang} is laid to rest. The street says {merc} was the last face they saw.",
+    "{gang} mourners gather in {district} for {name}. Nobody is saying the name of {merc} out loud.",
+    "The {gang} confirm {title} {name} is dead, and they are looking for {merc}.",
+    "{district} quiet as the {gang} bury {name}, a {title}. Rumour pins it on {merc}.",
+]
+# Someone stepped up to rank 4 (second in command).
+D["HeadSecond"] = [
+    "Shake-up in the {gang}: {name} is now {title}, one step from the top.",
+    "{name} rises to {title} of the {gang}. Rivals in {district} take note.",
+    "The {gang} have a new {title}. {name} has been climbing for a while.",
+    "Street sources say {name} is the {gang}'s new {title}. Expect more muscle in {district}.",
+    "{name} moves up to {title} in the {gang}. The old guard isn't happy.",
+    "New face near the top of the {gang}: {title} {name}, last seen in {district}.",
+]
+# Someone took the top seat (rank 5).
+D["HeadHead"] = [
+    "The {gang} have a new {title}. {name} now runs the show.",
+    "{name} takes the top seat of the {gang}. {district} holds its breath.",
+    "Power change in the {gang}: {name} is {title} now. Analysts expect a busy month for NCPD.",
+    "It's official on the street: {name} leads the {gang} as {title}.",
+    "{name} claims the {gang}. Their first order as {title}? Nobody's saying yet.",
+    "The crown passes in the {gang}. {title} {name} has rivals to settle with.",
+]
+# NCPD arrested a senior member.
+D["HeadArrest"] = [
+    "NCPD arrests {gang} {title} {name} in {district}. Charges pending; bail expected by morning.",
+    "{title} {name} of the {gang} in NCPD custody after a raid in {district}.",
+    "Cuffs for {name}: the {gang} {title} was picked up in {district} last night.",
+    "NCPD claims a win against the {gang}: {title} {name} taken off the street in {district}.",
+    "{district} sees a rare arrest as NCPD hauls in {gang} {title} {name}.",
+    "The {gang} lose {title} {name} to an NCPD cell. For now.",
+]
+# A member turned on their superior and took the seat.
+D["HeadBetrayal"] = [
+    "Knives out in the {gang}: {name} turned on the boss and took the {title} seat.",
+    "Coup in the {gang}. {name} is {title} now, and the last one won't be complaining.",
+    "Betrayal in {district}: {gang} member {name} climbs over a superior to become {title}.",
+    "{name} settles an old score inside the {gang} and walks away as {title}.",
+    "The {gang} eat their own: {name} takes the {title} seat by force.",
+    "Loyalty runs short in the {gang}. {name} is the new {title}.",
+]
+# A senior member left one gang ({gang}) for another ({other}).
+D["HeadDefection"] = [
+    "{name}, once a {gang} {title}, has gone over to the {other}.",
+    "Defection: {gang} {title} {name} now runs with the {other}. Expect bad blood in {district}.",
+    "The {other} gain a {gang} veteran: {name} switched sides overnight.",
+    "{name} walks out on the {gang} and into the arms of the {other}.",
+    "The {gang} have a traitor problem. {title} {name} now wears {other} colours.",
+    "Turncoat in {district}: {name} leaves the {gang} for the {other}.",
+]
+# Two factions went to war.
+D["HeadWar"] = [
+    "War on the streets: the {gang} and the {other} are done talking. NCPD urges caution citywide.",
+    "Open conflict between the {gang} and the {other}. Expect roadblocks and worse.",
+    "The {gang} and the {other} go to war. Insurance premiums for Night City rise again.",
+    "Truce over: the {gang} and the {other} are shooting on sight.",
+    "Gang war declared, sources say. The {gang} and the {other} want the same streets.",
+    "Night City braces as the {gang} and the {other} start a war.",
+]
+# Two factions made peace.
+D["HeadPeace"] = [
+    "The {gang} and the {other} call a truce. Nobody expects it to last.",
+    "Ceasefire between the {gang} and the {other}. NCPD takes the credit.",
+    "Quiet returns as the {gang} and the {other} stop shooting, for now.",
+    "The {gang} and the {other} shake hands. Street vendors call it good for business.",
+    "Peace, of a kind: the {gang} and the {other} have put the guns down.",
+    "The war between the {gang} and the {other} winds down. Bodies are still being counted.",
+]
+# One faction took another's hideout.
+D["HeadHideout"] = [
+    "The {gang} seize a {other} stronghold in {district}.",
+    "Turf changes hands in {district}: the {gang} push the {other} out.",
+    "{district} has new landlords. The {gang} took a {other} hideout overnight.",
+    "Raid in {district}: the {other} lose ground to the {gang}.",
+    "The {gang} plant their flag in {district} after driving off the {other}.",
+    "Residents in {district} report new faces on the corner. The {gang} took over from the {other}.",
+]

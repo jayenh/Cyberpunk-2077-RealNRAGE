@@ -495,7 +495,10 @@ public class NemesisDirector extends ScriptableSystem {
     if !cheatedDeath {
       // If V killed him, V shouldn't know yet: the surprise is when he turns up.
       core.AddEvent(RNEventKind.Swore(), rec.gang, n"", rec.id, 0, rec.rank);
-      RNNotifyGang(npc.GetGame(), rec.gang, rec.Nick() + " will remember you.");
+      // Rank 2 and up only (James 22:44, 2026-12-06): lowest ranks are too many to be worth a notice.
+      if rec.rank >= 2 {
+        RNNotifyGang(npc.GetGame(), rec.gang, rec.Nick() + " will remember you.");
+      }
     }
   }
 
@@ -2026,6 +2029,7 @@ public class NemesisDirector extends ScriptableSystem {
       this.PruneLeads(core);
       this.EnsureRoster(core);
       this.WorldTick(core);
+      RNLivingCity.Get(game).Tick(core);
       this.CheckContracts(core);
       this.TickHunt(core, player);
       // After the hunt check, so a survivor who can come for V now does (play test 12:15: `]` set his return time to

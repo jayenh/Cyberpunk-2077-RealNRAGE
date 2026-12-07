@@ -251,9 +251,12 @@ public class RNContactsPage extends IScriptable {
 
   // The SETTINGS tab shows this page with only the settings rows.
   private let m_settingsMode: Bool;
+  // 0 the main settings, 1 and 2 the Living City switches (two pages: the panel only holds about twelve rows).
+  private let m_lcPage: Int32;
 
   public func SetSettingsMode(on: Bool) -> Void {
     this.m_settingsMode = on;
+    this.m_lcPage = 0;
     for p in this.m_panels {
       p.SetVisible(!on);
     }
@@ -722,6 +725,18 @@ public class RNContactsPage extends IScriptable {
 
   // Settings (Phase 4b): two rows under the messages. A click changes them at once.
   private func FillSettings(core: ref<RealNRAGESystem>) -> Void {
+    if this.m_lcPage > 0 {
+      let lc = RNLivingCity.Get(this.m_game);
+      let first = this.m_lcPage == 1 ? 0 : 9;
+      let last = this.m_lcPage == 1 ? 9 : RNLC.Count();
+      let f = first;
+      while f < last {
+        this.Action(this.m_settings, RNLC.Label(f) + ": " + (lc.On(f) ? "ON" : "OFF"), RNLC.Help(f) + " Click to switch.", 100 + f, 0, n"");
+        f += 1;
+      }
+      this.Action(this.m_settings, this.m_lcPage == 1 ? "More Living City switches" : "Back to the main settings", "Click to turn the page.", 30, 0, n"");
+      return;
+    }
     this.Action(this.m_settings, "Event density: " + core.DensityName(), "How often street groups and world events turn up (hunts have their own setting). Click to change: normal, low, high.", 8, 0, n"");
     this.Action(this.m_settings, "Hunt frequency: " + core.HuntFreqName(), "How often a hunt starts: frequent (about every 5 minutes), normal (10) or infrequent (20), after a cooldown and at a random moment. Each gang sends at most two at once. Click to change.", 13, 0, n"");
     this.Action(this.m_settings, "Heat speed: " + core.HeatPaceName(), "How fast heat fills and cools. The bar and its percentages never change, only the size of each step: fast is big steps, normal medium, slow small (a bar of 100, 500 or 1000 points). The heat you have stays at the same percentage. Click to change.", 14, 0, n"");
@@ -729,6 +744,7 @@ public class RNContactsPage extends IScriptable {
     this.Action(this.m_settings, "Gang vehicles: " + (core.VehiclesOn() ? "ON" : "OFF"), "Experimental. Gang cars and bikes: parked by street groups, bringing hunters and rivals, and driving the roads. Click to switch.", 11, 0, n"");
     this.Action(this.m_settings, "Respec V", "Refunds every attribute point and perk so you can spend them again. Free. Asks first.", 12, 0, n"");
     this.Action(this.m_settings, "Text pop-ups: " + (core.PopupsOff() ? "OFF" : "ON"), "Texts always stay in CONTACTS. Click to show or hide the pop-up.", 9, 0, n"");
+    this.Action(this.m_settings, "Living City switches", "News, reputation, backup, turf, wakes, scenes, recognition, contracts, NCPD and more: each on or off. Click to open.", 30, 0, n"");
   }
 
   private func FillTexts(street: ref<RNStreetSystem>, core: ref<RealNRAGESystem>) -> Void {
@@ -799,6 +815,18 @@ public class RNContactsPage extends IScriptable {
     }
     if (this.m_kinds[i] >= 2 && this.m_kinds[i] <= 7) || this.m_kinds[i] == 12 {
       this.OpenConfirm(i);
+      return;
+    }
+    if this.m_kinds[i] == 30 {
+      this.m_lcPage = this.m_lcPage == 1 ? 2 : (this.m_lcPage == 2 ? 0 : 1);
+      GameInstance.GetAudioSystem(this.m_game).Play(n"ui_menu_onpress");
+      this.Fill();
+      return;
+    }
+    if this.m_kinds[i] >= 100 && this.m_kinds[i] < 100 + RNLC.Count() {
+      RNLivingCity.Get(this.m_game).Toggle(this.m_kinds[i] - 100);
+      GameInstance.GetAudioSystem(this.m_game).Play(n"ui_menu_onpress");
+      this.Fill();
       return;
     }
     if this.m_kinds[i] == 8 || this.m_kinds[i] == 9 || this.m_kinds[i] == 10 || this.m_kinds[i] == 11 || this.m_kinds[i] == 13 || this.m_kinds[i] == 14 {
