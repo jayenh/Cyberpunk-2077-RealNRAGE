@@ -107,6 +107,7 @@ Details and decisions: [docs/LIVING_CITY.md](docs/LIVING_CITY.md). Every part ha
 | **Hit no longer scares a downed ganger**: they have almost no health, so a fist, bat or bullet could end the talk. Fear comes from aiming and chrome only, and the panel says not to shoot | Needs testing |
 | **Spawns must be reachable on foot**: a spawned person is placed only where a short walk leads to the spawn spot (no overhangs beside bridges); street clashes check the walk to V too | Needs testing |
 | **Leads**: at most 8 open leads (the oldest unfollowed one drops), an unfollowed lead goes cold after 24 game hours, and a faction offers at most one lead per game hour (`Leads.Max`, `Leads.ExpireGameHours`) | Needs testing |
+| **Fixer offers**: one fixer job at a time; an unanswered offer lapses after 4 game hours; 90 game minutes between offers, 3 a game day at most, and a fixer rests 3 game hours after a job (`Jobs.*` in rules.yaml) | Needs testing |
 | **Viktor, Claire, Misty and Yoko speak in their own voices for everything**: first meeting, refusals, prices, news, leads, memories of V. Their lines are used only by them (about 300 lines) | Needs testing |
 | **Vendor talk has Night City flavour**: street vendors and every other line pool use slang (choom, preem, gonk, eddies, flatline) | Needs testing |
 | **Hub buttons sit a little lower** so the Inventory and Character dropdowns no longer cover them | Needs testing |

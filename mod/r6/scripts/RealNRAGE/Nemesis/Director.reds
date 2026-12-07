@@ -4140,9 +4140,13 @@ public class NemesisDirector extends ScriptableSystem {
         lead.sentBy = from;
         lead.bounty = 300 + 150 * lead.rank;
         this.AssignHideout(core, lead, new Vector4(0.0, 0.0, 0.0, 1.0), false);
+        // The dev key ignores the offer caps, but says what they would have done.
+        let block = this.FixerBlock(core);
         RNStreetSystem.Get(this.GetGameInstance()).SendFixerJob(lead.id, from);
+        RNJobs.Get(this.GetGameInstance()).NoteOffer();
         this.NoteLeadSent(from, core.Now());
-        RNLog("dev: fixer job on " + lead.Describe() + " for the " + RNRules.FactionName(from));
+        RNLog("dev: fixer job on " + lead.Describe() + " for the " + RNRules.FactionName(from)
+          + (block != 0 ? " (caps ignored: " + RNJobRules.BlockWhy(block) + ")" : ""));
         return;
       }
     }
@@ -5642,6 +5646,37 @@ public class NemesisDirector extends ScriptableSystem {
     }
   }
 
+  // Fixer jobs V holds: a lead a fixer passed on with a bounty still unpaid, alive and not yet dropped or passed.
+  private func OpenFixerJobs(core: ref<RealNRAGESystem>) -> Int32 {
+    let n = 0;
+    for r in core.Records() {
+      if r.alive && r.exposed && !r.crew && NotEquals(r.sentBy, n"") && r.bounty > 0 {
+        n += 1;
+      }
+    }
+    return n;
+  }
+
+  // Why no fixer offer may go now (RNJobRules.Block), 0 if one may.
+  private func FixerBlock(core: ref<RealNRAGESystem>) -> Int32 {
+    let jobs = RNJobs.Get(this.GetGameInstance());
+    if !IsDefined(jobs) {
+      return 0;
+    }
+    return jobs.Gate(RNStreetSystem.Get(this.GetGameInstance()).FixerHere(), this.OpenFixerJobs(core));
+  }
+
+  // V passed on a fixer's offer or let it lapse (Nemesis/Journal.reds): the target stays a plain lead, with no bounty.
+  public func FixerOfferPassed(recId: Int32) -> Void {
+    let core = RealNRAGESystem.Get(this.GetGameInstance());
+    let rec = IsDefined(core) ? core.FindRecord(recId) : null;
+    if IsDefined(rec) && NotEquals(rec.sentBy, n"") {
+      RNLog("jobs: offer on " + rec.Name() + " passed, no bounty");
+      rec.sentBy = n"";
+      rec.bounty = 0;
+    }
+  }
+
   private func OpenLeads(core: ref<RealNRAGESystem>) -> Int32 {
     let n = 0;
     for r in core.Records() {
@@ -5703,7 +5738,13 @@ public class NemesisDirector extends ScriptableSystem {
       let offerGap = RNRules.Hour();
       let lastAt = this.LeadSentAt(e);
       let canOffer = core.Now() - lastAt >= offerGap && this.OpenLeads(core) < RNData.Int("Leads.Max", 8);
-      if canOffer && (city.jobs % RNHeatRules.JobsPerLead() == 0 || RandRange(0, 100) < RNData.Int("Street.JobLeadPercent", 8)) {
+      let want = canOffer && (city.jobs % RNHeatRules.JobsPerLead() == 0 || RandRange(0, 100) < RNData.Int("Street.JobLeadPercent", 8));
+      // Fixer offers are capped: one open at a time, a gap between offers, a few a day, a rest per fixer (James 20:51).
+      let block = want ? this.FixerBlock(core) : 0;
+      if block != 0 {
+        RNLog("jobs: offer skipped, " + RNJobRules.BlockWhy(block));
+      }
+      if want && block == 0 {
         let lead = this.InformantLead(core, downed);
         // Never the one V has just downed: the bounty would be paid on the spot and the lead would end before it began
         // (session 3: "a lead for Katana Ken, paid 600 straight away, nothing in the menu").
@@ -5713,6 +5754,7 @@ public class NemesisDirector extends ScriptableSystem {
           lead.bounty = 300 + 150 * lead.rank;
           this.AssignHideout(core, lead, new Vector4(0.0, 0.0, 0.0, 1.0), false);
           street.SendFixerJob(lead.id, e);
+          RNJobs.Get(this.GetGameInstance()).NoteOffer();
           this.NoteLeadSent(e, core.Now());
         }
       }

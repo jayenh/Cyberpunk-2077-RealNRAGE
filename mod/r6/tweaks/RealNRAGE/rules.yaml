@@ -100,6 +100,15 @@ RealNRAGE.Talk.RefreshChoices: 0
 RealNRAGE.Leads.Max: 8
 RealNRAGE.Leads.ExpireGameHours: 24
 
+# Fixer job offers (game time; James 20:51): fixer jobs V may hold at once (offered and unanswered, or taken and not
+# done), game minutes before an unanswered offer lapses (as if V passed, no penalty), game hours a fixer rests after
+# a job ends or is passed, game minutes between any two offers, and offers per game day. Same defaults in code.
+RealNRAGE.Jobs.MaxOpen: 1
+RealNRAGE.Jobs.OfferExpireMinutes: 240
+RealNRAGE.Jobs.FixerCooldownHours: 3
+RealNRAGE.Jobs.GapMinutes: 90
+RealNRAGE.Jobs.MaxPerDay: 3
+
 # Living City (Core/LivingCity.reds). Every value has the same default in code; delete a line to get it back.
 # News: at most this many headlines a day, and game hours between two.
 RealNRAGE.LC.NewsPerDay: 4

@@ -89,6 +89,43 @@ public abstract class RNJobRules {
     return "Word is someone beat you to it. Forget that one.";
   }
 
+  // Fixer offers are capped (James 20:51: a second job came from the same fixer before the first was done; the mod
+  // already has plenty going on). rules.yaml Jobs.*, same defaults here. Times are game time.
+  public static func MaxOpen() -> Int32 { return Max(1, RNData.Int("Jobs.MaxOpen", 1)); }
+  public static func OfferExpireMinutes() -> Int32 { return Max(1, RNData.Int("Jobs.OfferExpireMinutes", 240)); }
+  public static func FixerCooldownHours() -> Int32 { return Max(0, RNData.Int("Jobs.FixerCooldownHours", 3)); }
+  public static func GapMinutes() -> Int32 { return Max(0, RNData.Int("Jobs.GapMinutes", 90)); }
+  public static func MaxPerDay() -> Int32 { return Max(1, RNData.Int("Jobs.MaxPerDay", 3)); }
+
+  // Whether a fixer may offer a job now. 0 yes; 1 a fixer job is still open (offered and unanswered, or taken and not
+  // yet done, failed or dropped); 4 the day's offers are used up; 3 too soon after the last offer from any fixer;
+  // 2 this fixer finished or lost a job too recently. idleMin and sinceMin are game minutes.
+  public static func Block(open: Int32, today: Int32, sinceMin: Float, fixerIdleMin: Float) -> Int32 {
+    if open >= RNJobRules.MaxOpen() {
+      return 1;
+    }
+    if today >= RNJobRules.MaxPerDay() {
+      return 4;
+    }
+    if sinceMin < Cast<Float>(RNJobRules.GapMinutes()) {
+      return 3;
+    }
+    if fixerIdleMin < Cast<Float>(RNJobRules.FixerCooldownHours() * 60) {
+      return 2;
+    }
+    return 0;
+  }
+
+  public static func BlockWhy(code: Int32) -> String {
+    switch code {
+      case 1: return "a fixer job is still open";
+      case 2: return "this fixer is resting after the last job";
+      case 3: return "too soon after the last offer";
+      case 4: return "the day's offers are used up";
+    }
+    return "free";
+  }
+
   public static func NextSlot(last: Int32) -> Int32 { return last >= RNJobRules.Slots() || last < 1 ? 1 : last + 1; }
 
   public static func SelfTest() -> Void {
@@ -106,6 +143,11 @@ public abstract class RNJobRules {
     failed += RNRules.Expect("jobs: record gone", RNJobRules.Outcome(2, false, false, false, RNFate.Alive()), 2);
     failed += RNRules.Expect("jobs: hostage alive in crew", RNJobRules.Outcome(4, true, true, true, RNFate.Alive()), 0);
     failed += RNRules.Expect("jobs: hostage dead", RNJobRules.Outcome(4, true, false, true, RNFate.KilledInFeud()), 2);
+    failed += RNRules.Expect("jobs: offer free", RNJobRules.Block(0, 0, 100000.0, 100000.0), 0);
+    failed += RNRules.Expect("jobs: one open blocks", RNJobRules.Block(RNJobRules.MaxOpen(), 0, 100000.0, 100000.0), 1);
+    failed += RNRules.Expect("jobs: day used up", RNJobRules.Block(0, RNJobRules.MaxPerDay(), 100000.0, 100000.0), 4);
+    failed += RNRules.Expect("jobs: gap", RNJobRules.Block(0, 0, Cast<Float>(RNJobRules.GapMinutes()) - 1.0, 100000.0), 3);
+    failed += RNRules.Expect("jobs: fixer resting", RNJobRules.FixerCooldownHours() > 0 ? RNJobRules.Block(0, 0, 100000.0, 1.0) : 2, 2);
     if failed == 0 {
       RNLog("journal jobs self-test passed");
     }
@@ -122,6 +164,13 @@ public class RNJobs extends ScriptableSystem {
   private persistent let m_waitRec: array<Int32>;
   private persistent let m_jobSlot: array<Int32>;
   private persistent let m_jobRec: array<Int32>;
+  // Offer caps (RNJobRules.Block): per fixer, when V's offer was answered, finished or lost and when the waiting offer
+  // went out; the last offer from anyone, and the game day and count of offers on it.
+  private persistent let m_endAt: array<Float>;
+  private persistent let m_waitAt: array<Float>;
+  private persistent let m_lastOfferAt: Float;
+  private persistent let m_day: Int32;
+  private persistent let m_dayCount: Int32;
   private let m_polling: Bool;
 
   public static func Get(game: GameInstance) -> ref<RNJobs> {
@@ -147,6 +196,10 @@ public class RNJobs extends ScriptableSystem {
       ArrayPush(this.m_waitRec, 0);
       ArrayPush(this.m_jobSlot, 0);
       ArrayPush(this.m_jobRec, 0);
+    }
+    while ArraySize(this.m_endAt) < 8 {
+      ArrayPush(this.m_endAt, -100000.0);
+      ArrayPush(this.m_waitAt, 0.0);
     }
   }
 
@@ -228,7 +281,48 @@ public class RNJobs extends ScriptableSystem {
     if f > 0 {
       this.m_jobRec[f - 1] = 0;
       this.m_jobSlot[f - 1] = 0;
+      this.Ended(f);
     }
+  }
+
+  private func Now() -> Float {
+    return GameInstance.GetTimeSystem(this.GetGameInstance()).GetGameTimeStamp();
+  }
+
+  // A fixer's job or offer is over (paid, lost, passed, ignored or dropped): their rest starts.
+  private func Ended(f: Int32) -> Void {
+    this.Fill();
+    this.m_endAt[f - 1] = this.Now();
+  }
+
+  // The fixer of the district V is in (RNFixer.For) or the one who would stand in; 0 if none is met yet.
+  public func FixerFor(want: Int32) -> Int32 {
+    this.Fill();
+    return this.Fixer(want);
+  }
+
+  // Why a fixer offer may not go now (RNJobRules.Block); open is the fixer jobs V holds (the Director counts them).
+  public func Gate(want: Int32, open: Int32) -> Int32 {
+    this.Fill();
+    let now = this.Now();
+    let day = Cast<Int32>(now / (24.0 * RNRules.Hour()));
+    let today = day == this.m_day ? this.m_dayCount : 0;
+    let f = this.Fixer(want);
+    let idle = f > 0 ? (now - this.m_endAt[f - 1]) / 60.0 : 100000.0;
+    return RNJobRules.Block(open, today, (now - this.m_lastOfferAt) / 60.0, idle);
+  }
+
+  // A fixer offer went out (any way: phone thread or plain text): counts for the gap and the day.
+  public func NoteOffer() -> Void {
+    this.Fill();
+    let now = this.Now();
+    let day = Cast<Int32>(now / (24.0 * RNRules.Hour()));
+    if day != this.m_day {
+      this.m_day = day;
+      this.m_dayCount = 0;
+    }
+    this.m_dayCount += 1;
+    this.m_lastOfferAt = now;
   }
 
   public func IsOpen(kind: Int32) -> Bool {
@@ -283,13 +377,15 @@ public class RNJobs extends ScriptableSystem {
     }
     let f = 0;
     while f < ArraySize(this.m_waitRec) {
-      if this.m_waitRec[f] == recId {
+      if recId != 0 && this.m_waitRec[f] == recId {
         this.m_waitRec[f] = 0;
         this.m_waitSlot[f] = 0;
+        this.m_endAt[f] = this.Now();
       }
-      if this.m_jobRec[f] == recId {
+      if recId != 0 && this.m_jobRec[f] == recId {
         this.m_jobRec[f] = 0;
         this.m_jobSlot[f] = 0;
+        this.m_endAt[f] = this.Now();
       }
       f += 1;
     }
@@ -370,6 +466,7 @@ public class RNJobs extends ScriptableSystem {
     this.m_slot[i] = slot;
     this.m_waitSlot[i] = slot;
     this.m_waitRec[i] = recId;
+    this.m_waitAt[i] = this.Now();
     RNLog("journal: " + RNFixer.Name(f) + " offers #" + ToString(recId) + " in slot " + ToString(slot));
     this.Poll();
     return true;
@@ -427,11 +524,28 @@ public class RNJobs extends ScriptableSystem {
           this.m_waitSlot[i] = 0;
           this.Set(RNJobRules.Entry(f, slot, "pass"), "gameJournalPhoneMessage", gameJournalEntryState.Active, true);
           RNLog("journal: V passed on " + RNFixer.Name(f) + "'s job");
+          this.Passed(f, this.m_waitRec[i]);
+        } else if this.m_waitAt[i] <= 0.0 {
+          // An offer from before the caps: its wait starts now.
+          this.m_waitAt[i] = this.Now();
+        } else if this.Now() - this.m_waitAt[i] >= Cast<Float>(RNJobRules.OfferExpireMinutes()) * 60.0 {
+          // Left unanswered too long: the offer lapses as if V passed, without the pass message or any penalty.
+          this.m_waitSlot[i] = 0;
+          this.Set(RNJobRules.Entry(f, slot, "reply"), "gameJournalPhoneChoiceGroup", gameJournalEntryState.Inactive, false);
+          RNLog("journal: " + RNFixer.Name(f) + "'s offer lapsed unanswered");
+          this.Passed(f, this.m_waitRec[i]);
         }
       }
       f += 1;
     }
     this.Poll();
+  }
+
+  // V passed on the offer or let it lapse: the fixer rests, and the target is a plain lead with no bounty.
+  private func Passed(f: Int32, recId: Int32) -> Void {
+    this.m_waitRec[f - 1] = 0;
+    this.Ended(f);
+    NemesisDirector.Get(this.GetGameInstance()).FixerOfferPassed(recId);
   }
 
   // The gang paid for the job a fixer passed on: the fixer says so in the thread. True if one did.
@@ -444,6 +558,7 @@ public class RNJobs extends ScriptableSystem {
         this.Set(RNJobRules.Entry(f, this.m_jobSlot[i], "paid"), "gameJournalPhoneMessage", gameJournalEntryState.Active, true);
         this.m_jobRec[i] = 0;
         this.m_jobSlot[i] = 0;
+        this.Ended(f);
         return true;
       }
       f += 1;

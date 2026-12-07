@@ -1036,10 +1036,15 @@ public class RNStreetSystem extends ScriptableSystem {
 
   // ---- texts ----
 
+  // The fixer of the district V is in (1-8).
+  public func FixerHere() -> Int32 {
+    return RNFixer.For(RNStreetSystem.DistrictName(this.CurrentDistrict()));
+  }
+
   // A gang's job for V, passed on by the fixer of the district V is in.
   // With Journal jobs on, the fixer's phone thread carries it (Nemesis/Journal.reds); the text is still kept here.
   public func SendFixerJob(recId: Int32, gang: CName) -> Void {
-    let who = RNFixer.For(RNStreetSystem.DistrictName(this.CurrentDistrict()));
+    let who = this.FixerHere();
     let phoned = RNJobs.Get(this.GetGameInstance()).Offer(who, recId);
     this.SendVariant(RNTextKind.FixerJob(), recId, 0, gang, who * 1000 + RandRange(0, 1000), phoned);
   }

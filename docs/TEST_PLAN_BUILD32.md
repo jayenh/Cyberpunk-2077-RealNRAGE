@@ -192,6 +192,11 @@ game folder. The previous install is in `_RealNRAGE_old\`.
    T on the new-mission pop-up tracks it and Z no longer clashes.
 6. Fear panel wording: look at a downed ganger. The panel at the bottom left says `[F] Interrogate     [Hold F] Jack in`
    (no more "Ask"); after a refusal the second line says "scare them more to interrogate again".
+7. Fixer offer caps: take a fixer's job and keep downing gangers. No second offer comes while it is open; the log shows
+   `jobs: offer skipped, a fixer job is still open`. After it is paid or failed, the next offer waits at least 90 game
+   minutes (`too soon after the last offer`), the same fixer 3 game hours (`this fixer is resting`), and no more than 3
+   come in a game day. Leave one offer unanswered for 4 game hours: `journal: <fixer>'s offer lapsed unanswered`, and
+   the target stays in CONTACTS as a lead without the bounty. F6 still sends one at once and logs `caps ignored: ...`.
 
 ## 7. Languages and line tidy-up (step 7)
 
