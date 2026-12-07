@@ -232,6 +232,9 @@ game folder. The previous install is in `_RealNRAGE_old\`.
    (sleep). Log: `hunts: the <gang> have gone quiet ...`; no hunt from them after that (if nobody else is due, the
    `hunt: skipped because` line counts them as `in gangs V has left alone`). Hurt one of theirs (a street ganger is
    enough, if seen): `hunts: V hurt the <gang> again`, and their hunts can come again.
+15. Hunt fights keep the timer (James 23:24): when a hunter and backup come for V, kill or down them. Log: their
+   `heat:` lines end `(hunt fight, timer kept)`, and 12 game hours after V's last own fight that gang still goes
+   quiet. Fight a street group or go to a tracked camp instead: no `timer kept`, and the 12 hours start again.
 
 ## 7. Languages and line tidy-up (step 7)
 

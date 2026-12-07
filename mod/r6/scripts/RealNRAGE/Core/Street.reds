@@ -829,7 +829,9 @@ public class RNStreetSystem extends ScriptableSystem {
   }
 
   // Changes standing with a faction in the district V is in now, and city-wide (the faction's overall view of V).
-  public func Shift(gang: CName, dFear: Int32, dRespect: Int32) -> Void {
+  // gangStarted: the harm was done fighting off something the gang sent (a hunt, an on-sight attack): the heat counts,
+  // but the lay-low wait is not restarted (James 23:24).
+  public func Shift(gang: CName, dFear: Int32, dRespect: Int32, opt gangStarted: Bool) -> Void {
     if !RNRules.IsNemesisFaction(gang) {
       return;
     }
@@ -854,8 +856,9 @@ public class RNStreetSystem extends ScriptableSystem {
     let was = this.Heat(gang);
     city.fear = RNRules.Clamp(city.fear + df * mult, 0, RNStreetRules.HeatMax());
     city.respect = RNRules.Clamp(city.respect + dr * mult, -RNStreetRules.HeatMax(), RNStreetRules.HeatMax());
-    this.LogHeat(gang, was, "fear " + ToString(dFear) + " respect " + ToString(dRespect) + (fearIn < dFear ? " (partly unseen)" : (fearIn > dFear ? " (plus pooled)" : "")));
-    if df > 0 || dr < 0 {
+    this.LogHeat(gang, was, "fear " + ToString(dFear) + " respect " + ToString(dRespect) + (fearIn < dFear ? " (partly unseen)" : (fearIn > dFear ? " (plus pooled)" : ""))
+      + (gangStarted && RNHeatRules.HuntFightsKeepTimer() ? " (hunt fight, timer kept)" : ""));
+    if (df > 0 || dr < 0) && !(gangStarted && RNHeatRules.HuntFightsKeepTimer()) {
       city.lastHurt = RealNRAGESystem.Get(this.GetGameInstance()).Now();
     }
     // Phase 3 rumours: word of what V did gets around the other factions on these streets (a quarter of the fear).

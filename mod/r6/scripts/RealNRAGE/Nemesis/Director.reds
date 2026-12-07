@@ -14,6 +14,10 @@ public class NemesisDirector extends ScriptableSystem {
   private let m_huntRecId: Int32;
   private let m_huntNemesisId: EntityID;
   private let m_huntIds: array<EntityID>;
+  // The hunt in the world now is one V went to (a tracked lead's camp, a hostage rescue), not one the gang sent.
+  private let m_huntVChose: Bool;
+  // Bodies left from hunts the gang sent, until they are cleaned up (harm to them keeps the lay-low wait).
+  private let m_gangMoveIds: array<EntityID>;
   // Where the last hunt ended, so its leftovers are cleaned up once V has moved on.
   private let m_leftoverAt: Vector4;
   private let m_hasLeftovers: Bool;
@@ -499,9 +503,9 @@ public class NemesisDirector extends ScriptableSystem {
     let street = RNStreetSystem.Get(npc.GetGame());
     rec.district = street.CurrentDistrict();
     if cheatedDeath {
-      street.Shift(gang, RNStreetRules.FearForKilling(), RNStreetRules.RespectForKilling());
+      street.Shift(gang, RNStreetRules.FearForKilling(), RNStreetRules.RespectForKilling(), this.GangsMove(npc));
     } else {
-      street.Shift(gang, RNStreetRules.FearForBeating(), RNStreetRules.RespectForBeating());
+      street.Shift(gang, RNStreetRules.FearForBeating(), RNStreetRules.RespectForBeating(), this.GangsMove(npc));
       rec.fear = RNStreetRules.FearFromBeating();
     }
     let burn = this.TakeBurn(npc.GetEntityID());
@@ -553,7 +557,7 @@ public class NemesisDirector extends ScriptableSystem {
     // Someone V had a lead on: beating or killing them stirs the whole faction (James, 13:59).
     if byV && rec.exposed && !cleanKill {
       let more = killed ? RNStreetRules.FearForKillingRevealed(rec.rank) : RNStreetRules.FearForBeatingRevealed(rec.rank);
-      street.Shift(rec.gang, more, 0);
+      street.Shift(rec.gang, more, 0, this.GangsMove(npc));
       RNLog("revealed " + rec.Name() + (killed ? " killed" : " beaten") + ": " + RNRules.FactionName(rec.gang) + " heat +" + ToString(more)
         + " (now " + ToString(street.Heat(rec.gang)) + ")");
     }
@@ -576,7 +580,7 @@ public class NemesisDirector extends ScriptableSystem {
       if !byV {
         return; // knocked down by someone else: he'll get up
       }
-      street.Shift(rec.gang, RNStreetRules.FearForBeating(), RNStreetRules.RespectForBeating());
+      street.Shift(rec.gang, RNStreetRules.FearForBeating(), RNStreetRules.RespectForBeating(), this.GangsMove(npc));
       this.PayBounty(rec);
       rec.fear = RNRules.Clamp(rec.fear + RNStreetRules.FearFromBeating(), 0, 100);
       this.WatchForMercy(npc, rec);
@@ -594,7 +598,7 @@ public class NemesisDirector extends ScriptableSystem {
         street.Send(RNTextKind.Taunt(), rec.id, 0, rec.gang);
       }
     } else if byV {
-      street.Shift(rec.gang, RNStreetRules.FearForKilling(), RNStreetRules.RespectForKilling());
+      street.Shift(rec.gang, RNStreetRules.FearForKilling(), RNStreetRules.RespectForKilling(), this.GangsMove(npc));
       this.KilledByV(core, npc, rec);
     } else {
       // Killed by someone else: only a head gets a survival roll (he'd have a ripperdoc on call).
@@ -917,7 +921,7 @@ public class NemesisDirector extends ScriptableSystem {
     if IsDefined(rec) && rec.Active() && rec.exposed && !rec.crew && !ArrayContains(this.m_hurtRevealed, rec.id) {
       ArrayPush(this.m_hurtRevealed, rec.id);
       let street = RNStreetSystem.Get(npc.GetGame());
-      street.Shift(rec.gang, RNStreetRules.FearForHurtingRevealed(rec.rank), 0);
+      street.Shift(rec.gang, RNStreetRules.FearForHurtingRevealed(rec.rank), 0, this.GangsMove(npc));
       RNLog("revealed " + rec.Name() + " attacked: " + RNRules.FactionName(rec.gang) + " heat now " + ToString(street.Heat(rec.gang)));
     }
     if !IsDefined(rec) || !rec.Active() || rec.crew || rec.IsSpike() || rec.state != RNState.Hunting() {
@@ -2828,6 +2832,7 @@ public class NemesisDirector extends ScriptableSystem {
         des.DeleteEntity(id);
       }
       ArrayClear(this.m_leftoverIds);
+      ArrayClear(this.m_gangMoveIds);
       this.m_hasLeftovers = false;
       RNLog("cleaned up hunt leftovers");
     }
@@ -3394,6 +3399,7 @@ public class NemesisDirector extends ScriptableSystem {
     h.y = spot.Y;
     h.z = spot.Z;
     this.m_huntIsTarget = true;
+    this.m_huntVChose = true;
     this.m_pinTarget = true;
     this.m_campHideout = h.id;
     if this.m_leadPin.value != 0ul {
@@ -4575,6 +4581,7 @@ public class NemesisDirector extends ScriptableSystem {
       }
     }
     this.m_huntIsTarget = false;
+    this.m_huntVChose = false;
     // Sometimes they come by car or bike: from a road lane V cannot see, driven to V.
     let lane: Vector4;
     let byCar = this.WantsVehicle(core, "Street.HuntCarPercent", 25) && this.RoadNear(player.GetWorldPosition(), 50.0, true, lane);
@@ -5362,7 +5369,13 @@ public class NemesisDirector extends ScriptableSystem {
       GameInstance.GetDynamicEntitySystem().DeleteTagged(n"RealNRAGE.Hunt");
       this.m_hasLeftovers = false;
       ArrayClear(this.m_leftoverIds);
+      ArrayClear(this.m_gangMoveIds);
     } else {
+      if !this.m_huntVChose {
+        for id in this.m_huntIds {
+          ArrayPush(this.m_gangMoveIds, id);
+        }
+      }
       for id in this.m_huntIds {
         ArrayPush(this.m_leftoverIds, id);
       }
@@ -5502,6 +5515,8 @@ public class NemesisDirector extends ScriptableSystem {
     for a in this.m_arrivals {
       if a.mode == 2 && !a.angry && (a.car == id || ArrayContains(a.riders, id)) {
         a.angry = true;
+        let st = RNStreetSystem.Get(this.GetGameInstance());
+        a.onSight = st.HasContract(a.gang) || st.FactionStage(a.gang) >= RNData.Int("Street.TrafficHostileStage", 2);
         let game = this.GetGameInstance();
         let player = GetPlayer(game);
         let n = 0;
@@ -5518,6 +5533,21 @@ public class NemesisDirector extends ScriptableSystem {
         return;
       }
     }
+  }
+
+  // Harm to this person is the gang's own move (RNHeatRules.GangsMove): the heat counts, the lay-low wait runs on.
+  public func GangsMove(npc: ref<ScriptedPuppet>) -> Bool {
+    if !IsDefined(npc) {
+      return false;
+    }
+    let id = npc.GetEntityID();
+    let rider = false;
+    for a in this.m_arrivals {
+      if a.mode == 2 && a.onSight && ArrayContains(a.riders, id) {
+        rider = true;
+      }
+    }
+    return RNHeatRules.GangsMove(ArrayContains(this.m_huntIds, id), this.m_huntVChose, ArrayContains(this.m_gangMoveIds, id), rider);
   }
 
   private func TrafficMayAttack(npc: ref<ScriptedPuppet>) -> Bool {
@@ -5578,7 +5608,7 @@ public class NemesisDirector extends ScriptableSystem {
     }
     this.m_okPts[at] += pts;
     // Shift halves gains rounding up, which made 1 and 2 points the same: doubled first, a kill gives exactly pts.
-    RNStreetSystem.Get(this.GetGameInstance()).Shift(gang, 2 * pts, 0);
+    RNStreetSystem.Get(this.GetGameInstance()).Shift(gang, 2 * pts, 0, this.GangsMove(npc));
   }
 
   // One line per reason a hunt could not start, when the reason changes (friend's test: no hunt for hours, no
@@ -5787,6 +5817,7 @@ public class NemesisDirector extends ScriptableSystem {
     }
     mappins.UnregisterMappin(this.m_rescuePin);
     this.m_rescuePin.value = 0ul;
+    this.m_huntVChose = true;
     this.SpawnHunt(core, player, captor, spot, true);
     let spec = new DynamicEntitySpec();
     spec.recordID = c.recordID;

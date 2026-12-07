@@ -17,6 +17,8 @@ public class RNArrival extends IScriptable {
   public let bike: Bool;
   // Gang traffic V hit (car, bike or rider, any weapon): its riders have turned on V.
   public let angry: Bool;
+  // The riders were hostile on sight (heat stage or a contract) when V first hit them: the fight is the gang's move.
+  public let onSight: Bool;
   // Bumps from V's vehicle (real seconds): two within RNGangTrafficRules.RamWindow make the riders hostile.
   public let bumps: array<Float>;
   // The rider's record (civilian bikes: one that can't mount is not used again).
