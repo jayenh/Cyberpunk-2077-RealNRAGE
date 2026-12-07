@@ -155,6 +155,18 @@ registerHotkey("rn_dev_text", "Dev: a text from a vendor V knows (longest wordin
     local d = director(); if d then d:DevText() end
 end)
 
+registerHotkey("rn_dev_headline", "Dev: a news headline now (Living City)", function()
+    local d = director(); if d then d:DevLivingCity(0) end
+end)
+
+registerHotkey("rn_dev_contract", "Dev: a lieutenant offers V a private contract now (Living City)", function()
+    local d = director(); if d then d:DevLivingCity(1) end
+end)
+
+registerHotkey("rn_dev_raid", "Dev: NCPD raids the nearest raidable hideout now (Living City)", function()
+    local d = director(); if d then d:DevLivingCity(2) end
+end)
+
 registerHotkey("rn_dev_street", "Dev: a street group of a local faction turns up near V now", function()
     local d = director(); if d then d:DevStreet() end
 end)

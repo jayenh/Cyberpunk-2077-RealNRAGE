@@ -68,3 +68,26 @@ RealNRAGE.Talk.RefreshChoices: 0
 # Leads V holds: most at once (the oldest cold one drops), and game hours before an unfollowed lead goes cold.
 RealNRAGE.Leads.Max: 8
 RealNRAGE.Leads.ExpireGameHours: 24
+
+# Living City (Core/LivingCity.reds). Every value has the same default in code; delete a line to get it back.
+# News: at most this many headlines a day, and game hours between two.
+RealNRAGE.LC.NewsPerDay: 4
+RealNRAGE.LC.NewsGapHours: 2.0
+# Percent chance that the district's holder is the gang V meets on the street there.
+RealNRAGE.LC.HolderPercent: 70
+# Street group and brawl odds as a percent of normal, by night and by day.
+RealNRAGE.LC.NightPercent: 150
+RealNRAGE.LC.DayPercent: 60
+# Percent of street groups that guard a hideout entrance instead of standing where they spawned.
+RealNRAGE.LC.GuardPercent: 25
+# Percent chance a lieutenant's death (rank 2+) leads to a wake, and an off-screen event leaves a scene.
+RealNRAGE.LC.WakePercent: 60
+RealNRAGE.LC.ScenePercent: 50
+# A living member of the faction must detect V at least this much (0 to 100) for V to count as identified.
+RealNRAGE.LC.SeenAt: 60.0
+# Seconds before backup arrives after a call (random between).
+RealNRAGE.LC.BackupMinSeconds: 45.0
+RealNRAGE.LC.BackupMaxSeconds: 90.0
+# Percent per slow world turn (every few game hours) that a member offers a private contract / NCPD raids an unpaid hideout.
+RealNRAGE.LC.ContractPercent: 3
+RealNRAGE.LC.RaidPercent: 4

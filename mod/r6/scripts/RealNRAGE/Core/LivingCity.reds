@@ -69,7 +69,7 @@ public abstract class RNLC {
       case 3: return "A caller on a fight radios for backup unless V downs them first.";
       case 4: return "The notice that says backup is coming.";
       case 5: return "The gang that holds a district is the one V mostly meets there.";
-      case 6: return "Street groups lean on counters, drink, deal and guard instead of just standing.";
+      case 6: return "Some street groups stand guard near their hideout instead of just standing about.";
       case 7: return "More gang life at night, less by day.";
       case 8: return "A crew gathers to mourn when a lieutenant dies.";
       case 9: return "V can come across the scene of an off-screen killing, raid or arrest.";

@@ -4,6 +4,15 @@ Every update that reached GitHub, newest at the top, oldest at the bottom. Each 
 (or the first commit), with the date it went out. The README shows only the latest builds; this file has them all.
 Details of how each system works are in `docs/` (PLAN, PHASE1, PHASE2, PHASE3).
 
+## Build 31 (Living City, unreleased)
+
+Branch `living-city/lc1`. Full description and decisions in `docs/LIVING_CITY.md`. Not yet tested in game.
+- New `Core/LivingCity.reds` (system `RNLivingCity`): news, district reputation, Street Cred presence, backup radio, turf-led street groups, night shift, wakes, aftermath scenes, recognition, adaptive tactics, private contracts and debts, gang-aware NCPD with tip-offs, corp crackdowns. Seventeen switches in CONTACTS > Settings.
+- Jack-in odds depend on V's Intelligence and cyberdeck (`RNJackSkill`).
+- Event kinds 46 to 51 (Wake, Raid, Crackdown, TipOff, PrivateContract, BackupCalled). New saved arrays are capped and start empty.
+- "will remember you" shows for rank 2+ only. Dev keys `rn_dev_headline`, `rn_dev_contract`, `rn_dev_raid`.
+- `rules.yaml` gets `RealNRAGE.LC.*` tunables.
+
 ## Build 30 (2026-12-06): faster ticks, smaller saves, dead code removed
 
 From the code review of 2026-12-06 (safe wins only; no saved fields added or removed).

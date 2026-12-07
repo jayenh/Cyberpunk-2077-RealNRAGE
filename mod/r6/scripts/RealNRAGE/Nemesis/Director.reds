@@ -3783,6 +3783,24 @@ public class NemesisDirector extends ScriptableSystem {
     return true;
   }
 
+  // Dev keys for the Living City: 0 headline now, 1 a private contract offer now, 2 NCPD raids the nearest raidable hideout.
+  public func DevLivingCity(what: Int32) -> Void {
+    let core = RealNRAGESystem.Get(this.GetGameInstance());
+    let lc = RNLivingCity.Get(this.GetGameInstance());
+    if what == 0 {
+      lc.DevHeadline(core);
+    } else if what == 1 {
+      lc.ContractTurn(core, true);
+    } else {
+      let list = lc.TipTargets();
+      if ArraySize(list) > 0 {
+        lc.DoRaid(core, list[0], false);
+      } else {
+        RNNotify(this.GetGameInstance(), "No raidable hideout (all paid for, in a safe district, or none known).");
+      }
+    }
+  }
+
   // LC3c: the employer of an unseen contract kill moves up if a seat is free.
   public func ContractStepUp(core: ref<RealNRAGESystem>, rec: ref<NemesisRecord>) -> Void {
     this.ClimbIfSeat(core, rec);

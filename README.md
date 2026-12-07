@@ -20,6 +20,23 @@ See [docs/PLAN.md](docs/PLAN.md).
 
 The newest builds, newest first. **Needs testing** means built and checked by the compiler but not yet confirmed in game. Every build since the start is in [CHANGELOG.md](CHANGELOG.md).
 
+### Build 31 (Living City, not yet released): the city reacts
+
+| Feature | State |
+| --- | --- |
+| **News headlines** for big gang events, mentioned by vendors | Needs testing |
+| **District reputation**: shops charge more or less by what V did there; one line on WORLD | Needs testing |
+| **Street Cred presence and backup radio**: weak gangers flee a famous V, callers radio for backup, a boss texts a warning before a hunt | Needs testing |
+| **Turf, night shift, wakes and aftermath scenes**: the district's holder is who V meets, more gang life at night, mourners at a lieutenant's wake, scenes of off-screen killings and raids | Needs testing |
+| **Recognition**: harm nobody saw leaves no heat; seen harm does | Needs testing |
+| **Adaptive survivors** (speed, range, resistances, a netrunner escort) | Needs testing |
+| **Private contracts and debts**: an ambitious lieutenant offers a job on the seat above; unseen kills earn a debtor | Needs testing |
+| **Jack-in odds** follow V's Intelligence and cyberdeck | Needs testing |
+| **NCPD that picks sides**: raids on gangs that do not pay, and a paid tip-off in CONTACTS | Needs testing |
+| **Corp crackdowns** on gangs at war with Arasaka or Militech | Needs testing |
+
+Details and decisions: [docs/LIVING_CITY.md](docs/LIVING_CITY.md). Every part has a switch in CONTACTS > Settings > Living City switches.
+
 ### Build 30 (2026-12-06): faster ticks, smaller saves, dead code removed
 
 | Feature | State |
@@ -348,6 +365,7 @@ F9 quick load), Steam's F11 and F12, and the navigation keys missing from compac
 | F2 | A gang car with riders drives to V; read the log for `drive test:` (`rn_dev_drive`)  |
 | F7 | The same with a gang bike (`rn_dev_drive_bike`) |
 | Del | A street group of a local faction turns up near V now (`rn_dev_street`) |
+| (unbound) | `rn_dev_headline`, `rn_dev_contract`, `rn_dev_raid`: a headline, a private contract offer, an NCPD raid on the nearest raidable hideout (bind in CET; free keys: End, Insert, PgDn) |
 | Pause | The next nemesis left for dead survives, and the next one who can run gets away (`rn_dev_lucky`) |
 | F8 | Write every record to the log |
 | F10 | Delete every record in this save (hierarchies are regenerated) |
