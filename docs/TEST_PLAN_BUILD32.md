@@ -190,6 +190,8 @@ game folder. The previous install is in `_RealNRAGE_old\`.
    - **In the log:** `job watch: bounty job on NAME failed (killed in a feud)` or `... done (...)`.
 5. Notification key: Settings > Controls shows Open notification = T and Pocket radio = Z. Accept a fixer's job:
    T on the new-mission pop-up tracks it and Z no longer clashes.
+6. Fear panel wording: look at a downed ganger. The panel at the bottom left says `[F] Interrogate     [Hold F] Jack in`
+   (no more "Ask"); after a refusal the second line says "scare them more to interrogate again".
 
 ## 7. Languages and line tidy-up (step 7)
 
