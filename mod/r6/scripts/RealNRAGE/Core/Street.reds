@@ -168,6 +168,9 @@ public abstract class RNTextKind {
   // A district fixer passes on a gang's job: the gang wants a rival of theirs gone (James 20:55). The variant holds
   // the fixer (1000s) and the wording (below 1000); see RNFixer.
   public static func FixerJob() -> Int32 { return 23; }
+  // The fixer who knows a gang tells V its heat moved to another stage (James 23:03). The variant holds the fixer,
+  // the stages and the wording (RNHeatTextRules.Encode).
+  public static func FixerHeat() -> Int32 { return 24; }
 
   // Sent in the faction's name rather than a person's.
   public static func FromFaction(kind: Int32) -> Bool {
@@ -207,6 +210,81 @@ public abstract class RNFixer {
       || StrContains(district, "Dogtown") { return 6; }
     if StrContains(district, "Badlands") { return 7; }
     return 8;
+  }
+
+  // The fixer who knows a gang best, by its home turf: Wakako the Tyger Claws, Regina Maelstrom, the Scavengers and
+  // the Mox, Padre the Valentinos, El Capitan 6th Street, Mr. Hands the Animals, Voodoo Boys and Barghest, Dakota the
+  // Wraiths, Dino Militech and the NCPD, Rogue Arasaka.
+  public static func Home(gang: CName) -> Int32 {
+    switch gang {
+      case n"TygerClaws": return 2;
+      case n"Maelstrom": return 1;
+      case n"Scavengers": return 1;
+      case n"TheMox": return 1;
+      case n"Valentinos": return 3;
+      case n"SixthStreet": return 5;
+      case n"Animals": return 6;
+      case n"VoodooBoys": return 6;
+      case n"Barghest": return 6;
+      case n"Wraiths": return 7;
+      case n"Militech": return 4;
+      case n"NCPD": return 4;
+    }
+    return 8;
+  }
+}
+
+// Fixer texts when a gang's heat changes stage (James 23:03). A change waits a few game minutes so a run of kills
+// sends one text for where it ended, and a gang gets at most one such text per game hour; a change that ends back
+// where it started sends nothing. Stages are 1 grey .. 5 gold (RNStreetRules.Stage).
+public abstract class RNHeatTextRules {
+  public static func On() -> Bool { return RNData.Int("Heat.FixerTexts", 1) != 0; }
+  public static func SettleMinutes() -> Float { return RNData.Float("Heat.FixerTextSettleMinutes", 3.0); }
+  public static func GapMinutes() -> Float { return RNData.Float("Heat.FixerTextGapMinutes", 60.0); }
+
+  // Whether a pending change may go now (game seconds); last is when this gang's last stage text went (or < 0).
+  public static func Due(now: Float, changedAt: Float, last: Float) -> Bool {
+    return now - changedAt >= RNHeatTextRules.SettleMinutes() * 60.0 && (last < 0.0 || now - last >= RNHeatTextRules.GapMinutes() * 60.0);
+  }
+
+  public static func Encode(fixer: Int32, from: Int32, to: Int32, pick: Int32) -> Int32 {
+    return fixer * 10000 + from * 1000 + to * 100 + pick % 100;
+  }
+  public static func Fixer(v: Int32) -> Int32 { return v / 10000; }
+  public static func From(v: Int32) -> Int32 { return (v / 1000) % 10; }
+  public static func To(v: Int32) -> Int32 { return (v / 100) % 10; }
+  public static func Pick(v: Int32) -> Int32 { return v % 100; }
+
+  // The line pool for a change: rising into stage to, or cooling into it (pools count stages from 0 grey).
+  public static func Pool(fixer: Int32, from: Int32, to: Int32) -> Int32 {
+    return RNLines.FixerHeat(fixer, to > from, to - 1);
+  }
+
+  public static func SelfTest() -> Void {
+    let failed = 0;
+    let v = RNHeatTextRules.Encode(6, 2, 5, 7);
+    failed += RNRules.Expect("heat texts: encode", RNHeatTextRules.Fixer(v) * 1000 + RNHeatTextRules.From(v) * 100 + RNHeatTextRules.To(v) * 10 + RNHeatTextRules.Pick(v), 6257);
+    let small = 1000;
+    let f = 1;
+    while f <= 8 {
+      let a = 2;
+      while a <= 5 {
+        let up = RNDialogue.Lines(RNHeatTextRules.Pool(f, a - 1, a));
+        let down = RNDialogue.Lines(RNHeatTextRules.Pool(f, a, a - 1));
+        small = Min(small, Min(ArraySize(up), ArraySize(down)));
+        a += 1;
+      }
+      f += 1;
+    }
+    failed += RNRules.Expect("heat texts: every fixer has 3+ lines per change", small >= 3 ? 1 : 0, 1);
+    failed += RNRules.Expect("heat texts: up and down pools differ", RNHeatTextRules.Pool(1, 2, 3) != RNHeatTextRules.Pool(1, 4, 3) ? 1 : 0, 1);
+    failed += RNRules.Expect("heat texts: settle first", RNHeatTextRules.Due(100.0, 90.0, -1.0) ? 1 : 0, 0);
+    failed += RNRules.Expect("heat texts: then send", RNHeatTextRules.Due(10000.0, 9000.0, -1.0) ? 1 : 0, 1);
+    failed += RNRules.Expect("heat texts: one a game hour per gang", RNHeatTextRules.Due(10000.0, 9000.0, 9000.0) ? 1 : 0, 0);
+    failed += RNRules.Expect("heat texts: every faction has a fixer", RNFixer.Home(n"TygerClaws") * RNFixer.Home(n"Arasaka") * RNFixer.Home(n"Wraiths"), 2 * 8 * 7);
+    if failed == 0 {
+      RNLog("heat texts self-test passed");
+    }
   }
 }
 
@@ -572,6 +650,13 @@ public class RNStreetSystem extends ScriptableSystem {
   private persistent let m_seeded: Bool;
   // 1 once the city-wide heat is on the fixed bar of 1000 units (James 21:04); saves from before it hold 0 to 100.
   private persistent let m_heatUnits: Int32;
+  // Heat stage changes waiting for their fixer text (not saved: a change lost to a reload is only a text).
+  private let m_hsGang: array<CName>;
+  private let m_hsFrom: array<Int32>;
+  private let m_hsTo: array<Int32>;
+  private let m_hsAt: array<Float>;
+  private let m_hsSentGang: array<CName>;
+  private let m_hsSentAt: array<Float>;
 
   public static func Get(game: GameInstance) -> ref<RNStreetSystem> {
     return GameInstance.GetScriptableSystemsContainer(game).Get(n"RealNRAGE.Core.RNStreetSystem") as RNStreetSystem;
@@ -1094,6 +1179,9 @@ public class RNStreetSystem extends ScriptableSystem {
     if t.kind == RNTextKind.FixerJob() {
       return RNFixer.Name(t.variant / 1000);
     }
+    if t.kind == RNTextKind.FixerHeat() {
+      return RNFixer.Name(RNHeatTextRules.Fixer(t.variant));
+    }
     let r = core.FindRecord(t.recId);
     if RNTextKind.FromFaction(t.kind) || !IsDefined(r) {
       return RNRules.FactionName(t.gang);
@@ -1149,6 +1237,100 @@ public class RNStreetSystem extends ScriptableSystem {
     let s1 = RNStreetRules.Stage(now);
     RNLog("heat: " + NameToString(gang) + " " + FloatToStringPrec(Cast<Float>(was) / 10.0, 1) + "% -> "
       + FloatToStringPrec(Cast<Float>(now) / 10.0, 1) + "% (" + why + ")" + (s0 != s1 ? ", stage " + ToString(s0) + " -> " + ToString(s1) : ""));
+    if s0 != s1 {
+      this.NoteStage(gang, s0, s1);
+    }
+  }
+
+  // ---- fixer texts on heat stages (James 23:03) ----
+
+  private func NoteStage(gang: CName, from: Int32, to: Int32) -> Void {
+    let i = ArrayFindFirst(this.m_hsGang, gang);
+    if i >= 0 {
+      this.m_hsTo[i] = to;
+      this.m_hsAt[i] = this.Now();
+      return;
+    }
+    ArrayPush(this.m_hsGang, gang);
+    ArrayPush(this.m_hsFrom, from);
+    ArrayPush(this.m_hsTo, to);
+    ArrayPush(this.m_hsAt, this.Now());
+  }
+
+  // Called every Director tick: sends the stage texts that have settled and whose gang has not had one this hour.
+  public func FlushHeatTexts() -> Void {
+    let now = this.Now();
+    let i = ArraySize(this.m_hsGang) - 1;
+    while i >= 0 {
+      let gang = this.m_hsGang[i];
+      let j = ArrayFindFirst(this.m_hsSentGang, gang);
+      let last = j >= 0 ? this.m_hsSentAt[j] : -1.0;
+      if RNHeatTextRules.Due(now, this.m_hsAt[i], last) {
+        let from = this.m_hsFrom[i];
+        let to = this.m_hsTo[i];
+        ArrayErase(this.m_hsGang, i);
+        ArrayErase(this.m_hsFrom, i);
+        ArrayErase(this.m_hsTo, i);
+        ArrayErase(this.m_hsAt, i);
+        if from == to {
+          RNLog("heat text: " + NameToString(gang) + " ended back at stage " + ToString(to) + ", no text");
+        } else if this.SendHeatText(gang, from, to) {
+          if j >= 0 {
+            this.m_hsSentAt[j] = now;
+          } else {
+            ArrayPush(this.m_hsSentGang, gang);
+            ArrayPush(this.m_hsSentAt, now);
+          }
+        }
+      }
+      i -= 1;
+    }
+  }
+
+  private func SendHeatText(gang: CName, from: Int32, to: Int32) -> Bool {
+    if !RNHeatTextRules.On() {
+      return false;
+    }
+    let home = RNFixer.Home(gang);
+    let who = home;
+    // Only a fixer V has met (their contact is open in the phone), else Regina; nobody before the story brings them in.
+    let jobs = RNJobs.Get(this.GetGameInstance());
+    if IsDefined(jobs) && jobs.Loaded() {
+      who = jobs.FixerFor(home);
+    }
+    if who == 0 {
+      RNLog("heat text: " + NameToString(gang) + " stage " + ToString(from) + " -> " + ToString(to) + ", no fixer met yet");
+      return false;
+    }
+    let pool = RNDialogue.Lines(RNHeatTextRules.Pool(who, from, to));
+    let n = ArraySize(pool);
+    if n == 0 {
+      return false;
+    }
+    // Never the line this fixer used last for the same change.
+    let last = -1;
+    for t in this.m_texts {
+      if t.kind == RNTextKind.FixerHeat() && RNHeatTextRules.Fixer(t.variant) == who
+        && RNHeatTextRules.Pool(who, RNHeatTextRules.From(t.variant), RNHeatTextRules.To(t.variant)) == RNHeatTextRules.Pool(who, from, to) {
+        last = RNHeatTextRules.Pick(t.variant);
+      }
+    }
+    let pick = RandRange(0, n);
+    if pick == last && n > 1 {
+      pick = (pick + 1) % n;
+    }
+    RNLog("heat text: " + RNFixer.Name(who) + " on the " + RNRules.FactionName(gang) + ", stage " + ToString(from) + " -> " + ToString(to) + ", line " + ToString(pick));
+    this.SendVariant(RNTextKind.FixerHeat(), 0, 0, gang, RNHeatTextRules.Encode(who, from, to, pick));
+    return true;
+  }
+
+  // Dev key: the next stage text for the faction that hates V most goes now, one stage up (or down from gold).
+  public func DevHeatText(gang: CName) -> Void {
+    let s = RNStreetRules.Stage(this.Heat(gang));
+    let to = s < 5 ? s + 1 : s - 1;
+    if !this.SendHeatText(gang, s, to) {
+      RNNotify(this.GetGameInstance(), "RealNRAGE dev: no fixer text (switched off, or no fixer met yet).");
+    }
   }
 
   // A faction with a contract on V that holds a hideout in V's district (n"" if none).
@@ -1187,6 +1369,13 @@ public class RNStreetSystem extends ScriptableSystem {
       l = StrReplaceAll(l, "{gang}", RNRules.FactionName(t.gang));
       l = StrReplaceAll(l, "{other}", RNRules.FactionName(r.NameGang()));
       return StrReplaceAll(l, "{cost}", ToString(300 + 150 * r.rank));
+    }
+    if t.kind == RNTextKind.FixerHeat() {
+      let heat = RNDialogue.Lines(RNHeatTextRules.Pool(RNHeatTextRules.Fixer(t.variant), RNHeatTextRules.From(t.variant), RNHeatTextRules.To(t.variant)));
+      if ArraySize(heat) == 0 {
+        return "";
+      }
+      return StrReplaceAll(heat[RNHeatTextRules.Pick(t.variant) % ArraySize(heat)], "{gang}", RNRules.FactionName(t.gang));
     }
     if t.kind >= RNTextKind.Thanks() {
       let lines = RNDialogue.Lines(RNStreetRules.TextCategory(t.kind));

@@ -37,6 +37,15 @@ KINDS = ["MemFirst", "RefuseHeat", "RefuseAgain", "Broke", "NothingNew", "Quiet"
 for w in WHO:
     for kd in KINDS:
         assert kd + w in D, "missing pool " + kd + w
+# Fixer heat-stage pools: contiguous, fixer by fixer, Up1..Up4 then Down0..Down3 (RNLines.FixerHeat counts on it).
+FIXERS = ["Regina", "Wakako", "Padre", "Dino", "Capitan", "Hands", "Dakota", "Rogue"]
+HK = ["Up1", "Up2", "Up3", "Up4", "Down0", "Down1", "Down2", "Down3"]
+hp = ["Heat" + k + w for w in FIXERS for k in HK]
+base = cats.index(hp[0])
+assert cats[base:base + len(hp)] == hp, "heat pools out of order"
+for k in hp:
+    assert len(D[k]) >= 3, "%s: fewer than 3 lines" % k
+    assert all("{gang}" in x for x in D[k]), "%s: every heat line names the {gang}" % k
 voice = []
 for wi, w in enumerate(WHO):
     for kd in KINDS:
@@ -77,6 +86,12 @@ public abstract class RNLines {
       case 8: return RNLines.FixerRogue();
     }
     return RNLines.FixerRogue();
+  }
+  // A fixer's heat-stage pool (who as in Fixer): rising into stage 1-4 (up) or cooling into stage 0-3.
+  public static func FixerHeat(who: Int32, up: Bool, stage: Int32) -> Int32 {
+    let w = who >= 1 && who <= 8 ? who : 8;
+    let s = up ? Max(1, Min(4, stage)) - 1 : 4 + Max(0, Min(3, stage));
+    return RNLines.HeatUp1Regina() + (w - 1) * 8 + s;
   }
   public static func Intro(who: Int32) -> Int32 {
     switch who {

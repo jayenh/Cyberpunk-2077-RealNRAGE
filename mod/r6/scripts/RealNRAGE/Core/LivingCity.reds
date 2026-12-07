@@ -190,6 +190,7 @@ public class RNLivingCity extends ScriptableSystem {
     RNGangTrafficRules.SelfTest();
     RNCivBikeRules.SelfTest();
     RNStoryGate.SelfTest();
+    RNHeatTextRules.SelfTest();
   }
 
   // ---- switches ----

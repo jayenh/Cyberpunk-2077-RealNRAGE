@@ -217,6 +217,12 @@ game folder. The previous install is in `_RealNRAGE_old\`.
    Paco and Babs tomorrow evening). Log: `story gate: tracked <quest>, marker 2200 m` (or `unknown`) `... nothing held
    back`, and hunts, camps and civilian bikes carry on. Walk within 300 m of an active objective's marker: `V is on it`,
    and they wait. Start-up log: `story gate self-test passed` and `civilian bikes self-test passed` (no SELFTEST FAIL).
+12. Fixer heat texts (James 23:03): start-up log `heat texts self-test passed`. Push a gang's heat over a stage line
+   (kill a few of its gangers, or `rn_dev_standing`). About 3 game minutes later the fixer who knows that gang texts:
+   log `heat text: Wakako Okada on the Tyger Claws, stage 2 -> 3, line N`, and a `Text from Wakako Okada` pop-up that
+   names the gang. The wording gets more urgent at purple and gold. Let it cool a stage (lay low): a calmer text. A
+   second change for the same gang within a game hour waits; a change that ends where it started logs `no text`. Dev
+   key `rn_dev_heat_text` (unbound; bind it in the CET overlay) sends one now for the angriest faction.
 
 ## 7. Languages and line tidy-up (step 7)
 

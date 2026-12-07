@@ -2700,6 +2700,7 @@ public class NemesisDirector extends ScriptableSystem {
       this.WorldTick(core);
       RNLivingCity.Get(game).Tick(core);
       this.CheckContracts(core);
+      RNStreetSystem.Get(game).FlushHeatTexts();
       // In a flashback V is Johnny: no hunts, crew or street groups, and no interrogation (the menus are shut too).
       if !player.IsReplacer() {
         this.WatchJobs(core);
@@ -4260,6 +4261,8 @@ public class NemesisDirector extends ScriptableSystem {
       this.DevHostage(core);
     } else if what == 6 {
       this.DevSurrender();
+    } else if what == 7 {
+      RNStreetSystem.Get(this.GetGameInstance()).DevHeatText(this.AngriestFaction(core));
     }
   }
 

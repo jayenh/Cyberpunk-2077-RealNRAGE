@@ -1425,6 +1425,351 @@ D["FixerRogue"] = [
     "A client, a target, a price: {gang}, {nick} of the {other}, {cost} eddies. Check your Leads and keep your mouth shut.",
 ]
 
+# ---- fixers on heat stages (James 23:03): when a gang's heat moves to another stage (grey, green, blue, purple, gold),
+# the fixer who knows that gang texts V. HeatUp<n> is the pool for rising into stage n (1 green .. 4 gold), HeatDown<n>
+# for cooling into stage n (3 purple .. 0 grey). Urgency rises with the stage. {gang} is the faction.
+# Keep the pools in this order (fixer by fixer, Up1..Up4 then Down0..Down3): gendialogue.py checks it.
+HEAT = {}
+HEAT["Regina"] = {
+    "Up1": [
+        "V, Regina. The {gang} have started saying your name. Nothing to lose sleep over yet, just keep it in mind.",
+        "Heads up, choom. The {gang} noticed you. Small fry for now, but word gets around Watson fast.",
+        "Your name came up with the {gang} today. Only in passing. Let's keep it that way, alright?",
+    ],
+    "Up2": [
+        "V, the {gang} are paying real attention now. Their sergeants are on the street. Watch where you park.",
+        "Regina again. The {gang} have moved you from gossip to business. Their ranked boys are out looking.",
+        "Not a scolding, just a fact: the {gang} are sore at you, and it shows. Keep your eyes open, choom.",
+    ],
+    "Up3": [
+        "V, listen to me. The {gang} have their lieutenants on your trail. This is no longer a nuisance, it's a hunt.",
+        "I'm getting calls about you from the {gang}, and they're not friendly. Lie low or go in armed. Your call.",
+        "The {gang} are mobilising, V. I've seen this before, and it ends with somebody in a bodybag. Don't let it be you.",
+    ],
+    "Up4": [
+        "V, the {gang} top brass want you personally. I can't fix this with a phone call. Get somewhere safe. Now.",
+        "Regina. This is bad. The {gang} are throwing everything they have at you. Don't trust anyone today.",
+        "I've buried mercs for less than what the {gang} are planning for you. Please, V, think before your next move.",
+    ],
+    "Down3": [
+        "The {gang} have pulled their top people back. Still hot, V, but they're not storming the gates anymore.",
+        "Good news, sort of. The {gang} bosses have stepped back. Their lieutenants still want you, so stay sharp.",
+        "Breathe, V. The {gang} have stopped going all in. Don't mistake that for forgiveness.",
+    ],
+    "Down2": [
+        "The {gang} lieutenants have gone home. You're still on their list, but lower down. Keep it there.",
+        "Better, V. The {gang} are cooling. A few sergeants still talk about you. Let them run out of breath.",
+        "Things are calmer with the {gang}. Not calm. Calmer. I'll take it.",
+    ],
+    "Down1": [
+        "The {gang} have mostly moved on, V. A grumble here and there. Nothing a smart merc can't handle.",
+        "Good work keeping your head down. The {gang} barely mention you now.",
+        "Regina here. The {gang} have other problems this week. You're old news. Stay old news.",
+    ],
+    "Down0": [
+        "V, the {gang} have dropped it. Clean slate, as clean as Night City gets. Don't make me regret saying so.",
+        "Nobody in the {gang} is asking about you anymore. Enjoy the quiet, choom.",
+        "All clear with the {gang}. Whatever you did, it worked. Treat yourself to a decent meal.",
+    ],
+}
+HEAT["Wakako"] = {
+    "Up1": [
+        "V. The {gang} have begun to whisper your name. Whispers are cheap. Make sure they stay cheap.",
+        "A small thing, V. The {gang} noticed you. In Westbrook, being noticed is the first step of many.",
+        "The {gang} spoke of you over tea. Mildly. I thought you should know.",
+    ],
+    "Up2": [
+        "V. The {gang} no longer whisper. Their ranked men are asking questions in my district. Be discreet.",
+        "Your reputation has reached the {gang} sergeants. Reputation is a blade, V. Mind which end you hold.",
+        "The {gang} are irritated with you. Irritation is how wars begin in Japantown.",
+    ],
+    "Up3": [
+        "V. The {gang} lieutenants are hunting you. I have seen them clean their weapons. This is not a game.",
+        "Foolish child. The {gang} are moving against you in earnest. Withdraw, or be ready.",
+        "The {gang} have stopped being polite. Their lieutenants have your face. Take care where you eat.",
+    ],
+    "Up4": [
+        "V. The {gang} elders have named you their enemy. I cannot protect you from this. Nobody can.",
+        "Listen carefully. The {gang} are sending their best. If you have a safe place, go there and stay.",
+        "Even I am nervous, V. The {gang} want your head on a shelf. Do not give it to them.",
+    ],
+    "Down3": [
+        "The {gang} elders have stepped back from your affair. Their lieutenants have not. Patience, V.",
+        "The worst has passed with the {gang}. The danger has not. Do not celebrate.",
+        "The {gang} have lowered their voices. Only slightly. Remain careful.",
+    ],
+    "Down2": [
+        "The {gang} lieutenants have other concerns now. You remain an irritation. A smaller one.",
+        "The {gang} are cooling, V. Good. Keep your hands where they can see them.",
+        "Less noise from the {gang} today. Silence is earned slowly. Continue.",
+    ],
+    "Down1": [
+        "The {gang} barely speak of you now. You learn, V. Slowly, but you learn.",
+        "Only a few of the {gang} still grumble your name. That is the natural state of Night City.",
+        "The {gang} have found other things to hate. Be grateful, and quiet.",
+    ],
+    "Down0": [
+        "The {gang} have let the matter rest. Honour is satisfied, for now. Do not wake it.",
+        "V. The {gang} no longer care about you. This is the best outcome in Westbrook.",
+        "It is finished with the {gang}. A wise merc would keep it that way.",
+    ],
+}
+HEAT["Padre"] = {
+    "Up1": [
+        "Hijo, the {gang} have started asking about you. Small sins get noticed in Heywood. Be careful.",
+        "A word in your ear, V. The {gang} know your name now. Only your name. Keep it that way.",
+        "The {gang} mentioned you after Mass. Nothing serious. Light a candle anyway.",
+    ],
+    "Up2": [
+        "V, the {gang} are angry with you now. Their ranked boys walk my streets with your picture. Go with care.",
+        "Mijo, the {gang} have moved you up their list. Not to the top, but high enough to worry an old man.",
+        "The {gang} have made you their business. In Heywood, that is how trouble is born.",
+    ],
+    "Up3": [
+        "V, I have prayed for men in your position. The {gang} lieutenants want you. Do not test the Lord's patience.",
+        "Hijo, listen. The {gang} are gathering. This is a hunt, and you are the deer. Be smarter than the hunters.",
+        "The {gang} have stopped talking and started loading. I would rather marry you than bury you, V.",
+    ],
+    "Up4": [
+        "Madre de Dios, V. The {gang} leaders want you dead. Not hurt. Dead. Find a church, or a fortress.",
+        "I have heard confessions from men the {gang} hunted like this. Few of them came back to confess again.",
+        "V, this is the worst I have seen. The {gang} have no mercy left for you. Please, hide.",
+    ],
+    "Down3": [
+        "The {gang} leaders have put down their swords, V. The lieutenants still sharpen theirs. Stay humble.",
+        "Thank God, the worst has passed with the {gang}. Do not tempt it back.",
+        "The {gang} have stepped back from the edge. Walk away from it too, hijo.",
+    ],
+    "Down2": [
+        "The {gang} are cooling. A little penance goes a long way in Heywood, V.",
+        "The {gang} lieutenants have gone quiet. Their sergeants still grumble. Let them.",
+        "Things are better with the {gang}, mijo. Not good. Better.",
+    ],
+    "Down1": [
+        "The {gang} barely mention you now. Heywood forgets quickly when you let it.",
+        "Go in peace, V. The {gang} have bigger worries than you this week.",
+        "Only a few of the {gang} still curse your name. That is just Heywood saying hello.",
+    ],
+    "Down0": [
+        "The {gang} have forgiven, or forgotten. Either way, you are free. Do not waste it, hijo.",
+        "Your slate is clean with the {gang}. That is a gift, V. Treat it like one.",
+        "Peace with the {gang}. Come by the church sometime and say thank you. To Him, not me.",
+    ],
+}
+HEAT["Dino"] = {
+    "Up1": [
+        "V, friend. The {gang} have started dropping your name at my bar. Harmless, so far. Just so you know.",
+        "A little birdie from the {gang} mentioned you. Nothing alarming. Keep it classy.",
+        "You're becoming a topic with the {gang}, V. A minor one. Minor is good for business.",
+    ],
+    "Up2": [
+        "The {gang} are less amused with you now, V. Their ranked people are asking around downtown.",
+        "Friendly advice: the {gang} sergeants have your description. Maybe skip the nicer bars for a while.",
+        "V, the {gang} are taking you seriously. That's flattering, and dangerous. Mostly dangerous.",
+    ],
+    "Up3": [
+        "V, the {gang} lieutenants have opened a tab with your name on it. They intend to collect.",
+        "I don't like what I'm hearing. The {gang} are out for you, properly. Watch every door.",
+        "The {gang} have stopped negotiating, V. In my experience that's the last step before something ugly.",
+    ],
+    "Up4": [
+        "V, I'll be blunt for once. The {gang} leadership wants you gone. Not a good week to be you.",
+        "The {gang} are spending serious money on your head. I can't smooth this over with a drink.",
+        "Get out of sight, friend. The {gang} are coming with everything, and I'd hate to lose a client.",
+    ],
+    "Down3": [
+        "The {gang} bosses have stepped back, V. Their lieutenants haven't. A partial victory.",
+        "Some relief: the {gang} have stopped throwing everything at you. Still plenty left, mind.",
+        "The {gang} are reconsidering. Reconsidering is not forgiving, V.",
+    ],
+    "Down2": [
+        "The {gang} are cooling off, V. Good. Let's keep the drinks on ice, not you.",
+        "Better news from the {gang}. Their lieutenants have found other targets. Nothing personal, I'm sure.",
+        "The {gang} have downgraded you, V. From threat to nuisance. Congratulations, in a way.",
+    ],
+    "Down1": [
+        "The {gang} have nearly forgotten you. Nearly. A quiet week does wonders.",
+        "V, the {gang} rarely bring you up anymore. That's how I like my clients: unremarkable.",
+        "Only the odd grumble from the {gang} now. Business as usual.",
+    ],
+    "Down0": [
+        "All square with the {gang}, V. Drinks are on me next time you're downtown.",
+        "The {gang} have closed the book on you. Clean, discreet, profitable. My favourite kind of ending.",
+        "Nobody in the {gang} cares about you now. Enjoy the anonymity, friend.",
+    ],
+}
+HEAT["Capitan"] = {
+    "Up1": [
+        "Soldado, the {gang} know your name. Just your name. Keep your boots clean and it stays that way.",
+        "Report from Santo Domingo: the {gang} have noticed you. Low priority. Stay alert.",
+        "The {gang} are talking about you, V. Talk is cheap. Bullets are not. Remember that.",
+    ],
+    "Up2": [
+        "V, the {gang} have moved you up their target list. Ranked fighters are on patrol. Check your corners.",
+        "The {gang} are organising, soldado. Not an army yet. A squad. Treat it like one.",
+        "Intelligence says the {gang} are irritated with you. Irritated men make mistakes. So do you.",
+    ],
+    "Up3": [
+        "V, the {gang} lieutenants are hunting you. This is a combat situation now. Act like it.",
+        "The {gang} have deployed their officers against you. Pick your ground, or they will pick it for you.",
+        "Soldado, I have seen this before. The {gang} are mobilising. Do not walk into an ambush.",
+    ],
+    "Up4": [
+        "Full alert, V. The {gang} command wants you dead. Fall back to a safe position. That is an order.",
+        "The {gang} are committing everything. This is war, soldado. Survive first, win later.",
+        "I lost good people to odds like these. The {gang} leadership has your name. Do not be a hero.",
+    ],
+    "Down3": [
+        "The {gang} command has stood down. Their officers have not. Hold your position, V.",
+        "Partial ceasefire with the {gang}. Do not drop your guard, soldado.",
+        "The {gang} have pulled back their heavy hitters. The fight is not over.",
+    ],
+    "Down2": [
+        "The {gang} officers have withdrawn. Patrols remain. Keep moving, V.",
+        "Pressure from the {gang} is dropping. Good discipline, soldado.",
+        "The {gang} have scaled back. Stay off their streets a while longer.",
+    ],
+    "Down1": [
+        "The {gang} have almost lost interest. Almost. Maintain discipline, V.",
+        "Low threat from the {gang} now. A few hotheads, nothing more.",
+        "The {gang} are looking elsewhere. Use the quiet to resupply.",
+    ],
+    "Down0": [
+        "Stand down, soldado. The {gang} have dropped it. Santo Domingo is quiet again.",
+        "Mission complete. The {gang} no longer care about you. Rest while you can.",
+        "All clear with the {gang}. Good work, V. Do not make me write a new report.",
+    ],
+}
+HEAT["Hands"] = {
+    "Up1": [
+        "Hands. The {gang} know your name now. Only that. Keep it that way.",
+        "Note: the {gang} mentioned you. Low interest. Stay unremarkable.",
+        "The {gang} are curious about you. Curiosity fades. Let it.",
+    ],
+    "Up2": [
+        "The {gang} are watching you, V. Ranked people, not kids. Change your routes.",
+        "Hands. The {gang} have you on a list. Not the top. Close enough.",
+        "The {gang} sergeants are asking about you in Pacifica. Don't be found easily.",
+    ],
+    "Up3": [
+        "The {gang} lieutenants are on you. Serious. Move carefully.",
+        "Hands. The {gang} want you. Officers, weapons, the works. Don't sleep in the same place twice.",
+        "The {gang} have stopped watching and started hunting. Plan accordingly.",
+    ],
+    "Up4": [
+        "The {gang} leadership wants you dead, V. All of them. Disappear for a while.",
+        "Hands. Worst case. The {gang} are coming with everything. Get out of sight.",
+        "I don't warn people often. The {gang} want your head. This is me warning you.",
+    ],
+    "Down3": [
+        "The {gang} leaders have backed off. Their officers haven't. Stay careful.",
+        "Less pressure from the {gang}. Still pressure. Don't relax.",
+        "The {gang} have pulled their heavy hitters. Use the gap.",
+    ],
+    "Down2": [
+        "The {gang} lieutenants have moved on. Sergeants still look. Stay quiet.",
+        "Hands. The {gang} are cooling. Keep it that way.",
+        "The {gang} have downgraded you. Noted.",
+    ],
+    "Down1": [
+        "The {gang} barely care now. Good.",
+        "Hands. Minimal interest from the {gang}. Stay boring.",
+        "The {gang} have other targets. You're not one of them today.",
+    ],
+    "Down0": [
+        "The {gang} have dropped it. Clean slate. Don't waste it.",
+        "Hands. Nothing from the {gang} about you anymore. That's how I like it.",
+        "All clear with the {gang}. Carry on.",
+    ],
+}
+HEAT["Dakota"] = {
+    "Up1": [
+        "Hey kid. The {gang} have heard of you. Nothing to rev your engine about. Just keep an eye on the mirrors.",
+        "Dakota. The {gang} said your name round a campfire. Doesn't mean much. Yet.",
+        "Word from the road: the {gang} know who you are. Drive normal and they'll forget.",
+    ],
+    "Up2": [
+        "Kid, the {gang} are paying attention now. Their ranked riders are out. Don't go cruising alone.",
+        "The {gang} have got you on their list, V. Not the top. Still a list I wouldn't want to be on.",
+        "Dakota here. The {gang} are getting grumpy about you. Grumpy out here means armed.",
+    ],
+    "Up3": [
+        "V, the {gang} lieutenants are hunting. Real hunting. Keep the tank full and the doors locked.",
+        "Kid, I've seen dust clouds like this before. The {gang} are coming for you. Pick your roads careful.",
+        "The {gang} are mad, V. Properly mad. Don't stop for hitchhikers this week.",
+    ],
+    "Up4": [
+        "V, the {gang} bosses want you buried in the dust. Get off the road and get somewhere safe. Now.",
+        "Kid, this is as bad as it gets. The {gang} are throwing everything at you. Run, and don't look back.",
+        "I've towed what's left of folks the {gang} hated this much. Don't make me tow you.",
+    ],
+    "Down3": [
+        "The {gang} bosses have eased off, kid. Their lieutenants still want a piece. Keep driving.",
+        "A little better with the {gang}. Not much. Stay off the main roads.",
+        "The {gang} stopped going all out on you. Don't push your luck.",
+    ],
+    "Down2": [
+        "The {gang} are cooling, kid. Only the sergeants still grumble.",
+        "Dakota. Things are calmer with the {gang}. Calm like a dust storm passing. Mostly passed.",
+        "The {gang} lieutenants have gone back to their own business. Good.",
+    ],
+    "Down1": [
+        "The {gang} barely mention you now, kid. That's the best you get out here.",
+        "Quiet on the road with the {gang}. Enjoy the drive.",
+        "Only a few of the {gang} still care. Most have moved on.",
+    ],
+    "Down0": [
+        "The {gang} have let it go, kid. Open road. Don't wreck it.",
+        "All clear with the {gang}, V. Come by the garage. Coffee's terrible but free.",
+        "Nobody in the {gang} is looking for you now. Breathe easy, kid.",
+    ],
+}
+HEAT["Rogue"] = {
+    "Up1": [
+        "Rogue. The {gang} know your name. Don't get excited, they know a lot of names.",
+        "Small thing, V. The {gang} noticed you. Keep it small.",
+        "The {gang} are talking about you. Talk is fine. Don't give them a reason to do more.",
+    ],
+    "Up2": [
+        "V. The {gang} are sending ranked people your way. Be smart, or be quick.",
+        "The {gang} have taken an interest. Not a healthy one. Watch your back.",
+        "Rogue. The {gang} are annoyed with you. In this city, annoyed people carry guns.",
+    ],
+    "Up3": [
+        "V, the {gang} lieutenants are hunting you. I've seen legends die like this. Don't join them.",
+        "The {gang} want you, and they've put real people on it. Get your gear in order.",
+        "Rogue. You've got the {gang} riled. If you're going to fight, fight smart. If not, disappear.",
+    ],
+    "Up4": [
+        "V. The {gang} leadership wants you dead. I've watched better mercs than you die this way. Go to ground.",
+        "This is serious, kid. The {gang} are coming with everything. Don't walk into the Afterlife looking for help.",
+        "The {gang} top people have your name. Make your next move count, or make it your last.",
+    ],
+    "Down3": [
+        "The {gang} bosses have stepped back. Don't thank me. Thank luck, and stay careful.",
+        "Less heat from the {gang}. Still enough to burn you.",
+        "Rogue. The {gang} have eased off the throttle. Not off the road.",
+    ],
+    "Down2": [
+        "The {gang} are cooling. Good. Keep your head down.",
+        "Rogue. The {gang} lieutenants have moved on. You're a footnote now.",
+        "The {gang} have bigger problems than you. Keep it that way.",
+    ],
+    "Down1": [
+        "The {gang} barely remember you. That's the merc dream, V.",
+        "Rogue. The {gang} are bored of you. Stay boring.",
+        "Hardly a peep from the {gang}. Enjoy it while it lasts.",
+    ],
+    "Down0": [
+        "The {gang} have let it go. Don't make me watch you start it again.",
+        "Clean slate with the {gang}, V. Rare in this city.",
+        "Rogue. The {gang} are done with you. Lucky.",
+    ],
+}
+for _who in ["Regina", "Wakako", "Padre", "Dino", "Capitan", "Hands", "Dakota", "Rogue"]:
+    for _k in ["Up1", "Up2", "Up3", "Up4", "Down0", "Down1", "Down2", "Down3"]:
+        D["Heat" + _k + _who] = HEAT[_who][_k]
+
 # ---- Living City LC1a: N54 news headlines (James 22:44, 2026-12-06) ----
 # Shown under an "N54 NEWS" header. {merc} is "a merc called V" or "an unidentified merc" (filled in News.reds).
 

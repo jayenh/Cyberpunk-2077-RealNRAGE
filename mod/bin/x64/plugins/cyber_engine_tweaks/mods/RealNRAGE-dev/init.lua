@@ -171,6 +171,10 @@ registerHotkey("rn_dev_fixer_job", "Dev: a fixer passes on a gang's bounty now (
     local d = director(); if d then d:DevLivingCity(3) end
 end)
 
+registerHotkey("rn_dev_heat_text", "Dev: the fixer text for a heat stage change of the angriest faction, now (one stage up, or down from gold)", function()
+    local d = director(); if d then d:DevLivingCity(7) end
+end)
+
 registerHotkey("rn_dev_scene", "Dev: an aftermath scene 20 m ahead (killing, arrest, takeover in turn), with its props", function()
     local d = director(); if d then d:DevLivingCity(4) end
 end)

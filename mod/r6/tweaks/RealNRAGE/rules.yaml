@@ -111,6 +111,11 @@ RealNRAGE.Heat.EnemyCoolNamed: 2
 RealNRAGE.Heat.EnemyCoolOrdinary: 1
 RealNRAGE.Heat.EnemyCoolDowned: 1
 RealNRAGE.Heat.EnemyCoolCapPerMinute: 2
+# Fixer texts when a gang's heat moves to another stage (James 23:03): 1 on, 0 off. A change waits a few game minutes
+# so a run of kills sends one text, and each gang gets at most one stage text per game hour.
+RealNRAGE.Heat.FixerTexts: 1
+RealNRAGE.Heat.FixerTextSettleMinutes: 3.0
+RealNRAGE.Heat.FixerTextGapMinutes: 60.0
 # The same member does not hunt again for this many game minutes after their last hunt began (at normal; half at
 # frequent, double at infrequent).
 RealNRAGE.Hunts.MemberGapGameMinutes: 60
