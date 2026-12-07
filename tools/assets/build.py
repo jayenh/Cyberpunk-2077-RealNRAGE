@@ -1,7 +1,7 @@
 # Writes the mod's asset sources (WolvenKit JSON) into build/json and the matching RealNRAGE.archive.xl into
 # build/. tools/pack.ps1 runs this, then converts and packs with the WolvenKit CLI. Each feature is a module with a
 # build(out_dir, ctx) function returning its part of the .archive.xl as a dict:
-#   {"resource_patch": {our patch file: [game files it patches]}, "journal": [paths], "onscreens": [paths]}
+#   {"resource_patch": {our patch file: [game files it patches]}, "journal": [paths], "onscreens": [(language, path)]}
 # A module that reads base-game files asks ctx.extract(regex) for them: the WolvenKit CLI uncooks them as JSON into
 # build/game (content archives, then ep1 so its versions win) and the folder is returned.
 import importlib
@@ -15,7 +15,7 @@ BUILD = os.path.join(ROOT, "build")
 JSON_OUT = os.path.join(BUILD, "json")
 
 # Feature modules, in tools/assets/. Each is added by its build step.
-FEATURES = ["looks", "anchor"]
+FEATURES = ["looks", "anchor", "journal"]
 
 
 class Context:
@@ -55,12 +55,17 @@ def archive_xl(x):
         lines.append("journal:")
         lines += ["  - %s" % p for p in x["journal"]]
     if x["onscreens"]:
-        # One file as a plain value (the form spike D5 proved); several as a list.
-        if len(x["onscreens"]) == 1:
-            lines += ["localization:", "  onscreens:", "    en-us: %s" % x["onscreens"][0]]
-        else:
-            lines += ["localization:", "  onscreens:", "    en-us:"]
-            lines += ["      - %s" % p for p in x["onscreens"]]
+        # Per language; one file as a plain value (the form spike D5 proved), several as a list.
+        langs = {}
+        for lang, path in x["onscreens"]:
+            langs.setdefault(lang, []).append(path)
+        lines += ["localization:", "  onscreens:"]
+        for lang, paths in langs.items():
+            if len(paths) == 1:
+                lines.append("    %s: %s" % (lang, paths[0]))
+            else:
+                lines.append("    %s:" % lang)
+                lines += ["      - %s" % p for p in paths]
     return "\n".join(lines) + "\n"
 
 

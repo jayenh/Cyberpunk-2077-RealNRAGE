@@ -526,6 +526,7 @@ public class NemesisDirector extends ScriptableSystem {
     // LC3c: a contract kill nobody saw stirs nothing; harming a debtor voids the debt.
     let cleanKill = false;
     if byV {
+      RNJobs.Get(npc.GetGame()).Close(rec.id, true);
       let lcCon = RNLivingCity.Get(npc.GetGame());
       lcCon.DebtVoid(rec.id);
       cleanKill = lcCon.ContractResolve(core, rec, killed, this);
@@ -2866,6 +2867,14 @@ public class NemesisDirector extends ScriptableSystem {
     return this.TrackedRecord(core);
   }
 
+  // V answered a fixer's job in the phone: go after them (Track toggles, so only if not tracked already).
+  public func TrackFromPhone(recId: Int32) -> Void {
+    let rec = RealNRAGESystem.Get(this.GetGameInstance()).FindRecord(recId);
+    if IsDefined(rec) && rec.alive && rec.exposed && !rec.tracked {
+      this.Track(recId);
+    }
+  }
+
   // From the CONTACTS screen: V goes after an exposed member. Only one at a time. False if he can't be tracked.
   public func Track(recId: Int32) -> Bool {
     let core = RealNRAGESystem.Get(this.GetGameInstance());
@@ -3013,6 +3022,13 @@ public class NemesisDirector extends ScriptableSystem {
       mappins.UnregisterMappin(this.m_leadPin);
       this.m_leadPin.value = 0ul;
     }
+    if !IsDefined(lead) {
+      // Nobody tracked any more: a job quest still open went cold (a lead V got was closed when V got them).
+      let jobs = RNJobs.Get(this.GetGameInstance());
+      jobs.Drop(RNJobKind.Bounty());
+      jobs.Drop(RNJobKind.Lead());
+      jobs.Drop(RNJobKind.Contract());
+    }
     if !want {
       return;
     }
@@ -3020,13 +3036,13 @@ public class NemesisDirector extends ScriptableSystem {
     if !IsDefined(h) {
       return;
     }
-    let pin: MappinData;
+    // Journal jobs (Nemesis/Journal.reds): the lead is a minor quest with a quest pin; otherwise the bounty marker.
     // A pin on a fixed spot needs a static mappin definition: the dynamic one only draws when it follows an object
     // (play test 12:29: "Marked on the map" but no pin).
-    pin.mappinType = t"Mappins.DefaultStaticMappin";
-    pin.variant = gamedataMappinVariant.BountyHuntVariant;
-    pin.active = true;
-    pin.visibleThroughWalls = true;
+    let kind = NotEquals(lead.sentBy, n"") ? RNJobKind.Bounty()
+      : (RNLivingCity.Get(this.GetGameInstance()).ContractTarget() == lead.id ? RNJobKind.Contract() : RNJobKind.Lead());
+    let journal = RNJobs.Get(this.GetGameInstance()).Open(kind, lead.id);
+    let pin = RNJobs.Pin(journal);
     let pos = h.Position();
     pos.Z += 2.0;
     this.m_leadPin = mappins.RegisterMappin(pin, pos);
@@ -3042,8 +3058,10 @@ public class NemesisDirector extends ScriptableSystem {
       + FloatToStringPrec(Vector4.Distance(vAt, pos), 0) + " m from V");
     if first {
       core.AddEvent(RNEventKind.LeadSurfaced(), lead.gang, n"", lead.id, 0, lead.rank, h.id);
-      RNNotify(this.GetGameInstance(), RNRules.Title(lead.gang, lead.rank) + " " + lead.Name() + " is holed up at "
-        + this.HideoutText(lead) + ". Marked on your map.");
+      if !journal {
+        RNNotify(this.GetGameInstance(), RNRules.Title(lead.gang, lead.rank) + " " + lead.Name() + " is holed up at "
+          + this.HideoutText(lead) + ". Marked on your map.");
+      }
     }
   }
 
@@ -5178,11 +5196,7 @@ public class NemesisDirector extends ScriptableSystem {
       return false;
     }
     if this.m_rescuePin.value == 0ul {
-      let pin: MappinData;
-      pin.mappinType = t"Mappins.DefaultStaticMappin";
-      pin.variant = gamedataMappinVariant.BountyHuntVariant;
-      pin.active = true;
-      pin.visibleThroughWalls = true;
+      let pin = RNJobs.Pin(RNJobs.Get(this.GetGameInstance()).Open(RNJobKind.Hostage(), c.id));
       let pos = h.Position();
       pos.Z += 2.0;
       this.m_rescuePin = mappins.RegisterMappin(pin, pos);
@@ -5228,7 +5242,9 @@ public class NemesisDirector extends ScriptableSystem {
     for r in core.Records() {
       if r.alive && r.crew && r.IsHostage() && (!IsDefined(captor) || r.captorId == captor.id) {
         core.AddEvent(RNEventKind.Hostage(), r.hostageOf, n"", r.id, r.captorId, IsDefined(captor) ? captor.rank : 0, how);
-        RNNotify(this.GetGameInstance(), how == 2 ? r.Name() + " is free. The money did the talking." : "You got " + r.Name() + " out.");
+        if !RNJobs.Get(this.GetGameInstance()).Close(r.id, true) {
+          RNNotify(this.GetGameInstance(), how == 2 ? r.Name() + " is free. The money did the talking." : "You got " + r.Name() + " out.");
+        }
         r.hostageOf = n"";
         r.captorId = 0;
         r.hostageUntil = 0.0;
@@ -5237,6 +5253,7 @@ public class NemesisDirector extends ScriptableSystem {
   }
 
   private func KillHostage(core: ref<RealNRAGESystem>, c: ref<NemesisRecord>, captor: ref<NemesisRecord>) -> Void {
+    RNJobs.Get(this.GetGameInstance()).Close(c.id, false);
     core.AddEvent(RNEventKind.Hostage(), c.hostageOf, n"", c.id, c.captorId, IsDefined(captor) ? captor.rank : 0, 3);
     let street = RNStreetSystem.Get(this.GetGameInstance());
     street.SendVariant(RNTextKind.HostageDead(), c.captorId, 0, c.hostageOf, c.id);
@@ -5372,7 +5389,9 @@ public class NemesisDirector extends ScriptableSystem {
     rec.bounty = 0;
     GameInstance.GetTransactionSystem(this.GetGameInstance()).GiveMoney(GetPlayer(this.GetGameInstance()), pay, n"money");
     RNLog("bounty: " + RNRules.FactionName(from) + " pay " + ToString(pay) + " for " + rec.Name());
-    RNNotifyGang(this.GetGameInstance(), from, "Paid " + ToString(pay) + " eddies for " + rec.Nick() + ".");
+    if !RNJobs.Get(this.GetGameInstance()).Paid(rec.id) {
+      RNNotifyGang(this.GetGameInstance(), from, "Paid " + ToString(pay) + " eddies for " + rec.Nick() + ".");
+    }
   }
 
   // Settings > Respec V (James 14:21): the game's own free respec (every perk off, points back), plus every attribute

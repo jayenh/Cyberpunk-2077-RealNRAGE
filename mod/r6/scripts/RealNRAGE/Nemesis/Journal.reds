@@ -1,0 +1,360 @@
+module RealNRAGE.Nemesis
+import RealNRAGE.Core.*
+
+// Jobs in the game's own journal and phone (Phase 5, data layer step 6). Data and script together:
+//   data   - realnrage\journal\jobs.journal (tools/assets/journal.py), merged into the game's journal by ArchiveXL: a
+//            minor quest per job type and a "Street work" thread under each fixer, with fixed, name-free lines from
+//            tools/assets/text/<lang>.json (the game cannot change journal text at run time, spike D5).
+//   script - this file switches those entries on and off (JournalManager.ChangeEntryState) and reads V's replies by
+//            polling the choice states once a second (Succeeded = picked; the journal's own callbacks never fire).
+// What this replaces when Settings > Living City > Journal jobs is on: the bounty-style lead pin (now a quest pin), the
+// "holed up at ... Marked on your map" and "Contract taken" notices (now the journal's own new-job toast and tracker),
+// and a fixer's job text pop-up (now a phone message with reply choices). Off: everything as before.
+// Saved: the journal keeps its own states; this system keeps which job each quest is about and where each fixer's
+// thread is, as Int32 only. The pin itself is re-made from the lead's saved hideout on the director's tick.
+
+public abstract class RNJobKind {
+  public static func Bounty() -> Int32 { return 1; }
+  public static func Lead() -> Int32 { return 2; }
+  public static func Contract() -> Int32 { return 3; }
+  public static func Hostage() -> Int32 { return 4; }
+  public static func Count() -> Int32 { return 4; }
+
+  public static func Name(kind: Int32) -> String {
+    switch kind {
+      case 1: return "bounty";
+      case 2: return "lead";
+      case 3: return "contract";
+    }
+    return "hostage";
+  }
+}
+
+public abstract class RNJobRules {
+  // Offers per fixer thread before it starts over (tools/assets/journal.py SLOTS).
+  public static func Slots() -> Int32 { return 6; }
+  public static func PollSeconds() -> Float { return 1.0; }
+
+  public static func QuestPath(kind: Int32) -> String { return "quests/minor_quest/rn_job_" + RNJobKind.Name(kind); }
+  public static func PhasePath(kind: Int32) -> String { return RNJobRules.QuestPath(kind) + "/main"; }
+  public static func ObjectivePath(kind: Int32) -> String { return RNJobRules.PhasePath(kind) + "/go"; }
+
+  // The game's own contact entry for an RNFixer number (1 Regina Jones ... 8 Rogue).
+  public static func Contact(fixer: Int32) -> String {
+    switch fixer {
+      case 1: return "contacts/regina_jones";
+      case 2: return "contacts/wakako_okada";
+      case 3: return "contacts/sebastian_padre_perez";
+      case 4: return "contacts/dino_dinovic";
+      case 5: return "contacts/muamar_el_capitan_reyes";
+      case 6: return "contacts/mr_hands";
+      case 7: return "contacts/dakota_smith";
+    }
+    return "contacts/rogue";
+  }
+
+  public static func Thread(fixer: Int32) -> String { return RNJobRules.Contact(fixer) + "/rn_street_work"; }
+  public static func Entry(fixer: Int32, slot: Int32, part: String) -> String {
+    return RNJobRules.Thread(fixer) + "/s" + ToString(slot) + "_" + part;
+  }
+  public static func Choice(fixer: Int32, slot: Int32, yes: Bool) -> String {
+    return RNJobRules.Entry(fixer, slot, "reply") + "/s" + ToString(slot) + (yes ? "_yes" : "_no");
+  }
+
+  public static func NextSlot(last: Int32) -> Int32 { return last >= RNJobRules.Slots() || last < 1 ? 1 : last + 1; }
+
+  public static func SelfTest() -> Void {
+    let failed = 0;
+    failed += RNRules.Expect("jobs: objective path", Equals(RNJobRules.ObjectivePath(1), "quests/minor_quest/rn_job_bounty/main/go") ? 1 : 0, 1);
+    failed += RNRules.Expect("jobs: choice path", Equals(RNJobRules.Choice(3, 2, true), "contacts/sebastian_padre_perez/rn_street_work/s2_reply/s2_yes") ? 1 : 0, 1);
+    failed += RNRules.Expect("jobs: slots wrap", RNJobRules.NextSlot(6) * 10 + RNJobRules.NextSlot(0), 11);
+    failed += RNRules.Expect("jobs: next slot", RNJobRules.NextSlot(2), 3);
+    if failed == 0 {
+      RNLog("journal jobs self-test passed");
+    }
+  }
+}
+
+public class RNJobs extends ScriptableSystem {
+  // Per job kind (index kind - 1): the record the open quest is about, 0 if none.
+  private persistent let m_open: array<Int32>;
+  // Per fixer (index fixer - 1): last slot used, the slot waiting for V's reply and its lead, the accepted slot
+  // waiting for payment and its lead.
+  private persistent let m_slot: array<Int32>;
+  private persistent let m_waitSlot: array<Int32>;
+  private persistent let m_waitRec: array<Int32>;
+  private persistent let m_jobSlot: array<Int32>;
+  private persistent let m_jobRec: array<Int32>;
+  private let m_polling: Bool;
+
+  public static func Get(game: GameInstance) -> ref<RNJobs> {
+    return GameInstance.GetScriptableSystemsContainer(game).Get(n"RealNRAGE.Nemesis.RNJobs") as RNJobs;
+  }
+
+  public func OnAttach() -> Void {
+    this.Fill();
+  }
+
+  public func OnRestored(saveVersion: Int32, gameVersion: Int32) -> Void {
+    this.Fill();
+    this.Poll();
+  }
+
+  private func Fill() -> Void {
+    while ArraySize(this.m_open) < RNJobKind.Count() {
+      ArrayPush(this.m_open, 0);
+    }
+    while ArraySize(this.m_slot) < 8 {
+      ArrayPush(this.m_slot, 0);
+      ArrayPush(this.m_waitSlot, 0);
+      ArrayPush(this.m_waitRec, 0);
+      ArrayPush(this.m_jobSlot, 0);
+      ArrayPush(this.m_jobRec, 0);
+    }
+  }
+
+  public func On() -> Bool {
+    let lc = RNLivingCity.Get(this.GetGameInstance());
+    return IsDefined(lc) && lc.On(RNLC.JournalJobs());
+  }
+
+  private func J() -> ref<JournalManager> {
+    return GameInstance.GetJournalManager(this.GetGameInstance());
+  }
+
+  private func Set(path: String, cls: String, state: gameJournalEntryState, notify: Bool) -> Void {
+    this.J().ChangeEntryState(path, cls, state, notify ? JournalNotifyOption.Notify : JournalNotifyOption.DoNotNotify);
+  }
+
+  private func State(path: String, cls: String) -> gameJournalEntryState {
+    let e = this.J().GetEntryByString(path, cls);
+    return IsDefined(e) ? this.J().GetEntryState(e) : gameJournalEntryState.Undefined;
+  }
+
+  // Whether the journal patch is there at all (ArchiveXL and RealNRAGE.archive installed).
+  public func Loaded() -> Bool {
+    return IsDefined(this.J().GetEntryByString(RNJobRules.QuestPath(1), "gameJournalQuest"));
+  }
+
+  // ---- job quests ----
+
+  // The quest for a job of this kind about record recId is open and tracked. False when journal jobs are off or
+  // missing: the caller then does it the old way (bounty pin, notice).
+  public func Open(kind: Int32, recId: Int32) -> Bool {
+    this.Fill();
+    if !this.On() || !this.Loaded() {
+      return false;
+    }
+    let i = kind - 1;
+    let obj = RNJobRules.ObjectivePath(kind);
+    if this.m_open[i] == recId && Equals(this.State(obj, "gameJournalQuestObjective"), gameJournalEntryState.Active) {
+      return true;
+    }
+    // A quest that ran before starts over.
+    if NotEquals(this.State(RNJobRules.QuestPath(kind), "gameJournalQuest"), gameJournalEntryState.Inactive) {
+      this.Quiet(kind);
+    }
+    this.Set(RNJobRules.QuestPath(kind), "gameJournalQuest", gameJournalEntryState.Active, true);
+    this.Set(RNJobRules.PhasePath(kind), "gameJournalQuestPhase", gameJournalEntryState.Active, false);
+    this.Set(obj, "gameJournalQuestObjective", gameJournalEntryState.Active, true);
+    let e = this.J().GetEntryByString(obj, "gameJournalQuestObjective");
+    if IsDefined(e) {
+      this.J().TrackEntry(e);
+    }
+    this.m_open[i] = recId;
+    RNLog("journal: " + RNJobKind.Name(kind) + " job open for #" + ToString(recId));
+    return true;
+  }
+
+  public func IsOpen(kind: Int32) -> Bool {
+    this.Fill();
+    return this.m_open[kind - 1] != 0;
+  }
+
+  // The job about recId is over: done (V got them) or failed. Quests about anyone else are left alone. True if one
+  // was open (the journal's own toast then says so).
+  public func Close(recId: Int32, done: Bool) -> Bool {
+    this.Fill();
+    let closed = false;
+    let kind = 1;
+    while kind <= RNJobKind.Count() {
+      if recId != 0 && this.m_open[kind - 1] == recId {
+        let s = done ? gameJournalEntryState.Succeeded : gameJournalEntryState.Failed;
+        this.Set(RNJobRules.ObjectivePath(kind), "gameJournalQuestObjective", s, true);
+        this.Set(RNJobRules.PhasePath(kind), "gameJournalQuestPhase", s, false);
+        this.Set(RNJobRules.QuestPath(kind), "gameJournalQuest", s, true);
+        this.m_open[kind - 1] = 0;
+        closed = true;
+        RNLog("journal: " + RNJobKind.Name(kind) + " job " + (done ? "done" : "failed"));
+      }
+      kind += 1;
+    }
+    return closed;
+  }
+
+  // V stopped going after them (untracked, or the lead went cold): the quest goes away without a fuss.
+  public func Drop(kind: Int32) -> Void {
+    this.Fill();
+    if this.m_open[kind - 1] != 0 {
+      this.Quiet(kind);
+      this.m_open[kind - 1] = 0;
+      RNLog("journal: " + RNJobKind.Name(kind) + " job dropped");
+    }
+  }
+
+  private func Quiet(kind: Int32) -> Void {
+    this.Set(RNJobRules.ObjectivePath(kind), "gameJournalQuestObjective", gameJournalEntryState.Inactive, false);
+    this.Set(RNJobRules.PhasePath(kind), "gameJournalQuestPhase", gameJournalEntryState.Inactive, false);
+    this.Set(RNJobRules.QuestPath(kind), "gameJournalQuest", gameJournalEntryState.Inactive, false);
+  }
+
+  // A pin for a job: quest-style with journal jobs on, the bounty marker otherwise.
+  public static func Pin(journal: Bool) -> MappinData {
+    let pin: MappinData;
+    if journal {
+      pin.mappinType = t"Mappins.QuestStaticMappinDefinition";
+      pin.variant = gamedataMappinVariant.DefaultQuestVariant;
+    } else {
+      pin.mappinType = t"Mappins.DefaultStaticMappin";
+      pin.variant = gamedataMappinVariant.BountyHuntVariant;
+    }
+    pin.active = true;
+    pin.visibleThroughWalls = true;
+    return pin;
+  }
+
+  // ---- fixer threads ----
+
+  // A fixer the player has met (their contact is open in the phone): the district's own, else Regina Jones; 0 if
+  // neither, so nobody turns up in the phone before the story brings them in.
+  private func Fixer(want: Int32) -> Int32 {
+    if Equals(this.State(RNJobRules.Contact(want), "gameJournalContact"), gameJournalEntryState.Active) {
+      return want;
+    }
+    if Equals(this.State(RNJobRules.Contact(1), "gameJournalContact"), gameJournalEntryState.Active) {
+      return 1;
+    }
+    return 0;
+  }
+
+  // A gang's bounty passed on by a fixer as a phone message V can answer. False: send it the old way.
+  public func Offer(want: Int32, recId: Int32) -> Bool {
+    this.Fill();
+    if !this.On() || !this.Loaded() {
+      return false;
+    }
+    let f = this.Fixer(want);
+    if f == 0 {
+      return false;
+    }
+    let i = f - 1;
+    // An offer still unanswered is withdrawn: its reply options go.
+    if this.m_waitSlot[i] != 0 {
+      this.Set(RNJobRules.Entry(f, this.m_waitSlot[i], "reply"), "gameJournalPhoneChoiceGroup", gameJournalEntryState.Inactive, false);
+      this.m_waitSlot[i] = 0;
+    }
+    let slot = RNJobRules.NextSlot(this.m_slot[i]);
+    if slot == 1 && this.m_slot[i] != 0 {
+      this.Reset(f);
+    }
+    if NotEquals(this.State(RNJobRules.Thread(f), "gameJournalPhoneConversation"), gameJournalEntryState.Active) {
+      this.Set(RNJobRules.Thread(f), "gameJournalPhoneConversation", gameJournalEntryState.Active, false);
+    }
+    this.Set(RNJobRules.Entry(f, slot, "offer"), "gameJournalPhoneMessage", gameJournalEntryState.Active, true);
+    this.Set(RNJobRules.Entry(f, slot, "reply"), "gameJournalPhoneChoiceGroup", gameJournalEntryState.Active, false);
+    this.Set(RNJobRules.Choice(f, slot, true), "gameJournalPhoneChoiceEntry", gameJournalEntryState.Active, false);
+    this.Set(RNJobRules.Choice(f, slot, false), "gameJournalPhoneChoiceEntry", gameJournalEntryState.Active, false);
+    this.m_slot[i] = slot;
+    this.m_waitSlot[i] = slot;
+    this.m_waitRec[i] = recId;
+    RNLog("journal: " + RNFixer.Name(f) + " offers #" + ToString(recId) + " in slot " + ToString(slot));
+    this.Poll();
+    return true;
+  }
+
+  // A thread that ran through every offer is cleared and starts again.
+  private func Reset(f: Int32) -> Void {
+    let s = 1;
+    while s <= RNJobRules.Slots() {
+      for part in ["offer", "ok", "pass", "paid"] {
+        this.Set(RNJobRules.Entry(f, s, part), "gameJournalPhoneMessage", gameJournalEntryState.Inactive, false);
+      }
+      this.Set(RNJobRules.Choice(f, s, true), "gameJournalPhoneChoiceEntry", gameJournalEntryState.Inactive, false);
+      this.Set(RNJobRules.Choice(f, s, false), "gameJournalPhoneChoiceEntry", gameJournalEntryState.Inactive, false);
+      this.Set(RNJobRules.Entry(f, s, "reply"), "gameJournalPhoneChoiceGroup", gameJournalEntryState.Inactive, false);
+      s += 1;
+    }
+  }
+
+  private func Poll() -> Void {
+    if this.m_polling {
+      return;
+    }
+    let any = false;
+    for w in this.m_waitSlot {
+      if w != 0 {
+        any = true;
+      }
+    }
+    if !any {
+      return;
+    }
+    this.m_polling = true;
+    let cb = new RNJobsPoll();
+    cb.jobs = this;
+    GameInstance.GetDelaySystem(this.GetGameInstance()).DelayCallback(cb, RNJobRules.PollSeconds(), false);
+  }
+
+  // Once a second while an offer waits: V's tap on a reply sets that choice Succeeded.
+  public func Check() -> Void {
+    this.m_polling = false;
+    let f = 1;
+    while f <= 8 {
+      let i = f - 1;
+      let slot = this.m_waitSlot[i];
+      if slot != 0 {
+        if Equals(this.State(RNJobRules.Choice(f, slot, true), "gameJournalPhoneChoiceEntry"), gameJournalEntryState.Succeeded) {
+          this.m_waitSlot[i] = 0;
+          this.Set(RNJobRules.Entry(f, slot, "ok"), "gameJournalPhoneMessage", gameJournalEntryState.Active, true);
+          this.m_jobSlot[i] = slot;
+          this.m_jobRec[i] = this.m_waitRec[i];
+          RNLog("journal: V took " + RNFixer.Name(f) + "'s job");
+          NemesisDirector.Get(this.GetGameInstance()).TrackFromPhone(this.m_waitRec[i]);
+        } else if Equals(this.State(RNJobRules.Choice(f, slot, false), "gameJournalPhoneChoiceEntry"), gameJournalEntryState.Succeeded) {
+          this.m_waitSlot[i] = 0;
+          this.Set(RNJobRules.Entry(f, slot, "pass"), "gameJournalPhoneMessage", gameJournalEntryState.Active, true);
+          RNLog("journal: V passed on " + RNFixer.Name(f) + "'s job");
+        }
+      }
+      f += 1;
+    }
+    this.Poll();
+  }
+
+  // The gang paid for the job a fixer passed on: the fixer says so in the thread. True if one did.
+  public func Paid(recId: Int32) -> Bool {
+    this.Fill();
+    let f = 1;
+    while f <= 8 {
+      let i = f - 1;
+      if recId != 0 && this.m_jobRec[i] == recId {
+        this.Set(RNJobRules.Entry(f, this.m_jobSlot[i], "paid"), "gameJournalPhoneMessage", gameJournalEntryState.Active, true);
+        this.m_jobRec[i] = 0;
+        this.m_jobSlot[i] = 0;
+        return true;
+      }
+      f += 1;
+    }
+    return false;
+  }
+}
+
+public class RNJobsPoll extends DelayCallback {
+  public let jobs: wref<RNJobs>;
+
+  public func Call() -> Void {
+    if IsDefined(this.jobs) {
+      this.jobs.Check();
+    }
+  }
+}

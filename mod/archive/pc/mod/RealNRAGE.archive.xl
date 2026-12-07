@@ -41,3 +41,8 @@ resource:
       - ep1\characters\entities\gang\gang__voodoo_wa.ent
     realnrage\looks\ep1_gang__ep1_wraith_ma.ent:
       - ep1\characters\entities\gang\gang__ep1_wraith_ma.ent
+journal:
+  - realnrage\journal\jobs.journal
+localization:
+  onscreens:
+    en-us: realnrage\localization\en-us.json

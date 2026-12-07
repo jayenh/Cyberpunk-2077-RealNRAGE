@@ -1,5 +1,7 @@
 module RealNRAGE.Core
 
+import RealNRAGE.Nemesis.*
+
 // Phase 2: how the street sees V. District standing per faction, truces, the people V knows (vendors), and the
 // texts V gets. Saved in the game save like the nemesis records (persistent fields, no Strings: text is built
 // from templates when shown). Game events reach it through Nemesis/Director.reds and the hooks.
@@ -1033,9 +1035,11 @@ public class RNStreetSystem extends ScriptableSystem {
   // ---- texts ----
 
   // A gang's job for V, passed on by the fixer of the district V is in.
+  // With Journal jobs on, the fixer's phone thread carries it (Nemesis/Journal.reds); the text is still kept here.
   public func SendFixerJob(recId: Int32, gang: CName) -> Void {
     let who = RNFixer.For(RNStreetSystem.DistrictName(this.CurrentDistrict()));
-    this.SendVariant(RNTextKind.FixerJob(), recId, 0, gang, who * 1000 + RandRange(0, 1000));
+    let phoned = RNJobs.Get(this.GetGameInstance()).Offer(who, recId);
+    this.SendVariant(RNTextKind.FixerJob(), recId, 0, gang, who * 1000 + RandRange(0, 1000), phoned);
   }
 
   public func Send(kind: Int32, recId: Int32, personId: Int32, gang: CName) -> Void {
@@ -1043,7 +1047,8 @@ public class RNStreetSystem extends ScriptableSystem {
   }
 
   // variant picks the wording; a few kinds use it for an id instead (RNTextKind.Hostage: the crew member).
-  public func SendVariant(kind: Int32, recId: Int32, personId: Int32, gang: CName, variant: Int32) -> Void {
+  // quiet: kept in CONTACTS but no pop-up (the phone already showed it).
+  public func SendVariant(kind: Int32, recId: Int32, personId: Int32, gang: CName, variant: Int32, opt quiet: Bool) -> Void {
     let t = new RNText();
     t.kind = kind;
     t.recId = recId;
@@ -1058,6 +1063,9 @@ public class RNStreetSystem extends ScriptableSystem {
     let line = this.TextLine(t);
     if NotEquals(line, "") {
       RealNRAGESystem.Get(this.GetGameInstance()).AddEvent(RNEventKind.Message(), gang, n"", recId, personId, t.variant, kind);
+      if quiet {
+        return;
+      }
       if RNTextKind.FromFaction(kind) && NotEquals(gang, n"") {
         RNNotify(this.GetGameInstance(), RNRules.FactionName(gang) + ":\nText: " + line);
       } else {
