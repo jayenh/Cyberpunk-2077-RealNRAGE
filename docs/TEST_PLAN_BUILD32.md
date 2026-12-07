@@ -225,6 +225,9 @@ game folder. The previous install is in `_RealNRAGE_old\`.
    key `rn_dev_heat_text` (unbound; bind it in the CET overlay) sends one now for the angriest faction.
    Regina stands in for any fixer not yet in V's phone: the log says `(standing in for Padre)` and some of her
    lines say so ("not my usual crowd"). Several stand-in texts in a row never repeat one of her last 3 lines.
+13. Laying low (James 23:14): leave a gang with some heat alone for 12 game hours, then sleep or skip 12 hours more.
+   Log: `heat: <gang> X% -> Y% (laying low)` lines only at stage changes, so check GANGS: at Normal it drops 1% every
+   6 game hours on their turf and 2% elsewhere. Start-up log `Normal 500: ... 10% to 0 laying low in 30 game hours`.
 
 ## 7. Languages and line tidy-up (step 7)
 

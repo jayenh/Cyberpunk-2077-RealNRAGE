@@ -25,9 +25,10 @@ public abstract class RNHeatRules {
     return had ? heat >= RNHeatRules.ContractEndsAt() : heat >= RNHeatRules.ContractAt();
   }
 
-  // Lay low: per world turn with no harm done to them, heat drains this much (double away from their turf).
+  // Lay low: per 6-hour world turn with no harm done to them for 12 game hours, heat drains this many points (each
+  // CoolUnits of the bar), double away from their turf. Doubled from 1 / 2 (James 23:14).
   public static func CoolPerTurn(onTheirTurf: Bool) -> Int32 {
-    return onTheirTurf ? 1 : 2;
+    return onTheirTurf ? Max(0, RNData.Int("Heat.LayLowOnTurf", 2)) : Max(0, RNData.Int("Heat.LayLowOffTurf", 4));
   }
   // Heat gained is slowed by this: halved, rounded up, so a small gain still counts (a negative or zero stays as is).
   public static func Slow(n: Int32) -> Int32 {
@@ -141,8 +142,9 @@ public abstract class RNHeatRules {
     let size = RNHeatRules.BarSize(pace);
     let u = RNHeatRules.UnitsPerPoint(size);
     let c = RNHeatRules.CoolUnits(pace);
-    // Laying low off their turf from stage 2 (10%) to 0: steps of 2 points, 6 game hours each.
-    let steps = (RNStreetRules.HeatPct(10) + 2 * c - 1) / (2 * c);
+    // Laying low off their turf from stage 2 (10%) to 0: steps of CoolPerTurn(false) points, 6 game hours each.
+    let per = Max(1, RNHeatRules.CoolPerTurn(false) * c);
+    let steps = (RNStreetRules.HeatPct(10) + per - 1) / per;
     return name + " " + ToString(size) + ": gain " + FloatToStringPrec(Cast<Float>(u) / 10.0, 1) + "% a point ("
       + FloatToStringPrec(RNHeatRules.Slowdown(size), 1) + "x slower than the old bar), cooling "
       + FloatToStringPrec(Cast<Float>(c) / 10.0, 1) + "% a point (" + FloatToStringPrec(10.0 / Cast<Float>(c), 1)
@@ -164,6 +166,8 @@ public abstract class RNHeatRules {
     if RNStreetRules.StageThreshold(2) != 100 || RNStreetRules.HeatPct(90) != 900 { failed += 1; }
     if RNHeatRules.HasContract(899, false) || !RNHeatRules.HasContract(900, false) { failed += 1; }
     if !RNHeatRules.HasContract(700, true) || RNHeatRules.HasContract(699, true) { failed += 1; }
+    // Laying low away from their turf is twice as quick as on it.
+    if RNHeatRules.CoolPerTurn(false) != 2 * RNHeatRules.CoolPerTurn(true) { failed += 1; }
     if RNHeatRules.CoolFear(3, 4) != 0 || RNHeatRules.CoolRespect(-3, 4) != 0 || RNHeatRules.CoolRespect(20, 4) != 20 { failed += 1; }
     if RNHeatRules.TrimToCap(2, 0, 2) != 2 || RNHeatRules.TrimToCap(2, 1, 2) != 1 || RNHeatRules.TrimToCap(1, 2, 2) != 0 || RNHeatRules.TrimToCap(1, 5, 2) != 0 { failed += 1; }
     if RNHeatRules.SitDownTarget(950) != 450 || RNHeatRules.SitDownTarget(300) != 100 || RNHeatRules.SitDownTarget(50) != 0 { failed += 1; }

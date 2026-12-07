@@ -313,9 +313,10 @@ take 5x / 10x as many points at normal / slow. A sit-down drops a stage at every
 Cooling has its own softer scale (`RNHeatRules.CoolUnits`, rules `Heat.CoolFast` 10 / `CoolNormal` 5 / `CoolSlow` 3
 units per point): 1x / 2x / about 3.3x slower than the old system, so heat is slow to build but never takes all day to
 shed. It covers every way down (`RNStreetSystem.Cool`: laying low, work for them, giving someone up, sending a
-defector home). Laying low: per 6-game-hour turn after 12 quiet game hours, 1 point on their turf, 2 elsewhere (fast
-1% / 2%, normal 0.5% / 1%, slow 0.3% / 0.6%). Stage 2 (10%) to 0 off their turf: fast 30, normal 60, slow 102 game
-hours (about 4, 7.5 and 13 hours of real play), plus the 12 quiet hours.
+defector home). Laying low: per 6-game-hour turn after 12 quiet game hours, 2 points on their turf, 4 elsewhere
+(doubled from 1 / 2, James 2026-12-07 23:14; `Heat.LayLowOnTurf` / `LayLowOffTurf`): fast 2% / 4%, normal 1% / 2%,
+slow 0.6% / 1.2% a turn. Gold (70%) to grey at normal: about 15 game days on their turf, 7.5 elsewhere. Sleeping and
+skipped time count: the world tick catches up missed hours, up to 24 a tick.
 `RNHeatRules.SelfTest` checks the 1x / 5x / 10x gain ratios and that cooling is never slower than gains; the start-up
 log prints one line per speed with both.
 
