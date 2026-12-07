@@ -191,6 +191,17 @@ public class RNTalk extends IScriptable {
     return TDBID.None();
   }
 
+  // The name to put on a subtitle: the character's own name, resolved (the NPC's raw display name is an unresolved key,
+  // "LocKey#47307" in the 10:30 log), else their shop's.
+  public static func SpeakerName(npc: ref<ScriptedPuppet>, vendor: TweakDBID) -> String {
+    let rec = TweakDBInterface.GetCharacterRecord(npc.GetRecordID());
+    let shown = IsDefined(rec) ? GetLocalizedTextByKey(rec.DisplayName()) : "";
+    if NotEquals(shown, "") && !StrBeginsWith(shown, "LocKey#") {
+      return shown;
+    }
+    return RNTalk.VendorName(vendor);
+  }
+
   public static func VendorName(vendorID: TweakDBID) -> String {
     let r = TweakDBInterface.GetVendorRecord(vendorID);
     if IsDefined(r) {
@@ -321,7 +332,16 @@ public class RNTalk extends IScriptable {
     if !IsDefined(core) || !IsDefined(street) || !IsDefined(this.m_director) {
       return "";
     }
-    let p = street.Visit(vendorID, charID, own);
+    // Only a stranger counts as a visit; someone already known is looked up (looking at a stall is not shopping).
+    let p: ref<RNPerson>;
+    for x in street.People() {
+      if x.vendorID == vendorID {
+        p = x;
+      }
+    }
+    if !IsDefined(p) {
+      p = street.Visit(vendorID, charID, own);
+    }
     if !IsDefined(p) {
       return "";
     }
@@ -892,6 +912,9 @@ public class RNTalkPrompt extends IScriptable {
     }
     this.m_target = npc;
     this.m_vendor = RNTalk.VendorOf(npc);
+    // They speak first (James 10:33): the interaction-layer hooks never fired for vendors (no "talk: vendor layer" in
+    // any log), so the greeting comes from here, when V steps up to a vendor.
+    this.Greet(npc);
     // In the game's control hints on the right, not the choice box: a vendor in a conversation (Claire at the
     // Afterlife, 13:10) runs it through a scene, and the game's F only ever reaches the scene's own lines.
     this.Hint(true);
@@ -982,8 +1005,7 @@ public class RNTalkPrompt extends IScriptable {
     answer.prompt = this;
     answer.speaker = npc;
     // The person's own name (CLAIRE), not their shop's (AFTERLIFE); the shop if they have none.
-    let own = npc.GetDisplayName();
-    answer.speakerName = NotEquals(own, "") ? own : RNTalk.VendorName(vendor);
+    answer.speakerName = RNTalk.SpeakerName(npc, vendor);
     answer.text = r.reply;
     let delay = MinF(asked, RNTalkRules.ReplyDelay());
     GameInstance.GetDelaySystem(this.m_game).DelayCallback(answer, delay, false);
@@ -1000,10 +1022,8 @@ public class RNTalkPrompt extends IScriptable {
     if StrLen(text) == 0 {
       return;
     }
-    let own = npc.GetDisplayName();
     this.m_lineSeq += 1ul;
-    let secs = RNSubtitle.Say(this.m_game, npc, NotEquals(own, "") ? own : RNTalk.VendorName(vendor), text, 7700120000ul + this.m_lineSeq);
-    this.m_busyUntil = this.Now() + secs;
+    RNSubtitle.Say(this.m_game, npc, RNTalk.SpeakerName(npc, vendor), text, 7700120000ul + this.m_lineSeq);
     RNLog("talk: greeting from " + RNTalk.VendorName(vendor));
   }
 

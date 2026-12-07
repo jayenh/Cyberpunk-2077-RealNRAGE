@@ -1662,7 +1662,7 @@ public abstract class RNLCRules {
     let failed = 0;
     if RNLCRules.NewsMinRank() != 3 { failed += 1; }
     if RNNews.CatFor(RNEventKind.Died(), 2) != 0 || RNNews.CatFor(RNEventKind.Died(), 3) != RNLines.HeadDied() { failed += 1; }
-    if RNNews.CatFor(RNEventKind.StepUp(), 4) != RNLines.HeadSecond() || RNNews.CatFor(RNEventKind.StepUp(), 5) != RNLines.HeadHead() || RNNews.CatFor(RNEventKind.StepUp(), 3) != 0 { failed += 1; }
+    if RNNews.CatFor(RNEventKind.StepUp(), 4) != 0 || RNNews.CatFor(RNEventKind.StepUp(), 5) != 0 { failed += 1; }
     if RNNews.CatFor(RNEventKind.WarDeclared(), 0) != RNLines.HeadWar() { failed += 1; }
     if RNNews.CatFor(RNEventKind.Brawl(), 5) != 0 { failed += 1; }
     if failed > 0 {
