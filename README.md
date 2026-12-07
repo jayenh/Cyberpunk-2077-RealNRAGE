@@ -9,21 +9,26 @@ It is a ground-up rewrite, for Night City, of the design of the owner's RDR2 mod
 content is taken from the RDR2 mod or the mods it was built from** (enRAGE, RealNPCs): only the ideas carry over.
 See [docs/PLAN.md](docs/PLAN.md).
 
+> [!IMPORTANT]
+> **Requirements:** Cyberpunk 2077 **2.5** on PC, plus **RED4ext**, **redscript 0.5.32** (not 1.0.x), **Codeware**,
+> **TweakXL** and **ArchiveXL**. Cyber Engine Tweaks is optional. Without them the mod will not load, or loses features: see
+> **[Requirements](#requirements)** for the tested versions and download links before you install.
+
 > **Early development: expect rough edges.** RealNRAGE is playable for testing, but it is a work in progress and not
 > yet released. Systems may not always behave the way they are described, some features are untested in the full game
 > (the tables below say which), and bugs, odd spawns and the occasional crash are to be expected. Please back up your
 > saves before you play. If something goes wrong, open an issue and attach the two log files named under
 > [Reporting a problem](#reporting-a-problem). Reports from other players make this better.
 
-**Contents:** [Latest changes](#latest-changes) · [Features](#features) · [Requirements](#requirements) ·
+**Contents:** [Requirements](#requirements) · [Latest changes](#latest-changes) · [Features](#features) ·
 [Installation](#installation) · [Playing](#playing) · [Settings](#settings) · [Developer keys](#developer-keys-cyber-engine-tweaks) ·
 [Status](#status) · [Layout](#layout)
 
 ## Latest changes
 
-The newest builds, newest first. **Needs testing** means built and checked by the compiler but not yet confirmed in game. Every build since the start is in [CHANGELOG.md](CHANGELOG.md).
+The last five builds on GitHub, newest first (Build 32 goes out with the next push). **State**: **Working** means seen working in a play test; **Needs testing** means built and checked by the compiler but not yet confirmed in game. Every earlier build is in **[CHANGELOG.md](CHANGELOG.md)**.
 
-### Build 32 (data layer, not yet released): the game's own assets do the work
+### Build 32 (next push, not yet on GitHub): the game's own assets do the work
 
 | Feature | State |
 | --- | --- |
@@ -45,10 +50,18 @@ The newest builds, newest first. **Needs testing** means built and checked by th
 | **News from vendors is free**; only information (a lead) costs | Needs testing |
 | **Heat in the log**: every change of a gang's heat is a `heat:` line, with the reason and any stage change | Needs testing |
 | **From a friend's play test**: killing ordinary gangers adds a little heat (capped per minute); a lead's hideout no longer moves when you track them again, and they turn up even if you tracked them close by; gang traffic only attacks on sight at heat stage 2 or with a contract; a lead pushed out by the 8-lead limit is announced; the log says why no hunt started | Needs testing |
+| **Questioning on the 5 key**: on a downed ganger, tap 5 to Interrogate (was Ask) and hold 5 to Jack in, so F is left for looting. Keyboard only for now | Needs testing |
+| **Loot straight away**: the loot prompt shows at once on a downed ganger, next to the questioning hints | Needs testing |
+| **Fixer offers**: one fixer job at a time; an unanswered offer lapses after 4 game hours; 90 game minutes between offers, 3 a game day at most, and a fixer rests 3 game hours after a job (`Jobs.*` in rules.yaml) | Needs testing |
+| **Gang traffic drives like traffic**: gang cars and bikes join the game's own traffic lanes instead of driving their own route; they come more often (a roll every 90 seconds at 60%) and closer (from 40 m, out of sight) | Needs testing |
+| **Hitting gang traffic starts a fight**: any hit by V on a gang vehicle or its riders (a blade or a fist included) makes them hostile; so does ramming them twice within 15 seconds | Needs testing |
+| **Enemy cooling**: downing a gang's member cools the gangs at war with them by 0.5% (1% for a named member killed) at Normal, at most 1% per gang a minute (`Heat.EnemyCool*`) | Needs testing |
+| **Ordinary kills add a little more heat**: the cap is now 1% per gang a minute at Normal (was 0.8%) | Needs testing |
+| **Civilian bikes in traffic**: now and then a plain bike with a civilian rider joins the game's own traffic out of sight (at most 3 near V; `Traffic.CivBike*`, `CivBikes: 0` off) | Needs testing |
 
 Test plan: [docs/TEST_PLAN_BUILD32.md](docs/TEST_PLAN_BUILD32.md). Languages: [docs/LOCALIZATION.md](docs/LOCALIZATION.md). Details: [docs/PHASE5.md](docs/PHASE5.md).
 
-### Build 31 (Living City, not yet released): the city reacts
+### Build 31 (2026-12-07): Living City, the city reacts
 
 | Feature | State |
 | --- | --- |
@@ -71,6 +84,12 @@ Test plan: [docs/TEST_PLAN_BUILD32.md](docs/TEST_PLAN_BUILD32.md). Languages: [d
 
 Details and decisions: [docs/LIVING_CITY.md](docs/LIVING_CITY.md). Every part has a switch in CONTACTS > Settings > Living City switches.
 
+### Build 30 (2026-12-07): nobody stands on the road
+
+| Feature | State |
+| --- | --- |
+| **Gang members no longer spawn on roads**: hunts, street groups, clashes and camps pick spots off the traffic lanes, and anyone who gets out of a gang car onto the road walks to the pavement | Needs testing |
+
 ### Build 30 (2026-12-06): faster ticks, smaller saves, dead code removed
 
 | Feature | State |
@@ -80,116 +99,13 @@ Details and decisions: [docs/LIVING_CITY.md](docs/LIVING_CITY.md). Every part ha
 | **Unused code removed** (left over from earlier builds); nothing you can see should change | Working |
 | **Rules self-test fixed**: one check still used the old 0 to 100 heat scale from before Build 28 and logged `1 FAILED` at start-up; the game itself was unaffected | Needs testing |
 
-### Build 30 (2026-12-07): nobody stands on the road
-
-| Feature | State |
-| --- | --- |
-| **Gang members no longer spawn on roads**: hunts, street groups, clashes and camps pick spots off the traffic lanes, and anyone who gets out of a gang car onto the road walks to the pavement | Needs testing |
-
 ### Build 29 (2026-12-06): hunts stay out of apartments
 
 | Feature | State |
 | --- | --- |
 | **No hunt starts while V is in an apartment**: the default Megabuilding apartment was not seen as safe (the game calls it a public zone), so a hunt spawned at the door. The mod now also uses the game's own safe-interior check | Needs testing |
 
-### Build 28 (2026-12-06): fixers pass on gang jobs, heat speed, vendor voices
-
-| Feature | State |
-| --- | --- |
-| **Fixers pass on gang jobs**: when you hurt a gang's enemy, the gang's lead and reward reach you as a text from the fixer of the district you're in (Regina Jones, Wakako Okada, Padre, Dino Dinovic, El Capitan, Mr. Hands, Dakota Smith; Rogue elsewhere), each in their own voice | Needs testing |
-| **Heat speed setting** (CONTACTS > Settings): fast, normal or slow. The heat bar and its percentages never change and your heat stays at the same percentage when you switch; the setting only changes how big each gain and each cooling step is (a bar of 100, 500 or 1000 points; sizes in `rules.yaml` as `Heat.BarFast`, `BarNormal`, `BarSlow`). Stages sit at 10, 25, 45 and 70 percent, a contract at 90. GANGS and the sit-down text show percentages (GANGS to a tenth, so a slow bar still shows each change). Every gain and cooling step goes through the speed once: fast is the old 1-100 system, normal 5x slower, slow 10x slower; cooling has its own softer scale (`Heat.CoolFast/CoolNormal/CoolSlow`: 1x, 2x and about 3.3x slower); the start-up log prints this per speed and a self-test checks it | Working |
-
-### Build 27 (2026-12-06): calmer hunts, safer interrogation, tidier leads
-
-| Feature | State |
-| --- | --- |
-| **Nothing is sent after V during a dialogue, a scene or a shop visit**, nor for 30 seconds after (no hunts, camps or street groups; crew only comes with a hunt) | Needs testing |
-| **Hit no longer scares a downed ganger**: they have almost no health, so a fist, bat or bullet could end the talk. Fear comes from aiming and chrome only, and the panel says not to shoot | Needs testing |
-| **Spawns must be reachable on foot**: a spawned person is placed only where a short walk leads to the spawn spot (no overhangs beside bridges); street clashes check the walk to V too | Needs testing |
-| **Leads**: at most 8 open leads (the oldest unfollowed one drops), an unfollowed lead goes cold after 24 game hours, and a faction offers at most one lead per game hour (`Leads.Max`, `Leads.ExpireGameHours`) | Needs testing |
-| **Fixer offers**: one fixer job at a time; an unanswered offer lapses after 4 game hours; 90 game minutes between offers, 3 a game day at most, and a fixer rests 3 game hours after a job (`Jobs.*` in rules.yaml) | Needs testing |
-| **Enemy cooling**: downing a gang's member cools the gangs at war with them by 0.5% (1% for a named member killed) at Normal, at most 1% per gang a minute (`Heat.EnemyCool*`) | Needs testing |
-| **Civilian bikes in traffic**: now and then a plain bike with a civilian rider joins the game's own traffic out of sight (at most 3 near V; `Traffic.CivBike*`, `CivBikes: 0` off) | Needs testing |
-| **Viktor, Claire, Misty and Yoko speak in their own voices for everything**: first meeting, refusals, prices, news, leads, memories of V. Their lines are used only by them (about 300 lines) | Needs testing |
-| **Vendor talk has Night City flavour**: street vendors and every other line pool use slang (choom, preem, gonk, eddies, flatline) | Needs testing |
-| **Hub buttons sit a little lower** so the Inventory and Character dropdowns no longer cover them | Needs testing |
-
-### Build 26 (2026-12-06): crew recruiting, Arasaka and Barghest cars
-
-| Feature | State |
-| --- | --- |
-| **Recruit a downed ganger**: a new control hint, **[1] Recruit**, offers a place in your crew. The chance comes from their fear and is always low (6% at most, less for higher ranks, never for faction heads, none if hate outweighs fear). One offer per ganger; a refusal costs them some fear | Needs testing |
-| **Crew is capped at 4** (was 6); this also applies to defection after sparing | Needs testing |
-| **Lead and reward popups stay up longer** (at least 14 seconds) | Needs testing |
-| **Arasaka and Barghest vehicles**: Arasaka uses its Columbus and Cortes records; Barghest uses the plain Colby, Supron and Quartz (civilians still drive them). Militech, Mox and NCPD got theirs in Build 25 | Needs testing |
-| **Vendor talk no longer re-fills the vendor's choices after a purchase** (a crash was seen opening a vendor's inventory right after buying info); `Talk.RefreshChoices` in rules.yaml switches it back on | Needs testing |
-
-### Build 25 (2026-12-06): faction vehicles, no overlapping spawns
-
-| Feature | State |
-| --- | --- |
-| **Militech, Mox and NCPD drive their own vehicles** (the Militech truck, the Mox Mahir, police cars) instead of the civilian cars. Arasaka and Barghest still need verified vehicle names | Needs testing |
-| **Backup no longer spawns on top of the nemesis**: it stands on an evenly spaced ring 3 to 4 m around him, clear of the squad member | Needs testing |
-
-### Build 24 (2026-12-06): hunt timing and a pool of two per gang
-
-| Feature | State |
-| --- | --- |
-| **Hunts come at a random moment**: after a hunt starts there is a cooldown (game minutes), then the next one starts at a random moment in the next window (real minutes), then the cycle repeats. New setting **Hunt frequency**: frequent 5, normal 10, infrequent 20 minutes for both (numbers in `rules.yaml`) | Needs testing |
-| **The same member does not loop**: after a hunt begins they cannot hunt again for an hour of game time at normal (half at frequent, double at infrequent), and go to the back of their gang's queue | Needs testing |
-| **At most two hunters per gang at a time**: other members queue (oldest first) and wait their turn; a member who has hunted, however it ended, goes to the back of the queue. It does not stop them returning to their seat or appearing on the map | Needs testing |
-| **Nobody already on the map hunts**: a gang member standing in a street group is never sent as a hunter (no duplicate, no despawn and respawn) | Needs testing |
-
-### Build 23 (2026-12-06): README rewrite, civilian traffic, longer notices
-
-| Feature | State |
-| --- | --- |
-| **README rewritten**: Latest changes, a Features section kept up to date every build, then Requirements, Installation and the rest | Working |
-| **Civilian traffic clean-up**: gang-livery vehicle records (Tyger Claws, corpo...) look like their plain twins, so civilians never drive gang cars and the Tyger bikes become plain civilian bikes (needs TweakXL; off switch in `rules.yaml`) | Needs testing |
-| **Traffic census shows each vehicle's affiliation** (`traffic census: <record> affiliation <gang>`) | Needs testing |
-| **Notices stay up 2 seconds longer** (7 to 16 s depending on length), so long lead texts can be read | Needs testing |
-
-### Build 22 (2026-12-06): camps on open ground
-
-| Feature | State |
-| --- | --- |
-| **Lead camps stand on open ground**: the spot is checked for open sky and V's level, searched round the hideout, and the hideout moves there (a friend's test found the camp inside or on top of a building) | Needs testing |
-
-### Build 21 (2026-12-06): headers, sent leads, war presence
-
-| Feature | State |
-| --- | --- |
-| **Gang header on notices**: hierarchy changes, deaths, escapes, revenge, wars and faction texts start with the gang's name (for example "Tyger Claws:") | Needs testing |
-| **Leads sent by a faction**: a faction that thanks you for hurting its enemy now puts the lead in LEADS ("The Valentinos sent you this") with a reward in eddies, paid once when you take the target down | Working: shows in LEADS and the faction paid the reward |
-| **War shows on the street**: where a gang at war has a presence, street groups come about 60% more often, war gangs are picked first, and the wait between groups is 40% shorter (data: `rules.yaml`) | Needs testing |
-| **CONTACTS in five paged boxes**: crew and people on the left, leads in the middle, deals and messages on the right, each with its own pages | Working |
-| **Respec V** in Settings: refunds every attribute point and perk (asks first) | Working |
-| **Roads found through the traffic lanes**: the police "nearest road" was empty in normal play, so the driving test and parked cars never ran | Working: F2 and F7 vehicles arrive and the driver gets in |
-| **Hunters, clash rivals and gang traffic by vehicle** (Settings > Gang vehicles ON): hunts sometimes arrive by car or bike from a lane you can't see; street clashes (more at war) bring the rivals by vehicle; gang cars drive the roads near you | Working: a hunt arrived by car from out of sight. Clashes by vehicle and gang cars in traffic need testing |
-| **Traffic census**: the log lists every vehicle record the game puts in civilian traffic, the first step to keeping gang-specific vehicles away from civilians | Needs testing |
-| **Driving test keys moved**: F2 (car) and F7 (bike) instead of End and Insert | Working |
-
-### Build 20 (2026-12-05): Phase 5, data layer plus script
-
-| Feature | State |
-| --- | --- |
-| **Data layer (TweakXL)**: war bands per gang, hostile rival pairs, police neutral to them, car lists, density and clash numbers, all editable in `r6/tweaks/RealNRAGE/*.yaml` | Working: the war-band records load |
-| **War shows on the street**: clashes follow the war state (65% at war, 30% otherwise) and both sides join their war bands so the game's own AI fights | Working: a Maelstrom and Tyger Claws fight was logged; how police react is not checked |
-| **Gang cars at the kerb** (Settings > Gang vehicles, off by default, experimental, per-faction lists from data) | Not working until Build 21 (the road lookup was empty); retest |
-| **TweakXL is recommended**: without it the mod uses the same numbers built in, but war bands (gangs fighting each other) need it | Needs testing |
-| **Not built**: cars driving in to arrive, cars in traffic (need driving AI that cannot be tested without the game) | Future |
-
-### Build 19 (2026-12-05): Phase 4 complete: people, settings, fondness
-
-| Feature | State |
-| --- | --- |
-| **Opinions fade**: every 6 game hours like and fear drift toward neutral (informants keep theirs); a well-liked person passes goodwill to a neighbour in their district | Needs testing (slow to see) |
-| **SETTINGS button** under the row of three on the hub, opening a Settings tab | Working |
-| **Event density** (normal / low / high): stretches the gaps between hunts, events and street groups 1x / 2x / 0.6x; saved | Needs testing |
-| **Text pop-ups** ON/OFF (texts stay in CONTACTS) | Needs testing |
-| **Light fondness**: close vendors (like 70+, 6+ visits) send warm texts, miss V after 5 days and greet V warmly; switch off in Settings; texts and greetings only, 60 new lines | Needs testing |
-
-Older builds (18 and earlier) are in [CHANGELOG.md](CHANGELOG.md).
+**Older builds:** see [CHANGELOG.md](CHANGELOG.md), which lists every build since the start in the same format.
 
 ## Features
 
@@ -238,10 +154,10 @@ confirmed in game; **Needs testing** means built but not yet confirmed.
 
 | Feature | What it does | State |
 | --- | --- | --- |
-| Interrogation | Grab a ganger and hold them 3 seconds, or look at a downed one: **F** questions them (they may refuse), **hold F** jacks in (a gamble: intel 55% minus 8% per rank, at least 15%; the burn-out may kill them or leave them a new scar). They only give up the next rank up, and only once the heat has reached their colour. | Working |
-| Fear | While you question someone a panel shows how they are holding up (Holding out, Wavering, Breaking), moved by aiming, chrome and hits. Some people never talk; a broken captive may also offer a stash, eddies or a guard count. | Working |
+| Interrogation | Grab a ganger and hold them 3 seconds, or look at a downed one: tap **5** to Interrogate (they may refuse), **hold 5** to Jack in (a gamble whose odds follow V's Intelligence and cyberdeck; the burn-out may kill them or leave them a new scar). **F** is left for looting, which shows at once. They only give up the next rank up, and only once the heat has reached their colour. | Working |
+| Fear | While you question someone a panel shows how they are holding up (Holding out, Wavering, Breaking), moved by aiming and chrome (hits no longer count, since a downed ganger has almost no health). Some people never talk; a broken captive may also offer a stash, eddies or a guard count. | Working |
 | Leads | A lead holes up at a hideout. Track one in CONTACTS and it becomes a minor quest in the journal with a quest pin on the map and minimap (Living City switch **Journal jobs**; off, the old cyan "!"). Go there and they wait with their people. The camp stands on open ground, not in a building. Bounties, contracts and hostages are journal quests too. Leads you don't want can be dropped in CONTACTS (one, or all you aren't tracking). | Working (journal: Needs testing) |
-| Leads sent by factions | A faction that wants V's help against its enemy sends the job through the fixer of the district V is in (Regina Jones, Wakako Okada, Padre, Dino Dinovic, El Capitan, Mr. Hands, Dakota Smith; Rogue elsewhere), each in their own voice, and a lead goes into LEADS ("The Valentinos sent you this") and pays eddies once V takes the target down. With **Journal jobs** on the offer comes in the fixer's own phone thread (Street work): reply yes to track it, and the fixer confirms the payment there. Only fixers already in V's phone are used. | Working (phone: Needs testing) |
+| Leads sent by factions | A faction that wants V's help against its enemy sends the job through the fixer of the district V is in (Regina Jones, Wakako Okada, Padre, Dino Dinovic, El Capitan, Mr. Hands, Dakota Smith; Rogue elsewhere), each in their own voice, and a lead goes into LEADS ("The Valentinos sent you this") and pays eddies once V takes the target down. With **Journal jobs** on the offer comes in the fixer's own phone thread (Street work): reply yes to track it, and the fixer confirms the payment there. Only fixers already in V's phone are used. One fixer job at a time; an unanswered offer lapses after 4 game hours, and at most 3 offers come in a game day. | Working (phone: Needs testing) |
 | Talking to vendors | A vendor's own choices get **Ask about the news** (free) and **Buy information** (a lead on a ranked gang member, 750, or 600 from an informant, once a day). More heat around them means more refusals; 400+ lines that don't repeat. Scene-based vendors (Claire) use **R** / **hold R** hints instead. | Working |
 | Informants | Keep trading with a vendor and they become an informant: a warning before a hunter comes, and now and then a lead. | Working |
 | Diplomacy | A sit-down with a faction through a fixer, or paying one nemesis to drop their grudge. | Working |
@@ -260,7 +176,8 @@ confirmed in game; **Needs testing** means built but not yet confirmed.
 | Feature | What it does | State |
 | --- | --- | --- |
 | Arrivals by vehicle | With **Gang vehicles** ON, hunts sometimes arrive by car or bike from a lane V can't see; the driver is in within seconds and they get out near V. | Working |
-| Clashes, parked cars, gang traffic | Street clashes (more at war) bring rivals by vehicle, street groups park a car at the kerb, and gang cars and bikes drive the roads near V, in their gang's colours (the mod's own copies of the liveries). | Needs testing |
+| Clashes, parked cars, gang traffic | Street clashes (more at war) bring rivals by vehicle, street groups park a car at the kerb, and gang cars and bikes join the game's own traffic near V, in their gang's colours (the mod's own copies of the liveries). Hitting one, or ramming it twice within 15 seconds, makes its riders hostile. | Needs testing |
+| Civilian bikes | The game's traffic has almost no bikes, so the mod adds a few: now and then a plain bike with a civilian rider joins traffic out of sight (at most 3 near V). Switch off with `RealNRAGE.Traffic.CivBikes: 0`. | Needs testing |
 | Civilian traffic | Civilians no longer drive gang-liveried cars or bikes: at start-up TweakXL makes every gang-livery vehicle record (Tyger Claws, corpo...) look like its plain twin, so the Tyger bikes become plain bikes in traffic too. Switch off with `RealNRAGE.Traffic.CleanGangLivery: 0` in `rules.yaml`. The log shows `traffic tweak:` and a `traffic census:` list with affiliations. | Needs testing |
 
 ### Menus and settings
@@ -352,7 +269,7 @@ You play the game as normal. The mod reacts to what you do to gangers; there are
 
 **Getting information**
 - Grab a ganger (the game's grab) and hold them about 3 seconds to question them. Or knock them out and look at them close:
-  **F** questions them (they may refuse), **hold F** jacks in (a gamble; a burn-out may kill them).
+  tap **5** to Interrogate (they may refuse), **hold 5** to Jack in (a gamble; a burn-out may kill them). **F** loots as usual.
 - At a vendor, pick **Ask about the news** (free) or **Buy information** (a lead, 750 eddies, 600 from an informant,
   once a day each) from their choices, or **R** / **hold R** where the control hints show them. The more heat the gangs
   around them have, the likelier they won't talk.
