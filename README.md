@@ -9,8 +9,11 @@ It is a ground-up rewrite, for Night City, of the design of the owner's RDR2 mod
 content is taken from the RDR2 mod or the mods it was built from** (enRAGE, RealNPCs): only the ideas carry over.
 See [docs/PLAN.md](docs/PLAN.md).
 
-> **Early development.** Playable for testing, not released. Back up your saves first. Found a problem? Open an issue
-> and attach the two log files named under [Reporting a problem](#reporting-a-problem).
+> **Early development: expect rough edges.** RealNRAGE is playable for testing, but it is a work in progress and not
+> yet released. Systems may not always behave the way they are described, some features are untested in the full game
+> (the tables below say which), and bugs, odd spawns and the occasional crash are to be expected. Please back up your
+> saves before you play. If something goes wrong, open an issue and attach the two log files named under
+> [Reporting a problem](#reporting-a-problem). Reports from other players make this better.
 
 **Contents:** [Latest changes](#latest-changes) · [Features](#features) · [Requirements](#requirements) ·
 [Installation](#installation) · [Playing](#playing) · [Settings](#settings) · [Developer keys](#developer-keys-cyber-engine-tweaks) ·
@@ -19,6 +22,29 @@ See [docs/PLAN.md](docs/PLAN.md).
 ## Latest changes
 
 The newest builds, newest first. **Needs testing** means built and checked by the compiler but not yet confirmed in game. Every build since the start is in [CHANGELOG.md](CHANGELOG.md).
+
+### Build 31 (Living City, not yet released): the city reacts
+
+| Feature | State |
+| --- | --- |
+| **News headlines** for big gang events, mentioned by vendors | Needs testing |
+| **District reputation**: shops charge more or less by what V did there; one line on WORLD | Needs testing |
+| **Street Cred presence and backup radio**: weak gangers flee a famous V, callers radio for backup, a boss texts a warning before a hunt | Needs testing |
+| **Turf, night shift, wakes and aftermath scenes**: the district's holder is who V meets, more gang life at night, mourners at a lieutenant's wake, scenes of off-screen killings and raids | Needs testing |
+| **Recognition**: harm nobody saw leaves no heat; seen harm does | Needs testing |
+| **Adaptive survivors** (speed, range, resistances, a netrunner escort) | Needs testing |
+| **Private contracts and debts**: an ambitious lieutenant offers a job on the seat above; unseen kills earn a debtor | Needs testing |
+| **Jack-in odds** follow V's Intelligence and cyberdeck | Needs testing |
+| **NCPD that picks sides**: raids on gangs that do not pay, and a paid tip-off in CONTACTS | Needs testing |
+| **Corp crackdowns** on gangs at war with Arasaka or Militech | Needs testing |
+| **Quest-aware spawns**: hunts, lead camps and street groups wait while you are actively on a main or side quest objective; a quest that is only tracked as "go here to start" does not hold anything back | Needs testing |
+| **Crew arrive on a call**: in about 6 of 10 hunts a crew member texts "I'm on my way" in their gang's voice, then turns up about 10 seconds later | Needs testing |
+| **Escapes always survive**: a cloaked ganger who gets away lives, hardened and adapted to what hurt them | Needs testing |
+| **Vendors greet you**: step up to a vendor and they may say something first (what they remember of you, the district's mood or the latest news) | Needs testing |
+| **Respec uses the game's own reset**, so perks refund properly and looted cyberware capacity is kept | Needs testing |
+| **Fixes**: a fixer lead is never the person you just beat (it paid out at once), interrogation hints wrap, no hunts or prompts while you play Johnny, news no longer reports promotions, settings pages have a page bar | Needs testing |
+
+Details and decisions: [docs/LIVING_CITY.md](docs/LIVING_CITY.md). Every part has a switch in CONTACTS > Settings > Living City switches.
 
 ### Build 30 (2026-12-06): faster ticks, smaller saves, dead code removed
 
@@ -354,6 +380,7 @@ F9 quick load), Steam's F11 and F12, and the navigation keys missing from compac
 | F2 | A gang car with riders drives to V; read the log for `drive test:` (`rn_dev_drive`)  |
 | F7 | The same with a gang bike (`rn_dev_drive_bike`) |
 | Del | A street group of a local faction turns up near V now (`rn_dev_street`) |
+| (unbound) | `rn_dev_headline`, `rn_dev_contract`, `rn_dev_raid`: a headline, a private contract offer, an NCPD raid on the nearest raidable hideout (bind in CET; free keys: End, Insert, PgDn) |
 | Pause | The next nemesis left for dead survives, and the next one who can run gets away (`rn_dev_lucky`) |
 | F8 | Write every record to the log |
 | F10 | Delete every record in this save (hierarchies are regenerated) |

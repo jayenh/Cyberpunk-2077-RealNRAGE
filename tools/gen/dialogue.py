@@ -1424,3 +1424,297 @@ D["FixerRogue"] = [
     "Don't thank me. The {gang} wanted a professional. {title} {nick}, {cost} eddies.",
     "A client, a target, a price: {gang}, {nick} of the {other}, {cost} eddies. Check your Leads and keep your mouth shut.",
 ]
+
+# ---- Living City LC1a: N54 news headlines (James 22:44, 2026-12-06) ----
+# Shown under an "N54 NEWS" header. {merc} is "a merc called V" or "an unidentified merc" (filled in News.reds).
+
+# A senior member died (no killer known).
+D["HeadDied"] = [
+    "{title} {name} of the {gang} found dead in {district}. NCPD calls it gang business and closes the file.",
+    "{district} wakes up to news that {name}, a {title} of the {gang}, is dead. Nobody saw anything.",
+    "The {gang} lose {title} {name}. Body recovered in {district}; cause of death not released.",
+    "{name}, known on the street as a {gang} {title}, is dead. Locals in {district} say the block went quiet overnight.",
+    "Trauma Team confirms no contract for {name} of the {gang}. The {title} died in {district} before anyone called.",
+    "Death notice from {district}: {title} {name}, {gang}. Expect a reshuffle at the top.",
+    "{gang} {title} {name} is gone. Sources in {district} say the crew is already arguing over who's next.",
+]
+# A senior member was killed by a rival gang ({other} did it).
+D["HeadFeudKill"] = [
+    "Gang violence in {district}: {title} {name} of the {gang} killed in a clash with the {other}.",
+    "The {other} claim the scalp of {gang} {title} {name}. {district} braces for payback.",
+    "{name}, a {title} with the {gang}, gunned down in {district}. Witnesses point at the {other}.",
+    "Bodies in {district} after the {other} catch {gang} {title} {name} off guard.",
+    "NCPD reports a fatal shooting in {district}: {title} {name} of the {gang}. The {other} are suspected.",
+    "The {gang} feud with the {other} turns deadly. {title} {name} won't be coming home.",
+    "{district} residents told to stay inside after the {other} kill {gang} {title} {name}.",
+]
+# A senior member V left for dead never came back; the gang buried them.
+D["HeadBuried"] = [
+    "The {gang} bury {title} {name} in {district}. Word is {merc} put them down.",
+    "Funeral in {district} for {gang} {title} {name}. The crew blames {merc}.",
+    "{title} {name} of the {gang} is laid to rest. The street says {merc} was the last face they saw.",
+    "{gang} mourners gather in {district} for {name}. Nobody is saying the name of {merc} out loud.",
+    "The {gang} confirm {title} {name} is dead, and they are looking for {merc}.",
+    "{district} quiet as the {gang} bury {name}, a {title}. Rumour pins it on {merc}.",
+]
+# Someone stepped up to rank 4 (second in command).
+D["HeadSecond"] = [
+    "Shake-up in the {gang}: {name} is now {title}, one step from the top.",
+    "{name} rises to {title} of the {gang}. Rivals in {district} take note.",
+    "The {gang} have a new {title}. {name} has been climbing for a while.",
+    "Street sources say {name} is the {gang}'s new {title}. Expect more muscle in {district}.",
+    "{name} moves up to {title} in the {gang}. The old guard isn't happy.",
+    "New face near the top of the {gang}: {title} {name}, last seen in {district}.",
+]
+# Someone took the top seat (rank 5).
+D["HeadHead"] = [
+    "The {gang} have a new {title}. {name} now runs the show.",
+    "{name} takes the top seat of the {gang}. {district} holds its breath.",
+    "Power change in the {gang}: {name} is {title} now. Analysts expect a busy month for NCPD.",
+    "It's official on the street: {name} leads the {gang} as {title}.",
+    "{name} claims the {gang}. Their first order as {title}? Nobody's saying yet.",
+    "The crown passes in the {gang}. {title} {name} has rivals to settle with.",
+]
+# NCPD arrested a senior member.
+D["HeadArrest"] = [
+    "NCPD arrests {gang} {title} {name} in {district}. Charges pending; bail expected by morning.",
+    "{title} {name} of the {gang} in NCPD custody after a raid in {district}.",
+    "Cuffs for {name}: the {gang} {title} was picked up in {district} last night.",
+    "NCPD claims a win against the {gang}: {title} {name} taken off the street in {district}.",
+    "{district} sees a rare arrest as NCPD hauls in {gang} {title} {name}.",
+    "The {gang} lose {title} {name} to an NCPD cell. For now.",
+]
+# A member turned on their superior and took the seat.
+D["HeadBetrayal"] = [
+    "Knives out in the {gang}: {name} turned on the boss and took the {title} seat.",
+    "Coup in the {gang}. {name} is {title} now, and the last one won't be complaining.",
+    "Betrayal in {district}: {gang} member {name} climbs over a superior to become {title}.",
+    "{name} settles an old score inside the {gang} and walks away as {title}.",
+    "The {gang} eat their own: {name} takes the {title} seat by force.",
+    "Loyalty runs short in the {gang}. {name} is the new {title}.",
+]
+# A senior member left one gang ({gang}) for another ({other}).
+D["HeadDefection"] = [
+    "{name}, once a {gang} {title}, has gone over to the {other}.",
+    "Defection: {gang} {title} {name} now runs with the {other}. Expect bad blood in {district}.",
+    "The {other} gain a {gang} veteran: {name} switched sides overnight.",
+    "{name} walks out on the {gang} and into the arms of the {other}.",
+    "The {gang} have a traitor problem. {title} {name} now wears {other} colours.",
+    "Turncoat in {district}: {name} leaves the {gang} for the {other}.",
+]
+# Two factions went to war.
+D["HeadWar"] = [
+    "War on the streets: the {gang} and the {other} are done talking. NCPD urges caution citywide.",
+    "Open conflict between the {gang} and the {other}. Expect roadblocks and worse.",
+    "The {gang} and the {other} go to war. Insurance premiums for Night City rise again.",
+    "Truce over: the {gang} and the {other} are shooting on sight.",
+    "Gang war declared, sources say. The {gang} and the {other} want the same streets.",
+    "Night City braces as the {gang} and the {other} start a war.",
+]
+# Two factions made peace.
+D["HeadPeace"] = [
+    "The {gang} and the {other} call a truce. Nobody expects it to last.",
+    "Ceasefire between the {gang} and the {other}. NCPD takes the credit.",
+    "Quiet returns as the {gang} and the {other} stop shooting, for now.",
+    "The {gang} and the {other} shake hands. Street vendors call it good for business.",
+    "Peace, of a kind: the {gang} and the {other} have put the guns down.",
+    "The war between the {gang} and the {other} winds down. Bodies are still being counted.",
+]
+# One faction took another's hideout.
+D["HeadHideout"] = [
+    "The {gang} seize a {other} stronghold in {district}.",
+    "Turf changes hands in {district}: the {gang} push the {other} out.",
+    "{district} has new landlords. The {gang} took a {other} hideout overnight.",
+    "Raid in {district}: the {other} lose ground to the {gang}.",
+    "The {gang} plant their flag in {district} after driving off the {other}.",
+    "Residents in {district} report new faces on the corner. The {gang} took over from the {other}.",
+]
+
+# ---- Living City LC1b: what a district's shopkeepers say about V (spoken before the news, see Nemesis/Talk.reds) ----
+D["RepRespected"] = [
+    "People round {district} speak well of you. I'll say the same.",
+    "You've done right by {district}, V. Not everyone does.",
+    "Word in {district} is you keep your promises. That counts for something here.",
+    "Folks in {district} nod when your name comes up. Take the compliment.",
+    "A merc who looks out for the block? Rare. {district} noticed.",
+    "You're good for business, V. {district} knows it.",
+    "Kids in {district} say you're all right. I'd trust their judgement over mine.",
+    "Whatever you did in {district}, it worked. People are sleeping easier.",
+]
+D["RepFeared"] = [
+    "Everyone in {district} lowers their voice when you walk by. Just so you know.",
+    "I'll be quick, V. {district} has heard what you do to people.",
+    "No trouble from me. {district} knows what happens to people who give you trouble.",
+    "They say the {gang} cross the street when they see you coming. I believe it.",
+    "Take what you need, V. I don't want to be the next story in {district}.",
+    "You scare people in {district}. I'm trying not to be one of them.",
+    "Some folks round here pray you'll move on. I'm not asking.",
+    "Careful in {district}. Everybody's watching what you do, and nobody's smiling.",
+]
+D["RepHated"] = [
+    "{district} remembers what you did, V. Don't expect smiles.",
+    "I'll serve you. The rest of {district} would rather you didn't come back.",
+    "You made enemies in {district}. Many of them are my customers.",
+    "Folks in {district} spit when they say your name. Business is business.",
+    "Hurt enough people on one block and the block remembers. {district} remembers.",
+    "I don't want trouble. Pay, take your things, and go.",
+    "People in {district} are still counting what you cost them.",
+    "You're not welcome in half of {district}. I'm in the other half. Barely.",
+]
+D["RepNeutral"] = [
+    "Nobody in {district} knows what to make of you yet. Fine by me.",
+    "New face in {district}? Or an old one nobody noticed. What do you need?",
+    "Quiet day in {district}. Quiet's good.",
+    "You're not from round here, are you? {district} gets all kinds.",
+    "{district} doesn't have an opinion on you yet. Don't give it one for free.",
+    "Plenty come through {district}. Few stay in the memory. Your move.",
+    "Slow morning in {district}. Browse as long as you like.",
+    "Stranger or regular, same prices in {district}. Mostly.",
+]
+D["RepNews"] = [
+    "Big thing in {district} lately: the {gang}. Everybody's got an opinion.",
+    "If you want to know what {district} is talking about, it's the {gang}.",
+    "You hear about the {gang}? {district} hasn't shut up about it.",
+    "The {gang} are all anyone wants to talk about in {district} this week.",
+    "Rough news about the {gang} came through {district} yesterday. People are on edge.",
+    "Around {district}, the word is the {gang} aren't what they were.",
+    "{district} has been buzzing about the {gang}. Make of it what you will.",
+    "Everyone in {district} saw something about the {gang}. Nobody saw anything, of course.",
+]
+
+# ---- LC1c: the backup radio notice, under the gang's name (Nemesis/Backup.reds) ----
+D["BackupCall"] = [
+    "backup's coming.",
+    "somebody just made a call. Backup's coming.",
+    "they're radioing it in. Backup's on the way.",
+    "one of them got on the radio. More are coming.",
+    "reinforcements called. Don't stay long.",
+    "a call went out. Cars are heading your way.",
+    "the radio's crackling. Backup's coming.",
+    "someone's calling it in. Expect company.",
+]
+
+# ---- LC3c: private contract texts. {nick} the one offering, {name} the target, {title} the target's title, {cost} the pay ----
+D["ContractOffer"] = [
+    "V. {nick} here. {title} {name} is in my way and in yours. {cost} eddies and you never heard from me. Say yes in CONTACTS.",
+    "I need {name} gone. Nobody should see it. {cost} eddies, V, and a favour owed. It's in your CONTACTS.",
+    "{nick}. You're the only one I trust with this. {title} {name}. {cost} eddies. Quietly.",
+    "{title} {name} has outstayed the seat. {cost} eddies if they don't see you coming. - {nick}",
+    "Private job, V. {name} of the {gang}. I pay {cost}. If it goes right, I owe you. - {nick}",
+    "Between us: {name} has to go. {cost} eddies. Don't be seen. Don't be sloppy. - {nick}",
+    "{nick}. {name} is bad for all of us. Take the job in CONTACTS: {cost} eddies, and I won't forget it.",
+    "Come on, V. {title} {name} is a problem the {gang} won't fix. You will. {cost} eddies. - {nick}",
+]
+D["ContractThanks"] = [
+    "It's done. I owe you, V. - {nick}",
+    "Clean work. {nick} remembers. Call on me when you need it.",
+    "{name} is gone and nobody's looking at me. I owe you one. - {nick}",
+    "The seat's mine now. I won't forget what you did. - {nick}",
+    "Good. I'll keep your name out of it. You have a friend in the {gang}. - {nick}",
+]
+D["ContractDeny"] = [
+    "I don't know you, V. Whatever they say about {name}, it wasn't me. - {nick}",
+    "You were seen. I had no part in this. Don't contact me again. - {nick}",
+    "Sloppy. The {gang} know your face now. I never sent that message. - {nick}",
+    "I never asked for that. Stay away from the {gang}. - {nick}",
+    "Whoever hired you, it wasn't me. The {gang} know your face now. - {nick}",
+]
+D["DebtWarning"] = [
+    "V. {nick}. The {gang} are sending someone your way. Keep your head down. I owe you this one.",
+    "Heads up, V: a crew from the {gang} is looking for you. Consider us even for the favour. - {nick}",
+    "I can't stop what's coming, but I can tell you it's coming. - {nick}",
+    "Watch the street, V. The {gang} have your name. I wanted you to hear it from me. - {nick}",
+    "Don't say where you heard it, V: the {gang} are coming for you. - {nick}",
+]
+
+D["CrewTygerClaws"] = [
+    "I'm on my way, V. Honour first, then the knives.",
+    "Hold on. I'm coming with the family's blessing.",
+    "Ten seconds, V. Nobody touches you without answering to the Claws.",
+    "Stay alive. I bring steel and manners.",
+    "On my way. Let them learn what loyalty costs.",
+]
+D["CrewValentinos"] = [
+    "Aguanta, V. Voy en camino, mano.",
+    "I'm coming, hermano. Nobody hits family on our streets.",
+    "Ten seconds. Bring the cross, I bring the lead.",
+    "Don't die on me, V. The Valentinos are on their way.",
+    "On my way, compa. Dios los perdone, yo no.",
+]
+D["CrewMaelstrom"] = [
+    "Hang on, V. I'm coming in hot and chromed up.",
+    "Ten seconds. Let's turn them into spare parts.",
+    "On my way, choom. Bring a big magazine.",
+    "Don't start the party without me. Maelstrom is rolling in.",
+    "Coming, V. I've got new hardware to test on someone.",
+]
+D["CrewAnimals"] = [
+    "I'm on my way, V. Gonna break something.",
+    "Ten seconds. Keep 'em busy so I can hit 'em.",
+    "Coming! Don't kill them all before I get there.",
+    "Hold on, V. The pack is coming and it's hungry.",
+    "On my way. Save one for me. A big one.",
+]
+D["CrewVoodooBoys"] = [
+    "I'm coming, V. The net told me you need a friend.",
+    "Ten seconds. Their cameras are already mine.",
+    "On my way. Stay close to the shadows, I'll do the rest.",
+    "Hold the line, V. Voodoo is routing through to you.",
+    "Coming. Let me open the door to their nightmares.",
+]
+D["CrewSixthStreet"] = [
+    "On my way, V. Fly the flag, hold your ground.",
+    "Ten seconds, soldier. Sixth Street never leaves a man behind.",
+    "I'm coming. Stay behind cover and keep the line.",
+    "Hold tight, V. The veterans are on the move.",
+    "Hang on. The block is yours. I'm bringing the rest of it.",
+]
+D["CrewScavengers"] = [
+    "Hang on, V. I'm coming. I'll strip what's left after.",
+    "Ten seconds. Keep them breathing till I get there. Spare parts.",
+    "On my way, chum. Don't spill the good bits.",
+    "Coming! Save their chrome for me.",
+    "Hold on, V. The Scavs are on their way. Bring a bag.",
+]
+D["CrewTheMox"] = [
+    "I'm on my way, V. Nobody hurts one of ours.",
+    "Ten seconds. We look out for our own.",
+    "Hold on, sister. The Mox are coming.",
+    "On my way. They picked the wrong night.",
+    "Coming, V. Stay up. I'll make them regret it.",
+]
+D["CrewWraiths"] = [
+    "On my way, V. Keep the engine warm.",
+    "Ten seconds. Dust and gunfire, my favourite.",
+    "Hold on, choom. The Wraiths ride in.",
+    "Coming. Nobody leaves the badlands alive without a fight.",
+    "I'm rolling in, V. Stay low and keep the dust up.",
+]
+D["CrewBarghest"] = [
+    "On my way, V. Contract is contract.",
+    "Ten seconds. Securing your position.",
+    "Moving to your location. Hold until contact.",
+    "Squad inbound. Keep your head down, V.",
+    "ETA ten seconds. Rules of engagement are off.",
+]
+D["CrewArasaka"] = [
+    "Understood. I will be there shortly, V.",
+    "Ten seconds. Your enemies are an inconvenience to the corporation.",
+    "Moving to assist. Please remain alive.",
+    "Dispatched. We handle this discreetly.",
+    "On my way. This will be tidy.",
+]
+D["CrewMilitech"] = [
+    "Copy that, V. On my way. Fire team inbound.",
+    "Ten seconds. Hold the position.",
+    "Moving in. Watch your sectors.",
+    "Inbound with support, V. Stay frosty.",
+    "ETA ten. Weapons free.",
+]
+D["CrewNCPD"] = [
+    "Dispatch copies, V. Unit en route.",
+    "Ten seconds. Off the record, but I'm coming.",
+    "On my way. Keep it contained.",
+    "Hold on, V. I'll cover you. Don't ask me how this looks on paper.",
+    "Coming. Don't make me explain this to the Captain.",
+]

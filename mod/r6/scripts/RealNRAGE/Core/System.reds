@@ -349,6 +349,10 @@ public class RealNRAGESystem extends ScriptableSystem {
     while ArraySize(this.m_events) > RNRules.MaxEvents() {
       ArrayErase(this.m_events, 0);
     }
+    let lc = RNLivingCity.Get(this.GetGameInstance());
+    if IsDefined(lc) {
+      lc.OnEvent(e);
+    }
     this.m_eventsSincePrune += 1;
     if this.m_eventsSincePrune >= 20 {
       this.PruneDead();

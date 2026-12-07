@@ -85,6 +85,7 @@ public class RNContactsPage extends IScriptable {
     this.m_settingsPanel = RNUi.Panel(root, "SETTINGS", 1295.0, 40.0, 1250.0, 1600.0);
     this.m_settingsPanel.SetVisible(false);
     this.m_settings = this.Column(this.m_settingsPanel);
+    this.AddPager(this.m_settingsPanel, 5);
     this.m_selected = -1;
     this.BuildConfirm(root);
   }
@@ -96,6 +97,11 @@ public class RNContactsPage extends IScriptable {
     ArrayPush(this.m_pageOf, 0);
     ArrayPush(this.m_totals, 0);
     ArrayPush(this.m_counts, 0);
+    this.AddPager(panel, sec);
+  }
+
+  // The Prev / PAGE n / m / Next bar at the bottom of a panel (section 5 is the settings panel's).
+  private func AddPager(panel: ref<inkCompoundWidget>, sec: Int32) -> Void {
     let pager = new inkHorizontalPanel();
     pager.SetAnchor(inkEAnchor.BottomCenter);
     pager.SetAnchorPoint(new Vector2(0.5, 1.0));
@@ -132,6 +138,10 @@ public class RNContactsPage extends IScriptable {
 
   // Pad / arrow keys: page the box that has the focus (the one the selected row is in, or the last one chosen).
   public func PageFocus(step: Int32) -> Void {
+    if this.m_settingsMode {
+      this.GoSettingsPage(this.m_lcPage + step);
+      return;
+    }
     this.GoPage(this.m_focus, this.m_pageOf[this.m_focus] + step);
   }
 
@@ -178,6 +188,11 @@ public class RNContactsPage extends IScriptable {
     let sec: Int32;
     let dir: Int32;
     this.PagerInfo(evt, sec, dir);
+    if sec == 5 {
+      this.GoSettingsPage(this.m_lcPage + (dir == 1 ? 1 : -1));
+      GameInstance.GetAudioSystem(this.m_game).Play(n"ui_menu_onpress");
+      return true;
+    }
     this.m_focus = sec;
     this.GoPage(sec, this.m_pageOf[sec] + (dir == 1 ? 1 : -1));
     GameInstance.GetAudioSystem(this.m_game).Play(n"ui_menu_onpress");
@@ -251,9 +266,30 @@ public class RNContactsPage extends IScriptable {
 
   // The SETTINGS tab shows this page with only the settings rows.
   private let m_settingsMode: Bool;
+  // 0 the main settings, 1 and 2 the Living City switches (two pages: the panel only holds about twelve rows).
+  private let m_lcPage: Int32;
+
+  // Settings pages: 0 the main settings, 1 and 2 the Living City switches. The bar at the bottom pages them.
+  private func GoSettingsPage(page: Int32) -> Void {
+    let next = Clamp(page, 0, 2);
+    if next != this.m_lcPage {
+      this.m_lcPage = next;
+      this.m_selected = -1;
+      this.Fill();
+      GameInstance.GetAudioSystem(this.m_game).Play(n"ui_menu_hover");
+    }
+  }
+
+  private func ShowSettingsPager() -> Void {
+    this.m_pageTexts[5].SetText("PAGE " + ToString(this.m_lcPage + 1) + " / 3");
+    this.m_pageTexts[5].SetTintColor(RNUi.Cyan());
+    this.m_prevTabs[5].root.SetVisible(this.m_lcPage > 0);
+    this.m_nextTabs[5].root.SetVisible(this.m_lcPage < 2);
+  }
 
   public func SetSettingsMode(on: Bool) -> Void {
     this.m_settingsMode = on;
+    this.m_lcPage = 0;
     for p in this.m_panels {
       p.SetVisible(!on);
     }
@@ -372,6 +408,8 @@ public class RNContactsPage extends IScriptable {
       case 6: ok = director.SendBack(this.m_ids[row]); break;
       case 7: ok = director.PayRansom(this.m_ids[row]); break;
       case 12: ok = director.Respec(); break;
+      case 32: ok = RNLivingCity.Get(this.m_game).TipOff(director, this.m_ids[row]); break;
+      case 31: ok = RNLivingCity.Get(this.m_game).AcceptContract(director); break;
     }
     GameInstance.GetAudioSystem(this.m_game).Play(ok ? n"ui_menu_onpress" : n"ui_menu_error");
     this.Fill();
@@ -447,6 +485,7 @@ public class RNContactsPage extends IScriptable {
     }
     if this.m_settingsMode {
       this.FillSettings(core);
+      this.ShowSettingsPager();
     } else {
       this.FillCrew(core);
       this.FillPeople(street);
@@ -667,6 +706,27 @@ public class RNContactsPage extends IScriptable {
       }
       t += 1;
     }
+    // LC3c: a member's private job offer.
+    let lcCon = RNLivingCity.Get(this.m_game);
+    if lcCon.HasOpenOffer() {
+      let from = core.FindRecord(lcCon.ContractFrom());
+      let tgt = core.FindRecord(lcCon.ContractTarget());
+      if IsDefined(from) && IsDefined(tgt) {
+        shownDeals += 1;
+        if this.Take(3) {
+          this.Action(col, "Take " + from.Nick() + "'s job: " + ToString(lcCon.ContractPay()) + " eddies",
+            "Take out " + RNRules.Title(tgt.gang, tgt.rank) + " " + tgt.Name() + " without being seen. " + from.Nick() + " owes you after.", 31, from.id, from.gang);
+        }
+      }
+    }
+    // LC4a: tip NCPD off about a gang hideout that is not on the take.
+    for th in lcCon.TipTargets() {
+      shownDeals += 1;
+      if this.Take(3) {
+        this.Action(col, "Tip off NCPD: " + RNRules.FactionName(th.gang) + " hideout in " + RNStreetSystem.DistrictName(th.district) + ", " + ToString(RNNcpd.TipCost()) + " eddies",
+          "NCPD raids it within hours, empties it and may take a member in. They do not pay NCPD here.", 32, th.id, th.gang);
+      }
+    }
     // Pay-offs: the angriest waiting nemeses.
     let picked: array<Int32>;
     let p = 0;
@@ -722,6 +782,17 @@ public class RNContactsPage extends IScriptable {
 
   // Settings (Phase 4b): two rows under the messages. A click changes them at once.
   private func FillSettings(core: ref<RealNRAGESystem>) -> Void {
+    if this.m_lcPage > 0 {
+      let lc = RNLivingCity.Get(this.m_game);
+      let first = this.m_lcPage == 1 ? 0 : 9;
+      let last = this.m_lcPage == 1 ? 9 : RNLC.Count();
+      let f = first;
+      while f < last {
+        this.Action(this.m_settings, RNLC.Label(f) + ": " + (lc.On(f) ? "ON" : "OFF"), RNLC.Help(f) + " Click to switch.", 100 + f, 0, n"");
+        f += 1;
+      }
+      return;
+    }
     this.Action(this.m_settings, "Event density: " + core.DensityName(), "How often street groups and world events turn up (hunts have their own setting). Click to change: normal, low, high.", 8, 0, n"");
     this.Action(this.m_settings, "Hunt frequency: " + core.HuntFreqName(), "How often a hunt starts: frequent (about every 5 minutes), normal (10) or infrequent (20), after a cooldown and at a random moment. Each gang sends at most two at once. Click to change.", 13, 0, n"");
     this.Action(this.m_settings, "Heat speed: " + core.HeatPaceName(), "How fast heat fills and cools. The bar and its percentages never change, only the size of each step: fast is big steps, normal medium, slow small (a bar of 100, 500 or 1000 points). The heat you have stays at the same percentage. Click to change.", 14, 0, n"");
@@ -729,6 +800,7 @@ public class RNContactsPage extends IScriptable {
     this.Action(this.m_settings, "Gang vehicles: " + (core.VehiclesOn() ? "ON" : "OFF"), "Experimental. Gang cars and bikes: parked by street groups, bringing hunters and rivals, and driving the roads. Click to switch.", 11, 0, n"");
     this.Action(this.m_settings, "Respec V", "Refunds every attribute point and perk so you can spend them again. Free. Asks first.", 12, 0, n"");
     this.Action(this.m_settings, "Text pop-ups: " + (core.PopupsOff() ? "OFF" : "ON"), "Texts always stay in CONTACTS. Click to show or hide the pop-up.", 9, 0, n"");
+    this.Action(this.m_settings, "Living City switches", "News, reputation, backup, turf, wakes, scenes, recognition, contracts, NCPD and more: each on or off. Click to open, or use the page bar below.", 30, 0, n"");
   }
 
   private func FillTexts(street: ref<RNStreetSystem>, core: ref<RealNRAGESystem>) -> Void {
@@ -797,8 +869,20 @@ public class RNContactsPage extends IScriptable {
     if i < 0 || i >= ArraySize(this.m_rows) {
       return;
     }
-    if (this.m_kinds[i] >= 2 && this.m_kinds[i] <= 7) || this.m_kinds[i] == 12 {
+    if (this.m_kinds[i] >= 2 && this.m_kinds[i] <= 7) || this.m_kinds[i] == 12 || this.m_kinds[i] == 31 || this.m_kinds[i] == 32 {
       this.OpenConfirm(i);
+      return;
+    }
+    if this.m_kinds[i] == 30 {
+      this.m_lcPage = 1;
+      GameInstance.GetAudioSystem(this.m_game).Play(n"ui_menu_onpress");
+      this.Fill();
+      return;
+    }
+    if this.m_kinds[i] >= 100 && this.m_kinds[i] < 100 + RNLC.Count() {
+      RNLivingCity.Get(this.m_game).Toggle(this.m_kinds[i] - 100);
+      GameInstance.GetAudioSystem(this.m_game).Play(n"ui_menu_onpress");
+      this.Fill();
       return;
     }
     if this.m_kinds[i] == 8 || this.m_kinds[i] == 9 || this.m_kinds[i] == 10 || this.m_kinds[i] == 11 || this.m_kinds[i] == 13 || this.m_kinds[i] == 14 {

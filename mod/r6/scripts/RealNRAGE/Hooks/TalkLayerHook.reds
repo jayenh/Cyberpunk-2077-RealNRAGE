@@ -12,6 +12,12 @@ protected cb func OnInteractionActivated(evt: ref<InteractionActivationEvent>) -
   if IsDefined(evt.activator as PlayerPuppet) && TDBID.IsValid(RNTalk.VendorOf(this)) {
     let on = Equals(evt.eventType, gameinteractionsEInteractionEventType.EIET_activate);
     RNLog("talk: vendor " + RNTalk.VendorName(RNTalk.VendorOf(this)) + " layer " + NameToString(evt.layerData.tag) + (on ? " on" : " off"));
+    if on && RNTalkRules.IsTalkLayer(evt.layerData.tag) {
+      let dir = NemesisDirector.Get(this.GetGame());
+      if IsDefined(dir) && IsDefined(dir.TalkPrompt()) {
+        dir.TalkPrompt().Greet(this);
+      }
+    }
     if !on && RNTalkRules.IsTalkLayer(evt.layerData.tag) {
       let director = NemesisDirector.Get(this.GetGame());
       if IsDefined(director) && IsDefined(director.TalkPrompt()) {

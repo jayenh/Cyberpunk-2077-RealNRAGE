@@ -687,9 +687,18 @@ public class RNStreetSystem extends ScriptableSystem {
     if !RNRules.IsNemesisFaction(gang) {
       return;
     }
+    // Living City (LC3a): harm nobody saw leaves no heat (it waits in a pool until V is identified).
+    let fearIn = dFear;
+    let respIn = dRespect;
+    let lc = RNLivingCity.Get(this.GetGameInstance());
+    if IsDefined(lc) && (dFear > 0 || dRespect < 0) {
+      let harm = lc.Recognise(gang, dFear, dRespect);
+      fearIn = harm.fear;
+      respIn = harm.respect;
+    }
     // Heat builds at half speed (James 16:26): fear gained and respect lost are halved (rounded up, never to zero).
-    let df = RNHeatRules.Slow(dFear);
-    let dr = dRespect < 0 ? -RNHeatRules.Slow(-dRespect) : dRespect;
+    let df = RNHeatRules.Slow(fearIn);
+    let dr = respIn < 0 ? -RNHeatRules.Slow(-respIn) : respIn;
     let here = this.StandingAt(gang, this.CurrentDistrict());
     here.fear = RNRules.Clamp(here.fear + df, 0, 100);
     here.respect = RNRules.Clamp(here.respect + dr, -100, 100);

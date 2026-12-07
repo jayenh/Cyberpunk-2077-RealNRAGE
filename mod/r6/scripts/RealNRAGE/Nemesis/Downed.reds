@@ -25,6 +25,23 @@ public abstract class RNIntelMode {
     return RNRules.Clamp(55 - 8 * rank, 15, 55);
   }
 
+  // LC3d (Q13): V's own skill moves the jack-in odds. Intelligence above 3 and a better cyberdeck help.
+  public static func BurnoutPercentFor(rank: Int32, intelligence: Int32, deck: Int32) -> Int32 {
+    return RNRules.Clamp(30 + 5 * rank - 2 * Max(0, intelligence - 3) - deck, 5, 60);
+  }
+
+  public static func JackInIntelPercentFor(rank: Int32, intelligence: Int32, deck: Int32, breach: Bool) -> Int32 {
+    return RNRules.Clamp(55 - 8 * rank + 2 * Max(0, intelligence - 3) + deck + (breach ? 5 : 0), 15, 90);
+  }
+
+  public static func SelfTest() -> Void {
+    // Base V (Int 3, no deck) at rank 2; Int 9 with an epic deck.
+    if RNIntelMode.BurnoutPercentFor(2, 3, 0) != 40 || RNIntelMode.JackInIntelPercentFor(2, 3, 0, false) != 39
+      || RNIntelMode.BurnoutPercentFor(2, 9, 6) != 22 || RNIntelMode.JackInIntelPercentFor(4, 20, 8, true) != 70 {
+      RNLog("SELF-TEST FAILED: RNIntelMode jack-in odds");
+    }
+  }
+
   // V must be this close to the body (metres).
   public static func Reach() -> Float { return 2.5; }
 }
@@ -171,7 +188,7 @@ public class RNDownedPrompt extends IScriptable {
 
   private func FindTarget(look: ref<GameObject>) -> ref<ScriptedPuppet> {
     let player = GetPlayer(this.m_game);
-    if !IsDefined(player) || !IsDefined(this.m_director) || RNInMenu(this.m_game) || player.IsInCombat()
+    if !IsDefined(player) || !IsDefined(this.m_director) || RNInMenu(this.m_game) || player.IsInCombat() || player.IsReplacer()
       || VehicleComponent.IsMountedToVehicle(this.m_game, player) {
       return null;
     }
@@ -316,3 +333,43 @@ public class RNDownedPrompt extends IScriptable {
   }
 }
 
+
+// What V brings to a jack-in: Intelligence, the cyberdeck's quality (0 none/common, up to 8 legendary) and a breach perk.
+public abstract class RNJackSkill {
+  public static func Intelligence(game: GameInstance) -> Int32 {
+    let player = GetPlayer(game);
+    if !IsDefined(player) {
+      return 3;
+    }
+    return Cast<Int32>(GameInstance.GetStatsSystem(game).GetStatValue(Cast<StatsObjectID>(player.GetEntityID()), gamedataStatType.Intelligence));
+  }
+
+  public static func Deck(game: GameInstance) -> Int32 {
+    let player = GetPlayer(game);
+    if !IsDefined(player) || !EquipmentSystem.IsCyberdeckEquipped(player) {
+      return 0;
+    }
+    let id = EquipmentSystem.GetData(player).GetActiveItem(gamedataEquipmentArea.SystemReplacementCW);
+    let rec = RPGManager.GetItemRecord(id);
+    if !IsDefined(rec) {
+      return 0;
+    }
+    let q = rec.Quality().Value();
+    switch q {
+      case gamedataQuality.Uncommon: return 2;
+      case gamedataQuality.Rare: return 4;
+      case gamedataQuality.Epic: return 6;
+      case gamedataQuality.Legendary: return 8;
+      case gamedataQuality.Iconic: return 8;
+    }
+    return 0;
+  }
+
+  public static func Burnout(game: GameInstance, rank: Int32) -> Int32 {
+    return RNIntelMode.BurnoutPercentFor(rank, RNJackSkill.Intelligence(game), RNJackSkill.Deck(game));
+  }
+
+  public static func Intel(game: GameInstance, rank: Int32) -> Int32 {
+    return RNIntelMode.JackInIntelPercentFor(rank, RNJackSkill.Intelligence(game), RNJackSkill.Deck(game), false);
+  }
+}

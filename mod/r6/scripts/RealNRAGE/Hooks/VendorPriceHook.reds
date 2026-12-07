@@ -14,5 +14,12 @@ public final const func GetPriceMultiplier() -> Float {
   if IsDefined(street) {
     m = m * RNStreetRules.OpinionPrice(street.OpinionOf(this.m_tweakID));
   }
+  // Living City (LC1b): what V's name means in this district. Together with the contract surcharge never more than +25%.
+  let lc = RNLivingCity.Get(this.m_gameInstance);
+  if IsDefined(lc) && IsDefined(street) {
+    let before = m;
+    m = m * lc.PriceFactor(street.CurrentDistrict());
+    m = MinF(m, MaxF(before, 1.25));
+  }
   return m;
 }

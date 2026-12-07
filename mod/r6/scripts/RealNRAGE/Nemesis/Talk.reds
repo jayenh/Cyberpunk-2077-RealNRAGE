@@ -162,6 +162,17 @@ public class RNTalk extends IScriptable {
   private let m_heard: array<String>;
   // Filled by NewsItems.
   private let m_items: array<ref<RNNewsItem>>;
+  // Who has been greeted unprompted, and when (not saved).
+  private let m_greetIds: array<Int32>;
+  private let m_greetAt: array<Float>;
+
+  public static func Trim(s: String) -> String {
+    let n = StrLen(s);
+    if n > 0 && Equals(StrMid(s, n - 1, 1), " ") {
+      return StrLeft(s, n - 1);
+    }
+    return s;
+  }
 
   public func Init(director: ref<NemesisDirector>, game: GameInstance) -> Void {
     this.m_director = director;
@@ -178,6 +189,17 @@ public class RNTalk extends IScriptable {
       return rec.VendorID().GetID();
     }
     return TDBID.None();
+  }
+
+  // The name to put on a subtitle: the character's own name, resolved (the NPC's raw display name is an unresolved key,
+  // "LocKey#47307" in the 10:30 log), else their shop's.
+  public static func SpeakerName(npc: ref<ScriptedPuppet>, vendor: TweakDBID) -> String {
+    let rec = TweakDBInterface.GetCharacterRecord(npc.GetRecordID());
+    let shown = IsDefined(rec) ? GetLocalizedTextByKey(rec.DisplayName()) : "";
+    if NotEquals(shown, "") && !StrBeginsWith(shown, "LocKey#") {
+      return shown;
+    }
+    return RNTalk.VendorName(vendor);
   }
 
   public static func VendorName(vendorID: TweakDBID) -> String {
@@ -225,7 +247,7 @@ public class RNTalk extends IScriptable {
   // May V talk to this vendor now? Out of combat, on foot, and they aren't hostile or down.
   public static func CanTalk(game: GameInstance, npc: ref<ScriptedPuppet>) -> Bool {
     let player = GetPlayer(game);
-    if !IsDefined(player) || !IsDefined(npc) || player.IsInCombat() || VehicleComponent.IsMountedToVehicle(game, player) {
+    if !IsDefined(player) || !IsDefined(npc) || player.IsInCombat() || player.IsReplacer() || VehicleComponent.IsMountedToVehicle(game, player) {
       return false;
     }
     if npc.IsDead() || ScriptedPuppet.IsDefeated(npc) || Equals(npc.GetHighLevelStateFromBlackboard(), gamedataNPCHighLevelState.Combat) {
@@ -302,6 +324,48 @@ public class RNTalk extends IScriptable {
     return out;
   }
 
+  // An unprompted remark when V steps up to a vendor's talk (once per person per 2 game hours): what they remember of V,
+  // or the district's mood or news. "" when they have nothing to say.
+  public func Greeting(vendorID: TweakDBID, charID: TweakDBID, own: String) -> String {
+    let core = RealNRAGESystem.Get(this.m_game);
+    let street = RNStreetSystem.Get(this.m_game);
+    if !IsDefined(core) || !IsDefined(street) || !IsDefined(this.m_director) {
+      return "";
+    }
+    // Only a stranger counts as a visit; someone already known is looked up (looking at a stall is not shopping).
+    let p: ref<RNPerson>;
+    for x in street.People() {
+      if x.vendorID == vendorID {
+        p = x;
+      }
+    }
+    if !IsDefined(p) {
+      p = street.Visit(vendorID, charID, own);
+    }
+    if !IsDefined(p) {
+      return "";
+    }
+    let now = core.Now();
+    let i = 0;
+    while i < ArraySize(this.m_greetIds) {
+      if this.m_greetIds[i] == p.id {
+        if now - this.m_greetAt[i] < 2.0 * RNRules.Hour() {
+          return "";
+        }
+        this.m_greetAt[i] = now;
+        return RNTalk.Trim(this.Opening(core, street, p, this.HottestHere()));
+      }
+      i += 1;
+    }
+    ArrayPush(this.m_greetIds, p.id);
+    ArrayPush(this.m_greetAt, now);
+    if ArraySize(this.m_greetIds) > 64 {
+      ArrayErase(this.m_greetIds, 0);
+      ArrayErase(this.m_greetAt, 0);
+    }
+    return RNTalk.Trim(this.Opening(core, street, p, this.HottestHere()));
+  }
+
   // What they remember of V, as a line to put before their answer ("" most of the time for a neutral acquaintance).
   private func Opening(core: ref<RealNRAGESystem>, street: ref<RNStreetSystem>, p: ref<RNPerson>, hot: CName) -> String {
     let cat = 0;
@@ -330,12 +394,41 @@ public class RNTalk extends IScriptable {
       }
     }
     if cat == 0 {
-      return "";
+      return this.District(core, p);
     }
     if Equals(gang, n"") {
       gang = this.m_director.AngriestFaction(core);
     }
     return RNTalkText.Fill(this.m_text.Pick(cat), "", "", "", gang, n"", RNStreetSystem.DistrictName(p.district), 0) + " ";
+  }
+
+  // Living City (LC1b): when they have nothing personal to say, what the district thinks of V, or the latest big news
+  // there (40% when there was some in the last 24 game hours). Generic voices only; named people keep their own pools.
+  private func District(core: ref<RealNRAGESystem>, p: ref<RNPerson>) -> String {
+    let lc = RNLivingCity.Get(this.m_game);
+    if !IsDefined(lc) || !lc.On(RNLC.Reputation()) || p.named || RandRange(0, 100) >= 35 {
+      return "";
+    }
+    let district = RNStreetSystem.DistrictName(p.district);
+    let day = 24.0 * RNRules.Hour();
+    if RandRange(0, 100) < 40 {
+      let gang = n"";
+      for e in core.Events() {
+        if core.Now() - e.time <= day && RNNews.CatFor(e.kind, e.rank) != 0 {
+          gang = e.gang;
+        }
+      }
+      if NotEquals(gang, n"") {
+        return RNTalkText.Fill(this.m_text.Pick(RNLines.RepNews()), "", "", "", gang, n"", district, 0) + " ";
+      }
+    }
+    let mood = RNRep.Mood(lc.RepRespect(p.district), lc.RepFear(p.district));
+    let cat = RNLines.RepNeutral();
+    if mood == 0 { cat = RNLines.RepRespected(); }
+    if mood == 1 { cat = RNLines.RepFeared(); }
+    if mood == 2 { cat = RNLines.RepHated(); }
+    let hot = this.m_director.AngriestFaction(core);
+    return RNTalkText.Fill(this.m_text.Pick(cat), "", "", "", hot, n"", district, 0) + " ";
   }
 
   // Which of Viktor (1), Claire (2), Misty (3), Yoko (4) this is; 0 for everyone else. Named people only ever use their
@@ -819,6 +912,9 @@ public class RNTalkPrompt extends IScriptable {
     }
     this.m_target = npc;
     this.m_vendor = RNTalk.VendorOf(npc);
+    // They speak first (James 10:33): the interaction-layer hooks never fired for vendors (no "talk: vendor layer" in
+    // any log), so the greeting comes from here, when V steps up to a vendor.
+    this.Greet(npc);
     // In the game's control hints on the right, not the choice box: a vendor in a conversation (Claire at the
     // Afterlife, 13:10) runs it through a scene, and the game's F only ever reaches the scene's own lines.
     this.Hint(true);
@@ -909,12 +1005,26 @@ public class RNTalkPrompt extends IScriptable {
     answer.prompt = this;
     answer.speaker = npc;
     // The person's own name (CLAIRE), not their shop's (AFTERLIFE); the shop if they have none.
-    let own = npc.GetDisplayName();
-    answer.speakerName = NotEquals(own, "") ? own : RNTalk.VendorName(vendor);
+    answer.speakerName = RNTalk.SpeakerName(npc, vendor);
     answer.text = r.reply;
     let delay = MinF(asked, RNTalkRules.ReplyDelay());
     GameInstance.GetDelaySystem(this.m_game).DelayCallback(answer, delay, false);
     this.m_busyUntil = this.Now() + delay + RNTalkRules.LineSeconds(StrLen(r.reply));
+  }
+
+  // Unprompted remark when V steps up to a vendor (from the talk layer hook).
+  public func Greet(npc: ref<ScriptedPuppet>) -> Void {
+    let vendor = RNTalk.VendorOf(npc);
+    if !IsDefined(npc) || !IsDefined(this.m_talk) || !TDBID.IsValid(vendor) || this.Now() < this.m_busyUntil {
+      return;
+    }
+    let text = this.m_talk.Greeting(vendor, npc.GetRecordID(), npc.GetDisplayName());
+    if StrLen(text) == 0 {
+      return;
+    }
+    this.m_lineSeq += 1ul;
+    RNSubtitle.Say(this.m_game, npc, RNTalk.SpeakerName(npc, vendor), text, 7700120000ul + this.m_lineSeq);
+    RNLog("talk: greeting from " + RNTalk.VendorName(vendor));
   }
 
   public func Answer(speaker: wref<GameObject>, speakerName: String, text: String) -> Void {

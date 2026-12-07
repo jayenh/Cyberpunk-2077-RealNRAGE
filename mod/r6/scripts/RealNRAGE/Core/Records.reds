@@ -655,6 +655,19 @@ public abstract class RNEventKind {
   // Infighting inside a gang (James 19:34): recId the winner, otherRecId the loser, rank the rank they fought at,
   // detail 1 if the loser dropped a rank (0: rank 1, nowhere to drop).
   public static func Infight() -> Int32 { return 45; }
+  // Living City (docs/LIVING_CITY.md). A crew held a wake for recId (gang); detail 0 it was held, 1 V broke it up.
+  public static func Wake() -> Int32 { return 46; }
+  // NCPD raided gang's hideout (detail the hideout id); rank 1 if a member (recId) was taken; detail2 via other: n"NCPD".
+  public static func Raid() -> Int32 { return 47; }
+  // A corp (gang) sent security after other (detail 0), or other's crackdown ended (detail 1).
+  public static func Crackdown() -> Int32 { return 48; }
+  // V tipped NCPD off about gang (a hideout, detail its id).
+  public static func TipOff() -> Int32 { return 49; }
+  // A private contract: recId the member offering, otherRecId the target; detail 0 offered, 1 accepted, 2 done unseen,
+  // 3 done but seen (denied), 4 expired.
+  public static func PrivateContract() -> Int32 { return 50; }
+  // gang called backup against V.
+  public static func BackupCalled() -> Int32 { return 51; }
 }
 
 // Where a nemesis is in the loop. Int32 constants rather than an enum, so saves stay readable if values are added.
