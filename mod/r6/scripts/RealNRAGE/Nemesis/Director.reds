@@ -1132,10 +1132,10 @@ public class NemesisDirector extends ScriptableSystem {
     if Equals(snap.status, worldNavigationRequestStatus.OK) {
       spot = snap.point;
     }
-    let cops = this.SceneRecords(n"NCPD");
+    let cops = this.SceneRecords(plan.kind == 3 ? plan.gang : n"NCPD");
     let tags = [n"RealNRAGE", n"RealNRAGE.Scene"];
     let made = 0;
-    let officers = plan.kind == 1 ? 3 : 2;
+    let officers = plan.kind == 3 ? 5 : (plan.kind == 1 ? 3 : 2);
     let k = 0;
     while k < officers && ArraySize(cops) > 0 {
       made += this.SceneSpawn(plan, cops[RandRange(0, ArraySize(cops))], n"", spot, k, officers, 4.5, tags);
@@ -1143,7 +1143,7 @@ public class NemesisDirector extends ScriptableSystem {
     }
     // The cruiser: the nearest road point if it is within 35 m.
     let road: Vector4;
-    if this.RoadNear(spot, 0.0, false, road) && Vector4.Distance(road, spot) < 35.0 {
+    if plan.kind != 3 && this.RoadNear(spot, 0.0, false, road) && Vector4.Distance(road, spot) < 35.0 {
       let cars = RNData.Cars(n"NCPD");
       let b = new DynamicEntitySpec();
       b.recordID = cars[RandRange(0, ArraySize(cars))];
@@ -1156,7 +1156,7 @@ public class NemesisDirector extends ScriptableSystem {
     }
     // The dead, and guards.
     let bodies: array<EntityID>;
-    if plan.kind == 0 {
+    if plan.kind == 0 || plan.kind == 3 {
       let dead = core.FindRecord(plan.deadRec);
       let pool = this.SceneRecords(plan.other);
       let n = RandRange(1, 3);
@@ -1593,6 +1593,7 @@ public class NemesisDirector extends ScriptableSystem {
         this.InformantTips(core);
         RNLivingCity.Get(this.GetGameInstance()).ContractTurn(core, false);
         RNLivingCity.Get(this.GetGameInstance()).NcpdTurn(core);
+        RNLivingCity.Get(this.GetGameInstance()).CrackdownTurn(core);
         RNStreetSystem.Get(this.GetGameInstance()).DriftTurn();
         this.HeatTurn(core);
       }

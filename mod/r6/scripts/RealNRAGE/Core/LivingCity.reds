@@ -148,6 +148,10 @@ public class RNLivingCity extends ScriptableSystem {
   private persistent let m_tipHide: array<Int32>;
   private persistent let m_tipAt: array<Float>;
 
+  // LC4b: when each corp last sent a crackdown squad.
+  private persistent let m_crackCorp: array<CName>;
+  private persistent let m_crackAt: array<Float>;
+
   // Not saved: looks used by our recent spawns (per gang), and where our street groups stood lately.
   private let m_recentGang: array<CName>;
   private let m_recentLook: array<CName>;
@@ -572,6 +576,76 @@ public class RNLivingCity extends ScriptableSystem {
       }
       i -= 1;
     }
+  }
+
+  // ---- LC4b corp crackdowns ----
+
+  // On the slow world turn: a gang at war with Arasaka or Militech gets a corp security squad at one of its hideouts
+  // (a scene V can walk into: corp guards, gang dead; neutral to V). One per corp per game day.
+  public func CrackdownTurn(core: ref<RealNRAGESystem>) -> Void {
+    if !this.On(RNLC.Crackdowns()) || ArraySize(this.m_plans) >= RNScene.MaxScenes() {
+      return;
+    }
+    let turf = RNTurfSystem.Get(this.GetGameInstance());
+    for war in turf.Wars() {
+      let corp = n"";
+      let gang = n"";
+      if Equals(war.a, n"Arasaka") || Equals(war.a, n"Militech") {
+        corp = war.a;
+        gang = war.b;
+      } else if Equals(war.b, n"Arasaka") || Equals(war.b, n"Militech") {
+        corp = war.b;
+        gang = war.a;
+      }
+      if NotEquals(corp, n"") && !RNNcpd.Authority(gang) && !this.CrackedRecently(corp, core.Now()) {
+        let list: array<ref<RNHideout>>;
+        for h in turf.Hideouts() {
+          if Equals(h.gang, gang) {
+            ArrayPush(list, h);
+          }
+        }
+        if ArraySize(list) > 0 {
+          let h = list[RandRange(0, ArraySize(list))];
+          let plan = new RNScenePlan();
+          plan.kind = 3;
+          plan.gang = corp;
+          plan.other = gang;
+          plan.pos = h.Position();
+          plan.district = h.district;
+          plan.at = core.Now();
+          ArrayPush(this.m_plans, plan);
+          this.NoteCrack(corp, core.Now());
+          core.AddEvent(RNEventKind.Crackdown(), corp, gang, 0, 0, 0, 0);
+          RNNotify(this.GetGameInstance(), RNRules.FactionName(corp) + " security moved on the " + RNRules.FactionName(gang) + " in " + RNStreetSystem.DistrictName(h.district) + ".");
+          RNLog("crackdown: " + RNRules.FactionName(corp) + " on " + RNRules.FactionName(gang) + " in " + RNStreetSystem.DistrictName(h.district));
+          return;
+        }
+      }
+    }
+  }
+
+  private func CrackedRecently(corp: CName, now: Float) -> Bool {
+    let i = 0;
+    while i < ArraySize(this.m_crackCorp) {
+      if Equals(this.m_crackCorp[i], corp) {
+        return now - this.m_crackAt[i] < 24.0 * RNRules.Hour();
+      }
+      i += 1;
+    }
+    return false;
+  }
+
+  private func NoteCrack(corp: CName, now: Float) -> Void {
+    let i = 0;
+    while i < ArraySize(this.m_crackCorp) {
+      if Equals(this.m_crackCorp[i], corp) {
+        this.m_crackAt[i] = now;
+        return;
+      }
+      i += 1;
+    }
+    ArrayPush(this.m_crackCorp, corp);
+    ArrayPush(this.m_crackAt, now);
   }
 
   // ---- LC3a recognition ----
