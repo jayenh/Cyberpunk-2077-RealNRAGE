@@ -5522,7 +5522,7 @@ public class NemesisDirector extends ScriptableSystem {
         pts += 2;
       }
     }
-    let cap = RNData.Int("Heat.OrdinaryKillCapPerMinute", 4);
+    let cap = RNData.Int("Heat.OrdinaryKillCapPerMinute", 5);
     let now = this.RealNow();
     let i = 0;
     let at = -1;
