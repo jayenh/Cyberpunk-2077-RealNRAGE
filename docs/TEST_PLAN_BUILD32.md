@@ -190,16 +190,19 @@ game folder. The previous install is in `_RealNRAGE_old\`.
    - **In the log:** `job watch: bounty job on NAME failed (killed in a feud)` or `... done (...)`.
 5. Notification key: Settings > Controls shows Open notification = T and Pocket radio = Z. Accept a fixer's job:
    T on the new-mission pop-up tracks it and Z no longer clashes.
-6. Questioning on the crouch key (James 21:00): look at a downed ganger. The panel at the bottom left says
-   `[C] Interrogate     [Hold C] Jack in` (no more "Ask"), and the hints on the right show C. Tap C: V crouches and asks.
-   Hold C (under half a second): V crouches and jacks in. Press C again to stand. Away from a downed ganger, C only
-   crouches as normal. After a refusal the second line says "scare them more to interrogate again". The game's loot
-   prompt shows at once next to it: F loots, C still interrogates (`Talk.HoldLoot: 0`; no `loot: withheld` in the log).
+6. Questioning on 5 (James 22:00): look at a downed ganger. The panel at the bottom left says
+   `[5] Interrogate     [Hold 5] Jack in` (no more "Ask"), and the hints on the right show 5. Tap 5: V asks. Hold 5
+   (under half a second): V jacks in. C only crouches again. After a refusal the second line says "scare them more to interrogate again". The game's loot
+   prompt shows at once next to it: F loots, 5 still interrogates (`Talk.HoldLoot: 0`; no `loot: withheld` in the log).
 7. Fixer offer caps: take a fixer's job and keep downing gangers. No second offer comes while it is open; the log shows
    `jobs: offer skipped, a fixer job is still open`. After it is paid or failed, the next offer waits at least 90 game
    minutes (`too soon after the last offer`), the same fixer 3 game hours (`this fixer is resting`), and no more than 3
    come in a game day. Leave one offer unanswered for 4 game hours: `journal: <fixer>'s offer lapsed unanswered`, and
    the target stays in CONTACTS as a lead without the bounty. F6 still sends one at once and logs `caps ignored: ...`.
+8. Gang traffic (play test 22:00): a gang car or bike that the mod sends (log `vehicle: bike for 1 (gang traffic, ...)`)
+   now drives the game's own traffic lanes (log `... s, joining traffic`), with no off-road shortcuts. Hit it, or a rider,
+   with a melee weapon: the riders turn on V at once (log `gang traffic: V hit the 6th Street bike (cause N), 1 rider(s)
+   hostile`).
 
 ## 7. Languages and line tidy-up (step 7)
 

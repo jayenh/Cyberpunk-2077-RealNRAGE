@@ -23,6 +23,8 @@ RealNRAGE.Street.TrafficPercent: 50
 RealNRAGE.Street.TrafficGapSeconds: 150
 # Gang traffic on a bike (one rider) this often, else a car with two.
 RealNRAGE.Street.TrafficBikePercent: 40
+# 1 = gang traffic joins the game's own traffic lanes; 0 = it drives towards a point near V (cut corners on bikes).
+RealNRAGE.Street.TrafficJoinLanes: 1
 # Gang traffic riders go for V only at this heat stage of their gang or more (or with a contract on V).
 RealNRAGE.Street.TrafficHostileStage: 2
 RealNRAGE.Street.WarBoostPercent: 160

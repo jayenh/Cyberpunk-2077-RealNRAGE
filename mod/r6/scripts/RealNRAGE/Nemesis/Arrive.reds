@@ -13,6 +13,8 @@ public class RNArrival extends IScriptable {
   public let stage: Int32;
   public let at: Float;
   public let bike: Bool;
+  // Gang traffic V hit (car, bike or rider, any weapon): its riders have turned on V.
+  public let angry: Bool;
 }
 
 // Ticks once a second while any vehicle is on its way (the director's own tick is every 10 s: too slow to stop a car).

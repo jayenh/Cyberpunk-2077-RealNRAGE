@@ -46,12 +46,12 @@ public abstract class RNIntelMode {
   public static func Reach() -> Float { return 2.5; }
 }
 
-// The prompts shown when V looks at a ganger who is down but alive: [C] Interrogate, [Hold C] Jack in, [1] Recruit, in
+// The prompts shown when V looks at a ganger who is down but alive: [5] Interrogate, [Hold 5] Jack in, [1] Recruit, in
 // the game's own control hints on the right (James 12:59; a first try in the choice widget on R fought the game's
 // [R] Pick Up Body prompt and flickered). Checked four times a second; out of combat, on foot, no menu open.
-// The key is the game's crouch toggle (ToggleCrouch, C by default; James 21:00): F is loot, T the phone, Q melee and
-// E cyberware. V crouches too, which the player sees and undoes with C. Listened to only while these prompts are up,
-// so crouching anywhere else is untouched.
+// The key is 5 (James 22:00; it was C, the crouch toggle, from 21:00): the game's Keyboard_5 action, live on foot in
+// the Exploration context and used by nothing else there (1-4 are weapon slots, F loot, T the phone, Q melee, E
+// cyberware). It can't be rebound and has no controller button. Listened to only while these prompts are up.
 public class RNDownedPrompt extends IScriptable {
   private let m_director: wref<NemesisDirector>;
   private let m_game: GameInstance;
@@ -59,11 +59,11 @@ public class RNDownedPrompt extends IScriptable {
   private let m_showing: Bool;
   private let m_listening: Bool;
   private let m_pressed: Bool;
-  // The crouch key press being timed (tap: Interrogate on release; held RNDownedKeys.HoldSeconds: Jack in).
+  // The 5 key press being timed (tap: Interrogate on release; held RNDownedKeys.HoldSeconds: Jack in).
   private let m_pressId: Int32;
   private let m_held: Bool;
   private let m_running: Bool;
-  // Whether [C] Interrogate is offered: not after a refusal, when only [Hold C] Jack in is left (James 14:36).
+  // Whether [5] Interrogate is offered: not after a refusal, when only [Hold 5] Jack in is left (James 14:36).
   private let m_canAsk: Bool;
   // Whether [1] Recruit is offered (James 20:19): one offer per ganger, crew not full.
   private let m_canRecruit: Bool;
@@ -177,7 +177,7 @@ public class RNDownedPrompt extends IScriptable {
       }
       return;
     }
-    panel.Update(this.m_info.name, this.m_state.fear, wontTalk ? 3 : RNFearRules.Band(this.Chance()), this.m_canAsk, !this.m_canAsk, RNDownedKeys.CrouchKey(this.m_game));
+    panel.Update(this.m_info.name, this.m_state.fear, wontTalk ? 3 : RNFearRules.Band(this.Chance()), this.m_canAsk, !this.m_canAsk, RNDownedKeys.Key());
     this.m_panelOn = true;
   }
 
@@ -227,12 +227,12 @@ public class RNDownedPrompt extends IScriptable {
     this.m_canAsk = this.m_director.CanAsk(npc, this.m_state.fear);
     this.m_canRecruit = this.m_director.CanRecruit(npc);
     this.m_director.SetCaptive(EntityID.GetHash(npc.GetEntityID()));
-    // C asks, holding C jacks in (James 21:00): the fear panel says so, or the game's own hints if it can't be drawn.
+    // 5 asks, holding 5 jacks in (James 22:00): the fear panel says so, or the game's own hints if it can't be drawn.
     this.m_showing = true;
     if !this.m_listening {
       this.m_pressed = false;
       this.m_held = false;
-      GetPlayer(this.m_game).RegisterInputListener(this, n"ToggleCrouch");
+      GetPlayer(this.m_game).RegisterInputListener(this, n"Keyboard_5");
       GetPlayer(this.m_game).RegisterInputListener(this, n"Choice3");
       this.m_listening = true;
     }
@@ -240,14 +240,14 @@ public class RNDownedPrompt extends IScriptable {
 
   private func Hint(show: Bool) -> Void {
     let ask: InputHintData;
-    ask.action = n"ToggleCrouch";
+    ask.action = n"Keyboard_5";
     ask.source = n"RealNRAGEIntel";
     ask.localizedLabel = "Interrogate";
     ask.sortingPriority = -10;
     ask.holdIndicationType = inkInputHintHoldIndicationType.Press;
     SendInputHintData(this.m_game, show && this.m_canAsk, ask);
     let jack: InputHintData;
-    jack.action = n"ToggleCrouch";
+    jack.action = n"Keyboard_5";
     jack.source = n"RealNRAGEIntelHold";
     jack.localizedLabel = "Jack in";
     jack.sortingPriority = -9;
@@ -269,7 +269,7 @@ public class RNDownedPrompt extends IScriptable {
     if this.m_listening {
       let player = GetPlayer(this.m_game);
       if IsDefined(player) {
-        player.UnregisterInputListener(this, n"ToggleCrouch");
+        player.UnregisterInputListener(this, n"Keyboard_5");
         player.UnregisterInputListener(this, n"Choice3");
       }
       this.m_listening = false;
@@ -282,7 +282,7 @@ public class RNDownedPrompt extends IScriptable {
     this.Hint(false);
   }
 
-  // ToggleCrouch sends press and release (r6\config\inputContexts.xml acceptedEvents) but has no hold of its own, so
+  // Keyboard_5 sends press and release (r6\config\inputContexts.xml acceptedEvents) but has no hold of its own, so
   // the hold is timed here: still down after RNDownedKeys.HoldSeconds is Jack in, an earlier release is Interrogate.
   protected cb func OnAction(action: ListenerAction, consumer: ListenerActionConsumer) -> Bool {
     if !this.m_showing {
@@ -290,7 +290,7 @@ public class RNDownedPrompt extends IScriptable {
     }
     let name = ListenerAction.GetName(action);
     let kind = ListenerAction.GetType(action);
-    if Equals(name, n"ToggleCrouch") {
+    if Equals(name, n"Keyboard_5") {
       if Equals(kind, gameinputActionType.BUTTON_PRESSED) {
         this.m_pressId += 1;
         this.m_pressed = true;
@@ -314,7 +314,7 @@ public class RNDownedPrompt extends IScriptable {
     return false;
   }
 
-  // From RNDownedHoldCheck: the crouch key went down HoldSeconds ago; still down and the same press is Jack in.
+  // From RNDownedHoldCheck: the 5 key went down HoldSeconds ago; still down and the same press is Jack in.
   public func HoldCheck(pressId: Int32) -> Void {
     if this.m_showing && this.m_pressed && !this.m_held && pressId == this.m_pressId {
       this.m_held = true;
@@ -405,19 +405,12 @@ public class RNDownedHoldCheck extends DelayCallback {
   }
 }
 
-// The questioning keys: the game's crouch toggle, held this long for Jack in (the game's own holds are 0.3 s).
+// The questioning key: 5 (Keyboard_5), held this long for Jack in (the game's own holds are 0.3 s).
 public abstract class RNDownedKeys {
   public static func HoldSeconds() -> Float { return 0.4; }
 
-  // The key the player has crouch toggle on, for the fear panel ("C" by default); the game's hints show their own.
-  public static func CrouchKey(game: GameInstance) -> String {
-    let v = GameInstance.GetSettingsSystem(game).GetVar(n"/key_bindings/SettingsLocomotion", n"crouchToggle") as ConfigVarListName;
-    if IsDefined(v) {
-      let key = NameToString(v.GetValue());
-      if StrBeginsWith(key, "IK_") && StrLen(key) > 3 {
-        return StrMid(key, 3);
-      }
-    }
-    return "C";
+  // For the fear panel; the game's hints on the right name the key themselves. Keyboard_5 can't be rebound.
+  public static func Key() -> String {
+    return "5";
   }
 }

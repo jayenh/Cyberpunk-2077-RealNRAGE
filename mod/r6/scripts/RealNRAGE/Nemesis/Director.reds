@@ -2117,6 +2117,22 @@ public class NemesisDirector extends ScriptableSystem {
       }
       let driver = GameInstance.FindEntityByID(game, a.riders[0]) as ScriptedPuppet;
       let driverIn = IsDefined(driver) && VehicleComponent.IsMountedToVehicle(game, driver);
+      if (driverIn || t > 20.0) && a.mode == 2 && RNData.Int("Street.TrafficJoinLanes", 1) != 0 {
+        // Gang traffic joins the game's own traffic (the lanes, junctions and lights civilian cars use), as a taxi set
+        // free does (DelamainTaxiComponent.GoToFreeRoam). Driving to a point cut corners and went off-road on bikes
+        // (play test 22:00). Street.TrafficJoinLanes 0 brings back the drive-to-point.
+        let join = new AIVehicleJoinTrafficCommand();
+        join.needDriver = true;
+        join.useKinematic = false;
+        let jevt = new AICommandEvent();
+        jevt.command = join;
+        car.QueueEvent(jevt);
+        car.GetAIComponent().SetInitCmd(join);
+        a.stage = 1;
+        a.at = now;
+        RNLog("vehicle: driver " + (driverIn ? "is in" : "never got in") + " after " + FloatToStringPrec(t, 0) + " s, joining traffic");
+        return false;
+      }
       if driverIn || t > 20.0 {
         let cmd = new AIVehicleDriveToPointAutonomousCommand();
         cmd.targetPosition = Vector4.Vector4To3(target);
@@ -5289,6 +5305,34 @@ public class NemesisDirector extends ScriptableSystem {
       let asNpc = npc as NPCPuppet;
       if IsDefined(asNpc) && asNpc.IsBoss() {
         BossHealthBarGameController.ReevaluateBossHealthBar(asNpc, player);
+      }
+    }
+  }
+
+  // Any hit by V (HitHook): on a gang-traffic car or bike, or one of its riders, by any weapon (play test 22:00: a
+  // sword on the car did nothing, only a gunshot made them react). Its riders turn on V at once, whatever the heat.
+  public func OnTrafficHit(target: ref<GameObject>, cause: Int32) -> Void {
+    if ArraySize(this.m_arrivals) == 0 || !IsDefined(target) {
+      return;
+    }
+    let id = target.GetEntityID();
+    for a in this.m_arrivals {
+      if a.mode == 2 && !a.angry && (a.car == id || ArrayContains(a.riders, id)) {
+        a.angry = true;
+        let game = this.GetGameInstance();
+        let player = GetPlayer(game);
+        let n = 0;
+        for r in a.riders {
+          let p = GameInstance.FindEntityByID(game, r) as ScriptedPuppet;
+          if IsDefined(p) && IsDefined(player) && !p.IsDead() {
+            p.GetAttitudeAgent().SetAttitudeTowards(player.GetAttitudeAgent(), EAIAttitude.AIA_Hostile);
+            TargetTrackingExtension.InjectThreat(p, player);
+            n += 1;
+          }
+        }
+        RNLog("gang traffic: V hit the " + RNRules.FactionName(a.gang) + (a.car == id ? (a.bike ? " bike" : " car") : " rider")
+          + " (cause " + ToString(cause) + "), " + ToString(n) + " rider(s) hostile");
+        return;
       }
     }
   }
