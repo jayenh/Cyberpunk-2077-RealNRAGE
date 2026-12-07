@@ -23,6 +23,8 @@ RealNRAGE.Street.TrafficPercent: 50
 RealNRAGE.Street.TrafficGapSeconds: 150
 # Gang traffic on a bike (one rider) this often, else a car with two.
 RealNRAGE.Street.TrafficBikePercent: 40
+# Gang traffic riders go for V only at this heat stage of their gang or more (or with a contract on V).
+RealNRAGE.Street.TrafficHostileStage: 2
 RealNRAGE.Street.WarBoostPercent: 160
 RealNRAGE.Street.WarPickPercent: 65
 RealNRAGE.Street.WarCooldownPercent: 60
@@ -66,6 +68,11 @@ RealNRAGE.Hunts.PoolPerGang: 2
 RealNRAGE.Heat.BarFast: 100
 RealNRAGE.Heat.BarNormal: 500
 RealNRAGE.Heat.BarSlow: 1000
+# An ordinary ganger V kills: this many fear points for their gang (+1 rare or officer, +2 elite), at most
+# OrdinaryKillCapPerMinute per gang per real minute. Halved like all heat gains, then scaled by Heat speed: at normal
+# one kill is about 0.2%, at fast 1%. 0 = off.
+RealNRAGE.Heat.OrdinaryKill: 1
+RealNRAGE.Heat.OrdinaryKillCapPerMinute: 4
 # The same member does not hunt again for this many game minutes after their last hunt began (at normal; half at
 # frequent, double at infrequent).
 RealNRAGE.Hunts.MemberGapGameMinutes: 60

@@ -158,6 +158,21 @@ game folder. The previous install is in `_RealNRAGE_old\`.
 7. Fight a gang.
    - **In the log:** `heat: Gang a% -> b% (fear N respect N)` lines; no TweakXL `Ambiguous definition` errors.
 
+## 6c. From the friend's play test
+
+1. Kill a few ordinary gangers of one gang.
+   - **In the log:** `heat: Gang a% -> b% (fear 1 respect 0)`, and `ordinary kill, capped this minute` after about four in a minute.
+2. Track a lead, walk within 200 m of the hideout, untrack and track again.
+   - **Look for:** the pin stays on the same hideout. Step out of sight of it and walk in: they are there.
+   - **In the log:** `lead armed`, then `camp: NAME placed at hideout #ID`.
+3. Gang traffic at heat stage 1.
+   - **Look for:** they drive by and leave V alone.
+   - **In the log:** `gang traffic: Gang riders leave V alone (heat stage 1)`.
+4. Hold more than 8 leads.
+   - **Look for:** a notice naming the lead that went cold.
+5. If no hunt comes for a while.
+   - **In the log:** `hunt: skipped because ...` says why.
+
 ## 7. Languages and line tidy-up (step 7)
 
 1. Switch the game's text language to another language (for example Deutsch) and open the phone thread and journal

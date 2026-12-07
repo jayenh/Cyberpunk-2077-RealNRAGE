@@ -42,6 +42,7 @@ The newest builds, newest first. **Needs testing** means built and checked by th
 | **Drop leads** in CONTACTS > LEADS: one at a time, or every lead you aren't tracking (asks first) | Needs testing |
 | **News from vendors is free**; only information (a lead) costs | Needs testing |
 | **Heat in the log**: every change of a gang's heat is a `heat:` line, with the reason and any stage change | Needs testing |
+| **From a friend's play test**: killing ordinary gangers adds a little heat (capped per minute); a lead's hideout no longer moves when you track them again, and they turn up even if you tracked them close by; gang traffic only attacks on sight at heat stage 2 or with a contract; a lead pushed out by the 8-lead limit is announced; the log says why no hunt started | Needs testing |
 
 Test plan: [docs/TEST_PLAN_BUILD32.md](docs/TEST_PLAN_BUILD32.md). Languages: [docs/LOCALIZATION.md](docs/LOCALIZATION.md). Details: [docs/PHASE5.md](docs/PHASE5.md).
 
@@ -221,7 +222,7 @@ confirmed in game; **Needs testing** means built but not yet confirmed.
 
 | Feature | What it does | State |
 | --- | --- | --- |
-| Heat | A meter per faction, shown as a percentage, in five stages (10, 25, 45 and 70 percent) that match the rank colours. The Heat speed setting (fast, normal, slow) makes gains and cooling bigger or smaller without changing the bar. Heat decides which ranks are about, how tough ordinary gangers are and who can be questioned. Hurting someone V has a lead on raises it a lot. | Working |
+| Heat | A meter per faction, shown as a percentage, in five stages (10, 25, 45 and 70 percent) that match the rank colours. The Heat speed setting (fast, normal, slow) makes gains and cooling bigger or smaller without changing the bar. Heat decides which ranks are about, how tough ordinary gangers are and who can be questioned. Hurting someone V has a lead on raises it a lot; killing ordinary gangers raises it a little (capped per minute). | Working |
 | Street groups | Now and then a few of a local faction's gangers stand on the street (a circle or two knots facing in, named members up to the heat colour, never a head). They watch V when V comes near and only turn hostile if V provokes them. Most smoke, drink, use a phone, squat or lean on a bat (the game's own idles), stop to watch V and go back to it; with Street Cred presence some give up on the spot (hands up, kneel, cower). | Working (idles: Needs testing) |
 | Full heat | At 90 percent a faction puts a contract on V: hit squads, turf hostile on sight, sell-outs, dearer vendors, bounty hunters, hostages. It lifts below 70 percent. Ways down: lay low, a sit-down through a fixer, work for their enemies at war, give them a lead on a rival, send a defector home. | Working (parts) |
 | Standing | Each faction rates V per district (Known, Respected, Feared, Enemy). A faction that fears V sometimes loses its nerve; one that respects V calls off its small fry. | Working |

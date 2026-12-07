@@ -54,6 +54,12 @@ public class NemesisDirector extends ScriptableSystem {
   // V has been away from the pinned hideout since it was pinned: they are only placed there when V comes to it,
   // not around V the moment V tracks them (play test 13:22: the only Tyger Claws hideout was next to V).
   private let m_leadArmed: Bool;
+  // Heat from ordinary kills, per gang, capped per real minute (not saved).
+  private let m_okGang: array<CName>;
+  private let m_okAt: array<Float>;
+  private let m_okPts: array<Int32>;
+  // The last hunt gate logged, so each reason is one line, not one per tick.
+  private let m_huntWhy: String;
   // Records V has hit this session while they were revealed (heat for the first hit only).
   private let m_hurtRevealed: array<Int32>;
   // A street group out now (James, 13:59): ordinary gangers hanging out with named members up to the heat colour.
@@ -361,6 +367,9 @@ public class NemesisDirector extends ScriptableSystem {
     let gang = TweakDBInterface.GetCharacterRecord(npc.GetRecordID()).Affiliation().EnumName();
     if !RNRules.IsNemesisFaction(gang) {
       return;
+    }
+    if killed {
+      this.OrdinaryKillHeat(npc, gang);
     }
     if core.LivingNemeses() >= RNRules.MaxLivingNemeses() {
       return;
@@ -2717,9 +2726,13 @@ public class NemesisDirector extends ScriptableSystem {
     if IsDefined(lead) && lead.hideout != 0 && lead.state != RNState.Hunting() {
       let h = RNTurfSystem.Get(this.GetGameInstance()).FindHideout(lead.hideout);
       let away = IsDefined(h) ? Vector4.Distance(vPos, h.Position()) : 0.0;
-      if IsDefined(h) && away > RNTurfRules.CampSpawnDistance() + 30.0 && !this.m_leadArmed {
+      if IsDefined(h) && !this.m_leadArmed && (away > RNTurfRules.CampSpawnDistance() + 30.0
+          || away > 40.0 && RNSpawnSpot.OutOfSight(this.GetGameInstance(), player, h.Position())) {
         this.m_leadArmed = true;
         RNLog("lead armed: V is " + FloatToStringPrec(away, 0) + " m from hideout #" + ToString(h.id));
+      }
+      if IsDefined(h) && this.m_leadArmed && away < RNTurfRules.CampSpawnDistance() && RNLivingCity.Get(this.GetGameInstance()).StoryBusy() {
+        this.HuntWhy("the tracked lead's camp waits: V is on a story objective");
       }
       if IsDefined(h) && this.m_leadArmed && away < RNTurfRules.CampSpawnDistance() && !RNLivingCity.Get(this.GetGameInstance()).StoryBusy() {
         this.StartCamp(core, player, lead, h);
@@ -2733,11 +2746,17 @@ public class NemesisDirector extends ScriptableSystem {
     // On a story or side-quest objective nothing new is sent after V (James 10:10).
     let lcGate = RNLivingCity.Get(this.GetGameInstance());
     if IsDefined(lcGate) && lcGate.StoryBusy() {
+      this.HuntWhy("V is on a story objective");
       return;
     }
     // One hunt at a time with a cooldown, then a random moment in the next window (James 17:06, 2026-12-06).
-    let due = this.HuntWindowOpen(core) ? this.NextDue(core) : null;
+    let windowOpen = this.HuntWindowOpen(core);
+    let due = windowOpen ? this.NextDue(core) : null;
+    if windowOpen && !IsDefined(due) {
+      this.HuntWhy(this.NobodyDueWhy(core));
+    }
     if IsDefined(due) {
+      this.HuntWhy("");
       if this.Hesitates(core, due) {
         return;
       }
@@ -2942,13 +2961,9 @@ public class NemesisDirector extends ScriptableSystem {
     if rec.tracked {
       RealNRAGESystem.Get(this.GetGameInstance()).AddEvent(RNEventKind.Tracked(), rec.gang, n"", rec.id, 0, rec.rank);
     }
-    // A hideout right where V stands leads nowhere (play test 14:38: pinned 2 m from V): they hole up elsewhere.
-    if rec.tracked && rec.hideout != 0 && IsDefined(GetPlayer(this.GetGameInstance())) {
-      let held = RNTurfSystem.Get(this.GetGameInstance()).FindHideout(rec.hideout);
-      if IsDefined(held) && Vector4.Distance(GetPlayer(this.GetGameInstance()).GetWorldPosition(), held.Position()) < RNTurfRules.LeadMinDistance() {
-        rec.hideout = 0;
-      }
-    }
+    // A lead's hideout stays where it is when V tracks them again, even with V close by (friend's test: tracking
+    // again moved Sideswipe from hideout #2 to #7 and back, once 600 m off). It only changes when the hideout falls
+    // to another gang or V clears it (UpdateLeadPin). A new hideout is never picked close to V (AssignHideout).
     if rec.tracked && !this.AssignHideout(core, rec, new Vector4(0.0, 0.0, 0.0, 1.0), false)
         && !(IsDefined(GetPlayer(this.GetGameInstance())) && this.HideoutNear(core, rec, GetPlayer(this.GetGameInstance()).GetWorldPosition())) {
       RNNotify(this.GetGameInstance(), "Tracking " + rec.Nick() + ". Nobody knows where the " + RNRules.FactionName(rec.gang)
@@ -4187,6 +4202,32 @@ public class NemesisDirector extends ScriptableSystem {
     return best;
   }
 
+  // Why nobody is due when the hunt window is open: hunts need a member with a reason to come (a grudge, revenge, a
+  // bounty or a contract; README "nobody hunts V without a reason"), heat alone sends nobody.
+  private func NobodyDueWhy(core: ref<RealNRAGESystem>) -> String {
+    let now = core.Now();
+    let grudge = 0;
+    let resting = 0;
+    let queued = 0;
+    for r in core.Records() {
+      if r.alive && !r.IsSpike() && !r.crew && r.hate > 0 && r.state == RNState.Waiting() {
+        grudge += 1;
+        if r.returnAt > now || (r.huntedAt > 0.0 && now - r.huntedAt < this.MemberGap(core)) {
+          resting += 1;
+        } else if this.IsDue(r, now) {
+          queued += 1;
+        }
+      }
+    }
+    if grudge == 0 {
+      return "nobody holds a grudge against V yet (beat a ganger and let them live, or leave one for dead)";
+    }
+    if queued > 0 {
+      return ToString(queued) + " due but their gangs already have two out";
+    }
+    return ToString(grudge) + " hold a grudge, " + ToString(resting) + " still recovering or resting; the rest have no reason or no heat to come out";
+  }
+
   // Dev key: bring the next nemesis now, whatever the clock says.
   public func HuntNow() -> Void {
     let core = RealNRAGESystem.Get(this.GetGameInstance());
@@ -5107,7 +5148,9 @@ public class NemesisDirector extends ScriptableSystem {
     }
     // A street group is hostile to V in the game's own sense but unaware of V: the game's detection decides when
     // they notice, with its own awareness indicator filling and dropping (James 16:23), instead of any timer of ours.
-    if IsDefined(player) && tags.IsTagged(npc.GetEntityID(), n"RealNRAGE.Street") {
+    // Gang traffic (anonymous gangers driving by) only when their gang has a reason (friend's test, 2026-12-06: a
+    // Maelstrom car at 0 heat shot at V on sight): heat stage 2 or a contract. Otherwise the game's own attitude.
+    if IsDefined(player) && tags.IsTagged(npc.GetEntityID(), n"RealNRAGE.Street") && this.TrafficMayAttack(npc) {
       npc.GetAttitudeAgent().SetAttitudeTowards(player.GetAttitudeAgent(), EAIAttitude.AIA_Hostile);
     }
     // A tracked lead doesn't know V is coming: he fights when V starts it.
@@ -5118,6 +5161,77 @@ public class NemesisDirector extends ScriptableSystem {
       let asNpc = npc as NPCPuppet;
       if IsDefined(asNpc) && asNpc.IsBoss() {
         BossHealthBarGameController.ReevaluateBossHealthBar(asNpc, player);
+      }
+    }
+  }
+
+  private func TrafficMayAttack(npc: ref<ScriptedPuppet>) -> Bool {
+    let des = GameInstance.GetDynamicEntitySystem();
+    if !des.IsTagged(npc.GetEntityID(), n"RealNRAGE.Traffic") {
+      return true;
+    }
+    let gang = TweakDBInterface.GetCharacterRecord(npc.GetRecordID()).Affiliation().EnumName();
+    let street = RNStreetSystem.Get(npc.GetGame());
+    let ok = street.HasContract(gang) || street.FactionStage(gang) >= RNData.Int("Street.TrafficHostileStage", 2);
+    RNLog("gang traffic: " + NameToString(gang) + (ok ? " riders hostile to V (heat stage " : " riders leave V alone (heat stage ")
+      + ToString(street.FactionStage(gang)) + ")");
+    return ok;
+  }
+
+  // Heat from an ordinary (game-spawned) ganger V killed (friend's test: heat stayed at 0 however many V killed).
+  // Small and capped per real minute, so one big fight cannot jump a stage; scaled by the Heat speed setting and
+  // held back like any harm nobody saw (Street.Shift). RealNRAGE.Heat.OrdinaryKill* in rules.yaml; 0 switches it off.
+  private func OrdinaryKillHeat(npc: ref<ScriptedPuppet>, gang: CName) -> Void {
+    let base = RNData.Int("Heat.OrdinaryKill", 1);
+    if base <= 0 {
+      return;
+    }
+    let rec = TweakDBInterface.GetCharacterRecord(npc.GetRecordID());
+    let pts = base;
+    if IsDefined(rec) && IsDefined(rec.Rarity()) {
+      let r = rec.Rarity().Type();
+      if Equals(r, gamedataNPCRarity.Rare) || Equals(r, gamedataNPCRarity.Officer) {
+        pts += 1;
+      } else if Equals(r, gamedataNPCRarity.Elite) || Equals(r, gamedataNPCRarity.Boss) || Equals(r, gamedataNPCRarity.MaxTac) {
+        pts += 2;
+      }
+    }
+    let cap = RNData.Int("Heat.OrdinaryKillCapPerMinute", 4);
+    let now = this.RealNow();
+    let i = 0;
+    let at = -1;
+    while i < ArraySize(this.m_okGang) {
+      if Equals(this.m_okGang[i], gang) {
+        at = i;
+      }
+      i += 1;
+    }
+    if at < 0 {
+      ArrayPush(this.m_okGang, gang);
+      ArrayPush(this.m_okAt, now);
+      ArrayPush(this.m_okPts, 0);
+      at = ArraySize(this.m_okGang) - 1;
+    }
+    if now - this.m_okAt[at] > 60.0 {
+      this.m_okAt[at] = now;
+      this.m_okPts[at] = 0;
+    }
+    pts = Min(pts, cap - this.m_okPts[at]);
+    if pts <= 0 {
+      RNLog("heat: " + NameToString(gang) + " ordinary kill, capped this minute");
+      return;
+    }
+    this.m_okPts[at] += pts;
+    RNStreetSystem.Get(this.GetGameInstance()).Shift(gang, pts, 0);
+  }
+
+  // One line per reason a hunt could not start, when the reason changes (friend's test: no hunt for hours, no
+  // word why). "" clears it.
+  private func HuntWhy(why: String) -> Void {
+    if NotEquals(why, this.m_huntWhy) {
+      this.m_huntWhy = why;
+      if NotEquals(why, "") {
+        RNLog("hunt: skipped because " + why);
       }
     }
   }
@@ -5446,6 +5560,10 @@ public class NemesisDirector extends ScriptableSystem {
     }
     if open > max && IsDefined(oldest) {
       RNLog("lead dropped, too many: " + oldest.Describe());
+      // Not silently (friend's test): say who went and why, and where to tidy up.
+      RNNotify(this.GetGameInstance(), "Lead on " + oldest.Name() + " went cold: you hold " + ToString(max)
+        + " leads at most. Drop the ones you don't want in CONTACTS > LEADS.");
+      RNJobs.Get(this.GetGameInstance()).Forget(oldest.id);
       oldest.exposed = false;
       oldest.leadAt = 0.0;
     }
