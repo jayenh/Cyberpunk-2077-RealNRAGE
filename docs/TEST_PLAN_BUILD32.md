@@ -205,6 +205,9 @@ game folder. The previous install is in `_RealNRAGE_old\`.
    hostile`). Gang traffic now comes about every 1.5 to 2 minutes when it rolls (60% every 90 s) and may start 40 m away.
    Ramming: in your car, bump a gang car once (log `V's vehicle bumped the ... (1)`): nothing; bump it again within 15 s
    (`(2)`): its riders turn on V. Start-up log: `gang traffic self-test passed`.
+9. Enemy cooling (James 22:09): with a gang at some heat (say Maelstrom), kill several of its enemies (Tyger Claws) inside
+   a minute. Maelstrom drops 1% for a named member or 0.5% for an ordinary one at Normal, and no more than 1% in that
+   minute; the rest logs `heat: Maelstrom enemy cooling capped this minute (...)`.
 
 ## 7. Languages and line tidy-up (step 7)
 

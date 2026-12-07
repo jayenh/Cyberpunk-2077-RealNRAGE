@@ -95,6 +95,13 @@ RealNRAGE.Heat.CoolSlow: 3
 # Heat speed: one kill is 1% at fast, 0.2% at normal, 0.1% at slow (rare 2x, elite 3x). 0 = off.
 RealNRAGE.Heat.OrdinaryKill: 1
 RealNRAGE.Heat.OrdinaryKillCapPerMinute: 4
+# V downs a member of a gang: every gang at war with them cools by this many cooling points (James 22:09; was 4 for a
+# kill, 3 for a down). One point is 0.5% of the bar at normal, 1% at fast, 0.3% at slow. Named member killed,
+# ordinary ganger killed, anyone only downed; at most EnemyCoolCapPerMinute points per gang per real minute.
+RealNRAGE.Heat.EnemyCoolNamed: 2
+RealNRAGE.Heat.EnemyCoolOrdinary: 1
+RealNRAGE.Heat.EnemyCoolDowned: 1
+RealNRAGE.Heat.EnemyCoolCapPerMinute: 2
 # The same member does not hunt again for this many game minutes after their last hunt began (at normal; half at
 # frequent, double at infrequent).
 RealNRAGE.Hunts.MemberGapGameMinutes: 60

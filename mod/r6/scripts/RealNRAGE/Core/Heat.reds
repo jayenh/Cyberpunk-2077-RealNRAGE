@@ -54,9 +54,19 @@ public abstract class RNHeatRules {
     return 6 * heat;
   }
 
-  // Working for them: V downs a member of a faction they are at war with.
-  public static func WorkFearDrop(killed: Bool) -> Int32 { return killed ? 4 : 3; }
-  public static func WorkRespect(killed: Bool) -> Int32 { return killed ? 3 : 2; }
+  // Working for them: V downs a member of a faction they are at war with. Smaller and capped since James 22:09 (one
+  // Tyger Claw took 2% off Maelstrom, ten times a Maelstrom kill's gain): cooling-scale points, so at Normal 1 point is
+  // 0.5% of the bar (Fast 1%, Slow 0.3%). Named member killed 2, ordinary killed 1, only downed 1; at most
+  // EnemyCoolCapPerMinute points per gang per real minute. rules.yaml Heat.EnemyCool*.
+  public static func WorkFearDrop(named: Bool, killed: Bool) -> Int32 {
+    if !killed {
+      return Max(0, RNData.Int("Heat.EnemyCoolDowned", 1));
+    }
+    return named ? Max(0, RNData.Int("Heat.EnemyCoolNamed", 2)) : Max(0, RNData.Int("Heat.EnemyCoolOrdinary", 1));
+  }
+  public static func EnemyCoolCap() -> Int32 { return Max(0, RNData.Int("Heat.EnemyCoolCapPerMinute", 2)); }
+  // What is left of a drop of pts once used points already went this minute (never below 0).
+  public static func TrimToCap(pts: Int32, used: Int32, cap: Int32) -> Int32 { return Max(0, Min(pts, cap - used)); }
   // Every this many jobs, they send V a lead on their enemy.
   public static func JobsPerLead() -> Int32 { return 3; }
 
@@ -155,6 +165,7 @@ public abstract class RNHeatRules {
     if RNHeatRules.HasContract(899, false) || !RNHeatRules.HasContract(900, false) { failed += 1; }
     if !RNHeatRules.HasContract(700, true) || RNHeatRules.HasContract(699, true) { failed += 1; }
     if RNHeatRules.CoolFear(3, 4) != 0 || RNHeatRules.CoolRespect(-3, 4) != 0 || RNHeatRules.CoolRespect(20, 4) != 20 { failed += 1; }
+    if RNHeatRules.TrimToCap(2, 0, 2) != 2 || RNHeatRules.TrimToCap(2, 1, 2) != 1 || RNHeatRules.TrimToCap(1, 2, 2) != 0 || RNHeatRules.TrimToCap(1, 5, 2) != 0 { failed += 1; }
     if RNHeatRules.SitDownTarget(950) != 450 || RNHeatRules.SitDownTarget(300) != 100 || RNHeatRules.SitDownTarget(50) != 0 { failed += 1; }
     if failed > 0 {
       RNLog("heat rules self-test: " + ToString(failed) + " FAILED");

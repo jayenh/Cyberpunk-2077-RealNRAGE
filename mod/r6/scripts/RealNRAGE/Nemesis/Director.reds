@@ -61,6 +61,10 @@ public class NemesisDirector extends ScriptableSystem {
   private let m_okGang: array<CName>;
   private let m_okAt: array<Float>;
   private let m_okPts: array<Int32>;
+  // Enemy cooling this real minute, per gang that cooled (RNHeatRules.EnemyCoolCap).
+  private let m_ecGang: array<CName>;
+  private let m_ecAt: array<Float>;
+  private let m_ecPts: array<Int32>;
   // The last hunt gate logged, so each reason is one line, not one per tick.
   private let m_huntWhy: String;
   // Records V has hit this session while they were revealed (heat for the first hit only).
@@ -5817,7 +5821,10 @@ public class NemesisDirector extends ScriptableSystem {
     let turf = RNTurfSystem.Get(this.GetGameInstance());
     let street = RNStreetSystem.Get(this.GetGameInstance());
     for e in turf.Enemies(downed) {
-      street.Cool(e, RNHeatRules.WorkFearDrop(killed), RNHeatRules.WorkRespect(killed));
+      let pts = this.EnemyCoolLeft(e, RNHeatRules.WorkFearDrop(justDowned != 0, killed));
+      if pts > 0 {
+        street.Cool(e, pts, pts);
+      }
       let city = street.CityStanding(e);
       city.jobs += 1;
       core.AddEvent(RNEventKind.Job(), e, downed, 0, 0, 0, city.jobs);
@@ -5847,6 +5854,28 @@ public class NemesisDirector extends ScriptableSystem {
         }
       }
     }
+  }
+
+  // How much of an enemy-cooling drop for gang may go now, counted against its per-minute cap; logs a trim.
+  private func EnemyCoolLeft(gang: CName, pts: Int32) -> Int32 {
+    let now = this.RealNow();
+    let at = ArrayFindFirst(this.m_ecGang, gang);
+    if at < 0 {
+      ArrayPush(this.m_ecGang, gang);
+      ArrayPush(this.m_ecAt, now);
+      ArrayPush(this.m_ecPts, 0);
+      at = ArraySize(this.m_ecGang) - 1;
+    }
+    if now - this.m_ecAt[at] > 60.0 {
+      this.m_ecAt[at] = now;
+      this.m_ecPts[at] = 0;
+    }
+    let left = RNHeatRules.TrimToCap(pts, this.m_ecPts[at], RNHeatRules.EnemyCoolCap());
+    if left < pts {
+      RNLog("heat: " + NameToString(gang) + " enemy cooling capped this minute (" + ToString(pts - left) + " of " + ToString(pts) + " points dropped)");
+    }
+    this.m_ecPts[at] += left;
+    return left;
   }
 
   // Open jobs whose person changed outside the job (James 20:43): done, failed with a word from the fixer, or kept
