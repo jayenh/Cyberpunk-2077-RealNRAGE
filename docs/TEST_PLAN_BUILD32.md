@@ -1,0 +1,151 @@
+# Build 32 test plan: the data layer
+
+One pass covers every step. The order matters only where a step says so. Branch `data-layer/build`, deployed to the
+game folder. The previous install is in `_RealNRAGE_old\`.
+
+**Before you start**
+
+- Requirements: ArchiveXL, TweakXL, Codeware, RED4ext, redscript 0.5.32 and Cyber Engine Tweaks (for the keys and the log).
+- Load a save **after** the prologue (fixers' contacts must be in the phone) and stand somewhere outdoors and quiet.
+  Back the save up first.
+- The mod's log is `bin\x64\plugins\cyber_engine_tweaks\gamelog.log`, written when the game closes. After the run,
+  search it for the lines quoted below.
+- In CONTACTS > Settings > Living City switches, **Street life** (17) and **Journal jobs** (18) must be ON (the default).
+  **Turf** must be on for hideout litter.
+
+**Dev keys bound for this test** (CET overlay > Bindings > RealNRAGE-dev; the old bindings file is
+`bindings.json.bak-datalayer-build`)
+
+| Key | Hotkey | Does |
+| --- | --- | --- |
+| Del | `rn_dev_street` | A street group of a local faction turns up near V |
+| F8 | `rn_dev_surrender` | Everyone in that street group gives up where they stand |
+| F6 | `rn_dev_fixer_job` | A fixer passes on a gang's bounty (phone thread plus journal) |
+| F7 | `rn_dev_scene` | An aftermath scene 20 m ahead: killing, then arrest, then takeover, in turn |
+| `/` | `rn_dev_crew` | The angriest waiting nemesis below rank 4 joins V's crew (needed for the hostage test) |
+| PgUp | `rn_dev_hostage` | A crew member is taken hostage |
+| Insert | `rn_dev_contract` | A private contract offer (already bound) |
+| End | `rn_dev_headline` | A headline (already bound) |
+| PgDn | `rn_dev_raid` | An NCPD raid (already bound) |
+| `-` | `rn_dev_war` | The angriest faction goes to war (already bound) |
+
+## 0. Start-up (step 1, 2, 6)
+
+1. Load the save and wait 10 seconds.
+2. **Look for:** no ArchiveXL or TweakXL error pop-up.
+3. **In the log:**
+   - `rules self-test: all passed`
+   - `own records self-test: all passed`
+   - `own records: N tactics copies, N boss copies` (both above 0)
+   - `traffic tweak: N gang liveries copied`
+   - `street life self-test passed`
+   - `props self-test passed`
+   - `journal jobs self-test passed`
+
+## 1. Gang cars keep their colours (step 1)
+
+1. With Gang vehicles ON, wait for gang traffic near V (or bind `rn_dev_drive` in the overlay for a drive test).
+2. **Look for:** the gang's cars and bikes have the gang livery (Tyger Claws pink and black, Maelstrom red) while plain
+   civilian cars stay plain.
+
+## 2. Tougher survivors and bosses (step 1)
+
+1. Beat a ganger, let them live, then wait for them to come back. A gun kill that they survived adapts them to guns.
+2. **Look for:** a survivor adapted to guns comes with a shotgun; one adapted to blades or blunt hits comes with a rifle.
+3. **In the log:** `tactics: NAME comes armed as RealNRAGE.Close...` or `...Range...`.
+4. For bosses, bind `rn_boss_test` in the overlay and press it, or meet a head.
+5. **Look for:** the boss bar shows the gang's own top title.
+6. **In the log:** `boss: NAME fights as RealNRAGE.Boss...`.
+
+## 3. Looks kept on promotion (step 3)
+
+1. Note a named nemesis's face (GANGS screen or nameplate), then promote them: F6 is now the fixer job, so use
+   `rn_promote` from the overlay if you bind it, or wait for a promotion in play.
+2. **Look for:** when they next hunt V they have the same face and outfit as before.
+3. **In the log:** `looks: NAME keeps ... after promotion`.
+4. **Watch out:** `looks: ... is not in ...'s template, dropped` once is fine; every time means the look patch did not
+   load.
+
+## 4. Street life (step 4)
+
+1. Press **Del**. A street group turns up nearby.
+2. **Look for:** most of them smoke, drink, use a phone, squat, stand or lean on a bat. Nobody T-poses or floats.
+3. **In the log:** `street life: rn_smoke__man_base__1` (or similar), one per member.
+4. Walk up to them (within 15 m).
+   - **Look for:** they leave the idle smoothly and turn to watch V.
+5. Walk more than 20 m away.
+   - **Look for:** they go back to an idle.
+6. Walk up again and press **F8**.
+   - **Look for:** they put their hands up, kneel or cower where they stand. The notice says how many gave up.
+7. Hit one of them.
+   - **Look for:** they drop the pose and fight or run.
+   - **In the log:** `street life: ... ended, hostile`.
+8. Fire a shot near a fresh group (press Del again).
+   - **Look for:** everyone leaves the idle at once.
+9. **Watch out:** `gave up on ... (anchor not loaded ...)` means the archive did not load. Check that
+   `archive\pc\mod\RealNRAGE.archive` and `.archive.xl` are installed.
+
+## 5. Scenes and litter (step 5)
+
+1. Press **F7** three times, a few steps apart.
+   - **Look for:** a killing scene with police holotape on three sides, crime-scene lights and a cigarette end; an
+     arrest with tape; a takeover with bottles, cans and litter.
+2. Walk 300 m away and come back.
+   - **Look for:** the scenes are gone. Nothing is left behind.
+3. With Turf on, walk near a gang-held hideout (pins on the WORLD screen; Kabuki and Japantown have several).
+   - **Look for:** 3 to 5 bits of litter near it.
+   - **In the log:** `props: N at the GANG hideout #ID`.
+4. Walk away 150 m or more.
+   - **Look for:** the litter goes.
+
+## 6. Journal and fixer phone (step 6)
+
+1. Press **F6**.
+   - **Look for:** a phone notification. In the phone (Messages) the district's fixer has a **Street work** thread
+     with an offer and two replies. No on-screen "Text from" pop-up appears for it.
+   - **In the log:** `journal: FIXER offers #ID in slot N`.
+2. Reply **yes**.
+   - **Look for:**
+     - the fixer answers;
+     - the journal has a **Bounty** minor quest, tracked;
+     - a quest-style pin (not the old bounty "!") is on the map and minimap;
+     - no "holed up at ... Marked on your map" pop-up.
+   - **In the log:** `journal: V took FIXER's job`, `journal: bounty job open for #ID`.
+3. Go to the pin and take the target down.
+   - **Look for:**
+     - the quest completes with the game's own banner;
+     - the fixer texts that the money is sent in the thread;
+     - eddies arrive;
+     - no "Paid N eddies" pop-up.
+   - **In the log:** `journal: bounty job done`.
+4. Press **F6** again and reply **no**.
+   - **Look for:** the fixer answers and nothing is tracked.
+   - **In the log:** `journal: V passed on FIXER's job`.
+5. Save, load, and check the open job and pin are still there.
+6. Track an ordinary lead in CONTACTS.
+   - **Look for:** a **Lead** quest and a quest pin.
+7. Press **Insert** for a contract and accept it.
+   - **Look for:** a **Contract** quest when its target is tracked.
+8. Hostages:
+   1. Press **/** (a crew member), then **PgUp**.
+      - **Look for:** a **Hostage** quest and a quest pin at the captor's hideout.
+   2. Go there.
+      - **Look for:** the hostage kneels until you reach them.
+      - **In the log:** `street life: hostage freed`.
+   3. Free them.
+      - **Look for:** the quest completes, with no "You got NAME out" pop-up.
+9. Turn **Journal jobs** OFF in settings and press F6.
+   - **Look for:** the old pop-up text and the old pin.
+
+## 7. Languages and line tidy-up (step 7)
+
+1. Switch the game's text language to another language (for example Deutsch) and open the phone thread and journal
+   quest.
+   - **Look for:** the English lines, not bare keys like `rn_regina_offer_1`.
+2. Talk to vendors a few times.
+   - **Look for:** no odd spacing in their lines.
+
+## What to send back
+
+- `gamelog.log` and `r6\logs\redscript_rCURRENT.log`.
+- Per section: works, or what you saw instead (a screenshot helps for poses and props).

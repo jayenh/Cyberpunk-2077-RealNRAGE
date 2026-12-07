@@ -23,6 +23,24 @@ See [docs/PLAN.md](docs/PLAN.md).
 
 The newest builds, newest first. **Needs testing** means built and checked by the compiler but not yet confirmed in game. Every build since the start is in [CHANGELOG.md](CHANGELOG.md).
 
+### Build 32 (data layer, not yet released): the game's own assets do the work
+
+| Feature | State |
+| --- | --- |
+| **Gang cars keep their colours**: the mod's gang cars and bikes use their own copies of the gang liveries, so they stay painted while civilian traffic is plain | Needs testing |
+| **Survivors bring the right weapon**: one adapted to guns comes with a shotgun, one adapted to blades or blunt hits with a rifle | Needs testing |
+| **Boss bodies with the gang's own title**, for every gang, male and female | Needs testing |
+| **Faces kept on promotion**: a promoted nemesis keeps their face and outfit (every look of a gang shared across its bodies) | Needs testing |
+| **Street life**: street gangers smoke, drink, use a phone, squat or lean on a bat, stop to watch V and go back to it; a captive hostage kneels | Needs testing |
+| **Giving up**: with Street Cred presence, half the gangers who lose their nerve put their hands up, kneel or cower instead of running | Needs testing |
+| **Scenes with props**: police tape and crime-scene lights at a killing, tape at an arrest, bottles and litter where a gang took a hideout; litter at held hideouts near V | Needs testing |
+| **Jobs in the journal**: leads, bounties, contracts and hostages are minor quests with a quest pin, completed or failed by what happens; no more pop-ups for them | Needs testing |
+| **Fixers text the job**: a fixer's bounty arrives in their own phone thread, V replies yes or no, and the fixer confirms the payment there | Needs testing |
+| **Every game language** gets the journal and phone lines (English until translated, never bare keys); lines are checked for stray spaces and length | Needs testing |
+| **ArchiveXL is now required** (it loads the mod's asset archive) | Needs testing |
+
+Test plan: [docs/TEST_PLAN_BUILD32.md](docs/TEST_PLAN_BUILD32.md). Languages: [docs/LOCALIZATION.md](docs/LOCALIZATION.md). Details: [docs/PHASE5.md](docs/PHASE5.md).
+
 ### Build 31 (Living City, not yet released): the city reacts
 
 | Feature | State |
@@ -176,7 +194,8 @@ confirmed in game; **Needs testing** means built but not yet confirmed.
 | Hunts | Hunters appear out of sight, from a random direction, on V's level with a walkable route, never in a safe place (apartment, Lizzie's, the Afterlife) and not straight after a load. A hunt waits while a street group is about. After a hunt there is a cooldown (10 game minutes at normal), then the next starts at a random moment within the next 10 real minutes (Settings > Hunt frequency: 5 / 10 / 20). Each gang lets two members hunt at once; the rest queue, and the same member waits an hour of game time before hunting again. Moving 250 m away calls a hunt off for 2 game hours. | Needs testing |
 | Make sure, or they come back | Anything but an explosion, a headshot or a lethal takedown only looks like a kill. Stand over the body (or loot it) to make sure; walk away and they may have lived (40% plus 5% per rank, 10% less per earlier escape, 10-65%, heads never below 25%). V finds out when they return, with chrome against whatever nearly killed them, maybe an earned title (355 of them) and a line about where V left them. Nobody is certain to be dead. | Working |
 | Escapes | A named nemesis below a quarter health may cloak and run. | Working |
-| New chrome per rank | A nemesis who climbs swaps to a tougher character record. | Working |
+| Weapons that answer back | A survivor adapted to guns comes back with a shotgun, one adapted to blades or blunt hits with a rifle (the gang's own weapons, from TweakXL copies of its records). | Needs testing |
+| New chrome per rank | A nemesis who climbs swaps to a tougher character record, and keeps their face and outfit (every look of a gang is shared across its bodies by ArchiveXL). | Working (faces kept: Needs testing) |
 | Nameplates | Looking at a nemesis shows their name, title and scars in a frame coloured by rank (grey, green, blue, purple, gold), with the health bar centred. | Working |
 | Vacant seats, heirs, survivors | A dead or presumed-dead member's seat stays VACANT for a while. Kin joins at the bottom as heir, toughened against whatever killed their relative, once the kill is settled. Survivors come back by temper and loyalty; the ambitious return a rank higher. | Working |
 | Stories | Every member's GANGS dossier keeps a HISTORY WITH V. A survival stays secret (PRESUMED DEAD) until they return. WORLD > FALLEN lists V's dead enemies. | Working |
@@ -199,9 +218,10 @@ confirmed in game; **Needs testing** means built but not yet confirmed.
 | Feature | What it does | State |
 | --- | --- | --- |
 | Heat | A meter per faction, shown as a percentage, in five stages (10, 25, 45 and 70 percent) that match the rank colours. The Heat speed setting (fast, normal, slow) makes gains and cooling bigger or smaller without changing the bar. Heat decides which ranks are about, how tough ordinary gangers are and who can be questioned. Hurting someone V has a lead on raises it a lot. | Working |
-| Street groups | Now and then a few of a local faction's gangers stand on the street (a circle or two knots facing in, named members up to the heat colour, never a head). They watch V when V comes near and only turn hostile if V provokes them. | Working |
+| Street groups | Now and then a few of a local faction's gangers stand on the street (a circle or two knots facing in, named members up to the heat colour, never a head). They watch V when V comes near and only turn hostile if V provokes them. Most smoke, drink, use a phone, squat or lean on a bat (the game's own idles), stop to watch V and go back to it; with Street Cred presence some give up on the spot (hands up, kneel, cower). | Working (idles: Needs testing) |
 | Full heat | At 90 percent a faction puts a contract on V: hit squads, turf hostile on sight, sell-outs, dearer vendors, bounty hunters, hostages. It lifts below 70 percent. Ways down: lay low, a sit-down through a fixer, work for their enemies at war, give them a lead on a rival, send a defector home. | Working (parts) |
 | Standing | Each faction rates V per district (Known, Respected, Feared, Enemy). A faction that fears V sometimes loses its nerve; one that respects V calls off its small fry. | Working |
+| Scenes and litter | Aftermath scenes get the game's own props: police tape and crime-scene lights at a killing, tape at an arrest, bottles and litter where a gang took a hideout. Gang-held hideouts near V have litter. All of it goes when V leaves. | Needs testing |
 | Wars | Factions sour on each other until war breaks out. Wars show on the street: more groups in war districts (about 60% more), war gangs picked first, and both sides fight each other (the game's own AI, via war bands in the data files). Wars also raid hideouts, which change hands. | Needs testing |
 
 ### Information, leads and talking
@@ -210,8 +230,8 @@ confirmed in game; **Needs testing** means built but not yet confirmed.
 | --- | --- | --- |
 | Interrogation | Grab a ganger and hold them 3 seconds, or look at a downed one: **F** questions them (they may refuse), **hold F** jacks in (a gamble: intel 55% minus 8% per rank, at least 15%; the burn-out may kill them or leave them a new scar). They only give up the next rank up, and only once the heat has reached their colour. | Working |
 | Fear | While you question someone a panel shows how they are holding up (Holding out, Wavering, Breaking), moved by aiming, chrome and hits. Some people never talk; a broken captive may also offer a stash, eddies or a guard count. | Working |
-| Leads | A lead holes up at a hideout. Track one in CONTACTS and a cyan "!" appears on the map and minimap (select it on the map and Track Waypoint for a route). Go there and they wait with their people. The camp stands on open ground, not in a building. | Working (camp fix: Needs testing) |
-| Leads sent by factions | A faction that wants V's help against its enemy sends the job through the fixer of the district V is in (Regina Jones, Wakako Okada, Padre, Dino Dinovic, El Capitan, Mr. Hands, Dakota Smith; Rogue elsewhere), each in their own voice, and a lead goes into LEADS ("The Valentinos sent you this") and pays eddies once V takes the target down. | Working |
+| Leads | A lead holes up at a hideout. Track one in CONTACTS and it becomes a minor quest in the journal with a quest pin on the map and minimap (Living City switch **Journal jobs**; off, the old cyan "!"). Go there and they wait with their people. The camp stands on open ground, not in a building. Bounties, contracts and hostages are journal quests too. | Working (journal: Needs testing) |
+| Leads sent by factions | A faction that wants V's help against its enemy sends the job through the fixer of the district V is in (Regina Jones, Wakako Okada, Padre, Dino Dinovic, El Capitan, Mr. Hands, Dakota Smith; Rogue elsewhere), each in their own voice, and a lead goes into LEADS ("The Valentinos sent you this") and pays eddies once V takes the target down. With **Journal jobs** on the offer comes in the fixer's own phone thread (Street work): reply yes to track it, and the fixer confirms the payment there. Only fixers already in V's phone are used. | Working (phone: Needs testing) |
 | Talking to vendors | A vendor's own choices get **Ask about the news** (100 eddies) and **Buy information** (a lead on a ranked gang member, 750, or 600 from an informant, once a day). More heat around them means more refusals; 400+ lines that don't repeat. Scene-based vendors (Claire) use **R** / **hold R** hints instead. | Working |
 | Informants | Keep trading with a vendor and they become an informant: a warning before a hunter comes, and now and then a lead. | Working |
 | Diplomacy | A sit-down with a faction through a fixer, or paying one nemesis to drop their grudge. | Working |
@@ -230,7 +250,7 @@ confirmed in game; **Needs testing** means built but not yet confirmed.
 | Feature | What it does | State |
 | --- | --- | --- |
 | Arrivals by vehicle | With **Gang vehicles** ON, hunts sometimes arrive by car or bike from a lane V can't see; the driver is in within seconds and they get out near V. | Working |
-| Clashes, parked cars, gang traffic | Street clashes (more at war) bring rivals by vehicle, street groups park a car at the kerb, and gang cars drive the roads near V. | Needs testing |
+| Clashes, parked cars, gang traffic | Street clashes (more at war) bring rivals by vehicle, street groups park a car at the kerb, and gang cars drive the roads near V, in their gang's colours (the mod's own copies of the liveries). | Needs testing |
 | Civilian traffic | Civilians no longer drive gang-liveried cars or bikes: at start-up TweakXL makes every gang-livery vehicle record (Tyger Claws, corpo...) look like its plain twin, so the Tyger bikes become plain bikes in traffic too. Switch off with `RealNRAGE.Traffic.CleanGangLivery: 0` in `rules.yaml`. The log shows `traffic tweak:` and a `traffic census:` list with affiliations. | Needs testing |
 
 ### Menus and settings
@@ -242,7 +262,8 @@ confirmed in game; **Needs testing** means built but not yet confirmed.
 | CONTACTS | Five paged boxes: crew and people V knows (left), leads (middle), deals and messages (right). | Working |
 | SETTINGS | Event density (normal / low / high), Hunt frequency (frequent / normal / infrequent), Heat speed (fast / normal / slow), Fondness, Text pop-ups, Gang vehicles, and **Respec V** (refunds every attribute point and perk; asks first). | Working |
 | Pad support | LB / RB switch screens, LT / RT factions, d-pad to move, A to act, B back. Esc returns to the hub. | Working |
-| Data files | War bands, car lists and tuning numbers live in `r6/tweaks/RealNRAGE/*.yaml` and load through TweakXL. | Working |
+| Data files | War bands, car lists, chrome lists, own records (liveries, weapons, bosses) and tuning numbers live in `r6/tweaks/RealNRAGE/*.yaml` and load through TweakXL; looks, idle spots and journal entries are in `RealNRAGE.archive` (ArchiveXL). | Working (Build 32 data: Needs testing) |
+| Languages | Journal and phone lines reach every game language, English until translated ([docs/LOCALIZATION.md](docs/LOCALIZATION.md)). Menus and notices are English only. | Needs testing |
 
 ![The GANGS screen: the Tyger Claws pyramid, head at the top, with the dossier on the right](docs/images/gang-screen-tyger-claws.jpg)
 
@@ -364,28 +385,24 @@ Open **SETTINGS** from the main menu screen (the button under GANGS / WORLD / CO
 
 ## Developer keys (Cyber Engine Tweaks)
 
-Bound in the CET overlay under Bindings > RealNRAGE-dev. Chosen to avoid the game's own keys (F1, F3, F4, F5 quick save,
-F9 quick load), Steam's F11 and F12, and the navigation keys missing from compact keyboards.
+Bound in the CET overlay under Bindings > RealNRAGE-dev. The table shows the keys bound on the dev PC for the Build 32
+test, chosen to avoid the game's own keys (F1, F3, F4, F5 quick save, F9 quick load) and Steam's F11 and F12. On a
+compact keyboard without Insert, Del or the page keys, bind those hotkeys to other free keys.
 
 | Key | Does |
-| `]` | Send the angriest waiting nemesis after V now |
-| F6 | The angriest waiting nemesis climbs a rank, if a seat above is empty |
-| `;` | The head of the angriest nemesis's faction dies (opens seats down the ladder) |
-| `.` | Boss test: the head of the next faction (one faction per press) comes after V now |
-| `,` | Every vendor V knows becomes an informant on V's next visit |
-| `/` | The angriest waiting nemesis below rank 4 joins V's crew |
-| `=` | The faction that hates V most fears V 10 more (heat meter) |
-| `\` | The streets move on: one round of off-screen life now (feuds, arrests, deaths, wars, raids, betrayals) |
-| `-` | The faction that hates V most goes to war with its main rival, then the streets move on once |
-| PgUp | A text from a vendor V knows, longest wording (`rn_dev_text`; visit a vendor first) |
-| F2 | A gang car with riders drives to V; read the log for `drive test:` (`rn_dev_drive`)  |
-| F7 | The same with a gang bike (`rn_dev_drive_bike`) |
+| --- | --- |
 | Del | A street group of a local faction turns up near V now (`rn_dev_street`) |
-| (unbound) | `rn_dev_headline`, `rn_dev_contract`, `rn_dev_raid`: a headline, a private contract offer, an NCPD raid on the nearest raidable hideout (bind in CET; free keys: End, Insert, PgDn) |
-| Pause | The next nemesis left for dead survives, and the next one who can run gets away (`rn_dev_lucky`) |
-| F8 | Write every record to the log |
-| F10 | Delete every record in this save (hierarchies are regenerated) |
-| `[` / `'` | Old developer hierarchy window / next faction in it |
+| F8 | Everyone in the street group gives up where they stand (`rn_dev_surrender`) |
+| F6 | A fixer passes on a gang's bounty now: phone thread and journal (`rn_dev_fixer_job`) |
+| F7 | An aftermath scene with its props 20 m ahead: killing, arrest, takeover in turn (`rn_dev_scene`) |
+| `/` | The angriest waiting nemesis below rank 4 joins V's crew (`rn_dev_crew`) |
+| PgUp | A crew member is taken hostage (`rn_dev_hostage`; needs crew) |
+| Insert | A private contract offer (`rn_dev_contract`) |
+| End | A headline (`rn_dev_headline`) |
+| PgDn | An NCPD raid on the nearest raidable hideout (`rn_dev_raid`) |
+| `-` | The faction that hates V most goes to war with its main rival, then the streets move on once (`rn_dev_war`) |
+| (unbound) | Bind in the overlay if needed: `rn_hunt_now` (angriest nemesis hunts V now), `rn_promote` (climbs a rank), `rn_open_seat` (a head dies), `rn_boss_test` (next faction's head comes after V), `rn_dev_informants`, `rn_dev_standing` (+10 fear), `rn_world_tick` (one round of off-screen life), `rn_dev_text`, `rn_dev_drive` / `rn_dev_drive_bike` (drive test, log `drive test:`), `rn_dev_lucky` (next left-for-dead survives), `rn_dump` (every record to the log), `rn_clear` (delete every record in this save) |
+| (unbound) | `rn_hierarchy` / `rn_hierarchy_next`: old developer hierarchy window / next faction in it |
 
 ## Status
 
@@ -396,7 +413,7 @@ F9 quick load), Steam's F11 and F12, and the navigation keys missing from compac
 | 2 | Every faction and its hierarchy, boss heads, interrogation and leads, informants, mercy and V's crew, people V knows, district standing, diplomacy, messages; GANGS, WORLD and CONTACTS screens | Tested in game |
 | 3 | A city that moves without V: wars, hideouts and turf, ties and revenge, betrayal, minds, rumours, news; full heat; stories; downed interrogation; talking to vendors; heat decides who is about | Mostly working in game; long-save performance check still to do |
 | 4 | NPC consistency (named-role NPCs keep an identity, remember V, hold opinions, talk and spread rumours; romance is one part), then polish and the Nexus release. Local AI and voice are out of scope | Built; people, texts and settings working, rest needs testing; Nexus release polish still to do |
-| 5 | Data layer (TweakXL files for wars, car lists and tuning) plus vehicles: hunts, clashes and gang traffic by car or bike; civilian traffic clean-up still to do | Hunts by car working, rest needs testing |
+| 5 | Data layer (TweakXL files for wars, car lists, tuning and own records; an ArchiveXL archive for looks, idle spots and journal jobs) plus vehicles: hunts, clashes and gang traffic by car or bike, civilian traffic clean-up | Hunts by car working; Build 32 data layer built, needs testing |
 | 6 | Possible later: jack-in odds and burn-out risk that depend on V's Netrunner skill | Idea |
 
 Design notes and play test results: [docs/PHASE1.md](docs/PHASE1.md), [docs/PHASE2.md](docs/PHASE2.md), [docs/PHASE3.md](docs/PHASE3.md). Dev PC setup: [docs/SETUP.md](docs/SETUP.md).
@@ -425,6 +442,8 @@ docs/
   PHASE3.md          Phase 3: hideouts, wars, ties, betrayal, minds, rumours, budgets, and the decisions behind them
   PHASE4.md          Phase 4: people, opinions, texts, fondness, settings
   PHASE5.md          Phase 5: the TweakXL data layer and vehicles
+  LOCALIZATION.md    which text can be translated, and how to add a language
+  TEST_PLAN_BUILD32.md  the in-game test plan for Build 32 (data layer)
   SETUP.md           setting up a dev PC from nothing
   spikes/PHASE0.md   Phase 0 experiments and results (history; the code is gone)
   decisions/         decisions and why

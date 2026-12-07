@@ -4,6 +4,18 @@ Every update that reached GitHub, newest at the top, oldest at the bottom. Each 
 (or the first commit), with the date it went out. The README shows only the latest builds; this file has them all.
 Details of how each system works are in `docs/` (PLAN, PHASE1, PHASE2, PHASE3).
 
+## Build 32 (data layer, unreleased)
+
+Branch `data-layer/build`, on top of Build 31. Not yet tested in game; test plan in `docs/TEST_PLAN_BUILD32.md`.
+- Own TweakXL records: copies of the gang-livery vehicle records (`RealNRAGE.Livery.*`) for the mod's gang cars and bikes, so civilian traffic can be plain; `RealNRAGE.Close.*` / `RealNRAGE.Range.*` weapon copies for adapted survivors; `RealNRAGE.Boss.*` boss bodies with the gang's top title. `chrome.yaml` written by `genchrome.py`. `Records.Own: 0` switches the copies off.
+- Asset pipeline (`tools/assets/`, `tools/pack.ps1`, WolvenKit CLI): `RealNRAGE.archive` and `.archive.xl` are built and committed. ArchiveXL is required; the installer checks for it.
+- Looks: every template of one gang and body shares every look of that group (20 templates, 311 looks, by reference). A promoted member keeps their look; a look missing from a template is dropped.
+- Street life (`Nemesis/StreetLife.reds`, `realnrage\street\anchor.ent` with 50 workspots checked per rig): idles for street groups, a kneeling hostage, and giving up (hands up, kneel, cower) under Street Cred presence. Switch 17.
+- Props (`Nemesis/Props.reds`): the game's tape, lights, bottles and litter at aftermath scenes and held hideouts near V. Nothing saved. Graffiti left out.
+- Journal jobs (`Nemesis/Journal.reds`, `realnrage\journal\jobs.journal`): minor quests with quest pins for leads, bounties, contracts and hostages; a "Street work" thread under each fixer with reply choices and the payment line. Only fixers already in the phone are used. Saved state is Int32 arrays only. Switch 18.
+- Languages: journal and phone lines reach all 19 game languages (English fallback); `docs/LOCALIZATION.md`. Line checks in `journal.py` and `gendialogue.py`.
+- Dev keys `rn_dev_fixer_job`, `rn_dev_scene`, `rn_dev_hostage`, `rn_dev_surrender`.
+
 ## Build 31 (Living City, unreleased)
 
 Branch `living-city/lc1`. Full description and decisions in `docs/LIVING_CITY.md`. Not yet tested in game.
