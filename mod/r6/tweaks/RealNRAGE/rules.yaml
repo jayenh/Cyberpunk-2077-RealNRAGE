@@ -102,7 +102,7 @@ RealNRAGE.Heat.CoolSlow: 3
 # OrdinaryKillCapPerMinute points per gang per real minute. Already after the halving every gain gets, then scaled by
 # Heat speed: one kill is 1% at fast, 0.2% at normal, 0.1% at slow (rare 2x, elite 3x). 0 = off.
 RealNRAGE.Heat.OrdinaryKill: 1
-# Cap 5 points = 1% a minute at normal, 2.5% fast, 0.5% slow (James 22:14; was 4 = 0.8%).
+# Cap 5 points = 1% a minute at normal, 5% fast, 0.5% slow (James 22:14; was 4 = 0.8%).
 RealNRAGE.Heat.OrdinaryKillCapPerMinute: 5
 # V downs a member of a gang: every gang at war with them cools by this many cooling points (James 22:09; was 4 for a
 # kill, 3 for a down). One point is 0.5% of the bar at normal, 1% at fast, 0.3% at slow. Named member killed,
