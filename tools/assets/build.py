@@ -15,7 +15,7 @@ BUILD = os.path.join(ROOT, "build")
 JSON_OUT = os.path.join(BUILD, "json")
 
 # Feature modules, in tools/assets/. Each is added by its build step.
-FEATURES = ["looks"]
+FEATURES = ["looks", "anchor"]
 
 
 class Context:
@@ -29,7 +29,7 @@ class Context:
             raise SystemExit("assets: this module needs the game folder and the WolvenKit CLI (see tools/pack.ps1)")
         pc = os.path.join(self.game_dir, "archive", "pc")
         for archives in ([os.path.join(pc, "content"), os.path.join(pc, "ep1")], [os.path.join(pc, "ep1")]):
-            subprocess.run([self.wolvenkit, "uncook"] + archives + ["-o", self.game_out, "-s", "-r", regex],
+            subprocess.run([self.wolvenkit, "uncook"] + archives + ["-o", self.game_out, "-u", "-s", "-r", regex],
                            check=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
         return self.game_out
 

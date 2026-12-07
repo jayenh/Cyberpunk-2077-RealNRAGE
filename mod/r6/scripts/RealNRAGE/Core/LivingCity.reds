@@ -25,7 +25,8 @@ public abstract class RNLC {
   public static func TipOffs() -> Int32 { return 14; }
   public static func Crackdowns() -> Int32 { return 15; }
   public static func CrowdVariety() -> Int32 { return 16; }
-  public static func Count() -> Int32 { return 17; }
+  public static func StreetLife() -> Int32 { return 17; }
+  public static func Count() -> Int32 { return 18; }
 
   // 2 to the power f (redscript has no shifts).
   public static func Bit(f: Int32) -> Int32 {
@@ -57,6 +58,7 @@ public abstract class RNLC {
       case 14: return "NCPD tip-offs";
       case 15: return "Corp crackdowns";
       case 16: return "Crowd variety";
+      case 17: return "Street life";
     }
     return "?";
   }
@@ -80,6 +82,7 @@ public abstract class RNLC {
       case 14: return "CONTACTS lets V pay NCPD to raid a gang.";
       case 15: return "A gang that fights Arasaka or Militech gets a visit from corp security.";
       case 16: return "Our own gangers avoid the looks the last 20 of their gang used.";
+      case 17: return "Street groups smoke, drink and squat while they wait; a hostage kneels; a ganger may give up. Off: they just stand.";
     }
     return "";
   }
@@ -174,6 +177,7 @@ public class RNLivingCity extends ScriptableSystem {
     RNContract.SelfTest();
     RNNcpd.SelfTest();
     RNIntelMode.SelfTest();
+    RNStreetLifeRules.SelfTest();
   }
 
   // ---- switches ----

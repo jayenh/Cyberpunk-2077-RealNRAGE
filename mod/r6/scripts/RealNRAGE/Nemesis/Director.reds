@@ -104,6 +104,8 @@ public class NemesisDirector extends ScriptableSystem {
   // Where each street entity stands (same order as m_streetIds), to turn back to the group when V leaves.
   private let m_streetSpots: array<Vector4>;
   private let m_looks: ref<RNLooks>;
+  // Street life (Nemesis/StreetLife.reds): idles, a hostage's pose, giving up. Not saved.
+  private let m_life: ref<RNStreetLife>;
   // The hideout the tracked lead in the world now was placed at (0 if none).
   private let m_campHideout: Int32;
   // Full heat: other ranked members out with the current hunt (a contract hit squad, a hostage's guards).
@@ -950,12 +952,15 @@ public class NemesisDirector extends ScriptableSystem {
         let rank = IsDefined(rec) ? rec.rank : 1;
         let free = !IsDefined(rec) || (rec.rank < 3 && !rec.crew);
         if free && RandRange(0, 100) < RNRep.FleePercent(cred, rank) {
-          NPCPuppet.ChangeHighLevelState(who, gamedataNPCHighLevelState.Fear);
+          // Street life: some give up where they stand (hands up, kneeling, cowering) instead of running.
+          if !this.Life().Surrender(who) {
+            NPCPuppet.ChangeHighLevelState(who, gamedataNPCHighLevelState.Fear);
+          }
           ran += 1;
         }
       }
     }
-    RNLog("street cred " + FloatToStringPrec(cred, 0) + ": " + ToString(ran) + " of the group ran");
+    RNLog("street cred " + FloatToStringPrec(cred, 0) + ": " + ToString(ran) + " of the group ran or gave up");
   }
 
   // ---- Living City LC1c: the backup radio ----
@@ -4466,6 +4471,7 @@ public class NemesisDirector extends ScriptableSystem {
       let id = des.CreateEntity(spec);
       core.LinkEntity(id, m.id);
       m.state = RNState.Hunting();
+      this.Life().Street(id, spec.recordID, spec.position, spec.orientation);
       ArrayPush(this.m_streetIds, id);
       ArrayPush(this.m_streetRecIds, m.id);
       ArrayPush(this.m_streetSpots, looks[order[k]]);
@@ -4493,7 +4499,9 @@ public class NemesisDirector extends ScriptableSystem {
       b.persistState = false;
       b.persistSpawn = false;
       b.tags = [n"RealNRAGE", n"RealNRAGE.Street", n"RealNRAGE.StreetGanger"];
-      ArrayPush(this.m_streetIds, des.CreateEntity(b));
+      let bid = des.CreateEntity(b);
+      this.Life().Street(bid, b.recordID, b.position, b.orientation);
+      ArrayPush(this.m_streetIds, bid);
       ArrayPush(this.m_streetSpots, looks[order[k]]);
       k += 1;
       j += 1;
@@ -4683,6 +4691,13 @@ public class NemesisDirector extends ScriptableSystem {
     RNLog("war band: " + NameToString(npc.GetAttitudeAgent().GetAttitudeGroup()));
   }
 
+  private func Life() -> ref<RNStreetLife> {
+    if !IsDefined(this.m_life) {
+      this.m_life = RNStreetLife.Make(this.GetGameInstance());
+    }
+    return this.m_life;
+  }
+
   private func FindStreetSpot(player: ref<PlayerPuppet>, out spot: Vector4) -> Bool {
     return RNSpawnSpot.Find(this.GetGameInstance(), player, RNStreetRules.StreetGroupMinDistance(), RNStreetRules.StreetGroupMaxDistance(), spot);
   }
@@ -4792,6 +4807,7 @@ public class NemesisDirector extends ScriptableSystem {
       let now = EngineTime.ToFloat(GameInstance.GetEngineTime(this.GetGameInstance()));
       if d <= RNStreetRules.StreetNoticeDistance() {
         if !this.m_streetNoticed || now >= this.m_streetTurnAt {
+          this.Life().Noticed(true);
           this.TurnStreet(true, player);
           this.m_streetTurnAt = now + 4.0;
         }
@@ -4799,6 +4815,7 @@ public class NemesisDirector extends ScriptableSystem {
       } else if this.m_streetNoticed && d > RNStreetRules.StreetForgetDistance() {
         this.m_streetNoticed = false;
         this.TurnStreet(false, player);
+        this.Life().Noticed(false);
       }
     }
     this.StartStreetWatch();
@@ -4838,6 +4855,8 @@ public class NemesisDirector extends ScriptableSystem {
       return;
     }
     let des = GameInstance.GetDynamicEntitySystem();
+    this.Life().End(0);
+    this.Life().End(2);
     for id in this.m_streetIds {
       core.UnlinkEntity(id);
       des.DeleteEntity(id);
@@ -4876,6 +4895,7 @@ public class NemesisDirector extends ScriptableSystem {
   }
 
   private func EndHunt(despawnNow: Bool) -> Void {
+    this.Life().End(1);
     if this.m_pin.value != 0ul {
       GameInstance.GetMappinSystem(this.GetGameInstance()).UnregisterMappin(this.m_pin);
       this.m_pin.value = 0ul;
@@ -5192,6 +5212,7 @@ public class NemesisDirector extends ScriptableSystem {
     spec.persistSpawn = false;
     spec.tags = [n"RealNRAGE", n"RealNRAGE.Hunt", n"RealNRAGE.Crew"];
     let id = GameInstance.GetDynamicEntitySystem().CreateEntity(spec);
+    this.Life().Hostage(id, spec.recordID, spec.position, spec.orientation);
     ArrayPush(this.m_huntIds, id);
     ArrayPush(this.m_crewRecIds, c.id);
     ArrayPush(this.m_crewEntIds, id);
