@@ -1,10 +1,12 @@
 # Writes the mod's asset sources (WolvenKit JSON) into build/json and the matching RealNRAGE.archive.xl into
 # build/. tools/pack.ps1 runs this, then converts and packs with the WolvenKit CLI. Each feature is a module with a
-# build(out_dir, game_dir) function returning its part of the .archive.xl as a dict:
+# build(out_dir, ctx) function returning its part of the .archive.xl as a dict:
 #   {"resource_patch": {our patch file: [game files it patches]}, "journal": [paths], "onscreens": [paths]}
-# Pure Python, no game files needed except where a module says so (it reads base-game files extracted by pack.ps1).
+# A module that reads base-game files asks ctx.extract(regex) for them: the WolvenKit CLI uncooks them as JSON into
+# build/game (content archives, then ep1 so its versions win) and the folder is returned.
 import importlib
 import os
+import subprocess
 import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -13,7 +15,23 @@ BUILD = os.path.join(ROOT, "build")
 JSON_OUT = os.path.join(BUILD, "json")
 
 # Feature modules, in tools/assets/. Each is added by its build step.
-FEATURES = []
+FEATURES = ["looks"]
+
+
+class Context:
+    def __init__(self, game_dir, wolvenkit):
+        self.game_dir = game_dir
+        self.wolvenkit = wolvenkit
+        self.game_out = os.path.join(BUILD, "game")
+
+    def extract(self, regex):
+        if not self.game_dir or not self.wolvenkit:
+            raise SystemExit("assets: this module needs the game folder and the WolvenKit CLI (see tools/pack.ps1)")
+        pc = os.path.join(self.game_dir, "archive", "pc")
+        for archives in ([os.path.join(pc, "content"), os.path.join(pc, "ep1")], [os.path.join(pc, "ep1")]):
+            subprocess.run([self.wolvenkit, "uncook"] + archives + ["-o", self.game_out, "-s", "-r", regex],
+                           check=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        return self.game_out
 
 
 def merge(parts):
@@ -47,11 +65,11 @@ def archive_xl(x):
 
 
 def main():
-    game_dir = sys.argv[1] if len(sys.argv) > 1 else ""
+    ctx = Context(sys.argv[1] if len(sys.argv) > 1 else "", sys.argv[2] if len(sys.argv) > 2 else "")
     sys.path.insert(0, HERE)
     parts = []
     for name in FEATURES:
-        parts.append(importlib.import_module(name).build(JSON_OUT, game_dir))
+        parts.append(importlib.import_module(name).build(JSON_OUT, ctx))
     os.makedirs(BUILD, exist_ok=True)
     with open(os.path.join(BUILD, "RealNRAGE.archive.xl"), "w", encoding="utf-8", newline="\n") as f:
         f.write(archive_xl(merge(parts)))

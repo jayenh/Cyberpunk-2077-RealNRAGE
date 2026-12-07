@@ -2459,8 +2459,9 @@ public class NemesisDirector extends ScriptableSystem {
     return out;
   }
 
-  // Promotion: swap him to a tougher record for his new rank, same body type. His name stays; his look
-  // changes (the old appearance belongs to the old record), and the new look is kept from his next spawn on.
+  // Promotion: swap him to a tougher record for his new rank, same body type. His name stays, and so does his look
+  // when the new record has the same body (data layer step 3: a gang's templates of one body share their looks);
+  // SpawnHunt checks the new template has it and drops it if not, and the new look is kept from then on.
   private func Rechrome(rec: ref<NemesisRecord>) -> Bool {
     let female = RNRules.IsFemaleRecordName(TDBID.ToStringDEBUG(rec.recordID));
     let options = RNChrome.ForRank(rec.gang, rec.rank, female);
@@ -2477,8 +2478,17 @@ public class NemesisDirector extends ScriptableSystem {
     }
     let pick = valid[RandRange(0, ArraySize(valid))];
     RNLog("chrome: " + rec.Name() + " " + TDBID.ToStringDEBUG(rec.recordID) + " -> " + TDBID.ToStringDEBUG(pick));
+    let sameBody = Equals(RNLooks.Body(TDBID.ToStringDEBUG(rec.recordID)), RNLooks.Body(TDBID.ToStringDEBUG(pick)));
     rec.recordID = pick;
-    rec.appearance = n"";
+    if sameBody && NotEquals(rec.appearance, n"") {
+      if !IsDefined(this.m_looks) {
+        this.m_looks = new RNLooks();
+      }
+      this.m_looks.Preload(pick);
+      RNLog("looks: " + rec.Name() + " keeps " + NameToString(rec.appearance) + " after promotion");
+    } else {
+      rec.appearance = n"";
+    }
     return true;
   }
 
@@ -4164,7 +4174,16 @@ public class NemesisDirector extends ScriptableSystem {
     let spec = new DynamicEntitySpec();
     spec.recordID = rec.recordID;
     if NotEquals(rec.appearance, n"") {
-      spec.appearanceName = rec.appearance;
+      // A look kept through a promotion is checked against the new template: missing, it is dropped and a new one is
+      // kept from this spawn. Template not loaded yet: used as before (the game falls back to a default look if the
+      // name is unknown), and checked next time.
+      let has = IsDefined(this.m_looks) ? this.m_looks.Has(rec.recordID, rec.appearance) : -1;
+      if has == 0 {
+        RNLog("looks: " + NameToString(rec.appearance) + " is not in " + TDBID.ToStringDEBUG(rec.recordID) + "'s template, dropped");
+        rec.appearance = n"";
+      } else {
+        spec.appearanceName = rec.appearance;
+      }
     }
     spec.position = spot;
     spec.orientation = player.GetWorldOrientation();

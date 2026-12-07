@@ -23,13 +23,13 @@ $build = Join-Path $root 'build'
 if (-not $WolvenKit -and $GameDir) { $WolvenKit = Join-Path $GameDir '_RealNRAGE_tools\WolvenKitCLI\WolvenKit.CLI.exe' }
 if (-not $WolvenKit -or -not (Test-Path $WolvenKit)) { throw 'Pass -WolvenKit <path to WolvenKit.CLI.exe> (or set RN_WOLVENKIT).' }
 
-foreach ($d in 'json', 'raw', 'out') {
+foreach ($d in 'json', 'raw', 'out', 'game') {
     $p = Join-Path $build $d
     if (Test-Path $p) { Remove-Item $p -Recurse -Force }
     New-Item -ItemType Directory -Force -Path $p | Out-Null
 }
 
-& python (Join-Path $PSScriptRoot 'assets\build.py') $GameDir
+& python (Join-Path $PSScriptRoot 'assets\build.py') $GameDir $WolvenKit
 if ($LASTEXITCODE -ne 0) { throw 'tools\assets\build.py failed.' }
 
 $json = Join-Path $build 'json'

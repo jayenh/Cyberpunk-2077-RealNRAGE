@@ -519,6 +519,9 @@ public abstract class RNStreetRules {
     failed += RNRules.Expect("street: armed at 10 m", Cast<Int32>(RNStreetRules.StreetAnger(0.0, 10.0, true, 0.5) * 10.0), 7);
     failed += RNRules.Expect("looks: family", StrLen(RNLooks.Family("gang__animals_mb_grunt__lvl1_01")), 24);
     failed += RNRules.Expect("looks: no family", StrLen(RNLooks.Family("default")), 0);
+    failed += RNRules.Expect("looks: body ma", Equals(RNLooks.Body("Character.jpn_tyger_claws_gangster2_ranged2_shingen_ma"), "ma") ? 1 : 0, 1);
+    failed += RNRules.Expect("looks: body mba", Equals(RNLooks.Body("Character.animals_bouncer2_hmelee2_fists_mba_rare"), "mba") ? 1 : 0, 1);
+    failed += RNRules.Expect("looks: body wa", Equals(RNLooks.Body("Character.jpn_tyger_claws_kunoichi_fmelee3_katana_wa_elite"), "wa") ? 1 : 0, 1);
     failed += RNRules.Expect("no defecting while hate wins", RNStreetRules.JoinPercent(2, 60, 50, 2), 0);
     failed += RNRules.Expect("defecting needs sparing", RNStreetRules.JoinPercent(2, 0, 60, 0), 0);
     failed += RNRules.Expect("spared and afraid", RNStreetRules.JoinPercent(2, 20, 60, 1), 35);

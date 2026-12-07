@@ -72,6 +72,46 @@ public class RNLooks {
     return n"";
   }
 
+  // Whether a record's template has this look: 1 yes, 0 no, -1 not known yet (the template is still loading; it is
+  // asked for now, so the next call knows). Named members keep their look through promotions (data layer step 3:
+  // ArchiveXL patches give a gang's base and ep1 templates of one body the same looks, tools/assets/looks.py).
+  public func Has(record: TweakDBID, look: CName) -> Int32 {
+    let rec = TweakDBInterface.GetCharacterRecord(record);
+    if !IsDefined(rec) || Equals(look, n"") {
+      return 0;
+    }
+    let i = ArrayFindFirst(this.m_records, record);
+    if i < 0 {
+      this.Preload(record);
+      return -1;
+    }
+    let token = this.m_tokens[i];
+    if !IsDefined(token) || !token.IsLoaded() {
+      return -1;
+    }
+    let template = token.GetResource() as entEntityTemplate;
+    if !IsDefined(template) {
+      return -1;
+    }
+    for a in template.appearances {
+      if Equals(a.name, look) {
+        return 1;
+      }
+    }
+    return 0;
+  }
+
+  // The body a record name is built for (ma, wa, mb, mba, wba, mm), "" if it does not say. Looks only carry over
+  // between records of the same body.
+  public static func Body(name: String) -> String {
+    for b in ["mba", "wba", "mb", "mm", "wa", "ma"] {
+      if StrContains(name, "_" + b + "_") || StrEndsWith(name, "_" + b) {
+        return b;
+      }
+    }
+    return "";
+  }
+
   // "gang__animals_mb_grunt__lvl1_01" -> "gang__animals_mb_grunt__"; "" when the name has no "__" in it.
   public static func Family(name: String) -> String {
     let at = StrFindLast(name, "__");
