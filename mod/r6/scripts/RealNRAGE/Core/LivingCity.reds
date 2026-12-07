@@ -108,6 +108,21 @@ public class RNLivingCity extends ScriptableSystem {
   private persistent let m_holdGang: array<CName>;
   private persistent let m_holdAt: array<Float>;
 
+  // LC2b: wakes. Not saved (a load cancels them).
+  private let m_wakeGang: array<CName>;
+  private let m_wakeDue: array<Float>;
+  private let m_wakeDead: array<Int32>;
+  private let m_wakeByV: array<Bool>;
+  private let m_wakeIds: array<EntityID>;
+  private let m_wakeActive: Bool;
+  private let m_wakeUntil: Float;
+  private let m_wakeNow: CName;
+  private let m_wakeDeadNow: Int32;
+  private let m_wakeVNow: Bool;
+  private let m_wakeHostile: Bool;
+  private let m_wakeSpot: Vector4;
+  private let m_wakeHurt: array<Uint32>;
+
   // Not saved: looks used by our recent spawns (per gang), and where our street groups stood lately.
   private let m_recentGang: array<CName>;
   private let m_recentLook: array<CName>;
@@ -125,6 +140,7 @@ public class RNLivingCity extends ScriptableSystem {
     RNLCRules.SelfTest();
     RNRep.SelfTest();
     RNTurfLook.SelfTest();
+    RNNight.SelfTest();
   }
 
   // ---- switches ----
@@ -147,6 +163,242 @@ public class RNLivingCity extends ScriptableSystem {
     this.NewsTick(core);
     this.RepDecay(core.Now());
     this.HolderTick(core.Now());
+    this.WakeTick(core);
+  }
+
+  // ---- LC2b night shift ----
+
+  // Street groups and brawls by the clock: busier at night, quieter by day (percent; 100 normal).
+  public func NightPercent() -> Int32 {
+    if !this.On(RNLC.Night()) {
+      return 100;
+    }
+    let hour = GameInstance.GetTimeSystem(this.GetGameInstance()).GetGameTime().Hours();
+    return RNNight.Percent(hour);
+  }
+
+  // A held hideout of the gang 60 to 160 m away and out of sight: the group guards its entrance there.
+  public func GuardSpot(gang: CName, player: ref<PlayerPuppet>, out spot: Vector4) -> Bool {
+    if !this.On(RNLC.Activities()) || RandRange(0, 100) >= RNNight.GuardPercent() {
+      return false;
+    }
+    let turf = RNTurfSystem.Get(this.GetGameInstance());
+    let best = 100000.0;
+    let found = false;
+    for h in turf.Hideouts() {
+      if Equals(h.gang, gang) {
+        let d = Vector4.Distance(player.GetWorldPosition(), h.Position());
+        if d > 60.0 && d < 160.0 && d < best && RNSpawnSpot.OutOfSight(this.GetGameInstance(), player, h.Position()) {
+          best = d;
+          spot = h.Position();
+          found = true;
+        }
+      }
+    }
+    if found {
+      let nav = GameInstance.GetNavigationSystem(this.GetGameInstance());
+      let r = nav.FindPointInSphereOnlyHumanNavmesh(spot, 4.0, NavGenAgentSize.Human, false);
+      if Equals(r.status, worldNavigationRequestStatus.OK) {
+        spot = r.point;
+      }
+    }
+    return found;
+  }
+
+  // ---- LC2b wakes ----
+
+  // A member of rank 2 or higher died: 60% a wake is held 2 to 6 game hours later at a hideout of the gang.
+  private func MaybeWake(e: ref<RNEvent>) -> Void {
+    if !this.On(RNLC.Wakes()) || ArraySize(this.m_wakeGang) >= 3 {
+      return;
+    }
+    let core = RealNRAGESystem.Get(this.GetGameInstance());
+    let dead: ref<NemesisRecord>;
+    let gang = e.gang;
+    let byV = false;
+    if e.kind == RNEventKind.Died() {
+      dead = core.FindRecord(e.recId);
+    } else if e.kind == RNEventKind.FeudKill() {
+      dead = core.FindRecord(e.otherRecId);
+      gang = e.other;
+    } else if e.kind == RNEventKind.Buried() {
+      dead = core.FindRecord(e.recId);
+      byV = true;
+    }
+    if !IsDefined(dead) || dead.IsSpike() || dead.rank < 2 || RandRange(0, 100) >= RNWake.Percent() {
+      return;
+    }
+    ArrayPush(this.m_wakeGang, gang);
+    ArrayPush(this.m_wakeDue, core.Now() + RandRangeF(RNWake.MinHours(), RNWake.MaxHours()) * RNRules.Hour());
+    ArrayPush(this.m_wakeDead, dead.id);
+    ArrayPush(this.m_wakeByV, byV);
+    RNLog("wake planned for " + dead.Name() + " (" + NameToString(gang) + ")");
+  }
+
+  public func IsWakeMember(id: EntityID) -> Bool {
+    return this.m_wakeActive && ArrayContains(this.m_wakeIds, id);
+  }
+
+  // V hurt a mourner: it counts half again for heat, once per mourner.
+  public func OnMournerHurt(id: EntityID) -> Void {
+    let h = EntityID.GetHash(id);
+    if ArrayContains(this.m_wakeHurt, h) {
+      return;
+    }
+    ArrayPush(this.m_wakeHurt, h);
+    RNStreetSystem.Get(this.GetGameInstance()).Shift(this.m_wakeNow, RNStreetRules.FearForKilling() / 2, 0);
+    this.TurnWakeHostile(false);
+  }
+
+  private func WakeTick(core: ref<RealNRAGESystem>) -> Void {
+    let game = this.GetGameInstance();
+    let player = GetPlayer(game);
+    if !IsDefined(player) {
+      return;
+    }
+    let now = core.Now();
+    let vPos = player.GetWorldPosition();
+    if this.m_wakeActive {
+      let d = Vector4.Distance(vPos, this.m_wakeSpot);
+      if now >= this.m_wakeUntil || d > RNWake.LeaveDistance() {
+        this.EndWake(core, now >= this.m_wakeUntil || this.m_wakeHostile);
+        return;
+      }
+      if !this.m_wakeHostile && d < RNWake.WatchDistance() {
+        let street = RNStreetSystem.Get(game);
+        let armed = this.PlayerArmed(player);
+        if this.m_wakeVNow || street.FactionStage(this.m_wakeNow) >= 2 || (armed && d < RNWake.ArmedDistance()) {
+          this.TurnWakeHostile(true);
+        }
+      }
+      return;
+    }
+    // Plans: drop the stale, build the first due one when V is near its hideout and can't see it.
+    let i = 0;
+    while i < ArraySize(this.m_wakeGang) {
+      if now - this.m_wakeDue[i] > 24.0 * RNRules.Hour() {
+        this.DropWake(i);
+      } else if now >= this.m_wakeDue[i] && !this.StoryBusy() && !RNInMenu(game) {
+        if this.BuildWake(core, player, i) {
+          this.DropWake(i);
+          return;
+        }
+        i += 1;
+      } else {
+        i += 1;
+      }
+    }
+  }
+
+  private func DropWake(i: Int32) -> Void {
+    ArrayErase(this.m_wakeGang, i);
+    ArrayErase(this.m_wakeDue, i);
+    ArrayErase(this.m_wakeDead, i);
+    ArrayErase(this.m_wakeByV, i);
+  }
+
+  private func PlayerArmed(player: ref<PlayerPuppet>) -> Bool {
+    let bb = GameInstance.GetBlackboardSystem(this.GetGameInstance()).GetLocalInstanced(player.GetEntityID(), GetAllBlackboardDefs().PlayerStateMachine);
+    return IsDefined(bb) && bb.GetInt(GetAllBlackboardDefs().PlayerStateMachine.UpperBody) == EnumInt(gamePSMUpperBodyStates.Aim);
+  }
+
+  private func BuildWake(core: ref<RealNRAGESystem>, player: ref<PlayerPuppet>, i: Int32) -> Bool {
+    let game = this.GetGameInstance();
+    let gang = this.m_wakeGang[i];
+    let turf = RNTurfSystem.Get(game);
+    let vPos = player.GetWorldPosition();
+    let best = 100000.0;
+    let spot: Vector4;
+    let found = false;
+    for h in turf.Hideouts() {
+      if Equals(h.gang, gang) {
+        let d = Vector4.Distance(vPos, h.Position());
+        if d >= RNWake.BuildMin() && d <= RNWake.BuildMax() && d < best && RNSpawnSpot.OutOfSight(game, player, h.Position()) {
+          best = d;
+          spot = h.Position();
+          found = true;
+        }
+      }
+    }
+    if !found {
+      return false;
+    }
+    let nav = GameInstance.GetNavigationSystem(game);
+    let des = GameInstance.GetDynamicEntitySystem();
+    let count = RandRange(4, 7);
+    let pool: array<TweakDBID>;
+    for id in RNChrome.Backup(gang, false) {
+      if IsDefined(TweakDBInterface.GetCharacterRecord(id)) {
+        ArrayPush(pool, id);
+      }
+    }
+    for id in RNChrome.Backup(gang, true) {
+      if IsDefined(TweakDBInterface.GetCharacterRecord(id)) {
+        ArrayPush(pool, id);
+      }
+    }
+    if ArraySize(pool) == 0 {
+      return false;
+    }
+    ArrayClear(this.m_wakeIds);
+    ArrayClear(this.m_wakeHurt);
+    let k = 0;
+    while k < count {
+      let a = 6.2831 * Cast<Float>(k) / Cast<Float>(count);
+      let c = new Vector4(spot.X + CosF(a) * 3.0, spot.Y + SinF(a) * 3.0, spot.Z, 1.0);
+      let r = nav.FindPointInSphereOnlyHumanNavmesh(c, 2.0, NavGenAgentSize.Human, false);
+      if Equals(r.status, worldNavigationRequestStatus.OK) {
+        c = r.point;
+      }
+      let m = new DynamicEntitySpec();
+      m.recordID = pool[RandRange(0, ArraySize(pool))];
+      m.position = c;
+      m.orientation = Quaternion.BuildFromDirectionVector(Vector4.Normalize(new Vector4(spot.X - c.X, spot.Y - c.Y, 0.0, 0.0)), new Vector4(0.0, 0.0, 1.0, 0.0));
+      m.persistState = false;
+      m.persistSpawn = false;
+      m.tags = [n"RealNRAGE", n"RealNRAGE.Wake"];
+      ArrayPush(this.m_wakeIds, des.CreateEntity(m));
+      k += 1;
+    }
+    this.m_wakeActive = true;
+    this.m_wakeUntil = core.Now() + RNWake.Hours() * RNRules.Hour();
+    this.m_wakeNow = gang;
+    this.m_wakeDeadNow = this.m_wakeDead[i];
+    this.m_wakeVNow = this.m_wakeByV[i];
+    this.m_wakeHostile = false;
+    this.m_wakeSpot = spot;
+    RNLog("wake: " + ToString(count) + " " + NameToString(gang) + " mourners, " + FloatToStringPrec(best, 0) + " m from V");
+    return true;
+  }
+
+  private func TurnWakeHostile(news: Bool) -> Void {
+    if this.m_wakeHostile {
+      return;
+    }
+    this.m_wakeHostile = true;
+    let game = this.GetGameInstance();
+    let player = GetPlayer(game);
+    for id in this.m_wakeIds {
+      let npc = GameInstance.FindEntityByID(game, id) as ScriptedPuppet;
+      if IsDefined(npc) && !npc.IsDead() {
+        npc.GetAttitudeAgent().SetAttitudeTowards(player.GetAttitudeAgent(), EAIAttitude.AIA_Hostile);
+        TargetTrackingExtension.InjectThreat(npc, player);
+      }
+    }
+    RNLog("wake: the mourners turned on V");
+  }
+
+  private func EndWake(core: ref<RealNRAGESystem>, report: Bool) -> Void {
+    let des = GameInstance.GetDynamicEntitySystem();
+    for id in this.m_wakeIds {
+      des.DeleteEntity(id);
+    }
+    ArrayClear(this.m_wakeIds);
+    this.m_wakeActive = false;
+    if report {
+      core.AddEvent(RNEventKind.Wake(), this.m_wakeNow, n"", this.m_wakeDeadNow, 0, 0, this.m_wakeHostile ? 1 : 0);
+    }
+    RNLog("wake over (" + (this.m_wakeHostile ? "broken up" : "held") + ")");
   }
 
   // ---- LC2a turf on the street ----
@@ -403,6 +655,7 @@ public class RNLivingCity extends ScriptableSystem {
 
   // The feed events that change a district's mind, at V's current district.
   public func OnEvent(e: ref<RNEvent>) -> Void {
+    this.MaybeWake(e);
     let district = RNStreetSystem.Get(this.GetGameInstance()).CurrentDistrict();
     if e.kind == RNEventKind.Job() {
       this.AddRep(district, 3, 0);
@@ -522,6 +775,44 @@ public class RNLivingCity extends ScriptableSystem {
     }
     RNLog("news: no event in the feed makes a headline yet");
   }
+}
+
+// LC2b numbers.
+public abstract class RNNight {
+  // 20:00 to 04:00 x1.5, 06:00 to 16:00 x0.6, otherwise normal.
+  public static func Percent(hour: Int32) -> Int32 {
+    if hour >= 20 || hour < 4 {
+      return RNData.Int("LC.NightPercent", 150);
+    }
+    if hour >= 6 && hour < 16 {
+      return RNData.Int("LC.DayPercent", 60);
+    }
+    return 100;
+  }
+
+  // A street group guards a held hideout this often when one is near enough.
+  public static func GuardPercent() -> Int32 { return RNData.Int("LC.GuardPercent", 25); }
+
+  public static func SelfTest() -> Int32 {
+    let failed = 0;
+    if RNNight.Percent(22) != 150 || RNNight.Percent(2) != 150 || RNNight.Percent(10) != 60 || RNNight.Percent(18) != 100 || RNNight.Percent(5) != 100 { failed += 1; }
+    if failed > 0 {
+      RNLog("night self-test: " + ToString(failed) + " FAILED");
+    }
+    return failed;
+  }
+}
+
+public abstract class RNWake {
+  public static func Percent() -> Int32 { return RNData.Int("LC.WakePercent", 60); }
+  public static func MinHours() -> Float { return 2.0; }
+  public static func MaxHours() -> Float { return 6.0; }
+  public static func Hours() -> Float { return 3.0; }
+  public static func BuildMin() -> Float { return 120.0; }
+  public static func BuildMax() -> Float { return 250.0; }
+  public static func LeaveDistance() -> Float { return 320.0; }
+  public static func WatchDistance() -> Float { return 45.0; }
+  public static func ArmedDistance() -> Float { return 25.0; }
 }
 
 // LC2a numbers.

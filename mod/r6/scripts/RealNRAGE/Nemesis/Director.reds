@@ -419,7 +419,7 @@ public class NemesisDirector extends ScriptableSystem {
       this.m_brawlHourAt = now;
       this.m_brawlCount = 0;
     }
-    if this.m_brawlCount >= RNStreetRules.BrawlsPerHour() {
+    if this.m_brawlCount >= RNStreetRules.BrawlsPerHour() * RNLivingCity.Get(npc.GetGame()).NightPercent() / 100 {
       return;
     }
     this.m_brawlCount += 1;
@@ -872,6 +872,10 @@ public class NemesisDirector extends ScriptableSystem {
   // Every hit V lands: a named nemesis below a quarter health may try to run, once a fight. Cold, calculating ones
   // run more often; hot-heads fight to the end.
   public func OnHurtByV(npc: ref<ScriptedPuppet>) -> Void {
+    let lcW = RNLivingCity.Get(npc.GetGame());
+    if IsDefined(lcW) && lcW.IsWakeMember(npc.GetEntityID()) {
+      lcW.OnMournerHurt(npc.GetEntityID());
+    }
     this.StreetCredFlee(npc);
     this.BackupOnFight(npc);
     ArrayPush(this.m_hurtHashes, EntityID.GetHash(npc.GetEntityID()));
@@ -3975,11 +3979,12 @@ public class NemesisDirector extends ScriptableSystem {
   // Street group chance per tick: raised where a gang at war has a presence (data: Street.WarBoostPercent, 160 = +60%).
   private func StreetChanceHere() -> Int32 {
     let base = RNStreetRules.StreetGroupChance();
+    let night = RNLivingCity.Get(this.GetGameInstance()).NightPercent();
     let war = this.WarFactionsHere();
     if ArraySize(war) > 0 {
-      return base * RNData.Int("Street.WarBoostPercent", 160) / 100;
+      return base * RNData.Int("Street.WarBoostPercent", 160) / 100 * night / 100;
     }
-    return base;
+    return base * night / 100;
   }
 
   private func SpawnStreetGroup(core: ref<RealNRAGESystem>, player: ref<PlayerPuppet>) -> Void {
@@ -4012,7 +4017,7 @@ public class NemesisDirector extends ScriptableSystem {
       return;
     }
     let spot: Vector4;
-    if !this.FindStreetSpot(player, spot) {
+    if !lcTurf.GuardSpot(gang, player, spot) && !this.FindStreetSpot(player, spot) {
       return;
     }
     // Not the same corner as a group a short while ago.

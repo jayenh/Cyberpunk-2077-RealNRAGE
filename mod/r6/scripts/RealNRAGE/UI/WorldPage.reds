@@ -389,6 +389,12 @@ public class RNWorldPage extends IScriptable {
       case RNEventKind.Resurfaced(): return "ALIVE";
       case RNEventKind.Buried(): return "BURIED";
       case RNEventKind.Brawl(): return "BRAWL";
+      case RNEventKind.Wake(): return "WAKE";
+      case RNEventKind.Raid(): return "RAID";
+      case RNEventKind.Crackdown(): return "CRACKDOWN";
+      case RNEventKind.TipOff(): return "TIP-OFF";
+      case RNEventKind.PrivateContract(): return "PRIVATE JOB";
+      case RNEventKind.BackupCalled(): return "BACKUP";
     }
     return "";
   }
@@ -437,6 +443,12 @@ public class RNWorldPage extends IScriptable {
       case RNEventKind.Resurfaced(): return RNUi.Rgb(190, 90, 255);
       case RNEventKind.Buried(): return RNUi.Grey();
       case RNEventKind.Brawl(): return RNUi.Rgb(255, 160, 70);
+      case RNEventKind.Wake(): return RNUi.Grey();
+      case RNEventKind.Raid(): return RNUi.Rgb(70, 160, 255);
+      case RNEventKind.Crackdown(): return RNUi.Rgb(70, 160, 255);
+      case RNEventKind.TipOff(): return RNUi.Rgb(70, 160, 255);
+      case RNEventKind.PrivateContract(): return RNUi.Rgb(255, 220, 90);
+      case RNEventKind.BackupCalled(): return RNUi.Rgb(255, 160, 70);
     }
     return RNUi.Grey();
   }
@@ -465,6 +477,30 @@ public class RNWorldPage extends IScriptable {
     let title = RNRules.Title(e.gang, e.rank);
     // Kinds that may have no record behind them.
     switch e.kind {
+      case RNEventKind.Wake():
+        return e.detail == 1
+          ? "V broke up the " + RNRules.FactionName(e.gang) + " wake" + (IsDefined(a) ? " for " + a.Name() : "") + "."
+          : "The " + RNRules.FactionName(e.gang) + " mourned " + (IsDefined(a) ? a.Name() : "one of their own") + " together.";
+      case RNEventKind.Raid():
+        return "NCPD raided a " + RNRules.FactionName(e.gang) + " hideout" + RNWorldPage.HideoutIn(e.detail) + (IsDefined(a) ? " and took " + a.Name() + " in." : ".");
+      case RNEventKind.Crackdown():
+        return e.detail == 1
+          ? "Corp security left the " + RNRules.FactionName(e.other) + " streets, for now."
+          : "The " + RNRules.FactionName(e.gang) + " sent security after the " + RNRules.FactionName(e.other) + ".";
+      case RNEventKind.TipOff():
+        return "V tipped NCPD off about a " + RNRules.FactionName(e.gang) + " hideout" + RNWorldPage.HideoutIn(e.detail) + ".";
+      case RNEventKind.BackupCalled():
+        return "The " + RNRules.FactionName(e.gang) + " called backup against V.";
+      case RNEventKind.PrivateContract():
+        if !IsDefined(a) {
+          return "";
+        }
+        let target = IsDefined(b) ? b.Name() : "the seat above";
+        if e.detail == 0 { return a.Name() + RNWorldPage.Of(e.gang) + " offered V a private job on " + target + "."; }
+        if e.detail == 1 { return "V took " + a.Name() + "'s private job on " + target + "."; }
+        if e.detail == 2 { return target + " is out of the way. " + a.Name() + RNWorldPage.Of(e.gang) + " moved up and owes V."; }
+        if e.detail == 3 { return "V was seen on " + a.Name() + "'s job. The " + RNRules.FactionName(e.gang) + " know V's face and " + a.Name() + " denies everything."; }
+        return a.Name() + "'s private job on " + target + " ran out of time.";
       case RNEventKind.WarDeclared():
         return "War broke out between the " + RNRules.FactionName(e.gang) + " and the " + RNRules.FactionName(e.other) + ".";
       case RNEventKind.Brawl():
