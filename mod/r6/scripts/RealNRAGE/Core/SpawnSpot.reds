@@ -75,6 +75,48 @@ public abstract class RNSpawnSpot {
     return GameInstance.GetSpatialQueriesSystem(game).SyncRaycastByCollisionGroup(from, to, n"Static", hit, true, false);
   }
 
+  // On a road (James 23:58: people were spawning on roads and just standing there): a short path through the point
+  // meets one of the game's traffic lanes, the same probe Director.RoadNear uses to find lanes. Unverified in game:
+  // spawn and arrival logs say how many spots were turned down.
+  public static func OnRoad(game: GameInstance, p: Vector4) -> Bool {
+    let traffic = GameInstance.GetTrafficSystem(game);
+    if !IsDefined(traffic) {
+      return false;
+    }
+    let hit: Vector4;
+    let a: array<Vector4>;
+    ArrayPush(a, new Vector4(p.X - 2.0, p.Y, p.Z, 1.0));
+    ArrayPush(a, new Vector4(p.X + 2.0, p.Y, p.Z, 1.0));
+    if traffic.IsPathIntersectingWithTraffic(a, 3.0, hit) && !Vector4.IsXYZZero(hit) {
+      return true;
+    }
+    let b: array<Vector4>;
+    ArrayPush(b, new Vector4(p.X, p.Y - 2.0, p.Z, 1.0));
+    ArrayPush(b, new Vector4(p.X, p.Y + 2.0, p.Z, 1.0));
+    return traffic.IsPathIntersectingWithTraffic(b, 3.0, hit) && !Vector4.IsXYZZero(hit);
+  }
+
+  // The nearest walkable point that is not on a road, searched in rings round p (false if there is none within 14 m).
+  public static func OffRoadPoint(game: GameInstance, p: Vector4, out pt: Vector4) -> Bool {
+    let nav = GameInstance.GetNavigationSystem(game);
+    let radii = [3.0, 5.0, 7.0, 10.0, 14.0];
+    for r in radii {
+      let start = RandRangeF(0.0, 6.2831);
+      let k = 0;
+      while k < 8 {
+        let ang = start + 0.7854 * Cast<Float>(k);
+        let c = new Vector4(p.X + CosF(ang) * r, p.Y + SinF(ang) * r, p.Z, 1.0);
+        let s = nav.FindPointInSphereOnlyHumanNavmesh(c, 1.5, NavGenAgentSize.Human, false);
+        if Equals(s.status, worldNavigationRequestStatus.OK) && AbsF(s.point.Z - p.Z) < 2.0 && !RNSpawnSpot.OnRoad(game, s.point) {
+          pt = s.point;
+          return true;
+        }
+        k += 1;
+      }
+    }
+    return false;
+  }
+
   // Something solid within 14 m straight above: indoors, under a bridge or a roof.
   public static func Covered(game: GameInstance, p: Vector4) -> Bool {
     return RNSpawnSpot.Blocked(game, p + new Vector4(0.0, 0.0, 1.0, 0.0), p + new Vector4(0.0, 0.0, RNSpawnSpot.RoofCheckHeight(), 0.0));
@@ -97,7 +139,7 @@ public abstract class RNSpawnSpot {
   // point of a made-up hideout stood inside or on top of a building and V found nobody there.
   public static func StreetLevel(game: GameInstance, player: ref<PlayerPuppet>, p: Vector4, maxDz: Float) -> Bool {
     let v = player.GetWorldPosition();
-    return AbsF(p.Z - v.Z) <= maxDz && !RNSpawnSpot.Covered(game, p);
+    return AbsF(p.Z - v.Z) <= maxDz && !RNSpawnSpot.Covered(game, p) && !RNSpawnSpot.OnRoad(game, p);
   }
 
   // On V's level, under the same cover as V.
@@ -157,7 +199,8 @@ public abstract class RNSpawnSpot {
         let dist = RandRangeF(minDist, maxDist);
         let c = new Vector4(pos.X + CosF(angle) * dist, pos.Y + SinF(angle) * dist, pos.Z, 1.0);
         let r = nav.FindPointInSphereOnlyHumanNavmesh(c, 5.0, NavGenAgentSize.Human, false);
-        if Equals(r.status, worldNavigationRequestStatus.OK) && RNSpawnSpot.Ok(game, player, r.point, pass == 0) && RNSpawnSpot.Reachable(game, player, r.point) {
+        if Equals(r.status, worldNavigationRequestStatus.OK) && RNSpawnSpot.Ok(game, player, r.point, pass == 0) && RNSpawnSpot.Reachable(game, player, r.point)
+          && !RNSpawnSpot.OnRoad(game, r.point) {
           spot = r.point;
           return true;
         }

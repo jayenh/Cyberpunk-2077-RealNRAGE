@@ -17,6 +17,10 @@ From the code review of 2026-12-06 (safe wins only; no saved fields added or rem
 - Self-test `rank 3 needs 25` used the pre-Build 28 heat scale (0 to 100) and failed on every start since Build 28 (seen in the 22:20 log); it now checks 25% via `HeatPct(25)`. Game logic was already right.
 - Removed unused code: `ConfirmDead`, `StreetTurnsHostile`, `WasBurned`, `NewRecord` (the Phase 0 spike maker), `HuntFreq`, `ShowSeconds`, `RNFate.Defected`, `HitMin`, `HitMax`, `StreetAngerLimit`, `DimRed`, `Header`, `RNScreenOpen`, `HubId` and `HoldSeconds` (downed and talk), `InNews`; the shot listener of the downed prompt (shots stopped adding fear in Build 27); unused fields `hitK`, `hitGained`, `m_driveBike`, `m_nextTargetAt`, `m_rescueCrewId`, `m_streetCrowded`, `m_shots`, `m_pressedAt`, `m_content`.
 
+## Build 30 (2026-12-07): nobody stands on the road
+
+- James 23:58: gangers were spawning on roads and standing there. New `RNSpawnSpot.OnRoad` (a short path through the point meets one of the game's traffic lanes, the probe `RoadNear` already uses) and `OffRoadPoint`. Spawn spots from `RNSpawnSpot.Find` (hunts, street groups, clashes), camp spots (`StreetLevel`) and snapped backup points must be off the road. Riders who get out of a gang car for a street clash, or never got in, and are on a road walk to the nearest walkable point off it (`AIMoveToCommand`, log `off road:`). Hunters arriving by car are left to go for V.
+
 ## Build 29 (2026-12-06): hunts stay out of apartments
 
 - Log 17:27 (James): Thor's hunt spawned outside V's default apartment (Megabuilding H10) and walked in, because the game reports that flat as zone 1 and plain "LittleChina". `RNSpawnSpot.SafeHere` now also counts the game's own safe interior area (`SafeAreaManager.IsPointInSafeArea` together with `IsEntityInInteriorArea`, the check its crowd AI uses). The area and safe-place log lines print the new flag (`safe interior true/false`) so it can be confirmed.

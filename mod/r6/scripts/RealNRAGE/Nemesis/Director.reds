@@ -1371,7 +1371,8 @@ public class NemesisDirector extends ScriptableSystem {
     if Equals(r.status, worldNavigationRequestStatus.OK) && AbsF(r.point.Z - fallback.Z) < 2.0
       && Equals(RNSpawnSpot.Covered(this.GetGameInstance(), r.point), RNSpawnSpot.Covered(this.GetGameInstance(), fallback)) {
       let path = nav.CalculatePathOnlyHumanNavmesh(r.point, fallback, NavGenAgentSize.Human, 2.0);
-      if IsDefined(path) && ArraySize(path.path) >= 2 && path.CalculateLength() <= Vector4.Distance(r.point, fallback) * 2.0 + 6.0 {
+      if IsDefined(path) && ArraySize(path.path) >= 2 && path.CalculateLength() <= Vector4.Distance(r.point, fallback) * 2.0 + 6.0
+        && !RNSpawnSpot.OnRoad(this.GetGameInstance(), r.point) {
         return r.point;
       }
     }
@@ -1548,6 +1549,50 @@ public class NemesisDirector extends ScriptableSystem {
     }
   }
 
+  // James 23:58: gangers who got out of a car (or never got in) stood on the road. If one is on a road and not in
+  // combat, it walks to the nearest walkable point off the road. Logged.
+  private func MoveOffRoad(npc: ref<ScriptedPuppet>) -> Void {
+    if !IsDefined(npc) || npc.IsDead() {
+      return;
+    }
+    let game = this.GetGameInstance();
+    let pos = npc.GetWorldPosition();
+    if !RNSpawnSpot.OnRoad(game, pos) {
+      return;
+    }
+    let dest: Vector4;
+    if !RNSpawnSpot.OffRoadPoint(game, pos, dest) {
+      RNLog("off road: no walkable point off the road near " + npc.GetDisplayName());
+      return;
+    }
+    let spec: AIPositionSpec;
+    let wp: WorldPosition;
+    WorldPosition.SetVector4(wp, dest);
+    AIPositionSpec.SetWorldPosition(spec, wp);
+    let cmd = new AIMoveToCommand();
+    cmd.movementTarget = spec;
+    cmd.movementType = moveMovementType.Walk;
+    cmd.rotateEntityTowardsFacingTarget = false;
+    cmd.ignoreNavigation = false;
+    cmd.useStart = true;
+    cmd.useStop = true;
+    cmd.finishWhenDestinationReached = true;
+    cmd.desiredDistanceFromTarget = 1.0;
+    let evt = new AICommandEvent();
+    evt.command = cmd;
+    npc.QueueEvent(evt);
+    RNLog("off road: " + npc.GetDisplayName() + " walks " + FloatToStringPrec(Vector4.Distance(pos, dest), 0) + " m off the road");
+  }
+
+  private func MoveRidersOffRoad(a: ref<RNArrival>) -> Void {
+    if a.mode == 0 {
+      return; // hunters go for V
+    }
+    for id in a.riders {
+      this.MoveOffRoad(GameInstance.FindEntityByID(this.GetGameInstance(), id) as ScriptedPuppet);
+    }
+  }
+
   private func DriveUnmount(npc: ref<ScriptedPuppet>, car: ref<VehicleObject>, slot: CName) -> Void {
     let data = new MountEventData();
     data.slotName = slot;
@@ -1576,7 +1621,11 @@ public class NemesisDirector extends ScriptableSystem {
     let target = a.mode == 0 ? vpos : a.dest;
     if a.stage == 0 {
       if !IsDefined(car) {
-        return t > 25.0;
+        if t > 25.0 {
+          this.MoveRidersOffRoad(a);
+          return true;
+        }
+        return false;
       }
       if t < 2.0 {
         return false;
@@ -1657,6 +1706,7 @@ public class NemesisDirector extends ScriptableSystem {
       if t > 12.0 {
         a.stage = 3;
         a.at = now;
+        this.MoveRidersOffRoad(a);
       }
       return false;
     }
