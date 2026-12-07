@@ -375,6 +375,7 @@ public class RNContactsPage extends IScriptable {
       case 6: ok = director.SendBack(this.m_ids[row]); break;
       case 7: ok = director.PayRansom(this.m_ids[row]); break;
       case 12: ok = director.Respec(); break;
+      case 32: ok = RNLivingCity.Get(this.m_game).TipOff(director, this.m_ids[row]); break;
       case 31: ok = RNLivingCity.Get(this.m_game).AcceptContract(director); break;
     }
     GameInstance.GetAudioSystem(this.m_game).Play(ok ? n"ui_menu_onpress" : n"ui_menu_error");
@@ -684,6 +685,14 @@ public class RNContactsPage extends IScriptable {
         }
       }
     }
+    // LC4a: tip NCPD off about a gang hideout that is not on the take.
+    for th in lcCon.TipTargets() {
+      shownDeals += 1;
+      if this.Take(3) {
+        this.Action(col, "Tip off NCPD: " + RNRules.FactionName(th.gang) + " hideout in " + RNStreetSystem.DistrictName(th.district) + ", " + ToString(RNNcpd.TipCost()) + " eddies",
+          "NCPD raids it within hours, empties it and may take a member in. They do not pay NCPD here.", 32, th.id, th.gang);
+      }
+    }
     // Pay-offs: the angriest waiting nemeses.
     let picked: array<Int32>;
     let p = 0;
@@ -827,7 +836,7 @@ public class RNContactsPage extends IScriptable {
     if i < 0 || i >= ArraySize(this.m_rows) {
       return;
     }
-    if (this.m_kinds[i] >= 2 && this.m_kinds[i] <= 7) || this.m_kinds[i] == 12 || this.m_kinds[i] == 31 {
+    if (this.m_kinds[i] >= 2 && this.m_kinds[i] <= 7) || this.m_kinds[i] == 12 || this.m_kinds[i] == 31 || this.m_kinds[i] == 32 {
       this.OpenConfirm(i);
       return;
     }

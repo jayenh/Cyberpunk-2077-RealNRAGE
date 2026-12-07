@@ -1592,6 +1592,7 @@ public class NemesisDirector extends ScriptableSystem {
       if slow {
         this.InformantTips(core);
         RNLivingCity.Get(this.GetGameInstance()).ContractTurn(core, false);
+        RNLivingCity.Get(this.GetGameInstance()).NcpdTurn(core);
         RNStreetSystem.Get(this.GetGameInstance()).DriftTurn();
         this.HeatTurn(core);
       }

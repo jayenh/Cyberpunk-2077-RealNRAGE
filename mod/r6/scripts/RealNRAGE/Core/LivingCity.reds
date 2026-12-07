@@ -144,6 +144,10 @@ public class RNLivingCity extends ScriptableSystem {
   private persistent let m_debtFree: array<Bool>;
   private let m_debtWarned: Int32;
 
+  // LC4a: tip-offs V paid for (hideout ids and when the raid lands). Saved; at most 4.
+  private persistent let m_tipHide: array<Int32>;
+  private persistent let m_tipAt: array<Float>;
+
   // Not saved: looks used by our recent spawns (per gang), and where our street groups stood lately.
   private let m_recentGang: array<CName>;
   private let m_recentLook: array<CName>;
@@ -163,6 +167,7 @@ public class RNLivingCity extends ScriptableSystem {
     RNTurfLook.SelfTest();
     RNNight.SelfTest();
     RNContract.SelfTest();
+    RNNcpd.SelfTest();
     RNIntelMode.SelfTest();
   }
 
@@ -189,6 +194,7 @@ public class RNLivingCity extends ScriptableSystem {
     this.WakeTick(core);
     this.SceneTick(core);
     this.ContractExpiry(core);
+    this.TipTick(core);
   }
 
   // ---- LC2b night shift ----
@@ -432,6 +438,139 @@ public class RNLivingCity extends ScriptableSystem {
         return;
       }
       i += 1;
+    }
+  }
+
+  // ---- LC4a gang-aware NCPD ----
+
+  // Does this gang pay NCPD to look away in this district? Fixed by the district and gang, so it needs no saving.
+  public func Paid(gang: CName, district: TweakDBID) -> Bool {
+    let idx = 0;
+    let all = RNRules.NemesisFactions();
+    let i = 0;
+    while i < ArraySize(all) {
+      if Equals(all[i], gang) {
+        idx = i;
+      }
+      i += 1;
+    }
+    let h = Cast<Int32>(TDBID.ToNumber(district) % Cast<Uint64>(1000));
+    return RNNcpd.IsPaid(gang, (h + 37 * idx) % 100);
+  }
+
+  public func RaidableNow(h: ref<RNHideout>) -> Bool {
+    if !this.On(RNLC.NcpdGangs()) || Equals(h.gang, n"") || RNNcpd.Authority(h.gang) {
+      return false;
+    }
+    return !RNNcpd.SafeDistrict(RNStreetSystem.DistrictName(h.district)) && !this.Paid(h.gang, h.district);
+  }
+
+  public func NcpdTurn(core: ref<RealNRAGESystem>) -> Void {
+    if !this.On(RNLC.NcpdGangs()) {
+      return;
+    }
+    let turf = RNTurfSystem.Get(this.GetGameInstance());
+    for h in turf.Hideouts() {
+      if this.RaidableNow(h) && RandRange(0, 100) < RNNcpd.RaidPercent() {
+        this.DoRaid(core, h, false);
+        return;
+      }
+    }
+  }
+
+  public func DoRaid(core: ref<RealNRAGESystem>, h: ref<RNHideout>, tipped: Bool) -> Void {
+    let gang = h.gang;
+    if Equals(gang, n"") {
+      return;
+    }
+    let pool: array<ref<NemesisRecord>>;
+    for r in core.Records() {
+      if r.Active() && !r.crew && !r.IsSpike() && Equals(r.gang, gang) && r.rank >= 1 && r.rank <= RNNcpd.MaxArrestRank() && r.state != RNState.Hunting() {
+        ArrayPush(pool, r);
+      }
+    }
+    let taken: ref<NemesisRecord>;
+    if ArraySize(pool) > 0 {
+      taken = pool[RandRange(0, ArraySize(pool))];
+    }
+    h.gang = n"";
+    h.changedAt = core.Now();
+    for r in core.Records() {
+      if r.hideout == h.id && Equals(r.gang, gang) {
+        r.hideout = 0;
+      }
+    }
+    core.AddEvent(RNEventKind.Raid(), gang, n"NCPD", IsDefined(taken) ? taken.id : 0, 0, 0, h.id);
+    RNNotify(this.GetGameInstance(), "NCPD raided a " + RNRules.FactionName(gang) + " hideout in " + RNStreetSystem.DistrictName(h.district) + ".");
+    RNLog("ncpd: raid on hideout #" + ToString(h.id) + (tipped ? " (tipped off by V)" : ""));
+    if IsDefined(taken) {
+      NemesisDirector.Get(this.GetGameInstance()).RemoveMember(core, taken, RNFate.Arrested());
+      core.AddEvent(RNEventKind.Arrest(), gang, n"NCPD", taken.id, 0, taken.rank);
+    }
+  }
+
+  // Hideouts V can tip NCPD about, nearest to V first (at most 2).
+  public func TipTargets() -> array<ref<RNHideout>> {
+    let out: array<ref<RNHideout>>;
+    let player = GetPlayer(this.GetGameInstance());
+    if !IsDefined(player) || !this.On(RNLC.TipOffs()) {
+      return out;
+    }
+    let all: array<ref<RNHideout>>;
+    for h in RNTurfSystem.Get(this.GetGameInstance()).Hideouts() {
+      if this.RaidableNow(h) && !ArrayContains(this.m_tipHide, h.id) {
+        ArrayPush(all, h);
+      }
+    }
+    while ArraySize(out) < 2 && ArraySize(all) > 0 {
+      let best = 0;
+      let bestD = 1000000.0;
+      let i = 0;
+      while i < ArraySize(all) {
+        let d = Vector4.Distance(player.GetWorldPosition(), all[i].Position());
+        if d < bestD {
+          bestD = d;
+          best = i;
+        }
+        i += 1;
+      }
+      ArrayPush(out, all[best]);
+      ArrayErase(all, best);
+    }
+    return out;
+  }
+
+  public func TipOff(director: ref<NemesisDirector>, hideoutId: Int32) -> Bool {
+    let turf = RNTurfSystem.Get(this.GetGameInstance());
+    let h = turf.FindHideout(hideoutId);
+    if !IsDefined(h) || !this.RaidableNow(h) || ArraySize(this.m_tipHide) >= RNNcpd.MaxTips() {
+      return false;
+    }
+    let cost = RNNcpd.TipCost();
+    if !director.Pay(cost) {
+      RNNotify(this.GetGameInstance(), "Not enough eddies: the tip costs " + ToString(cost) + ".");
+      return false;
+    }
+    let core = RealNRAGESystem.Get(this.GetGameInstance());
+    ArrayPush(this.m_tipHide, h.id);
+    ArrayPush(this.m_tipAt, core.Now() + RNNcpd.TipHours() * RNRules.Hour());
+    core.AddEvent(RNEventKind.TipOff(), h.gang, n"NCPD", 0, 0, 0, h.id);
+    RNNotify(this.GetGameInstance(), "Tip sent. NCPD will move on the " + RNRules.FactionName(h.gang) + " hideout within hours.");
+    return true;
+  }
+
+  private func TipTick(core: ref<RealNRAGESystem>) -> Void {
+    let i = ArraySize(this.m_tipHide) - 1;
+    while i >= 0 {
+      if core.Now() >= this.m_tipAt[i] {
+        let h = RNTurfSystem.Get(this.GetGameInstance()).FindHideout(this.m_tipHide[i]);
+        ArrayErase(this.m_tipHide, i);
+        ArrayErase(this.m_tipAt, i);
+        if IsDefined(h) {
+          this.DoRaid(core, h, true);
+        }
+      }
+      i -= 1;
     }
   }
 
@@ -1531,7 +1670,7 @@ public abstract class RNNews {
 }
 
 // LC3c rules.
-class RNContract {
+public abstract class RNContract {
   public static func OfferPercent() -> Int32 { return RNData.Int("LC.ContractPercent", 3); }
   public static func OfferHours() -> Float { return 48.0; }
   public static func MinAmbition() -> Int32 { return 70; }
@@ -1546,6 +1685,37 @@ class RNContract {
   public static func SelfTest() -> Void {
     if RNContract.Pay(2) != 5000 || !RNContract.Wants(80, 20, 2) || RNContract.Wants(80, 40, 1) || RNContract.Wants(60, 10, 1) || RNContract.Wants(80, 10, 3) {
       RNLog("SELF-TEST FAILED: RNContract");
+    }
+  }
+}
+
+// LC4a rules.
+public abstract class RNNcpd {
+  public static func RaidPercent() -> Int32 { return RNData.Int("LC.RaidPercent", 4); }
+  public static func TipHours() -> Float { return 6.0; }
+  public static func TipCost() -> Int32 { return 4000; }
+  public static func MaxTips() -> Int32 { return 4; }
+  public static func MaxArrestRank() -> Int32 { return 3; }
+  public static func Authority(gang: CName) -> Bool {
+    return Equals(gang, n"Arasaka") || Equals(gang, n"Militech") || Equals(gang, n"Barghest") || Equals(gang, n"NCPD");
+  }
+  public static func SafeDistrict(name: String) -> Bool {
+    return StrContains(name, "Pacifica") || StrContains(name, "Dogtown") || StrContains(name, "Badlands");
+  }
+  // Percent of districts where this gang pays NCPD off.
+  public static func PaidPercent(gang: CName) -> Int32 {
+    if Equals(gang, n"TygerClaws") || Equals(gang, n"Valentinos") || Equals(gang, n"SixthStreet") {
+      return 60;
+    }
+    if Equals(gang, n"Maelstrom") || Equals(gang, n"Animals") || Equals(gang, n"TheMox") {
+      return 30;
+    }
+    return 10;
+  }
+  public static func IsPaid(gang: CName, roll: Int32) -> Bool { return roll < RNNcpd.PaidPercent(gang); }
+  public static func SelfTest() -> Void {
+    if !RNNcpd.IsPaid(n"TygerClaws", 59) || RNNcpd.IsPaid(n"TygerClaws", 60) || RNNcpd.IsPaid(n"Animals", 30) || !RNNcpd.IsPaid(n"Wraiths", 9) || !RNNcpd.Authority(n"Militech") {
+      RNLog("SELF-TEST FAILED: RNNcpd");
     }
   }
 }
