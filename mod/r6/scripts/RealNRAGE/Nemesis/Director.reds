@@ -2568,7 +2568,8 @@ public class NemesisDirector extends ScriptableSystem {
       }
       if fear > 0 {
         let city = street.CityStanding(f);
-        city.fear = RNRules.Clamp(Max(city.fear, fear * 10), 0, RNStreetRules.HeatMax());
+        // Old-scale points, scaled by the Heat speed like every other gain (it was always fast-scale before).
+        city.fear = RNRules.Clamp(Max(city.fear, fear * core.HeatMult()), 0, RNStreetRules.HeatMax());
         RNLog("standing seeded from history: " + RNRules.FactionName(f) + " fear " + ToString(city.fear));
       }
     }
@@ -5222,7 +5223,8 @@ public class NemesisDirector extends ScriptableSystem {
       return;
     }
     this.m_okPts[at] += pts;
-    RNStreetSystem.Get(this.GetGameInstance()).Shift(gang, pts, 0);
+    // Shift halves gains rounding up, which made 1 and 2 points the same: doubled first, a kill gives exactly pts.
+    RNStreetSystem.Get(this.GetGameInstance()).Shift(gang, 2 * pts, 0);
   }
 
   // One line per reason a hunt could not start, when the reason changes (friend's test: no hunt for hours, no

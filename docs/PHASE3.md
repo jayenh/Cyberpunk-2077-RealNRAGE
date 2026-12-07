@@ -296,6 +296,15 @@ Their dossier line reads, for example, "Came back with shielded synapses and a r
 - Heat builds at half speed: `RNStreetSystem.Shift` halves fear gained and respect lost (rounded up, so a small gain still counts). Lay-low cooling is halved too (`RNHeatRules.CoolPerTurn` 1 on their turf, 2 elsewhere). Positive respect is untouched.
 - Loot hold: `Hooks/LootHoldHook.reds` clears the game's loot choices ("Loot" and the "QualityRange_*" layers) on a downed nemesis-faction ganger until V has talked, jacked in or been refused (`NemesisDirector.WithholdLoot`). The fear panel and F / Hold F now show regardless of loot. Unverified in game: whether the loot prompt reappears at once after the interaction. Delete the hook file to undo.
 
+### Heat speed scale (James 21:04 on 2026-12-06, checked 19:50 on 2026-12-07)
+The bar is a fixed 1000 units (0.1% each). Every gain and every cooling step is in points of the old 1-100 bar (after
+the halving above) and is multiplied once by `RNHeatRules.UnitsPerPoint` = 1000 / bar size: fast 100 = 10 units
+(1% a point, the old system), normal 500 = 2 units (0.2%, 5x slower), slow 1000 = 1 unit (0.1%, 10x slower). Stage
+cut-offs (10, 25, 45, 70%) and the contract (90%, ends below 70%) are shares of the bar, not scaled again, so they
+take 5x / 10x as many points at normal / slow. A sit-down drops a stage at every speed. Cooling: per 6-game-hour turn
+after 12 quiet game hours, 1 point on their turf, 2 elsewhere (fast 1% / 2%, normal 0.2% / 0.4%, slow 0.1% / 0.2%).
+`RNHeatRules.SelfTest` checks the 1x / 5x / 10x ratios; the start-up log prints one line per speed.
+
 ### Lead pin GPS (James 16:30)
 The lead pin uses `BountyHuntVariant`, so its map tooltip reads "GUN FOR HIRE: Neutralize the target" (that IS our pin). `Hooks/LeadPinTrackHook.reds` tracks it as the player's waypoint (GPS + minimap) as soon as it is selected on the map.
 

@@ -103,8 +103,37 @@ public abstract class RNHeatRules {
     return none;
   }
 
+  // The Heat speed setting (0 normal, 1 fast, 2 slow) as a bar size on the old 1-100 scale: fast 100 is the old
+  // system, normal 500 five times slower, slow 1000 ten times slower (James 19:50, 2026-12-07).
+  public static func BarSize(pace: Int32) -> Int32 {
+    if pace == 1 { return RNData.Int("Heat.BarFast", 100); }
+    if pace == 2 { return RNData.Int("Heat.BarSlow", 1000); }
+    return RNData.Int("Heat.BarNormal", 500);
+  }
+  // Units of the fixed 1000-unit bar one old-scale point is worth: 1000 / bar size (10, 2, 1). Every gain and every
+  // cooling step is in old-scale points and goes through this once; stage cut-offs and the contract mark are
+  // percentages of the bar and are not scaled again (that would slow things twice).
+  public static func UnitsPerPoint(barSize: Int32) -> Int32 {
+    return Max(1, 1000 / Max(barSize, 1));
+  }
+  // How many times slower than the old 1-100 system a bar size is.
+  public static func Slowdown(barSize: Int32) -> Float {
+    return 10.0 / Cast<Float>(RNHeatRules.UnitsPerPoint(barSize));
+  }
+  public static func SpeedLine(pace: Int32, name: String) -> String {
+    let size = RNHeatRules.BarSize(pace);
+    let u = RNHeatRules.UnitsPerPoint(size);
+    return name + " " + ToString(size) + " = " + FloatToStringPrec(Cast<Float>(u) / 10.0, 1) + "% a point, "
+      + FloatToStringPrec(RNHeatRules.Slowdown(size), 1) + "x slower than the old bar";
+  }
+
   public static func SelfTest() -> Int32 {
     let failed = 0;
+    // Fast is the old system, normal 5 times slower, slow 10 times slower.
+    if RNHeatRules.UnitsPerPoint(100) != 10 || RNHeatRules.UnitsPerPoint(500) != 2 || RNHeatRules.UnitsPerPoint(1000) != 1 { failed += 1; }
+    if RNHeatRules.Slowdown(100) != 1.0 || RNHeatRules.Slowdown(500) != 5.0 || RNHeatRules.Slowdown(1000) != 10.0 { failed += 1; }
+    // A stage takes the same share of the bar at every speed: 10 percent is 100 units.
+    if RNStreetRules.StageThreshold(2) != 100 || RNStreetRules.HeatPct(90) != 900 { failed += 1; }
     if RNHeatRules.HasContract(899, false) || !RNHeatRules.HasContract(900, false) { failed += 1; }
     if !RNHeatRules.HasContract(700, true) || RNHeatRules.HasContract(699, true) { failed += 1; }
     if RNHeatRules.CoolFear(3, 4) != 0 || RNHeatRules.CoolRespect(-3, 4) != 0 || RNHeatRules.CoolRespect(20, 4) != 20 { failed += 1; }

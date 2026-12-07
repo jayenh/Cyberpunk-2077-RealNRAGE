@@ -65,12 +65,16 @@ RealNRAGE.Hunts.MinutesFrequent: 5
 RealNRAGE.Hunts.MinutesNormal: 10
 RealNRAGE.Hunts.MinutesInfrequent: 20
 RealNRAGE.Hunts.PoolPerGang: 2
+# Heat speed: the bar on the old 1-100 scale. Every heat gain and cooling step is in old-scale points worth
+# 1000 / size units of the fixed 1000-unit bar: fast 100 = the old system (1% a point), normal 500 = 5x slower (0.2%),
+# slow 1000 = 10x slower (0.1%). Stage cut-offs and the contract mark are percentages and are not scaled again.
+# Use sizes that divide 1000 (the start-up log shows the result per speed).
 RealNRAGE.Heat.BarFast: 100
 RealNRAGE.Heat.BarNormal: 500
 RealNRAGE.Heat.BarSlow: 1000
-# An ordinary ganger V kills: this many fear points for their gang (+1 rare or officer, +2 elite), at most
-# OrdinaryKillCapPerMinute per gang per real minute. Halved like all heat gains, then scaled by Heat speed: at normal
-# one kill is about 0.2%, at fast 1%. 0 = off.
+# An ordinary ganger V kills: this many old-scale points for their gang (+1 rare or officer, +2 elite), at most
+# OrdinaryKillCapPerMinute points per gang per real minute. Already after the halving every gain gets, then scaled by
+# Heat speed: one kill is 1% at fast, 0.2% at normal, 0.1% at slow (rare 2x, elite 3x). 0 = off.
 RealNRAGE.Heat.OrdinaryKill: 1
 RealNRAGE.Heat.OrdinaryKillCapPerMinute: 4
 # The same member does not hunt again for this many game minutes after their last hunt began (at normal; half at
