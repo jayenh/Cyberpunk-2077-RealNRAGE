@@ -1017,6 +1017,7 @@ public class NemesisDirector extends ScriptableSystem {
     }
     ArrayPush(this.m_callCoolGang, this.m_callGang);
     ArrayPush(this.m_callCoolAt, now);
+    core.AddEvent(RNEventKind.BackupCalled(), this.m_callGang, n"", 0, 0, 0);
     if lc.On(RNLC.BackupNotice()) {
       let text = new RNTalkText();
       RNNotifyGang(game, this.m_callGang, text.Pick(RNLines.BackupCall()));
@@ -1106,6 +1107,150 @@ public class NemesisDirector extends ScriptableSystem {
       }
       ArrayClear(this.m_callIds);
     }
+  }
+
+  // ---- Living City LC2c: aftermath scenes ----
+
+  // Builds a scene at plan.pos (V is within 120 m and cannot see it): NCPD at work, a cruiser at the nearest kerb, the dead.
+  // A killing: 2 officers and 1 or 2 bodies of the dead faction (the named dead in their own look). An arrest: 3 officers.
+  // A hideout taken: 3 or 4 of the new holder on guard, and for the first 2 hours bodies of the old holder.
+  public func BuildScene(plan: ref<RNScenePlan>, now: Float) -> Bool {
+    let game = this.GetGameInstance();
+    let player = GetPlayer(game);
+    let core = RealNRAGESystem.Get(game);
+    let des = GameInstance.GetDynamicEntitySystem();
+    let nav = GameInstance.GetNavigationSystem(game);
+    let spot = plan.pos;
+    let snap = nav.FindPointInSphereOnlyHumanNavmesh(spot, 5.0, NavGenAgentSize.Human, false);
+    if Equals(snap.status, worldNavigationRequestStatus.OK) {
+      spot = snap.point;
+    }
+    let cops = this.SceneRecords(n"NCPD");
+    let tags = [n"RealNRAGE", n"RealNRAGE.Scene"];
+    let made = 0;
+    let officers = plan.kind == 1 ? 3 : 2;
+    let k = 0;
+    while k < officers && ArraySize(cops) > 0 {
+      made += this.SceneSpawn(plan, cops[RandRange(0, ArraySize(cops))], n"", spot, k, officers, 4.5, tags);
+      k += 1;
+    }
+    // The cruiser: the nearest road point if it is within 35 m.
+    let road: Vector4;
+    if this.RoadNear(spot, 0.0, false, road) && Vector4.Distance(road, spot) < 35.0 {
+      let cars = RNData.Cars(n"NCPD");
+      let b = new DynamicEntitySpec();
+      b.recordID = cars[RandRange(0, ArraySize(cars))];
+      b.position = new Vector4(road.X, road.Y, road.Z + 0.5, 1.0);
+      b.orientation = Quaternion.BuildFromDirectionVector(Vector4.Normalize(spot - road), new Vector4(0.0, 0.0, 1.0, 0.0));
+      b.persistState = false;
+      b.persistSpawn = false;
+      b.tags = tags;
+      ArrayPush(plan.ids, des.CreateEntity(b));
+    }
+    // The dead, and guards.
+    let bodies: array<EntityID>;
+    if plan.kind == 0 {
+      let dead = core.FindRecord(plan.deadRec);
+      let pool = this.SceneRecords(plan.other);
+      let n = RandRange(1, 3);
+      let j = 0;
+      while j < n {
+        let id: TweakDBID;
+        let look = n"";
+        if j == 0 && IsDefined(dead) && !dead.IsSpike() {
+          id = dead.recordID;
+          look = dead.appearance;
+        } else if ArraySize(pool) > 0 {
+          id = pool[RandRange(0, ArraySize(pool))];
+        } else {
+          id = t"Character.None";
+        }
+        if TDBID.IsValid(id) && IsDefined(TweakDBInterface.GetCharacterRecord(id)) {
+          made += this.SceneSpawnBody(plan, id, look, spot, j, n, 2.0, tags, bodies);
+        }
+        j += 1;
+      }
+    } else if plan.kind == 2 {
+      let guards = this.SceneRecords(plan.gang);
+      let g = RandRange(3, 5);
+      let q = 0;
+      while q < g && ArraySize(guards) > 0 {
+        made += this.SceneSpawn(plan, guards[RandRange(0, ArraySize(guards))], plan.gang, spot, q, g, 6.0, tags);
+        q += 1;
+      }
+      if now - plan.at < RNScene.BodyHours() * RNRules.Hour() {
+        let old = this.SceneRecords(plan.other);
+        let b2 = 0;
+        while b2 < 2 && ArraySize(old) > 0 {
+          made += this.SceneSpawnBody(plan, old[RandRange(0, ArraySize(old))], n"", spot, b2, 2, 3.0, tags, bodies);
+          b2 += 1;
+        }
+      }
+    }
+    if ArraySize(bodies) > 0 {
+      let kill = new RNSceneKill();
+      kill.game = game;
+      kill.ids = bodies;
+      GameInstance.GetDelaySystem(game).DelayCallback(kill, 3.0, false);
+    }
+    RNLog("scene built: kind " + ToString(plan.kind) + ", " + ToString(ArraySize(plan.ids)) + " things at " + FloatToStringPrec(Vector4.Distance(player.GetWorldPosition(), spot), 0) + " m");
+    return ArraySize(plan.ids) > 0;
+  }
+
+  private func SceneRecords(gang: CName) -> array<TweakDBID> {
+    let out: array<TweakDBID>;
+    for id in RNChrome.Backup(gang, false) {
+      if IsDefined(TweakDBInterface.GetCharacterRecord(id)) {
+        ArrayPush(out, id);
+      }
+    }
+    for id in RNChrome.Backup(gang, true) {
+      if IsDefined(TweakDBInterface.GetCharacterRecord(id)) {
+        ArrayPush(out, id);
+      }
+    }
+    return out;
+  }
+
+  private func SceneSpawn(plan: ref<RNScenePlan>, rec: TweakDBID, gang: CName, centre: Vector4, i: Int32, n: Int32, radius: Float, tags: array<CName>) -> Int32 {
+    let a = 6.2831 * Cast<Float>(i) / Cast<Float>(n) + RandRangeF(-0.3, 0.3);
+    let c = new Vector4(centre.X + CosF(a) * radius, centre.Y + SinF(a) * radius, centre.Z, 1.0);
+    let r = GameInstance.GetNavigationSystem(this.GetGameInstance()).FindPointInSphereOnlyHumanNavmesh(c, 2.0, NavGenAgentSize.Human, false);
+    if Equals(r.status, worldNavigationRequestStatus.OK) {
+      c = r.point;
+    }
+    let m = new DynamicEntitySpec();
+    m.recordID = rec;
+    m.position = c;
+    m.orientation = Quaternion.BuildFromDirectionVector(Vector4.Normalize(new Vector4(centre.X - c.X, centre.Y - c.Y, 0.0, 0.0)), new Vector4(0.0, 0.0, 1.0, 0.0));
+    m.persistState = false;
+    m.persistSpawn = false;
+    m.tags = tags;
+    ArrayPush(plan.ids, GameInstance.GetDynamicEntitySystem().CreateEntity(m));
+    return 1;
+  }
+
+  private func SceneSpawnBody(plan: ref<RNScenePlan>, rec: TweakDBID, look: CName, centre: Vector4, i: Int32, n: Int32, radius: Float, tags: array<CName>, out bodies: array<EntityID>) -> Int32 {
+    let a = 6.2831 * Cast<Float>(i) / Cast<Float>(n) + 1.0;
+    let c = new Vector4(centre.X + CosF(a) * radius, centre.Y + SinF(a) * radius, centre.Z, 1.0);
+    let r = GameInstance.GetNavigationSystem(this.GetGameInstance()).FindPointInSphereOnlyHumanNavmesh(c, 2.0, NavGenAgentSize.Human, false);
+    if Equals(r.status, worldNavigationRequestStatus.OK) {
+      c = r.point;
+    }
+    let m = new DynamicEntitySpec();
+    m.recordID = rec;
+    if NotEquals(look, n"") {
+      m.appearanceName = look;
+    }
+    m.position = c;
+    m.orientation = Quaternion.BuildFromDirectionVector(new Vector4(CosF(a), SinF(a), 0.0, 0.0), new Vector4(0.0, 0.0, 1.0, 0.0));
+    m.persistState = false;
+    m.persistSpawn = false;
+    m.tags = tags;
+    let id = GameInstance.GetDynamicEntitySystem().CreateEntity(m);
+    ArrayPush(plan.ids, id);
+    ArrayPush(bodies, id);
+    return 1;
   }
 
   public func FinishEscape(e: ref<NemesisEscape>) -> Void {
@@ -5184,6 +5329,21 @@ public class RNBackupArrive extends DelayCallback {
   public func Call() -> Void {
     if IsDefined(this.director) {
       this.director.BackupArrive();
+    }
+  }
+}
+
+// Three seconds after a scene's bodies appeared: they are killed where they stand (spike S4: the body stays, no loot).
+public class RNSceneKill extends DelayCallback {
+  public let game: GameInstance;
+  public let ids: array<EntityID>;
+
+  public func Call() -> Void {
+    for id in this.ids {
+      let npc = GameInstance.FindEntityByID(this.game, id) as NPCPuppet;
+      if IsDefined(npc) && !npc.IsDead() {
+        npc.Kill(null, false, false);
+      }
     }
   }
 }

@@ -123,6 +123,9 @@ public class RNLivingCity extends ScriptableSystem {
   private let m_wakeSpot: Vector4;
   private let m_wakeHurt: array<Uint32>;
 
+  // LC2c: aftermath scenes waiting for V, and built ones. Not saved.
+  private let m_plans: array<ref<RNScenePlan>>;
+
   // Not saved: looks used by our recent spawns (per gang), and where our street groups stood lately.
   private let m_recentGang: array<CName>;
   private let m_recentLook: array<CName>;
@@ -164,6 +167,7 @@ public class RNLivingCity extends ScriptableSystem {
     this.RepDecay(core.Now());
     this.HolderTick(core.Now());
     this.WakeTick(core);
+    this.SceneTick(core);
   }
 
   // ---- LC2b night shift ----
@@ -203,6 +207,98 @@ public class RNLivingCity extends ScriptableSystem {
       }
     }
     return found;
+  }
+
+  // ---- LC2c aftermath scenes ----
+
+  // A killing, arrest or hideout change off-screen: half the time a scene is left where it happened, for V to come across.
+  private func MaybeScene(e: ref<RNEvent>) -> Void {
+    if !this.On(RNLC.Aftermath()) || ArraySize(this.m_plans) >= RNScene.MaxScenes() || RandRange(0, 100) >= RNScene.Percent() {
+      return;
+    }
+    let kind = -1;
+    let gang = e.gang;
+    let other = e.other;
+    let dead = e.recId;
+    if e.kind == RNEventKind.FeudKill() {
+      kind = 0;
+      gang = e.gang;
+      other = e.other;
+      dead = e.otherRecId;
+    } else if e.kind == RNEventKind.Died() {
+      kind = 0;
+      other = e.gang;
+    } else if e.kind == RNEventKind.Arrest() {
+      kind = 1;
+    } else if e.kind == RNEventKind.HideoutTaken() {
+      kind = 2;
+    }
+    if kind < 0 {
+      return;
+    }
+    // Where: the hideout the event is about, else one of the gang that lost someone.
+    let turf = RNTurfSystem.Get(this.GetGameInstance());
+    let where: ref<RNHideout>;
+    if kind == 2 {
+      where = turf.FindHideout(e.detail);
+    } else {
+      let seek = kind == 0 ? other : gang;
+      let list: array<ref<RNHideout>>;
+      for h in turf.Hideouts() {
+        if Equals(h.gang, seek) {
+          ArrayPush(list, h);
+        }
+      }
+      if ArraySize(list) > 0 {
+        where = list[RandRange(0, ArraySize(list))];
+      }
+    }
+    if !IsDefined(where) {
+      return;
+    }
+    let plan = new RNScenePlan();
+    plan.kind = kind;
+    plan.gang = gang;
+    plan.other = other;
+    plan.deadRec = dead;
+    plan.pos = where.Position();
+    plan.district = where.district;
+    plan.at = RealNRAGESystem.Get(this.GetGameInstance()).Now();
+    ArrayPush(this.m_plans, plan);
+    RNLog("scene planned: kind " + ToString(kind) + " at " + RNStreetSystem.DistrictName(plan.district));
+  }
+
+  private func SceneTick(core: ref<RealNRAGESystem>) -> Void {
+    let game = this.GetGameInstance();
+    let player = GetPlayer(game);
+    if !IsDefined(player) {
+      return;
+    }
+    let now = core.Now();
+    let vPos = player.GetWorldPosition();
+    let i = ArraySize(this.m_plans) - 1;
+    while i >= 0 {
+      let plan = this.m_plans[i];
+      let d = Vector4.Distance(vPos, plan.pos);
+      let over = now - plan.at > RNScene.Hours() * RNRules.Hour();
+      if plan.built && (over || d > RNScene.LeaveDistance()) {
+        let des = GameInstance.GetDynamicEntitySystem();
+        for id in plan.ids {
+          des.DeleteEntity(id);
+        }
+        ArrayErase(this.m_plans, i);
+        RNLog("scene gone");
+      } else if !plan.built && over {
+        ArrayErase(this.m_plans, i);
+      } else if !plan.built && d <= RNScene.BuildDistance() && !this.StoryBusy() && !RNInMenu(game) && RNSpawnSpot.OutOfSight(game, player, plan.pos) {
+        if NemesisDirector.Get(game).BuildScene(plan, now) {
+          plan.built = true;
+        } else {
+          ArrayErase(this.m_plans, i);
+        }
+      }
+      i -= 1;
+    }
   }
 
   // ---- LC2b wakes ----
@@ -656,6 +752,7 @@ public class RNLivingCity extends ScriptableSystem {
   // The feed events that change a district's mind, at V's current district.
   public func OnEvent(e: ref<RNEvent>) -> Void {
     this.MaybeWake(e);
+    this.MaybeScene(e);
     let district = RNStreetSystem.Get(this.GetGameInstance()).CurrentDistrict();
     if e.kind == RNEventKind.Job() {
       this.AddRep(district, 3, 0);
@@ -923,6 +1020,29 @@ public abstract class RNRep {
     }
     return failed;
   }
+}
+
+// An aftermath scene: where, what kind (0 a killing, 1 an arrest, 2 a hideout taken), who was involved.
+public class RNScenePlan {
+  public let kind: Int32;
+  public let gang: CName;
+  public let other: CName;
+  public let deadRec: Int32;
+  public let pos: Vector4;
+  public let district: TweakDBID;
+  public let at: Float;
+  public let built: Bool;
+  public let ids: array<EntityID>;
+}
+
+public abstract class RNScene {
+  public static func Percent() -> Int32 { return RNData.Int("LC.ScenePercent", 50); }
+  public static func MaxScenes() -> Int32 { return 3; }
+  public static func Hours() -> Float { return 6.0; }
+  public static func BuildDistance() -> Float { return 120.0; }
+  public static func LeaveDistance() -> Float { return 300.0; }
+  // Bodies of the old holder lie about for this long after a hideout is taken.
+  public static func BodyHours() -> Float { return 2.0; }
 }
 
 // A headline waiting to be told.
