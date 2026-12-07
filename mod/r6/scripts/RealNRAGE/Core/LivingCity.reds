@@ -79,7 +79,7 @@ public abstract class RNLC {
       case 13: return "NCPD looks away from paid gangs, raids the rest, and hauls members in.";
       case 14: return "CONTACTS lets V pay NCPD to raid a gang.";
       case 15: return "A gang that fights Arasaka or Militech gets a visit from corp security.";
-      case 16: return "Widens the looks of ordinary crowds with looks already in the game. Turn off with a crowd mod.";
+      case 16: return "Our own gangers avoid the looks the last 20 of their gang used.";
     }
     return "";
   }
@@ -103,7 +103,16 @@ public class RNLivingCity extends ScriptableSystem {
   private persistent let m_repFear: array<Int32>;
   private persistent let m_repDecayAt: Float;
 
-  // Not saved.
+  // LC2a: who holds each district the game has put V in (by hideouts), and since when (0 = no takeover seen).
+  private persistent let m_holdDistrict: array<TweakDBID>;
+  private persistent let m_holdGang: array<CName>;
+  private persistent let m_holdAt: array<Float>;
+
+  // Not saved: looks used by our recent spawns (per gang), and where our street groups stood lately.
+  private let m_recentGang: array<CName>;
+  private let m_recentLook: array<CName>;
+  private let m_spotAt: array<Float>;
+  private let m_spots: array<Vector4>;
   private let m_queue: array<ref<RNHeadline>>;
   private let m_text: ref<RNTalkText>;
 
@@ -115,6 +124,7 @@ public class RNLivingCity extends ScriptableSystem {
     RNLog("living city: switches off mask " + ToString(this.m_off) + ", " + ToString(this.m_headlinesToday) + " headlines today");
     RNLCRules.SelfTest();
     RNRep.SelfTest();
+    RNTurfLook.SelfTest();
   }
 
   // ---- switches ----
@@ -136,6 +146,160 @@ public class RNLivingCity extends ScriptableSystem {
   public func Tick(core: ref<RealNRAGESystem>) -> Void {
     this.NewsTick(core);
     this.RepDecay(core.Now());
+    this.HolderTick(core.Now());
+  }
+
+  // ---- LC2a turf on the street ----
+
+  // The faction with the most hideouts in the district; none if nobody has one or two tie (the game's own owner stays).
+  public func HolderOf(district: TweakDBID) -> CName {
+    let turf = RNTurfSystem.Get(this.GetGameInstance());
+    let best = n"";
+    let bestN = 0;
+    let tie = false;
+    for f in RNRules.NemesisFactions() {
+      let n = 0;
+      for h in turf.Hideouts() {
+        if Equals(h.gang, f) && h.district == district {
+          n += 1;
+        }
+      }
+      if n > bestN {
+        bestN = n;
+        best = f;
+        tie = false;
+      } else if n == bestN && n > 0 {
+        tie = true;
+      }
+    }
+    return tie ? n"" : best;
+  }
+
+  private func HolderTick(now: Float) -> Void {
+    let district = RNStreetSystem.Get(this.GetGameInstance()).CurrentDistrict();
+    if !TDBID.IsValid(district) {
+      return;
+    }
+    let holder = this.HolderOf(district);
+    let i = 0;
+    while i < ArraySize(this.m_holdDistrict) {
+      if this.m_holdDistrict[i] == district {
+        if NotEquals(this.m_holdGang[i], holder) {
+          // A takeover: the new holder's share ramps up over a day. Losing the district outright just clears it.
+          this.m_holdAt[i] = NotEquals(holder, n"") ? now : 0.0;
+          RNLog("turf: " + RNStreetSystem.DistrictName(district) + " is now held by " + NameToString(holder));
+          this.m_holdGang[i] = holder;
+        }
+        return;
+      }
+      i += 1;
+    }
+    if ArraySize(this.m_holdDistrict) < 40 {
+      ArrayPush(this.m_holdDistrict, district);
+      ArrayPush(this.m_holdGang, holder);
+      ArrayPush(this.m_holdAt, 0.0);
+    }
+  }
+
+  // Percent of our spawns here that belong to the holder.
+  public func HolderShare(district: TweakDBID, now: Float) -> Int32 {
+    let i = 0;
+    while i < ArraySize(this.m_holdDistrict) {
+      if this.m_holdDistrict[i] == district {
+        return RNTurfLook.Share(this.m_holdAt[i], now);
+      }
+      i += 1;
+    }
+    return RNTurfLook.Share(0.0, now);
+  }
+
+  // Which of the factions the game puts here our street group (or car) belongs to: the holder most of the time.
+  public func PickGang(here: array<CName>, now: Float) -> CName {
+    let district = RNStreetSystem.Get(this.GetGameInstance()).CurrentDistrict();
+    let fallback = here[RandRange(0, ArraySize(here))];
+    if !this.On(RNLC.Turf()) || !TDBID.IsValid(district) {
+      return fallback;
+    }
+    let holder = this.HolderOf(district);
+    if Equals(holder, n"") || !RNRules.IsNemesisFaction(holder) {
+      return fallback;
+    }
+    if RandRange(0, 100) < this.HolderShare(district, now) {
+      return holder;
+    }
+    let others: array<CName>;
+    for g in here {
+      if NotEquals(g, holder) {
+        ArrayPush(others, g);
+      }
+    }
+    return ArraySize(others) > 0 ? others[RandRange(0, ArraySize(others))] : holder;
+  }
+
+  // Looks the last 20 spawns of this gang used: new ones avoid them (the same faces are what made the crowds feel stale).
+  public func RecentLooks(gang: CName) -> array<CName> {
+    let out: array<CName>;
+    if !this.On(RNLC.CrowdVariety()) {
+      return out;
+    }
+    let i = 0;
+    while i < ArraySize(this.m_recentGang) {
+      if Equals(this.m_recentGang[i], gang) {
+        ArrayPush(out, this.m_recentLook[i]);
+      }
+      i += 1;
+    }
+    return out;
+  }
+
+  public func RememberLook(gang: CName, look: CName) -> Void {
+    if !this.On(RNLC.CrowdVariety()) || Equals(look, n"") {
+      return;
+    }
+    ArrayPush(this.m_recentGang, gang);
+    ArrayPush(this.m_recentLook, look);
+    let mine = 0;
+    for g in this.m_recentGang {
+      if Equals(g, gang) {
+        mine += 1;
+      }
+    }
+    let i = 0;
+    while mine > RNTurfLook.RecentLooks() && i < ArraySize(this.m_recentGang) {
+      if Equals(this.m_recentGang[i], gang) {
+        ArrayErase(this.m_recentGang, i);
+        ArrayErase(this.m_recentLook, i);
+        mine -= 1;
+      } else {
+        i += 1;
+      }
+    }
+  }
+
+  // The same corner is not used twice within 30 game minutes.
+  public func SpotFree(spot: Vector4, now: Float) -> Bool {
+    let i = 0;
+    while i < ArraySize(this.m_spots) {
+      if now - this.m_spotAt[i] > RNTurfLook.SpotMinutes() * 60.0 {
+        ArrayErase(this.m_spots, i);
+        ArrayErase(this.m_spotAt, i);
+      } else {
+        if Vector4.Distance2D(this.m_spots[i], spot) < RNTurfLook.SpotRadius() {
+          return false;
+        }
+        i += 1;
+      }
+    }
+    return true;
+  }
+
+  public func NoteSpot(spot: Vector4, now: Float) -> Void {
+    ArrayPush(this.m_spots, spot);
+    ArrayPush(this.m_spotAt, now);
+    if ArraySize(this.m_spots) > 12 {
+      ArrayErase(this.m_spots, 0);
+      ArrayErase(this.m_spotAt, 0);
+    }
   }
 
   // Q9: no hostile Living City spawns while a main-story or side-quest objective is tracked (gigs, street stories and
@@ -357,6 +521,38 @@ public class RNLivingCity extends ScriptableSystem {
       i -= 1;
     }
     RNLog("news: no event in the feed makes a headline yet");
+  }
+}
+
+// LC2a numbers.
+public abstract class RNTurfLook {
+  public static func RecentLooks() -> Int32 { return 20; }
+  public static func SpotMinutes() -> Float { return 30.0; }
+  public static func SpotRadius() -> Float { return 40.0; }
+  public static func BaseShare() -> Int32 { return RNData.Int("LC.HolderPercent", 70); }
+  public static func StartShare() -> Int32 { return 30; }
+  public static func RampHours() -> Float { return 24.0; }
+
+  // The holder's share: 70%, or after a takeover (at > 0) 30% climbing to 70% over a game day.
+  public static func Share(at: Float, now: Float) -> Int32 {
+    if at <= 0.0 || now - at >= RNTurfLook.RampHours() * RNRules.Hour() {
+      return RNTurfLook.BaseShare();
+    }
+    let f = (now - at) / (RNTurfLook.RampHours() * RNRules.Hour());
+    return RNTurfLook.StartShare() + Cast<Int32>(f * Cast<Float>(RNTurfLook.BaseShare() - RNTurfLook.StartShare()));
+  }
+
+  public static func SelfTest() -> Int32 {
+    let failed = 0;
+    let h = RNRules.Hour();
+    if RNTurfLook.Share(0.0, 100.0 * h) != 70 { failed += 1; }
+    if RNTurfLook.Share(10.0 * h, 10.0 * h) != 30 { failed += 1; }
+    if RNTurfLook.Share(10.0 * h, 22.0 * h) != 50 { failed += 1; }
+    if RNTurfLook.Share(10.0 * h, 34.0 * h) != 70 { failed += 1; }
+    if failed > 0 {
+      RNLog("turf look self-test: " + ToString(failed) + " FAILED");
+    }
+    return failed;
   }
 }
 

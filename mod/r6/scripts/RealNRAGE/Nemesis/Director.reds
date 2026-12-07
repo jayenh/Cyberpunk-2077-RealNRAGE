@@ -1890,7 +1890,7 @@ public class NemesisDirector extends ScriptableSystem {
     if ArraySize(here) == 0 {
       return;
     }
-    let gang = here[RandRange(0, ArraySize(here))];
+    let gang = RNLivingCity.Get(this.GetGameInstance()).PickGang(here, core.Now());
     let warHere = this.WarFactionsHere();
     if ArraySize(warHere) > 0 && RandRange(0, 100) < 65 {
       gang = warHere[RandRange(0, ArraySize(warHere))];
@@ -3989,7 +3989,9 @@ public class NemesisDirector extends ScriptableSystem {
     if ArraySize(here) == 0 {
       return;
     }
-    let gang = here[RandRange(0, ArraySize(here))];
+    // Living City (LC2a): the faction that holds the district is the one V mostly meets.
+    let lcTurf = RNLivingCity.Get(this.GetGameInstance());
+    let gang = lcTurf.PickGang(here, core.Now());
     // Gangs at war turn up more often than the rest here.
     let warHere = this.WarFactionsHere();
     if ArraySize(warHere) > 0 && RandRange(0, 100) < RNData.Int("Street.WarPickPercent", 65) {
@@ -4013,6 +4015,12 @@ public class NemesisDirector extends ScriptableSystem {
     if !this.FindStreetSpot(player, spot) {
       return;
     }
+    // Not the same corner as a group a short while ago.
+    if !lcTurf.SpotFree(spot, core.Now()) {
+      RNLog("street group: that corner was used lately, trying again later");
+      return;
+    }
+    lcTurf.NoteSpot(spot, core.Now());
     let des = GameInstance.GetDynamicEntitySystem();
     if !IsDefined(this.m_looks) {
       this.m_looks = new RNLooks();
@@ -4062,7 +4070,7 @@ public class NemesisDirector extends ScriptableSystem {
     // No two alike (James 15:18: three identical gangers): different records where the gang has enough, and a
     // different look from the record's own set of appearances.
     let records = this.StreetGangerRecords(gang, named, gangers);
-    let usedLooks: array<CName>;
+    let usedLooks = lcTurf.RecentLooks(gang);
     for m in named {
       ArrayPush(usedLooks, m.appearance);
     }
@@ -4074,6 +4082,7 @@ public class NemesisDirector extends ScriptableSystem {
       if NotEquals(look, n"") {
         b.appearanceName = look;
         ArrayPush(usedLooks, look);
+        lcTurf.RememberLook(gang, look);
       }
       b.position = spots[order[k]];
       b.orientation = Quaternion.BuildFromDirectionVector(Vector4.Normalize(looks[order[k]] - spots[order[k]]), new Vector4(0.0, 0.0, 1.0, 0.0));
