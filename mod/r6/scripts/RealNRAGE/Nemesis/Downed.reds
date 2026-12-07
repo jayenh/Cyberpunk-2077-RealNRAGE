@@ -188,7 +188,7 @@ public class RNDownedPrompt extends IScriptable {
 
   private func FindTarget(look: ref<GameObject>) -> ref<ScriptedPuppet> {
     let player = GetPlayer(this.m_game);
-    if !IsDefined(player) || !IsDefined(this.m_director) || RNInMenu(this.m_game) || player.IsInCombat()
+    if !IsDefined(player) || !IsDefined(this.m_director) || RNInMenu(this.m_game) || player.IsInCombat() || player.IsReplacer()
       || VehicleComponent.IsMountedToVehicle(this.m_game, player) {
       return null;
     }

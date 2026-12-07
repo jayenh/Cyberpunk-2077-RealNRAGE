@@ -42,12 +42,12 @@ public class RNFearPanel extends inkLogicController {
     root.SetAnchor(inkEAnchor.BottomLeft);
     root.SetAnchorPoint(new Vector2(0.0, 1.0));
     root.SetMargin(new inkMargin(120.0, 0.0, 0.0, 520.0));
-    root.SetSize(new Vector2(620.0, 252.0));
+    root.SetSize(new Vector2(620.0, 300.0));
     root.SetVisible(false);
     root.Reparent(parent);
-    let back = RNFearPanel.Block(0.0, 0.0, 620.0, 252.0, new Color(Cast<Uint8>(10), Cast<Uint8>(8), Cast<Uint8>(10), Cast<Uint8>(255)), 0.62);
+    let back = RNFearPanel.Block(0.0, 0.0, 620.0, 300.0, new Color(Cast<Uint8>(10), Cast<Uint8>(8), Cast<Uint8>(10), Cast<Uint8>(255)), 0.62);
     back.Reparent(root);
-    let edge = RNFearPanel.Block(0.0, 0.0, 4.0, 252.0, new Color(Cast<Uint8>(94), Cast<Uint8>(246), Cast<Uint8>(255), Cast<Uint8>(255)), 1.0);
+    let edge = RNFearPanel.Block(0.0, 0.0, 4.0, 300.0, new Color(Cast<Uint8>(94), Cast<Uint8>(246), Cast<Uint8>(255), Cast<Uint8>(255)), 1.0);
     edge.Reparent(root);
     let name = RNFearPanel.Label(36, new Color(Cast<Uint8>(236), Cast<Uint8>(236), Cast<Uint8>(236), Cast<Uint8>(255)), 28.0, 16.0);
     name.Reparent(root);
@@ -61,8 +61,10 @@ public class RNFearPanel extends inkLogicController {
     let word = RNFearPanel.Label(40, new Color(Cast<Uint8>(255), Cast<Uint8>(220), Cast<Uint8>(90), Cast<Uint8>(255)), 28.0, 126.0);
     word.Reparent(root);
     let hint = RNFearPanel.Label(26, new Color(Cast<Uint8>(210), Cast<Uint8>(210), Cast<Uint8>(210), Cast<Uint8>(255)), 28.0, 180.0);
+    hint.SetWrapping(true, 560.0);
     hint.Reparent(root);
     let hint2 = RNFearPanel.Label(22, new Color(Cast<Uint8>(150), Cast<Uint8>(150), Cast<Uint8>(150), Cast<Uint8>(255)), 28.0, 214.0);
+    hint2.SetWrapping(true, 560.0);
     hint2.Reparent(root);
     let c = new RNFearPanel();
     c.m_root = root;

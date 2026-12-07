@@ -342,7 +342,7 @@ public class NemesisDirector extends ScriptableSystem {
     if byV && (!IsDefined(rec) || (!rec.crew && !rec.IsSpike())) {
       let downed = IsDefined(rec) ? rec.gang : TweakDBInterface.GetCharacterRecord(npc.GetRecordID()).Affiliation().EnumName();
       if RNRules.IsNemesisFaction(downed) {
-        this.WorkedFor(core, downed, killed);
+        this.WorkedFor(core, downed, killed, IsDefined(rec) ? rec.id : 0);
       }
     }
 
@@ -2501,7 +2501,10 @@ public class NemesisDirector extends ScriptableSystem {
       this.WorldTick(core);
       RNLivingCity.Get(game).Tick(core);
       this.CheckContracts(core);
-      this.TickHunt(core, player);
+      // In a flashback V is Johnny: no hunts, crew or street groups, and no interrogation (the menus are shut too).
+      if !player.IsReplacer() {
+        this.TickHunt(core, player);
+      }
       // After the hunt check, so a survivor who can come for V now does (play test 12:15: `]` set his return time to
       // 0 and he resurfaced off-screen instead of coming back in person).
       this.ResurfaceOffscreen(core);
@@ -5220,7 +5223,7 @@ public class NemesisDirector extends ScriptableSystem {
   }
 
   // V downed a member of a faction: whoever is at war with that faction is grateful, and now and then sends a lead.
-  private func WorkedFor(core: ref<RealNRAGESystem>, downed: CName, killed: Bool) -> Void {
+  private func WorkedFor(core: ref<RealNRAGESystem>, downed: CName, killed: Bool, justDowned: Int32) -> Void {
     let turf = RNTurfSystem.Get(this.GetGameInstance());
     let street = RNStreetSystem.Get(this.GetGameInstance());
     for e in turf.Enemies(downed) {
@@ -5235,7 +5238,9 @@ public class NemesisDirector extends ScriptableSystem {
       let canOffer = core.Now() - lastAt >= offerGap && this.OpenLeads(core) < RNData.Int("Leads.Max", 8);
       if canOffer && (city.jobs % RNHeatRules.JobsPerLead() == 0 || RandRange(0, 100) < RNData.Int("Street.JobLeadPercent", 8)) {
         let lead = this.InformantLead(core, downed);
-        if IsDefined(lead) {
+        // Never the one V has just downed: the bounty would be paid on the spot and the lead would end before it began
+        // (session 3: "a lead for Katana Ken, paid 600 straight away, nothing in the menu").
+        if IsDefined(lead) && lead.id != justDowned {
           lead.exposed = true;
           lead.sentBy = e;
           lead.bounty = 300 + 150 * lead.rank;
@@ -5266,15 +5271,23 @@ public class NemesisDirector extends ScriptableSystem {
   public func Respec() -> Bool {
     let game = this.GetGameInstance();
     let player = GetPlayer(game);
-    let sys = GameInstance.GetScriptableSystemsContainer(game).Get(n"PlayerDevelopmentSystem") as PlayerDevelopmentSystem;
-    if !IsDefined(player) || !IsDefined(sys) {
+    if !IsDefined(player) {
       return false;
     }
-    let req = new RemoveAllPerks();
-    req.Set(player, true, true);
-    sys.QueueRequest(req);
-    PlayerDevelopmentSystem.GetData(player).SellAllAttributes();
-    RNLog("respec: perks removed and attributes sold back");
+    // The game's own attribute reset (Perks screen): the 2.x perk trees are "new perks"; the old RemoveAllPerks only
+    // touches the retired tree (session 3: perks stayed flagged as taken). The game refuses when the cyberware V wears
+    // would no longer fit the capacity the perks give; looted capacity shards are not touched either way.
+    let can = PlayerDevelopmentSystem.CanSellNewPerks(player);
+    if !can.success {
+      RNNotify(game, "Respec blocked: " + GetLocalizedText(can.message));
+      RNLog("respec: blocked by the game (" + can.message + ")");
+      return false;
+    }
+    let data = PlayerDevelopmentSystem.GetData(player);
+    data.ResetNewPerks();
+    data.ResetAttributes();
+    player.QueueEvent(new PlayerDevUpdateDataEvent());
+    RNLog("respec: new perks and attributes reset (the game's own reset)");
     RNNotify(game, "V's attributes and perks are refunded. Spend them again.");
     return true;
   }

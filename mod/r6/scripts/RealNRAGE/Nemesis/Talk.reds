@@ -236,7 +236,7 @@ public class RNTalk extends IScriptable {
   // May V talk to this vendor now? Out of combat, on foot, and they aren't hostile or down.
   public static func CanTalk(game: GameInstance, npc: ref<ScriptedPuppet>) -> Bool {
     let player = GetPlayer(game);
-    if !IsDefined(player) || !IsDefined(npc) || player.IsInCombat() || VehicleComponent.IsMountedToVehicle(game, player) {
+    if !IsDefined(player) || !IsDefined(npc) || player.IsInCombat() || player.IsReplacer() || VehicleComponent.IsMountedToVehicle(game, player) {
       return false;
     }
     if npc.IsDead() || ScriptedPuppet.IsDefeated(npc) || Equals(npc.GetHighLevelStateFromBlackboard(), gamedataNPCHighLevelState.Combat) {

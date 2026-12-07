@@ -42,3 +42,8 @@ phone, vendors, prices), not mod windows. Nothing here was compiled in game: the
 - Gang vehicles reacting to weapon hits and the "2 bumps in 15 s" ramming rule; gang cars following traffic rules (vehicles stay experimental).
 - Backup arrives 70-110 m out (not 150 m) from a road or foot spot out of sight; the car option needs "Gang vehicles" on.
 - The road-spawn bug (enemies standing on roads) belongs to the main build thread; the spawn code here uses the same `RoadNear` checks.
+
+## Session 3 feedback review (2026-12-07)
+
+Fixed: interrogation hints wrap in the fear panel; Respec uses the game's own reset (`ResetNewPerks` + `ResetAttributes`, with its `CanSellNewPerks` check), which leaves looted cyberware capacity shards alone; a fixer job never picks the member V has just downed (it was paid on the spot with no lead); no hunts, crew, street groups or prompts while V is Johnny (`IsReplacer`).
+Open (options given to James): hunts or crew in the middle of story missions, crew spawn delay, cloaked fleeing gangers.
