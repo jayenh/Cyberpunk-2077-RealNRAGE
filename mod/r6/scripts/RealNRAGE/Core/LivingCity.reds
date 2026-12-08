@@ -481,6 +481,17 @@ public class RNLivingCity extends ScriptableSystem {
     return RNNcpd.IsPaid(gang, (h + 37 * idx) % 100);
   }
 
+  // NCPD at a street brawl: not where either gang pays them, in the districts they ignore, or when an authority is involved.
+  public func CopsCome(winner: CName, loser: CName, district: TweakDBID) -> Bool {
+    if !this.On(RNLC.NcpdGangs()) || RNNcpd.Authority(winner) || RNNcpd.Authority(loser) {
+      return false;
+    }
+    if RNNcpd.SafeDistrict(RNStreetSystem.DistrictName(district)) {
+      return false;
+    }
+    return !this.Paid(winner, district) && !this.Paid(loser, district);
+  }
+
   public func RaidableNow(h: ref<RNHideout>) -> Bool {
     if !this.On(RNLC.NcpdGangs()) || Equals(h.gang, n"") || RNNcpd.Authority(h.gang) {
       return false;
@@ -1852,6 +1863,9 @@ public abstract class RNContract {
 // LC4a rules.
 public abstract class RNNcpd {
   public static func RaidPercent() -> Int32 { return RNData.Int("LC.RaidPercent", 4); }
+  public static func CopBrawlPercent() -> Int32 { return RNData.Int("LC.CopBrawlPercent", 60); }
+  public static func CopBrawlCooldownHours() -> Float { return RNData.Float("LC.CopBrawlCooldownHours", 3.0); }
+  public static func CopBrawlDelay() -> Float { return RNData.Float("LC.CopBrawlDelaySeconds", 20.0); }
   public static func TipHours() -> Float { return 6.0; }
   public static func TipCost() -> Int32 { return 4000; }
   public static func MaxTips() -> Int32 { return 4; }

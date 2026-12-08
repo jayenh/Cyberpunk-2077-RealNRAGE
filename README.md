@@ -329,6 +329,7 @@ compact keyboard without Insert, Del or the page keys, bind those hotkeys to oth
 | Key | Does |
 | --- | --- |
 | Del | A street group of a local faction turns up near V now (`rn_dev_street`) |
+| unbound | An NCPD patrol drives to V's spot like after a brawl (`rn_dev_cops`; bind it in CET's Bindings menu) |
 | F8 | Everyone in the street group gives up where they stand (`rn_dev_surrender`) |
 | F6 | A fixer passes on a gang's bounty now: phone thread and journal (`rn_dev_fixer_job`) |
 | F7 | An aftermath scene with its props 20 m ahead: killing, arrest, takeover in turn (`rn_dev_scene`) |

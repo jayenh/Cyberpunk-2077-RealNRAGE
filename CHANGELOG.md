@@ -7,6 +7,15 @@ How each system works is in `docs/` (PLAN, PHASE1 to PHASE5, LIVING_CITY).
 **State**: **Working**: seen working in a play test. **Needs testing**: built and checked by the compiler, not yet
 confirmed in game. **Replaced in Build N**: changed later, see that build. **Removed**: taken out.
 
+### Build 34 (2026-12-08): the street after the fight
+
+| Feature | State |
+| --- | --- |
+| **Gang traffic leaves only when V is 220 m+ away**: from the car and from every rider; the 8-minute timer is gone | Needs testing |
+| **Survivors get back in the car after a fight** (8 s out of combat), and the car rejoins traffic; a wrecked car or dead driver sends them off, removed out of sight | Needs testing |
+| **Parked street cars sit at the road's edge, along the lane**, never across it or on the pavement; no car at a junction or where there is no pavement | Needs testing |
+| **NCPD breaks up brawls V sees**: where neither gang pays NCPD, outside the districts they ignore, a patrol car arrives out of sight after about 20 s (60% of brawls, 3 game hours apart), the officers fight the surviving killer; WORLD feed line PATROL; follows Living City "NCPD and gangs" | Needs testing |
+
 ### Build 33 (2026-12-08): after the test run
 
 | Feature | State |

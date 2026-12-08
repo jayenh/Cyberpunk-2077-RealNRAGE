@@ -174,6 +174,11 @@ RealNRAGE.LC.BackupMaxSeconds: 90.0
 # Percent per slow world turn (every few game hours) that a member offers a private contract / NCPD raids an unpaid hideout.
 RealNRAGE.LC.ContractPercent: 3
 RealNRAGE.LC.RaidPercent: 4
+# NCPD at a street brawl V sees (Living City: NCPD and gangs): chance in percent per brawl, in-game hours between patrols,
+# real seconds before the patrol car is sent.
+RealNRAGE.LC.CopBrawlPercent: 60
+RealNRAGE.LC.CopBrawlCooldownHours: 3
+RealNRAGE.LC.CopBrawlDelaySeconds: 20
 
 # Street life (Settings > Living City > Street life): chance in percent that a street group member smokes, drinks,
 # squats or the like while they wait, and that a ganger who loses their nerve gives up on the spot instead of running.

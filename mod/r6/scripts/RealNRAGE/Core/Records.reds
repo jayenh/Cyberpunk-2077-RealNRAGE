@@ -668,6 +668,8 @@ public abstract class RNEventKind {
   public static func PrivateContract() -> Int32 { return 50; }
   // gang called backup against V.
   public static func BackupCalled() -> Int32 { return 51; }
+  // NCPD turned up at a street brawl V saw: gang the winner, other the loser, detail 1 if officers and gangers fought.
+  public static func CopsBreakUp() -> Int32 { return 52; }
 }
 
 // Where a nemesis is in the loop. Int32 constants rather than an enum, so saves stay readable if values are added.
