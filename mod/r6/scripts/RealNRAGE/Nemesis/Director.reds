@@ -2204,7 +2204,7 @@ public class NemesisDirector extends ScriptableSystem {
         let hit: Vector4;
         if traffic.IsPathIntersectingWithTraffic(path, 1.0, hit) && !Vector4.IsXYZZero(hit) {
           seen += 1;
-          if !hidden || (IsDefined(player) && RNSpawnSpot.Ok(this.GetGameInstance(), player, hit, false)) {
+          if !hidden || (IsDefined(player) && Vector4.Distance(hit, player.GetWorldPosition()) >= RNSpawnSpot.CarSpawnDistance() && RNSpawnSpot.Ok(this.GetGameInstance(), player, hit, false)) {
             ArrayPush(found, hit);
           }
         }
@@ -2277,7 +2277,7 @@ public class NemesisDirector extends ScriptableSystem {
     ArrayPush(this.m_arrivals, a);
     this.ScheduleArrivals();
     RNLog("vehicle: " + (a.bike ? "bike" : "car") + " for " + ToString(ArraySize(a.riders)) + " (" + (mode == 0 ? "to V" : (mode == 1 ? "to a street group" : (mode == 3 ? "civilian traffic" : (mode == 4 ? "NCPD patrol" : "gang traffic")))) + ", "
-      + NameToString(gang) + "), " + FloatToStringPrec(Vector4.Distance(lane, dest), 0) + " m out");
+      + NameToString(gang) + "), " + FloatToStringPrec(Vector4.Distance(lane, dest), 0) + " m out, " + FloatToStringPrec(Vector4.Distance(lane, GetPlayer(this.GetGameInstance()).GetWorldPosition()), 0) + " m from V");
     return a;
   }
 
@@ -2450,6 +2450,33 @@ public class NemesisDirector extends ScriptableSystem {
       }
       let d = Vector4.Distance(car.GetWorldPosition(), target);
       if d < 40.0 || t > 75.0 || (t > 10.0 && car.GetCurrentSpeed() < 0.5 && d < 90.0) {
+        // Pull over first (James 13:59: the riders got out in the lane and the empty car blocked traffic): a kerb
+        // spot beside the lane, found like the parked street car's; none (a junction) means they stop where they are.
+        if !a.parking {
+          a.parking = true;
+          a.parkAt = now;
+          a.parkPos = car.GetWorldPosition();
+          let park: Vector4;
+          let along: Vector4;
+          if this.KerbPose(car.GetWorldPosition(), target, park, along) {
+            a.parkPos = park;
+            let pcmd = new AIVehicleDriveToPointAutonomousCommand();
+            pcmd.targetPosition = Vector4.Vector4To3(park);
+            pcmd.minimumDistanceToTarget = 2.0;
+            pcmd.maxSpeed = 7.0;
+            pcmd.minSpeed = 2.0;
+            pcmd.clearTrafficOnPath = false;
+            pcmd.forcedStartSpeed = 3.0;
+            pcmd.driveDownTheRoadIndefinitely = false;
+            let pevt = new AICommandEvent();
+            pevt.command = pcmd;
+            car.QueueEvent(pevt);
+            RNLog("vehicle: pulling over to the kerb, " + FloatToStringPrec(Vector4.Distance(car.GetWorldPosition(), park), 0) + " m");
+            return false;
+          }
+        } else if Vector4.Distance(car.GetWorldPosition(), a.parkPos) > 4.0 && now - a.parkAt < 14.0 && !(now - a.parkAt > 3.0 && car.GetCurrentSpeed() < 0.5) {
+          return false;
+        }
         let i = 0;
         while i < ArraySize(a.riders) {
           let p = GameInstance.FindEntityByID(game, a.riders[i]) as ScriptedPuppet;

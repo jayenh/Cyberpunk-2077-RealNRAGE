@@ -31,6 +31,9 @@ public abstract class RNSpawnSpot {
   // ground-floor shops are interiors too but not high, so they do not count (the dropped indoors check did). When no
   // outdoor spot is known yet (a load inside the tower) the nearest road's height stands in for it.
   public static func TowerHeight() -> Float { return 8.0; }
+  // A vehicle the mod puts on a road appears at least this far from V, in view or not (James 13:59: a Maelstrom car
+  // appeared close when V looked away).
+  public static func CarSpawnDistance() -> Float { return Cast<Float>(Max(40, RNData.Int("Spawn.CarMinDistanceFromV", 80))); }
   public static func InTower(game: GameInstance, player: ref<PlayerPuppet>) -> Bool {
     if !IsEntityInInteriorArea(player) {
       return false;

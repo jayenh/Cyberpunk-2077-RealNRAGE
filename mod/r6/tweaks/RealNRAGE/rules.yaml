@@ -27,6 +27,8 @@ RealNRAGE.Street.TrafficBikePercent: 40
 RealNRAGE.Street.TrafficJoinLanes: 1
 # Gang traffic starts on a lane out of V's sight at least this many metres away (was 70; James 22:04: closer).
 RealNRAGE.Street.TrafficMinDistance: 40
+# Every vehicle the mod puts on a road (traffic, clashes, hunts, patrols, backup) appears at least this far from V.
+RealNRAGE.Spawn.CarMinDistanceFromV: 80
 # Ramming: this many bumps from V's vehicle within this many seconds turn a gang car's riders on V.
 RealNRAGE.Street.TrafficRamBumps: 2
 RealNRAGE.Street.TrafficRamSeconds: 15

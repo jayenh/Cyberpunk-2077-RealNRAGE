@@ -27,6 +27,10 @@ public class RNArrival extends IScriptable {
   // told to get back in (0 = not).
   public let calmAt: Float;
   public let regroupAt: Float;
+  // Arrivals that stop near their target (hunters, clashes, patrols): pulling over to the kerb before the riders get out.
+  public let parking: Bool;
+  public let parkAt: Float;
+  public let parkPos: Vector4;
 }
 
 // Civilian bikes in the game's traffic (James 22:09): the game's own traffic mix can't be edited (it lives in world
