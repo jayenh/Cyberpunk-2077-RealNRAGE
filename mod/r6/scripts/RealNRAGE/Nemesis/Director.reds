@@ -73,6 +73,7 @@ public class NemesisDirector extends ScriptableSystem {
   private let m_huntWhy: String;
   // Real time the hunt-now key was pressed, until a hunt starts: the tick's quiet holds are then logged (test row 47).
   private let m_huntNowAt: Float;
+  private let m_huntNowSkip: String;
   // Gangs V has left alone for the lay-low wait, as last logged (not saved).
   private let m_quietGangs: array<CName>;
   // Records V has hit this session while they were revealed (heat for the first hit only).
@@ -2877,8 +2878,9 @@ public class NemesisDirector extends ScriptableSystem {
       RNLog("left a safe place: events held for a few seconds, then one at a time");
     }
     if this.RealNow() < this.m_calmUntil || this.RealNow() < this.m_nextEventAt {
-      this.HeldForHuntNow("events are spaced out after a load, a safe place or the last event");
-      return;
+      if !this.HuntNowBypass("the spacing after a load, a safe place or the last event") {
+        return;
+      }
     }
     // A crew member held hostage: pinned where they are held; V going there starts the rescue.
     if this.TickHostage(core, player, vPos) {
@@ -2899,8 +2901,9 @@ public class NemesisDirector extends ScriptableSystem {
       return;
     }
     if this.RealNow() < this.m_calmAt {
-      this.HeldForHuntNow("30 s of calm after a dialogue, a scene or a shop");
-      return;
+      if !this.HuntNowBypass("the 30 s of calm after a dialogue, a scene or a shop") {
+        return;
+      }
     }
     // The tracked lead's camp is placed by CampPoll (once a real second, play test 20:25), not here: this tick
     // runs every 10 s and its 3-minute gap after any hunt kept a camp from coming at all.
@@ -2931,7 +2934,8 @@ public class NemesisDirector extends ScriptableSystem {
       this.StartHunt(core, player, due);
       return;
     }
-    if !this.m_hasStreet && core.Now() >= this.m_nextStreetAt && RandRange(0, 10000) < this.StreetChanceHere() {
+    // A pending hunt-now has skipped the event spacing: it must not let a street group through as well.
+    if !this.HuntNowPending() && !this.m_hasStreet && core.Now() >= this.m_nextStreetAt && RandRange(0, 10000) < this.StreetChanceHere() {
       this.SpawnStreetGroup(core, player);
     }
   }
@@ -4545,6 +4549,7 @@ public class NemesisDirector extends ScriptableSystem {
     }
     best.returnAt = 0.0;
     this.m_huntNowAt = this.RealNow();
+    this.m_huntNowSkip = "";
     this.m_huntWhy = "";
     this.m_huntCooldownUntil = 0.0;
     this.m_huntFireAt = 0.001;
@@ -4577,9 +4582,31 @@ public class NemesisDirector extends ScriptableSystem {
 
   // While a hunt-now is waiting for the tick, a hold the tick normally keeps quiet goes in the log (once per reason).
   private func HeldForHuntNow(why: String) -> Void {
-    if this.m_huntNowAt > 0.0 {
+    if this.HuntNowPending() {
       this.HuntWhy(why);
     }
+  }
+
+  // A hunt-now key press waits for the tick for 2 real minutes at most, so a forgotten one never changes play.
+  private func HuntNowPending() -> Bool {
+    if this.m_huntNowAt > 0.0 && this.RealNow() - this.m_huntNowAt > 120.0 {
+      this.m_huntNowAt = 0.0;
+    }
+    return this.m_huntNowAt > 0.0;
+  }
+
+  // The dev key forces a hunt past the pure timing holds (spacing between events, calm after a scene). True if the
+  // hold is skipped; logged once per hold. Normal play never gets here with a hunt-now pending.
+  private func HuntNowBypass(hold: String) -> Bool {
+    if !this.HuntNowPending() {
+      return false;
+    }
+    let why = "hunt now: skipping " + hold;
+    if NotEquals(this.m_huntNowSkip, why) {
+      this.m_huntNowSkip = why;
+      RNLog(why);
+    }
+    return true;
   }
 
   // Dev key: the angriest waiting nemesis climbs one rank (with new chrome) if a seat above is empty.
