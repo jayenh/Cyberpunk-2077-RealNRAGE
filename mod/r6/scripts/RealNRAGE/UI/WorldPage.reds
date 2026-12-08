@@ -486,7 +486,7 @@ public class RNWorldPage extends IScriptable {
       case RNEventKind.Raid():
         return "NCPD raided a " + RNRules.FactionName(e.gang) + " hideout" + RNWorldPage.HideoutIn(e.detail) + (IsDefined(a) ? " and took " + a.Name() + " in." : ".");
       case RNEventKind.CopsBreakUp():
-        return "NCPD turned up at the " + RNRules.FactionName(e.gang) + " and " + RNRules.FactionName(e.other) + " brawl V saw" + (e.detail == 1 ? " and went in against the survivors." : ".");
+        return "NCPD turned up at the " + RNRules.FactionName(e.gang) + " and " + RNRules.FactionName(e.other) + " brawl V saw" + (e.detail == 2 ? " and arrested the killer." : (e.detail == 1 ? " and went in against the survivors." : "."));
       case RNEventKind.Crackdown():
         return e.detail == 1
           ? "Corp security left the " + RNRules.FactionName(e.other) + " streets, for now."

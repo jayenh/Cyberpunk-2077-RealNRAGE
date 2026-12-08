@@ -14,7 +14,7 @@ confirmed in game. **Replaced in Build N**: changed later, see that build. **Rem
 | **Gang traffic leaves only when V is 220 m+ away**: from the car and from every rider; the 8-minute timer is gone | Needs testing |
 | **Survivors get back in the car after a fight** (8 s out of combat), and the car rejoins traffic; a wrecked car or dead driver sends them off, removed out of sight | Needs testing |
 | **Parked street cars sit at the road's edge, along the lane**, never across it or on the pavement; no car at a junction or where there is no pavement | Needs testing |
-| **NCPD breaks up brawls V sees**: where neither gang pays NCPD, outside the districts they ignore, a patrol car arrives out of sight after about 20 s (60% of brawls, 3 game hours apart), the officers fight the surviving killer; WORLD feed line PATROL; follows Living City "NCPD and gangs" | Needs testing |
+| **NCPD sometimes turns up at a brawl V sees**: a small chance (6%), only where neither gang pays NCPD and outside the districts they ignore; a patrol car arrives out of sight about 20 s later. Usually a shootout with the surviving killer, now and then (30%) an arrest: the killer kneels with hands up, then the officers drive off. WORLD feed line PATROL; follows Living City "NCPD and gangs" | Needs testing |
 
 ### Build 33 (2026-12-08): after the test run
 

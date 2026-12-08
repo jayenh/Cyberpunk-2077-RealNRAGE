@@ -504,6 +504,11 @@ public class NemesisDirector extends ScriptableSystem {
   private let m_copRiders: array<EntityID>;
   private let m_copCar: EntityID;
   private let m_copSentAt: Float;
+  private let m_copLeaving: Bool;
+  private let m_copDriven: Bool;
+  private let m_copArrest: Bool;
+  private let m_copArrestAt: Float;
+  private let m_copArr: ref<RNArrival>;
 
   private func NcpdBrawl(core: ref<RealNRAGESystem>, npc: ref<ScriptedPuppet>, killer: ref<ScriptedPuppet>, winner: CName, loser: CName) -> Void {
     let game = npc.GetGame();
@@ -553,16 +558,55 @@ public class NemesisDirector extends ScriptableSystem {
         }
       }
     }
-    // Only once the officers are out of the car and the killer is on the scene do the bands matter.
     let killerP = GameInstance.FindEntityByID(game, this.m_copTarget) as ScriptedPuppet;
     let foe = RNData.WarBand(this.m_copGangW);
-    if IsDefined(killerP) && NotEquals(foe, n"") && NotEquals(band, n"") {
+    if this.m_copArrest {
+      // An arrest: once the officers are out of the car the killer kneels, hands up, and nobody fights him.
+      if this.m_copArrestAt == 0.0 && IsDefined(this.m_copArr) && this.m_copArr.stage >= 3 && IsDefined(killerP) && !killerP.IsDead() {
+        this.m_copArrestAt = this.RealNow();
+        let neutral = EAIAttitude.AIA_Neutral;
+        for id2 in this.m_copRiders {
+          let cop = GameInstance.FindEntityByID(game, id2) as ScriptedPuppet;
+          if IsDefined(cop) {
+            killerP.GetAttitudeAgent().SetAttitudeTowards(cop.GetAttitudeAgent(), neutral);
+            cop.GetAttitudeAgent().SetAttitudeTowards(killerP.GetAttitudeAgent(), neutral);
+          }
+        }
+        let posed = this.Life().Surrender(killerP, true, "kneel");
+        RNLog("ncpd brawl: arrest, the killer " + (posed ? "kneels" : "has no pose (stands)"));
+      }
+    } else if IsDefined(killerP) && NotEquals(foe, n"") && NotEquals(band, n"") {
+      // A shootout: the killer is in his gang's war band, which the officers' band is hostile to.
       this.JoinBand(this.m_copTarget, foe);
     }
     let t = this.RealNow() - this.m_copSentAt;
-    let done = alive == 0 || t > 600.0 || (t > 150.0 && (!IsDefined(killerP) || killerP.IsDead()));
+    let done = alive == 0 || t > 600.0 || (t > 150.0 && (!IsDefined(killerP) || killerP.IsDead())) || (this.m_copArrestAt > 0.0 && this.RealNow() - this.m_copArrestAt > 40.0);
     if !done {
       return;
+    }
+    // The officers get back in their car and drive off in traffic (as gang riders do after a fight).
+    let car = GameInstance.FindEntityByID(game, this.m_copCar) as VehicleObject;
+    if IsDefined(car) && !car.IsDestroyed() {
+      let out = 0;
+      let n = 0;
+      while n < ArraySize(this.m_copRiders) {
+        let o = GameInstance.FindEntityByID(game, this.m_copRiders[n]) as ScriptedPuppet;
+        if IsDefined(o) && !o.IsDead() && !VehicleComponent.IsMountedToVehicle(game, o) {
+          out += 1;
+          if !this.m_copLeaving {
+            this.RegroupMount(o, car, this.VehicleSlot(n, false));
+          }
+        }
+        n += 1;
+      }
+      if !this.m_copLeaving {
+        this.m_copLeaving = true;
+        RNLog("ncpd brawl: officers told to get back in the car");
+      } else if out == 0 && !this.m_copDriven {
+        this.m_copDriven = true;
+        this.RejoinTraffic(car);
+        RNLog("ncpd brawl: patrol rejoining traffic");
+      }
     }
     // Leave only out of V's sight (or far away): no officer vanishes in view.
     let anyShown = false;
@@ -576,6 +620,15 @@ public class NemesisDirector extends ScriptableSystem {
         } else {
           anyShown = true;
         }
+      }
+    }
+    // The arrested man goes with them, under the same rule.
+    if this.m_copArrestAt > 0.0 && IsDefined(killerP) {
+      let kp = killerP.GetWorldPosition();
+      if RNSpawnSpot.OutOfSight(game, player, kp) || Vector4.Distance(kp, player.GetWorldPosition()) > 220.0 {
+        des.DeleteEntity(this.m_copTarget);
+      } else {
+        anyShown = true;
       }
     }
     if !anyShown {
@@ -612,9 +665,15 @@ public class NemesisDirector extends ScriptableSystem {
     }
     this.m_copRiders = a.riders;
     this.m_copCar = a.car;
+    this.m_copArr = a;
     this.m_copSentAt = this.RealNow();
-    RealNRAGESystem.Get(this.GetGameInstance()).AddEvent(RNEventKind.CopsBreakUp(), this.m_copGangW, this.m_copGangL, 0, 0, 0, 1);
-    RNLog("ncpd brawl: patrol sent, " + FloatToStringPrec(Vector4.Distance(lane, this.m_copPos), 0) + " m out");
+    this.m_copArrestAt = 0.0;
+    this.m_copLeaving = false;
+    this.m_copDriven = false;
+    // Mostly a shootout; now and then an arrest (the killer kneels, hands up). A dev patrol has no killer.
+    this.m_copArrest = EntityID.IsDefined(this.m_copTarget) && RandRange(0, 100) < RNNcpd.CopArrestPercent();
+    RealNRAGESystem.Get(this.GetGameInstance()).AddEvent(RNEventKind.CopsBreakUp(), this.m_copGangW, this.m_copGangL, 0, 0, 0, this.m_copArrest ? 2 : 1);
+    RNLog("ncpd brawl: patrol sent (" + (this.m_copArrest ? "arrest" : "shootout") + "), " + FloatToStringPrec(Vector4.Distance(lane, this.m_copPos), 0) + " m out");
   }
 
   // Dev key: stage a brawl's patrol at V's feet-ish (ignores the paid/cooldown rules): the patrol comes for the

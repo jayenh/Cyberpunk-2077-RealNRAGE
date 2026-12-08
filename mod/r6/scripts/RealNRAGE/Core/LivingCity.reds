@@ -1863,7 +1863,9 @@ public abstract class RNContract {
 // LC4a rules.
 public abstract class RNNcpd {
   public static func RaidPercent() -> Int32 { return RNData.Int("LC.RaidPercent", 4); }
-  public static func CopBrawlPercent() -> Int32 { return RNData.Int("LC.CopBrawlPercent", 60); }
+  public static func CopBrawlPercent() -> Int32 { return RNData.Int("LC.CopBrawlPercent", 6); }
+  // Of the patrols that do come, how many arrest the killer (he kneels, hands up) rather than shoot it out.
+  public static func CopArrestPercent() -> Int32 { return RNData.Int("LC.CopArrestPercent", 30); }
   public static func CopBrawlCooldownHours() -> Float { return RNData.Float("LC.CopBrawlCooldownHours", 3.0); }
   public static func CopBrawlDelay() -> Float { return RNData.Float("LC.CopBrawlDelaySeconds", 20.0); }
   public static func TipHours() -> Float { return 6.0; }

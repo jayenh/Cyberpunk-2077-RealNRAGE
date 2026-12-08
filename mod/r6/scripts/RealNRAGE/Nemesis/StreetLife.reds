@@ -140,7 +140,7 @@ public class RNStreetLife extends IScriptable {
   }
 
   // A ganger who lost their nerve: true when they give up here (hands up, kneeling or cowering) instead of running.
-  public func Surrender(npc: ref<ScriptedPuppet>, opt force: Bool) -> Bool {
+  public func Surrender(npc: ref<ScriptedPuppet>, opt force: Bool, opt pose: String) -> Bool {
     if !this.On() || !IsDefined(npc) || !force && RandRange(0, 100) >= RNStreetLifeRules.SurrenderPercent() {
       return false;
     }
@@ -152,7 +152,7 @@ public class RNStreetLife extends IScriptable {
     npc.GetAttitudeAgent().SetAttitudeTowards(player.GetAttitudeAgent(), EAIAttitude.AIA_Neutral);
     let away = Vector4.Normalize(npc.GetWorldPosition() - player.GetWorldPosition());
     let facing = Quaternion.BuildFromDirectionVector(new Vector4(-away.X, -away.Y, 0.0, 0.0), new Vector4(0.0, 0.0, 1.0, 0.0));
-    let slot = this.Add(npc.GetEntityID(), npc.GetRecordID(), npc.GetWorldPosition(), facing, RNStreetLifeRules.Surrender(RandRange(0, 100)), 2);
+    let slot = this.Add(npc.GetEntityID(), npc.GetRecordID(), npc.GetWorldPosition(), facing, NotEquals(pose, "") ? pose : RNStreetLifeRules.Surrender(RandRange(0, 100)), 2);
     slot.health = this.Health(npc);
     return true;
   }
