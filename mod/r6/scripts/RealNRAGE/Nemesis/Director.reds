@@ -2340,6 +2340,33 @@ public class NemesisDirector extends ScriptableSystem {
     RNLog("off road: " + npc.GetDisplayName() + " walks " + FloatToStringPrec(Vector4.Distance(pos, dest), 0) + " m off the road");
   }
 
+  // Clash riders walk on from where the car stopped to within 8 m of the group; the game's own gang hostility (or the
+  // war bands) does the fighting from there.
+  private func WalkRidersToGroup(a: ref<RNArrival>) -> Void {
+    for id in a.riders {
+      let npc = GameInstance.FindEntityByID(this.GetGameInstance(), id) as ScriptedPuppet;
+      if IsDefined(npc) && !npc.IsDead() {
+        let spec: AIPositionSpec;
+        let wp: WorldPosition;
+        WorldPosition.SetVector4(wp, a.walkTo);
+        AIPositionSpec.SetWorldPosition(spec, wp);
+        let cmd = new AIMoveToCommand();
+        cmd.movementTarget = spec;
+        cmd.movementType = moveMovementType.Run;
+        cmd.rotateEntityTowardsFacingTarget = false;
+        cmd.ignoreNavigation = false;
+        cmd.useStart = true;
+        cmd.useStop = true;
+        cmd.finishWhenDestinationReached = true;
+        cmd.desiredDistanceFromTarget = 8.0;
+        let evt = new AICommandEvent();
+        evt.command = cmd;
+        npc.QueueEvent(evt);
+      }
+    }
+    RNLog("vehicle: clash riders walk on to the group, " + FloatToStringPrec(Vector4.Distance(a.dest, a.walkTo), 0) + " m");
+  }
+
   private func MoveRidersOffRoad(a: ref<RNArrival>) -> Void {
     if a.mode == 0 {
       return; // hunters go for V
@@ -2425,7 +2452,7 @@ public class NemesisDirector extends ScriptableSystem {
       if driverIn || t > 20.0 {
         let cmd = new AIVehicleDriveToPointAutonomousCommand();
         cmd.targetPosition = Vector4.Vector4To3(target);
-        cmd.minimumDistanceToTarget = a.mode == 2 ? 5.0 : 25.0;
+        cmd.minimumDistanceToTarget = (a.mode == 2 || a.hasWalk) ? 5.0 : 25.0;
         cmd.maxSpeed = a.mode == 2 ? 16.0 : 24.0;
         cmd.minSpeed = 8.0;
         cmd.clearTrafficOnPath = false;
@@ -2449,7 +2476,7 @@ public class NemesisDirector extends ScriptableSystem {
         return true;
       }
       let d = Vector4.Distance(car.GetWorldPosition(), target);
-      if d < 40.0 || t > 75.0 || (t > 10.0 && car.GetCurrentSpeed() < 0.5 && d < 90.0) {
+      if d < (a.hasWalk ? 14.0 : 40.0) || t > 75.0 || (t > 10.0 && car.GetCurrentSpeed() < 0.5 && d < 90.0) {
         // Pull over first (James 13:59: the riders got out in the lane and the empty car blocked traffic): a kerb
         // spot beside the lane, found like the parked street car's; none (a junction) means they stop where they are.
         if !a.parking {
@@ -2458,7 +2485,7 @@ public class NemesisDirector extends ScriptableSystem {
           a.parkPos = car.GetWorldPosition();
           let park: Vector4;
           let along: Vector4;
-          if this.KerbPose(car.GetWorldPosition(), target, park, along) {
+          if this.KerbPose(car.GetWorldPosition(), a.hasWalk ? a.walkTo : target, park, along) {
             a.parkPos = park;
             let pcmd = new AIVehicleDriveToPointAutonomousCommand();
             pcmd.targetPosition = Vector4.Vector4To3(park);
@@ -2505,7 +2532,11 @@ public class NemesisDirector extends ScriptableSystem {
       if t > 12.0 {
         a.stage = 3;
         a.at = now;
-        this.MoveRidersOffRoad(a);
+        if a.hasWalk {
+          this.WalkRidersToGroup(a);
+        } else {
+          this.MoveRidersOffRoad(a);
+        }
       }
       return false;
     }
@@ -5579,8 +5610,11 @@ public class NemesisDirector extends ScriptableSystem {
     let lane: Vector4;
     let atWar = ArraySize(warFoes) > 0;
     let carPct = atWar ? RNData.Int("Street.WarClashCarPercent", 50) : RNData.Int("Street.ClashCarPercent", 20);
-    if RealNRAGESystem.Get(this.GetGameInstance()).VehiclesOn() && RandRange(0, 100) < carPct && this.RoadNear(spot, 40.0, true, lane) {
-      let toGroup = Vector4.Normalize(spot - lane);
+    // The car drives to the road point nearest the group (never off the road), stops, and the riders walk the rest.
+    let stop: Vector4;
+    if RealNRAGESystem.Get(this.GetGameInstance()).VehiclesOn() && RandRange(0, 100) < carPct && this.RoadNear(spot, 40.0, true, lane)
+        && this.RoadNear(spot, 0.0, false, stop) && Vector4.Distance(stop, lane) > 30.0 {
+      let toGroup = Vector4.Normalize(stop - lane);
       let ids: array<EntityID>;
       let k = 0;
       while k < 2 {
@@ -5596,7 +5630,11 @@ public class NemesisDirector extends ScriptableSystem {
         ArrayPush(ids, eid);
         k += 1;
       }
-      this.BeginArrival(ids, lane, spot, foe, n"RealNRAGE.Clash", 1);
+      let carA = this.BeginArrival(ids, lane, stop, foe, n"RealNRAGE.Clash", 1);
+      if IsDefined(carA) {
+        carA.hasWalk = true;
+        carA.walkTo = spot;
+      }
       RNLog("street clash: " + RNRules.FactionName(foe) + " gangers arrive by vehicle against the " + RNRules.FactionName(gang));
       return;
     }

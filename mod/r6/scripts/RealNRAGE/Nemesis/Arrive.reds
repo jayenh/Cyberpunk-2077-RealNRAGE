@@ -31,6 +31,9 @@ public class RNArrival extends IScriptable {
   public let parking: Bool;
   public let parkAt: Float;
   public let parkPos: Vector4;
+  // Street-clash cars drive to the road point nearest the group (dest) and the riders then walk on to walkTo, the group.
+  public let hasWalk: Bool;
+  public let walkTo: Vector4;
 }
 
 // Civilian bikes in the game's traffic (James 22:09): the game's own traffic mix can't be edited (it lives in world
