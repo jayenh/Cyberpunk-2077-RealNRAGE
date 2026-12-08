@@ -105,6 +105,8 @@ public class NemesisDirector extends ScriptableSystem {
   // Vehicles that bring people (Nemesis/Arrive.reds).
   private let m_arrivals: array<ref<RNArrival>>;
   private let m_arrTick: Bool;
+  private let m_cullIds: array<EntityID>;
+  private let m_cullAt: Float;
   private let m_nextTrafficAt: Float;
   private let m_seenVehicles: array<TweakDBID>;
   // Controlled events (James 20:15): after V leaves a safe place nothing starts for a short random while, and once any
@@ -2298,7 +2300,10 @@ public class NemesisDirector extends ScriptableSystem {
         let seats = this.SeatsOf(b.recordID);
         let extra = ArraySize(ids) - seats;
         while extra > 0 && ArraySize(ids) > 1 {
-          GameInstance.GetDynamicEntitySystem().DeleteEntity(ids[ArraySize(ids) - 1]);
+          // Not deleted in the frame they were created (a crash right after DevHuntCar, 15:46): culled a few
+          // seconds later by TickArrivals, far out of sight like their spawn.
+          ArrayPush(this.m_cullIds, ids[ArraySize(ids) - 1]);
+          this.m_cullAt = this.RealNow() + 4.0;
           ArrayErase(ids, ArraySize(ids) - 1);
           extra -= 1;
         }
@@ -2329,7 +2334,9 @@ public class NemesisDirector extends ScriptableSystem {
     ArrayPush(this.m_arrivals, a);
     this.ScheduleArrivals();
     RNLog("vehicle: " + (a.bike ? "bike" : "car") + " " + TDBID.ToStringDEBUG(b.recordID) + " (" + ToString(this.SeatsOf(b.recordID)) + " seats) for " + ToString(ArraySize(a.riders)) + " (" + (mode == 0 ? "to V" : (mode == 1 ? "to a street group" : (mode == 3 ? "civilian traffic" : (mode == 4 ? "NCPD patrol" : "gang traffic")))) + ", "
-      + NameToString(gang) + "), " + FloatToStringPrec(Vector4.Distance(lane, dest), 0) + " m out, " + FloatToStringPrec(Vector4.Distance(lane, GetPlayer(this.GetGameInstance()).GetWorldPosition()), 0) + " m from V");
+      + NameToString(gang) + "), " + FloatToStringPrec(Vector4.Distance(lane, dest), 0) + " m out, " + FloatToStringPrec(Vector4.Distance(lane, GetPlayer(this.GetGameInstance()).GetWorldPosition()), 0) + " m from V"
+      + ", unseen " + ToString(RNSpawnSpot.OutOfSight(this.GetGameInstance(), GetPlayer(this.GetGameInstance()), lane))
+      + ", behind V " + ToString(RNSpawnSpot.Behind(GetPlayer(this.GetGameInstance()), lane)));
     return a;
   }
 
@@ -2343,8 +2350,23 @@ public class NemesisDirector extends ScriptableSystem {
     GameInstance.GetDelaySystem(this.GetGameInstance()).DelayCallback(cb, 1.0, false);
   }
 
+  // The most riders a car of this gang seats (4 if the game does not say).
+  private func MaxSeats(gang: CName) -> Int32 {
+    let best = 0;
+    for c in RNData.Cars(gang) {
+      best = Max(best, this.SeatsOf(c));
+    }
+    return best > 0 ? best : 4;
+  }
+
   public func TickArrivals() -> Void {
     this.m_arrTick = false;
+    if ArraySize(this.m_cullIds) > 0 && this.RealNow() >= this.m_cullAt {
+      for cid in this.m_cullIds {
+        GameInstance.GetDynamicEntitySystem().DeleteEntity(cid);
+      }
+      ArrayClear(this.m_cullIds);
+    }
     let keep: array<ref<RNArrival>>;
     for a in this.m_arrivals {
       if !this.StepArrival(a) {
@@ -5241,7 +5263,10 @@ public class NemesisDirector extends ScriptableSystem {
       spot = new Vector4(lane.X + toV.X * 5.0, lane.Y + toV.Y * 5.0, lane.Z + 0.3, 1.0);
     }
     this.SpawnHunt(core, player, rec, spot, true);
-    this.SpawnEscort(core, player, rec, spot);
+    // By car, nobody is spawned that the car cannot seat (nobody is left standing in the street).
+    if !byCar || ArraySize(this.m_huntIds) < this.MaxSeats(rec.gang) {
+      this.SpawnEscort(core, player, rec, spot);
+    }
     if byCar {
       this.BeginArrival(this.m_huntIds, lane, player.GetWorldPosition(), rec.gang, n"RealNRAGE.Hunt", 0);
     }
