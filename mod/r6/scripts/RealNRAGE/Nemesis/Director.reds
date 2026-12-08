@@ -71,6 +71,8 @@ public class NemesisDirector extends ScriptableSystem {
   private let m_ecPts: array<Int32>;
   // The last hunt gate logged, so each reason is one line, not one per tick.
   private let m_huntWhy: String;
+  // Real time the hunt-now key was pressed, until a hunt starts: the tick's quiet holds are then logged (test row 47).
+  private let m_huntNowAt: Float;
   // Gangs V has left alone for the lay-low wait, as last logged (not saved).
   private let m_quietGangs: array<CName>;
   // Records V has hit this session while they were revealed (heat for the first hit only).
@@ -2856,6 +2858,7 @@ public class NemesisDirector extends ScriptableSystem {
         + ", safe interior " + ToString(RNSpawnSpot.InSafeInterior(this.GetGameInstance(), player)));
     }
     if RNSpawnSpot.Zone(this.GetGameInstance(), player) == 0 && this.RealNow() - this.m_loadAt < 90.0 {
+      this.HeldForHuntNow("the game has not reported V's zone since the load yet");
       return;
     }
     if RNSpawnSpot.SafeHere(this.GetGameInstance(), player) {
@@ -2874,10 +2877,12 @@ public class NemesisDirector extends ScriptableSystem {
       RNLog("left a safe place: events held for a few seconds, then one at a time");
     }
     if this.RealNow() < this.m_calmUntil || this.RealNow() < this.m_nextEventAt {
+      this.HeldForHuntNow("events are spaced out after a load, a safe place or the last event");
       return;
     }
     // A crew member held hostage: pinned where they are held; V going there starts the rescue.
     if this.TickHostage(core, player, vPos) {
+      this.HeldForHuntNow("a crew member is held hostage nearby");
       return;
     }
     // A tracked lead waits at their hideout, pinned on the map (James, 00:16): they are placed there when V comes
@@ -2890,15 +2895,18 @@ public class NemesisDirector extends ScriptableSystem {
     // spawned behind V in Misty's shop mid-reading; a survivor stood behind Meredith and fired the second the talk ended).
     if RNSpawnSpot.Busy(this.GetGameInstance(), player) {
       this.m_calmAt = this.RealNow() + 30.0;
+      this.HeldForHuntNow("V is in a dialogue, a scene or a shop");
       return;
     }
     if this.RealNow() < this.m_calmAt {
+      this.HeldForHuntNow("30 s of calm after a dialogue, a scene or a shop");
       return;
     }
     // The tracked lead's camp is placed by CampPoll (once a real second, play test 20:25), not here: this tick
     // runs every 10 s and its 3-minute gap after any hunt kept a camp from coming at all.
 
     if player.IsInCombat() || VehicleComponent.IsMountedToVehicle(this.GetGameInstance(), player) {
+      this.HeldForHuntNow(player.IsInCombat() ? "V is in combat" : "V is in a vehicle");
       return;
     }
     // On a story or side-quest objective nothing new is sent after V (James 10:10).
@@ -2919,6 +2927,7 @@ public class NemesisDirector extends ScriptableSystem {
       if this.Hesitates(core, due) {
         return;
       }
+      this.m_huntNowAt = 0.0;
       this.StartHunt(core, player, due);
       return;
     }
@@ -4511,19 +4520,32 @@ public class NemesisDirector extends ScriptableSystem {
   public func HuntNow() -> Void {
     let core = RealNRAGESystem.Get(this.GetGameInstance());
     let best: ref<NemesisRecord>;
+    let blocked: ref<NemesisRecord>;
     for rec in core.Records() {
       if rec.alive && !rec.IsSpike() && rec.hate > 0 && rec.state == RNState.Waiting() && !rec.Pending() && this.MayHunt(rec) {
-        if !IsDefined(best) || rec.hate > best.hate {
-          best = rec;
+        if Equals(this.HuntNowBlock(core, rec), "") {
+          if !IsDefined(best) || rec.hate > best.hate {
+            best = rec;
+          }
+        } else if !IsDefined(blocked) || rec.hate > blocked.hate {
+          blocked = rec;
         }
       }
     }
     if !IsDefined(best) {
+      if IsDefined(blocked) {
+        let why = this.HuntNowBlock(core, blocked);
+        RNLog("hunt now: refused: " + blocked.Describe() + " can't hunt: " + why);
+        RNNotify(this.GetGameInstance(), "RealNRAGE: " + blocked.Nick() + " can't hunt: " + why + ".");
+        return;
+      }
       RNLog("hunt now: no waiting nemesis");
       RNNotify(this.GetGameInstance(), "RealNRAGE: no nemesis is waiting");
       return;
     }
     best.returnAt = 0.0;
+    this.m_huntNowAt = this.RealNow();
+    this.m_huntWhy = "";
     this.m_huntCooldownUntil = 0.0;
     this.m_huntFireAt = 0.001;
     this.EnsureTicking();
@@ -4531,6 +4553,33 @@ public class NemesisDirector extends ScriptableSystem {
       RNNotify(this.GetGameInstance(), best.Nick() + " is next, once the current hunt is over.");
     }
     RNLog("hunt now: " + best.Describe() + " is due (hunts start out of combat and on foot)");
+  }
+
+  // Why the hunt-now key can't send this member even with the clock set aside: the parts of IsDue it does not
+  // override. Empty when nothing blocks them.
+  private func HuntNowBlock(core: ref<RealNRAGESystem>, rec: ref<NemesisRecord>) -> String {
+    let now = core.Now();
+    if RNStreetSystem.Get(this.GetGameInstance()).HuntsQuiet(rec.gang) {
+      return "the " + RNRules.FactionName(rec.gang) + " have gone quiet (V left them alone 12 game hours; hurt one of theirs to wake them)";
+    }
+    if !this.HasReason(rec) {
+      return "no reason to come (no history with V and no grudge origin)";
+    }
+    if ArrayContains(this.m_streetRecIds, rec.id) {
+      return "already out in a street group";
+    }
+    if rec.huntedAt > 0.0 && now - rec.huntedAt < this.MemberGap(core) {
+      return "hunted " + FloatToStringPrec((now - rec.huntedAt) / RNRules.Hour() * 60.0, 0) + " game minutes ago; the same member waits "
+        + FloatToStringPrec(this.MemberGap(core) / RNRules.Hour() * 60.0, 0);
+    }
+    return "";
+  }
+
+  // While a hunt-now is waiting for the tick, a hold the tick normally keeps quiet goes in the log (once per reason).
+  private func HeldForHuntNow(why: String) -> Void {
+    if this.m_huntNowAt > 0.0 {
+      this.HuntWhy(why);
+    }
   }
 
   // Dev key: the angriest waiting nemesis climbs one rank (with new chrome) if a seat above is empty.

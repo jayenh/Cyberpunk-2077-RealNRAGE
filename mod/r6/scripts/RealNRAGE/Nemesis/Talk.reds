@@ -68,10 +68,22 @@ public abstract class RNTalkRules {
     if RNTalkRules.RefusePercent(0, false, 100, 0, true) != 0 { fails += 1; }
     if RNTalkRules.LeadCost(true) >= RNTalkRules.LeadCost(false) { fails += 1; }
     if RNTalkRules.RecentCount(12) != 8 { fails += 1; }
+    // Talk pools need 5 lines or more. Fixer heat-stage pools (stand-ins and all eight fixers) are 3 by design, with
+    // Regina's own 8 as she texts most early on (tools/gen/dialogue.py checks the same).
+    let heatFirst = RNLines.HeatStandInUp1();
+    let heatLast = RNLines.FixerHeat(8, false, 3);
+    let reginaFirst = RNLines.FixerHeat(1, true, 1);
+    let reginaLast = RNLines.FixerHeat(1, false, 3);
     let cat = 1;
     while cat <= RNLines.Count() {
       let pool = RNDialogue.Lines(cat);
-      if ArraySize(pool) < 5 { fails += 1; }
+      let need = 5;
+      if cat >= reginaFirst && cat <= reginaLast {
+        need = 8;
+      } else if cat >= heatFirst && cat <= heatLast {
+        need = 3;
+      }
+      if ArraySize(pool) < need { fails += 1; }
       cat += 1;
     }
     let filled = RNTalkText.Fill("{nick} of the {gang} in {district}", "Nick", "Full Name", "Boss", n"", n"", "Kabuki", 0);
