@@ -29,6 +29,14 @@ See [docs/PLAN.md](docs/PLAN.md).
 
 The last five builds on GitHub, newest first. **State**: **Working** means seen working in a play test; **Needs testing** means built and checked by the compiler but not yet confirmed in game. Every earlier build is in **[CHANGELOG.md](CHANGELOG.md)**.
 
+### Build 33 (2026-12-08): after the test run
+
+| Feature | State |
+| --- | --- |
+| **Hunt now says why it waits**: the developer key logs which hold it skipped (spacing, calm after a scene, a street group) and which it can't skip, and says in a notice why a member can't hunt | Needs testing |
+| **A street group holds a hunt by name**: the log names the group's gang, not the hunter it held back, and the hunt-now target keeps their place in the queue | Needs testing |
+| **Fixer heat lines**: the self-test accepts the 3-line heat pools; the stand-in count is stored before it is read (a redscript quirk) | Needs testing |
+
 ### Build 32 (2026-12-07): the game's own assets do the work
 
 | Feature | State |
@@ -39,11 +47,11 @@ The last five builds on GitHub, newest first. **State**: **Working** means seen 
 | **Faces kept on promotion**: a promoted nemesis keeps their face and outfit (every look of a gang shared across its bodies) | Needs testing |
 | **Street life**: street gangers smoke, drink, use a phone, squat or lean on a bat, stop to watch V and go back to it; a captive hostage kneels | Needs testing |
 | **Giving up**: with Street Cred presence, half the gangers who lose their nerve put their hands up, kneel or cower instead of running | Needs testing |
-| **Scenes with props**: police tape and crime-scene lights at a killing, tape at an arrest, bottles and litter where a gang took a hideout; litter at held hideouts near V | Needs testing |
-| **Jobs in the journal**: leads, bounties, contracts and hostages are minor quests with a quest pin, completed or failed by what happens; no more pop-ups for them | Needs testing |
-| **Fixers text the job**: a fixer's bounty arrives in their own phone thread, V replies yes or no, and the fixer confirms the payment there | Needs testing |
+| **Scenes with props**: police tape and crime-scene lights at a killing, tape at an arrest, bottles and litter where a gang took a hideout; litter at held hideouts near V | Working (runner test 2026-12-08: the props are placed; how they look still needs testing) |
+| **Jobs in the journal**: leads, bounties, contracts and hostages are minor quests with a quest pin, completed or failed by what happens; no more pop-ups for them | Working (runner test 2026-12-08: the job and its journal quest; the pin and quest look in game still need testing) |
+| **Fixers text the job**: a fixer's bounty arrives in their own phone thread, V replies yes or no, and the fixer confirms the payment there | Working (runner test 2026-12-08) |
 | **Every game language** gets the journal and phone lines (English until translated, never bare keys); lines are checked for stray spaces and length | Needs testing |
-| **ArchiveXL is now required** (it loads the mod's asset archive) | Needs testing |
+| **ArchiveXL is now required** (it loads the mod's asset archive) | Working (runner test 2026-12-08: the mod's records load) |
 | **Jobs when the target is dealt with elsewhere**: a job stays open while its target is free (it follows them to a new hideout); if you get them another way (another hunt, a street fight, or they join your crew) it completes and pays; if someone else kills them, NCPD arrest them or their own betray them, the job fails and the fixer texts you that someone beat you to it | Needs testing |
 | **Camp arrival (play test 20:25)**: a tracked lead or fixer target is placed at their hideout from 150 m when the spot is out of sight or behind you, or still 100 m+ off in view; closer and in view, within 20 seconds at the latest (`Camp.*` in `rules.yaml`, every decision logged). Members stand apart, take idles, and notice you through the game's own awareness. Tracking a lead again while their camp is out keeps the job quest | Needs testing |
 | **Fixes after the first test**: a tracked lead's camp now turns up (the lead's own journal quest held it back), only one lead quest at a time, street idles no longer end the moment they start, gang traffic sometimes comes by bike and comes more often, TweakXL reads the chrome and car lists (they were skipped) | Needs testing |
@@ -60,9 +68,9 @@ The last five builds on GitHub, newest first. **State**: **Working** means seen 
 | **Ordinary kills add a little more heat**: the cap is now 1% per gang a minute at Normal (was 0.8%) | Needs testing |
 | **Civilian bikes in traffic**: now and then a plain bike with a civilian rider joins the game's own traffic out of sight (at most 3 near V; `Traffic.CivBike*`, `CivBikes: 0` off) | Needs testing |
 | **Fixes after play test 22:21**: a tracked story objective far away or with no usable marker ("meet them tomorrow evening") no longer holds back hunts, lead camps, backup and civilian bikes (the log says why in a `story gate:` line); the civilian bikes self-test no longer fails; boss bodies are no longer remade each time they're checked | Needs testing |
-| **Fixers text heat changes**: when a gang's heat moves to another stage, up or down (grey, green, blue, purple, gold), the fixer who knows that gang texts V in their own voice: calm at the low stages, alarmed at gold, relieved on the way down (3 lines per fixer per change, 8 for Regina, who also stands in for fixers V hasn't met with her own "not my usual crowd" lines: 256 in all; a fixer never repeats one of their last 3 lines for the same change). One text per gang per game hour at most; a run of kills sends one text for where it ended. `Heat.FixerTexts: 0` turns it off | Needs testing |
+| **Fixers text heat changes**: when a gang's heat moves to another stage, up or down (grey, green, blue, purple, gold), the fixer who knows that gang texts V in their own voice: calm at the low stages, alarmed at gold, relieved on the way down (3 lines per fixer per change, 8 for Regina, who also stands in for fixers V hasn't met with her own "not my usual crowd" lines: 256 in all; a fixer never repeats one of their last 3 lines for the same change). One text per gang per game hour at most; a run of kills sends one text for where it ended. `Heat.FixerTexts: 0` turns it off | Working (runner test 2026-12-08) |
 | **Laying low cools twice as fast**: leaving a gang alone for 12 game hours now cools it 1% every 6 game hours on their turf and 2% elsewhere at Normal (was 0.5% / 1%); fast 2% / 4%, slow 0.6% / 1.2%. Sleeping and skipping time count (`Heat.LayLowOnTurf` / `LayLowOffTurf`) | Needs testing |
-| **Leave a gang alone and its hunts stop**: once V hasn't hurt a gang for 12 game hours (the same wait that starts laying low), it sends no new hunts until V hurts one of theirs again; a hunt already under way plays out. Logged as `hunts: the <gang> have gone quiet` and `V hurt the <gang> again`. `Hunt.QuietAfterLayLow: 0` turns it off | Needs testing |
+| **Leave a gang alone and its hunts stop**: once V hasn't hurt a gang for 12 game hours (the same wait that starts laying low), it sends no new hunts until V hurts one of theirs again; a hunt already under way plays out. Logged as `hunts: the <gang> have gone quiet` and `V hurt the <gang> again`. `Hunt.QuietAfterLayLow: 0` turns it off | Working (runner test 2026-12-08) |
 | **Fighting off a hunt doesn't keep a gang awake**: harm to a hunt the gang sent (the nemesis, backup, escort, contract hit squads, bounty hunters) or to gang traffic that attacked on sight still adds heat, but doesn't restart the 12-hour wait; the log says `(hunt fight, timer kept)`. Camps you track, rescues, street groups, clashes and anything you start still restart it. `Heat.HuntFightsKeepTimer: 0` turns it off | Needs testing |
 
 Test plan: [docs/TEST_PLAN_BUILD32.md](docs/TEST_PLAN_BUILD32.md). Languages: [docs/LOCALIZATION.md](docs/LOCALIZATION.md). Details: [docs/PHASE5.md](docs/PHASE5.md).
@@ -78,8 +86,8 @@ Test plan: [docs/TEST_PLAN_BUILD32.md](docs/TEST_PLAN_BUILD32.md). Languages: [d
 | **Recognition**: harm nobody saw leaves no heat; seen harm does | Needs testing |
 | **Adaptive survivors** (speed, range, resistances, a netrunner escort) | Needs testing |
 | **Private contracts and debts**: an ambitious lieutenant offers a job on the seat above; unseen kills earn a debtor | Needs testing |
-| **Jack-in odds** follow V's Intelligence and cyberdeck | Needs testing |
-| **NCPD that picks sides**: raids on gangs that do not pay, and a paid tip-off in CONTACTS | Needs testing |
+| **Jack-in odds** follow V's Intelligence and cyberdeck | Working (runner test 2026-12-08) |
+| **NCPD that picks sides**: raids on gangs that do not pay, and a paid tip-off in CONTACTS | Working (runner test 2026-12-08: a raid and the paid tip-off) |
 | **Corp crackdowns** on gangs at war with Arasaka or Militech | Needs testing |
 | **Quest-aware spawns**: hunts, lead camps and street groups wait while you are actively on a main or side quest objective; a quest that is only tracked as "go here to start" does not hold anything back | Needs testing |
 | **Crew arrive on a call**: in about 6 of 10 hunts a crew member texts "I'm on my way" in their gang's voice, then turns up about 10 seconds later | Needs testing |
@@ -104,12 +112,6 @@ Details and decisions: [docs/LIVING_CITY.md](docs/LIVING_CITY.md). Every part ha
 | **Lighter background work**: the 10-second tick counts each gang's ranks in one pass, names are worked out once instead of every time they're shown, the downed-ganger and vendor prompts share one check, and gang look templates no longer all stay loaded | Working |
 | **Unused code removed** (left over from earlier builds); nothing you can see should change | Working |
 | **Rules self-test fixed**: one check still used the old 0 to 100 heat scale from before Build 28 and logged `1 FAILED` at start-up; the game itself was unaffected | Needs testing |
-
-### Build 29 (2026-12-06): hunts stay out of apartments
-
-| Feature | State |
-| --- | --- |
-| **No hunt starts while V is in an apartment**: the default Megabuilding apartment was not seen as safe (the game calls it a public zone), so a hunt spawned at the door. The mod now also uses the game's own safe-interior check | Needs testing |
 
 **Older builds:** see [CHANGELOG.md](CHANGELOG.md), which lists every build since the start in the same format.
 
@@ -149,12 +151,12 @@ confirmed in game; **Needs testing** means built but not yet confirmed.
 
 | Feature | What it does | State |
 | --- | --- | --- |
-| Heat | A meter per faction, shown as a percentage, in five stages (10, 25, 45 and 70 percent) that match the rank colours. The Heat speed setting (fast, normal, slow) makes gains and cooling bigger or smaller without changing the bar. Heat decides which ranks are about, how tough ordinary gangers are and who can be questioned. Hurting someone V has a lead on raises it a lot; killing ordinary gangers raises it a little (capped per minute). Leave a gang alone for 12 game hours and it cools (1% every 6 game hours on its turf, 2% elsewhere, at Normal; sleeping counts) and sends no new hunts until you hurt one of theirs again; fighting off its hunts doesn't restart that wait. | Working (cooling and quiet gangs: Needs testing) |
-| Fixer heat texts | When a gang's heat changes stage, the fixer who knows that gang texts V: Wakako for the Tyger Claws, Regina for Maelstrom, the Scavengers and the Mox, Padre for the Valentinos, El Capitan for 6th Street, Mr. Hands for the Animals, Voodoo Boys and Barghest, Dakota for the Wraiths, Dino for Militech and the NCPD, Rogue for Arasaka (only fixers already in V's phone; Regina stands in). | Needs testing |
+| Heat | A meter per faction, shown as a percentage, in five stages (10, 25, 45 and 70 percent) that match the rank colours. The Heat speed setting (fast, normal, slow) makes gains and cooling bigger or smaller without changing the bar. Heat decides which ranks are about, how tough ordinary gangers are and who can be questioned. Hurting someone V has a lead on raises it a lot; killing ordinary gangers raises it a little (capped per minute). Leave a gang alone for 12 game hours and it cools (1% every 6 game hours on its turf, 2% elsewhere, at Normal; sleeping counts) and sends no new hunts until you hurt one of theirs again; fighting off its hunts doesn't restart that wait. | Working (heat speed, laying low, quiet gangs: runner test 2026-12-08) |
+| Fixer heat texts | When a gang's heat changes stage, the fixer who knows that gang texts V: Wakako for the Tyger Claws, Regina for Maelstrom, the Scavengers and the Mox, Padre for the Valentinos, El Capitan for 6th Street, Mr. Hands for the Animals, Voodoo Boys and Barghest, Dakota for the Wraiths, Dino for Militech and the NCPD, Rogue for Arasaka (only fixers already in V's phone; Regina stands in). | Working (runner test 2026-12-08) |
 | Street groups | Now and then a few of a local faction's gangers stand on the street (a circle or two knots facing in, named members up to the heat colour, never a head). They watch V when V comes near and only turn hostile if V provokes them. Most smoke, drink, use a phone, squat or lean on a bat (the game's own idles), stop to watch V and go back to it; with Street Cred presence some give up on the spot (hands up, kneel, cower). | Working (idles: Needs testing) |
 | Full heat | At 90 percent a faction puts a contract on V: hit squads, turf hostile on sight, sell-outs, dearer vendors, bounty hunters, hostages. It lifts below 70 percent. Ways down: lay low, a sit-down through a fixer, work for their enemies at war, give them a lead on a rival, send a defector home. | Working (parts) |
 | Standing | Each faction rates V per district (Known, Respected, Feared, Enemy). A faction that fears V sometimes loses its nerve; one that respects V calls off its small fry. | Working |
-| Scenes and litter | Aftermath scenes get the game's own props: police tape and crime-scene lights at a killing, tape at an arrest, bottles and litter where a gang took a hideout. Gang-held hideouts near V have litter. All of it goes when V leaves. | Needs testing |
+| Scenes and litter | Aftermath scenes get the game's own props: police tape and crime-scene lights at a killing, tape at an arrest, bottles and litter where a gang took a hideout. Gang-held hideouts near V have litter. All of it goes when V leaves. | Working (runner test 2026-12-08: the props are placed; how they look still needs testing) |
 | Wars | Factions sour on each other until war breaks out. Wars show on the street: more groups in war districts (about 60% more), war gangs picked first, and both sides fight each other (the game's own AI, via war bands in the data files). Wars also raid hideouts, which change hands. | Needs testing |
 
 ### Information, leads and talking
