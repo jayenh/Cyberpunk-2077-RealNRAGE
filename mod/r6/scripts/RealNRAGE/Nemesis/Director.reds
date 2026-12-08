@@ -647,7 +647,9 @@ public class NemesisDirector extends ScriptableSystem {
       this.JoinBand(this.m_copTarget, foe);
     }
     let t = this.RealNow() - this.m_copSentAt;
-    let done = alive == 0 || t > 600.0 || (t > 150.0 && (!IsDefined(killerP) || killerP.IsDead())) || (this.m_copArrestAt > 0.0 && this.RealNow() - this.m_copArrestAt > 40.0);
+    // Officers created a moment ago may not have streamed in yet: "nobody alive" only counts after a grace period
+    // (the patrol "left" in the second it was sent, with the car still driving up).
+    let done = (alive == 0 && t > 30.0) || t > 600.0 || (t > 150.0 && (!IsDefined(killerP) || killerP.IsDead())) || (this.m_copArrestAt > 0.0 && this.RealNow() - this.m_copArrestAt > 40.0);
     if !done {
       return;
     }
@@ -2560,7 +2562,7 @@ public class NemesisDirector extends ScriptableSystem {
         return true;
       }
       let d = Vector4.Distance(car.GetWorldPosition(), target);
-      if d < (a.hasWalk ? 14.0 : 40.0) || t > 75.0 || (t > 10.0 && car.GetCurrentSpeed() < 0.5 && d < 90.0) {
+      if d < (a.hasWalk ? 14.0 : 40.0) || t > (d > 90.0 ? 150.0 : 75.0) || (t > 10.0 && car.GetCurrentSpeed() < 0.5 && d < 90.0) {
         // Pull over first (James 13:59: the riders got out in the lane and the empty car blocked traffic): a kerb
         // spot beside the lane, found like the parked street car's; none (a junction) means they stop where they are.
         if !a.parking {
