@@ -3666,7 +3666,7 @@ public class NemesisDirector extends ScriptableSystem {
       this.m_fairRecId = due.id;
       this.m_fairAt = this.RealNow();
       due.returnAt = now + 120.0;
-      street.Send(RNTextKind.Taunt(), due.id, 0, due.gang);
+      street.SendFairWarning(due.id, due.gang);
       RNLog("hunt: fair warning sent by " + due.Name() + ", the squad follows in 2 game minutes");
       return true;
     }

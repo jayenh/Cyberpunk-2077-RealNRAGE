@@ -171,6 +171,9 @@ public abstract class RNTextKind {
   // The fixer who knows a gang tells V its heat moved to another stage (James 23:03). The variant holds the fixer,
   // the stages and the wording (RNHeatTextRules.Encode).
   public static func FixerHeat() -> Int32 { return 24; }
+  // A rank 3+ hunter's fair warning before the squad comes (James 2026-12-08). The variant is the line in the gang's
+  // pool (Core/HuntTexts.reds). Fair warnings sent by older builds were Taunt texts and stay so.
+  public static func FairWarning() -> Int32 { return 25; }
 
   // Sent in the faction's name rather than a person's.
   public static func FromFaction(kind: Int32) -> Bool {
@@ -1393,6 +1396,23 @@ public class RNStreetSystem extends ScriptableSystem {
     return true;
   }
 
+  // A hunter's fair warning: a random line from the gang's own pool, not one of the last few that gang sent.
+  public func SendFairWarning(recId: Int32, gang: CName) -> Void {
+    let pool = RNHuntTexts.Lines(gang);
+    let recent: array<Int32>;
+    let k = ArraySize(this.m_texts) - 1;
+    while k >= 0 && ArraySize(recent) < RNHuntTexts.Recent() {
+      let t = this.m_texts[k];
+      if t.kind == RNTextKind.FairWarning() && Equals(t.gang, gang) {
+        ArrayPush(recent, t.variant);
+      }
+      k -= 1;
+    }
+    let pick = RNHuntTexts.Choose(ArraySize(pool), recent);
+    RNLog("hunt text: " + RNRules.FactionName(gang) + " line " + ToString(pick) + " of " + ToString(ArraySize(pool)));
+    this.SendVariant(RNTextKind.FairWarning(), recId, 0, gang, pick);
+  }
+
   // Dev key: the next stage text for the faction that hates V most goes now, one stage up (or down from gold).
   public func DevHeatText(gang: CName) -> Void {
     let s = RNStreetRules.Stage(this.Heat(gang));
@@ -1441,6 +1461,9 @@ public class RNStreetSystem extends ScriptableSystem {
     }
     if t.kind == RNTextKind.FixerHeat() {
       return StrReplaceAll(RNHeatTextRules.Line(t.variant), "{gang}", RNRules.FactionName(t.gang));
+    }
+    if t.kind == RNTextKind.FairWarning() {
+      return RNHuntTexts.Line(t.gang, t.variant);
     }
     if t.kind >= RNTextKind.Thanks() {
       let lines = RNDialogue.Lines(RNStreetRules.TextCategory(t.kind));
