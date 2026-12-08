@@ -2569,7 +2569,20 @@ public class NemesisDirector extends ScriptableSystem {
         a.lastLogAt = now;
         RNLog("vehicle: driving (mode " + ToString(a.mode) + "), " + FloatToStringPrec(d, 0) + " m from the target, speed " + FloatToStringPrec(car.GetCurrentSpeed(), 1) + ", " + FloatToStringPrec(t, 0) + " s");
       }
-      if d < (a.hasWalk ? 14.0 : 40.0) || t > (d > 90.0 ? 150.0 : 75.0) || (t > 10.0 && car.GetCurrentSpeed() < 0.5 && d < 90.0) {
+      // A car that has stood still 12 s (the road ends, a jam, nothing leads on to the target) lets its riders out
+      // now and they walk the rest: it must not idle in the road for minutes where V might see it.
+      if car.GetCurrentSpeed() < 0.5 && t > 6.0 {
+        if a.stillAt == 0.0 {
+          a.stillAt = now;
+        }
+      } else {
+        a.stillAt = 0.0;
+      }
+      let stuck = a.stillAt > 0.0 && now - a.stillAt > 12.0;
+      if stuck && !a.parking {
+        RNLog("vehicle: stopped " + FloatToStringPrec(d, 0) + " m from the target for 12 s, riders will walk the rest");
+      }
+      if stuck || d < (a.hasWalk ? 14.0 : 40.0) || t > (d > 90.0 ? 150.0 : 75.0) || (t > 10.0 && car.GetCurrentSpeed() < 0.5 && d < 90.0) {
         // Pull over first (James 13:59: the riders got out in the lane and the empty car blocked traffic): a kerb
         // spot beside the lane, found like the parked street car's; none (a junction) means they stop where they are.
         if !a.parking {

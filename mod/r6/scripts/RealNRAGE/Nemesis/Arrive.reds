@@ -31,6 +31,7 @@ public class RNArrival extends IScriptable {
   public let parking: Bool;
   public let parkAt: Float;
   public let lastLogAt: Float;
+  public let stillAt: Float;
   public let parkPos: Vector4;
   // Street-clash cars drive to the road point nearest the group (dest) and the riders then walk on to walkTo, the group.
   public let hasWalk: Bool;
