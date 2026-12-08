@@ -23,6 +23,10 @@ public class RNArrival extends IScriptable {
   public let bumps: array<Float>;
   // The rider's record (civilian bikes: one that can't mount is not used again).
   public let riderRec: TweakDBID;
+  // After a fight (gang traffic): since when every rider outside the car has been out of combat, and when they were
+  // told to get back in (0 = not).
+  public let calmAt: Float;
+  public let regroupAt: Float;
 }
 
 // Civilian bikes in the game's traffic (James 22:09): the game's own traffic mix can't be edited (it lives in world

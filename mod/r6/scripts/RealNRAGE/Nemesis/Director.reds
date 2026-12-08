@@ -72,6 +72,7 @@ public class NemesisDirector extends ScriptableSystem {
   // The last hunt gate logged, so each reason is one line, not one per tick.
   private let m_huntWhy: String;
   // Real time the hunt-now key was pressed, until a hunt starts: the tick's quiet holds are then logged (test row 47).
+  private let m_streetHoldLogged: Bool;
   private let m_huntNowAt: Float;
   private let m_huntNowSkip: String;
   // The member the hunt-now key chose: the tick sends him, not the next in line (test run 00:52).
@@ -2180,22 +2181,12 @@ public class NemesisDirector extends ScriptableSystem {
       }
       return false;
     }
+    if a.stage == 1 && a.mode >= 2 {
+      return this.StepTraffic(a, car, vpos);
+    }
     if a.stage == 1 {
       if !IsDefined(car) {
         return true;
-      }
-      let away = Vector4.Distance(car.GetWorldPosition(), vpos);
-      if a.mode >= 2 {
-        // Gang traffic and civilian bikes: on the road until far from V, or after a long time (the riders go with it).
-        if (t > 60.0 && away > 220.0) || t > 480.0 {
-          for r in a.riders {
-            des.DeleteEntity(r);
-          }
-          des.DeleteEntity(a.car);
-          RNLog(a.mode == 3 ? "civilian bikes: removed, " + FloatToStringPrec(away, 0) + " m from V" : "vehicle: gang traffic removed");
-          return true;
-        }
-        return false;
       }
       let d = Vector4.Distance(car.GetWorldPosition(), target);
       if d < 40.0 || t > 75.0 || (t > 10.0 && car.GetCurrentSpeed() < 0.5 && d < 90.0) {
@@ -2240,6 +2231,152 @@ public class NemesisDirector extends ScriptableSystem {
       return true;
     }
     return false;
+  }
+
+
+  // Gang traffic and civilian bikes on the road (James 09:58, 2026-12-08). They go only when V is 220 m or more from
+  // the car AND from every rider (a rider who got out is measured on his own; no timer, so nobody vanishes in view).
+  // A fight the game's AI started (riders dismount by themselves) ends with the survivors back in the car and the
+  // car rejoining traffic; a wrecked car or a dead driver sends the survivors off (removed once out of V's sight).
+  private func StepTraffic(a: ref<RNArrival>, car: ref<VehicleObject>, vpos: Vector4) -> Bool {
+    let game = this.GetGameInstance();
+    let player = GetPlayer(game);
+    let des = GameInstance.GetDynamicEntitySystem();
+    let now = this.RealNow();
+    let t = now - a.at;
+    let carThere = IsDefined(car);
+    let nearest = 1000000.0;
+    if carThere {
+      nearest = Vector4.Distance(car.GetWorldPosition(), vpos);
+    }
+    let seen = 0;
+    let alive = 0;
+    let out = 0;
+    let calm = true;
+    let i = 0;
+    while i < ArraySize(a.riders) {
+      let p = GameInstance.FindEntityByID(game, a.riders[i]) as ScriptedPuppet;
+      if IsDefined(p) {
+        seen += 1;
+        let d = Vector4.Distance(p.GetWorldPosition(), vpos);
+        if d < nearest {
+          nearest = d;
+        }
+        if !p.IsDead() {
+          alive += 1;
+          if !VehicleComponent.IsMountedToVehicle(game, p) {
+            out += 1;
+            if NPCPuppet.IsInCombat(p as NPCPuppet) {
+              calm = false;
+            }
+          }
+        }
+      }
+      i += 1;
+    }
+    if seen == 0 && !carThere {
+      return true;
+    }
+    if t > 60.0 && nearest > 220.0 {
+      for r in a.riders {
+        des.DeleteEntity(r);
+      }
+      des.DeleteEntity(a.car);
+      RNLog(a.mode == 3 ? "civilian bikes: removed, " + FloatToStringPrec(nearest, 0) + " m from V" : "vehicle: gang traffic removed, " + FloatToStringPrec(nearest, 0) + " m from V");
+      return true;
+    }
+    if a.mode != 2 || out == 0 {
+      if a.regroupAt > 0.0 && out == 0 && carThere {
+        // Everyone is back in: the car joins the lanes again.
+        this.RejoinTraffic(car);
+        a.regroupAt = 0.0;
+        a.calmAt = 0.0;
+        RNLog("vehicle: gang traffic back in the car, rejoining traffic");
+      }
+      a.calmAt = 0.0;
+      return false;
+    }
+    if !calm {
+      a.calmAt = 0.0;
+      a.regroupAt = 0.0;
+      return false;
+    }
+    if a.calmAt == 0.0 {
+      a.calmAt = now;
+      return false;
+    }
+    let driver = GameInstance.FindEntityByID(game, a.riders[0]) as ScriptedPuppet;
+    let carOk = carThere && !car.IsDestroyed() && IsDefined(driver) && !driver.IsDead();
+    if !carOk {
+      // Wrecked car or no driver: survivors leave once out of V's sight.
+      if now - a.calmAt > 20.0 {
+        let k = 0;
+        while k < ArraySize(a.riders) {
+          let q = GameInstance.FindEntityByID(game, a.riders[k]) as ScriptedPuppet;
+          if IsDefined(q) && !q.IsDead() && RNSpawnSpot.OutOfSight(game, player, q.GetWorldPosition()) {
+            des.DeleteEntity(a.riders[k]);
+          }
+          k += 1;
+        }
+      }
+      return false;
+    }
+    if a.regroupAt == 0.0 {
+      if now - a.calmAt < 8.0 {
+        return false;
+      }
+      a.regroupAt = now;
+      let j = 0;
+      while j < ArraySize(a.riders) {
+        let m = GameInstance.FindEntityByID(game, a.riders[j]) as ScriptedPuppet;
+        if IsDefined(m) && !m.IsDead() && !VehicleComponent.IsMountedToVehicle(game, m) {
+          this.RegroupMount(m, car, this.VehicleSlot(j, a.bike));
+        }
+        j += 1;
+      }
+      RNLog("vehicle: fight over, " + IntToString(out) + " rider(s) told to get back in the car");
+      return false;
+    }
+    if now - a.regroupAt > 45.0 {
+      // Stragglers that never got in: put in at once if V can't see it, otherwise ask again.
+      let hidden = RNSpawnSpot.OutOfSight(game, player, car.GetWorldPosition());
+      let n = 0;
+      while n < ArraySize(a.riders) {
+        let w = GameInstance.FindEntityByID(game, a.riders[n]) as ScriptedPuppet;
+        if IsDefined(w) && !w.IsDead() && !VehicleComponent.IsMountedToVehicle(game, w) {
+          if hidden {
+            this.DriveMount(w, car, this.VehicleSlot(n, a.bike));
+          } else {
+            this.RegroupMount(w, car, this.VehicleSlot(n, a.bike));
+          }
+        }
+        n += 1;
+      }
+      a.regroupAt = now;
+    }
+    return false;
+  }
+
+  private func RegroupMount(npc: ref<ScriptedPuppet>, car: ref<VehicleObject>, slot: CName) -> Void {
+    let data = new MountEventData();
+    data.slotName = slot;
+    data.mountParentEntityId = car.GetEntityID();
+    data.isInstant = false;
+    data.ignoreHLS = true;
+    let cmd = new AIMountCommand();
+    cmd.mountData = data;
+    let evt = new AICommandEvent();
+    evt.command = cmd;
+    npc.QueueEvent(evt);
+  }
+
+  private func RejoinTraffic(car: ref<VehicleObject>) -> Void {
+    let join = new AIVehicleJoinTrafficCommand();
+    join.needDriver = true;
+    join.useKinematic = false;
+    let jevt = new AICommandEvent();
+    jevt.command = join;
+    car.QueueEvent(jevt);
   }
 
   private func ArrivalsOf(mode: Int32) -> Int32 {
@@ -2959,10 +3096,15 @@ public class NemesisDirector extends ScriptableSystem {
         this.HuntWhy(held);
       } else {
         due.returnAt = now + 0.1 * RNRules.Hour();
-        RNLog("hunt put off: " + held);
+        // Logged once per street group: the line used to name a different waiting hunter every 10 s.
+        if !this.m_streetHoldLogged {
+          this.m_streetHoldLogged = true;
+          RNLog("hunt put off: a " + RNRules.FactionName(this.m_streetFaction) + " street group is about (hunts never start into one), first waiting: " + due.Name());
+        }
       }
       return true;
     }
+    this.m_streetHoldLogged = false;
     // Someone back from the dead who chose to hunt comes at once: no truce, postponing or warning (James 19:30).
     if due.presumedDead {
       return false;
