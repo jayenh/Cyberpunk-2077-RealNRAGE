@@ -483,13 +483,27 @@ public class RNLivingCity extends ScriptableSystem {
 
   // NCPD at a street brawl: not where either gang pays them, in the districts they ignore, or when an authority is involved.
   public func CopsCome(winner: CName, loser: CName, district: TweakDBID) -> Bool {
-    if !this.On(RNLC.NcpdGangs()) || RNNcpd.Authority(winner) || RNNcpd.Authority(loser) {
-      return false;
+    return Equals(this.CopsStayWhy(winner, loser, district), "");
+  }
+
+  // Empty when the cops may come; else which rule keeps them away (for the log).
+  public func CopsStayWhy(winner: CName, loser: CName, district: TweakDBID) -> String {
+    if !this.On(RNLC.NcpdGangs()) {
+      return "the NCPD feature is off";
+    }
+    if RNNcpd.Authority(winner) || RNNcpd.Authority(loser) {
+      return "an authority gang is in it (" + NameToString(winner) + " / " + NameToString(loser) + ")";
     }
     if RNNcpd.SafeDistrict(RNStreetSystem.DistrictName(district)) {
-      return false;
+      return "safe district " + RNStreetSystem.DistrictName(district);
     }
-    return !this.Paid(winner, district) && !this.Paid(loser, district);
+    if this.Paid(winner, district) {
+      return "the " + NameToString(winner) + " have paid the NCPD here";
+    }
+    if this.Paid(loser, district) {
+      return "the " + NameToString(loser) + " have paid the NCPD here";
+    }
+    return "";
   }
 
   public func RaidableNow(h: ref<RNHideout>) -> Bool {

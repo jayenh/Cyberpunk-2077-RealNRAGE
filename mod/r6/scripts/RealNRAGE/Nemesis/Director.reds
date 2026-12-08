@@ -582,8 +582,9 @@ public class NemesisDirector extends ScriptableSystem {
       return;
     }
     let street = RNStreetSystem.Get(game);
-    if !RNLivingCity.Get(game).CopsCome(winner, loser, street.CurrentDistrict()) {
-      RNLog("ncpd brawl: the cops stay away (paid, safe district, authority or switch off)");
+    let stayWhy = RNLivingCity.Get(game).CopsStayWhy(winner, loser, street.CurrentDistrict());
+    if NotEquals(stayWhy, "") {
+      RNLog("ncpd brawl: the cops stay away: " + stayWhy);
       return;
     }
     if RandRange(0, 100) >= RNNcpd.CopBrawlPercent() {
