@@ -652,7 +652,7 @@ public class NemesisDirector extends ScriptableSystem {
     // Officers sitting in a moving car may not be found by the entity lookup either: while the patrol car still drives
     // up (arrival not yet at the unmount stage) nobody counts as gone.
     let carDriving = IsDefined(this.m_copArr) && this.m_copArr.stage < 2 && IsDefined(GameInstance.FindEntityByID(game, this.m_copArr.car) as VehicleObject);
-    let done = (alive == 0 && t > 30.0 && !carDriving) || t > 600.0 || (t > 150.0 && (!IsDefined(killerP) || killerP.IsDead())) || (this.m_copArrestAt > 0.0 && this.RealNow() - this.m_copArrestAt > 40.0);
+    let done = (alive == 0 && t > 30.0 && !carDriving) || t > 600.0 || (t > 240.0 && (!IsDefined(killerP) || killerP.IsDead())) || (this.m_copArrestAt > 0.0 && this.RealNow() - this.m_copArrestAt > 40.0);
     if !done {
       return;
     }
@@ -2540,8 +2540,20 @@ public class NemesisDirector extends ScriptableSystem {
       }
       if driverIn || t > 20.0 {
         let cmd = new AIVehicleDriveToPointAutonomousCommand();
-        cmd.targetPosition = Vector4.Vector4To3(target);
-        cmd.minimumDistanceToTarget = (a.mode == 2 || a.hasWalk) ? 5.0 : 25.0;
+        // To V or a brawl that is off the road, the car drives to the nearest traffic lane point instead (a target
+        // with no road route made it give up 110+ m out in the test); riders walk the rest.
+        let driveTo = target;
+        let onLane = false;
+        if (a.mode == 0 || a.mode == 4) && !a.hasWalk {
+          let lanePt: Vector4;
+          if this.RoadNear(target, 0.0, false, lanePt) {
+            driveTo = lanePt;
+            onLane = true;
+            RNLog("vehicle: drive command to a lane point " + FloatToStringPrec(Vector4.Distance(lanePt, target), 0) + " m from the target");
+          }
+        }
+        cmd.targetPosition = Vector4.Vector4To3(driveTo);
+        cmd.minimumDistanceToTarget = (a.mode == 2 || a.hasWalk || onLane) ? 5.0 : 25.0;
         cmd.maxSpeed = a.mode == 2 ? 16.0 : 24.0;
         cmd.minSpeed = 8.0;
         cmd.clearTrafficOnPath = false;
