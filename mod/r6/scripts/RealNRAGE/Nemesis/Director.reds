@@ -274,7 +274,7 @@ public class NemesisDirector extends ScriptableSystem {
       let core = RealNRAGESystem.Get(npc.GetGame());
       // Not while a save is still loading: the district isn't known yet and the gangers around V's load spot would
       // all become "hideouts in Night City" right where V stands (play test 14:38).
-      if IsDefined(turf) && IsDefined(street) && IsDefined(core) && TDBID.IsValid(street.CurrentDistrict()) {
+      if IsDefined(turf) && IsDefined(street) && IsDefined(core) && TDBID.IsValid(street.CurrentDistrict()) && !this.HideoutInTower(npc.GetWorldPosition()) {
         turf.Learn(gang, npc.GetWorldPosition(), street.CurrentDistrict(), core.Now());
       }
     }
@@ -3527,6 +3527,16 @@ public class NemesisDirector extends ScriptableSystem {
 
   // A lead whose faction has no hideout known yet: whoever sold V the lead knows a place, a few hundred metres from
   // where V is (past the distance at which a lead is placed, so V has to go there). False if none could be found.
+  // A point inside or on a tower: far above the nearest traffic lane (RoadNear finds lanes within about 75 m); where no
+  // lane is found the point is allowed (open ground, the Badlands). The same height the spawn guard uses.
+  private func HideoutInTower(pos: Vector4) -> Bool {
+    let lane: Vector4;
+    if !this.RoadNear(pos, 0.0, false, lane) {
+      return false;
+    }
+    return pos.Z - lane.Z >= RNSpawnSpot.TowerHeight();
+  }
+
   public func HideoutNear(core: ref<RealNRAGESystem>, rec: ref<NemesisRecord>, center: Vector4) -> Bool {
     if this.AssignHideout(core, rec, center, false) {
       return true;
@@ -3540,7 +3550,7 @@ public class NemesisDirector extends ScriptableSystem {
       let dist = RandRangeF(300.0, 450.0);
       let spot = new Vector4(center.X + CosF(angle) * dist, center.Y + SinF(angle) * dist, center.Z, 1.0);
       let r = nav.FindPointInSphereOnlyHumanNavmesh(spot, 40.0, NavGenAgentSize.Human, false);
-      if Equals(r.status, worldNavigationRequestStatus.OK) {
+      if Equals(r.status, worldNavigationRequestStatus.OK) && !this.HideoutInTower(r.point) {
         let h = turf.Learn(rec.gang, r.point, district, core.Now());
         if IsDefined(h) && Equals(h.gang, rec.gang) {
           rec.hideout = h.id;
@@ -3564,7 +3574,12 @@ public class NemesisDirector extends ScriptableSystem {
     let player = GetPlayer(this.GetGameInstance());
     let vPos = IsDefined(player) ? player.GetWorldPosition() : fallback;
     let h = turf.PickFor(rec.gang, rec.district, vPos, RNTurfRules.LeadMinDistance());
-    if !IsDefined(h) && hasFallback {
+    // Never a hideout up a tower, even one saved before this rule (James 13:33).
+    if IsDefined(h) && this.HideoutInTower(new Vector4(h.x, h.y, h.z, 1.0)) {
+      RNLog("hideout: #" + ToString(h.id) + " is up a tower, not used");
+      h = null;
+    }
+    if !IsDefined(h) && hasFallback && !this.HideoutInTower(fallback) {
       h = turf.Learn(rec.gang, fallback, RNStreetSystem.Get(this.GetGameInstance()).CurrentDistrict(), core.Now());
     }
     if !IsDefined(h) {
