@@ -2278,6 +2278,7 @@ public class NemesisDirector extends ScriptableSystem {
       return null;
     }
     let a = new RNArrival();
+    let rest: array<EntityID>;
     a.bike = ArraySize(ids) == 1 && (bike || RandRange(0, 100) < 35);
     let b = new DynamicEntitySpec();
     if TDBID.IsValid(vehicle) {
@@ -2297,18 +2298,21 @@ public class NemesisDirector extends ScriptableSystem {
       if ArraySize(fit) > 0 {
         b.recordID = fit[RandRange(0, ArraySize(fit))];
       } else {
-        b.recordID = cars[RandRange(0, ArraySize(cars))];
-        let seats = this.SeatsOf(b.recordID);
-        let extra = ArraySize(ids) - seats;
-        while extra > 0 && ArraySize(ids) > 1 {
-          // Not deleted in the frame they were created (a crash right after DevHuntCar, 15:46): culled a few
-          // seconds later by TickArrivals, far out of sight like their spawn.
-          ArrayPush(this.m_cullIds, ids[ArraySize(ids) - 1]);
-          this.m_cullAt = this.RealNow() + 4.0;
-          ArrayErase(ids, ArraySize(ids) - 1);
-          extra -= 1;
+        // None seats them all (James 16:04: "what about 2 cars?"): the biggest car takes the first riders, a second car of
+        // the same model follows from further back on the same road for the rest, both out of sight.
+        let bestCar = cars[0];
+        for c in cars {
+          if this.SeatsOf(c) > this.SeatsOf(bestCar) {
+            bestCar = c;
+          }
         }
-        RNLog("vehicle: no car with " + ToString(seats + 1) + "+ seats for " + NameToString(gang) + ", rode with " + ToString(ArraySize(ids)));
+        b.recordID = bestCar;
+        let seats = this.SeatsOf(bestCar);
+        while ArraySize(ids) > seats && seats > 0 {
+          ArrayPush(rest, ids[ArraySize(ids) - 1]);
+          ArrayErase(ids, ArraySize(ids) - 1);
+        }
+        RNLog("vehicle: no car with " + ToString(seats + 1) + "+ seats for " + NameToString(gang) + ": " + ToString(ArraySize(ids)) + " ride in the first car, " + ToString(ArraySize(rest)) + " follow in a second");
       }
     }
     b.position = new Vector4(lane.X, lane.Y, lane.Z + 0.5, 1.0);
@@ -2338,6 +2342,11 @@ public class NemesisDirector extends ScriptableSystem {
       + NameToString(gang) + "), " + FloatToStringPrec(Vector4.Distance(lane, dest), 0) + " m out, " + FloatToStringPrec(Vector4.Distance(lane, GetPlayer(this.GetGameInstance()).GetWorldPosition()), 0) + " m from V"
       + ", unseen " + ToString(RNSpawnSpot.OutOfSight(this.GetGameInstance(), GetPlayer(this.GetGameInstance()), lane))
       + ", behind V " + ToString(RNSpawnSpot.Behind(GetPlayer(this.GetGameInstance()), lane)));
+    if ArraySize(rest) > 0 {
+      let back = Vector4.Normalize(lane - dest);
+      let lane2 = new Vector4(lane.X + back.X * 18.0, lane.Y + back.Y * 18.0, lane.Z, 1.0);
+      this.BeginArrival(rest, lane2, dest, gang, tag, mode, false, b.recordID);
+    }
     return a;
   }
 
@@ -5259,23 +5268,15 @@ public class NemesisDirector extends ScriptableSystem {
     // Sometimes they come by car or bike: from a road lane V cannot see, driven to V.
     let lane: Vector4;
     let byCar = this.WantsVehicle(core, "Street.HuntCarPercent", 25) && this.RoadNear(player.GetWorldPosition(), 50.0, true, lane);
-    let footSpot = spot;
     if byCar {
       let toV = Vector4.Normalize(player.GetWorldPosition() - lane);
       spot = new Vector4(lane.X + toV.X * 5.0, lane.Y + toV.Y * 5.0, lane.Z + 0.3, 1.0);
     }
     this.SpawnHunt(core, player, rec, spot, true);
-    // By car, nobody is spawned in the car that it cannot seat (nobody is left standing in the street): an escort
-    // that does not fit comes on foot from the usual out-of-sight spot instead.
-    let escortOnFoot = byCar && ArraySize(this.m_huntIds) >= this.MaxSeats(rec.gang);
-    if !escortOnFoot {
-      this.SpawnEscort(core, player, rec, spot);
-    }
+    // By car, riders beyond the seats come in a second car (BeginArrival splits them).
+    this.SpawnEscort(core, player, rec, spot);
     if byCar {
       this.BeginArrival(this.m_huntIds, lane, player.GetWorldPosition(), rec.gang, n"RealNRAGE.Hunt", 0);
-    }
-    if escortOnFoot {
-      this.SpawnEscort(core, player, rec, footSpot);
     }
     this.CallCrew(core);
     if back {
