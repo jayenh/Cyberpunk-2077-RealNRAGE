@@ -336,7 +336,7 @@ compact keyboard without Insert, Del or the page keys, bind those hotkeys to oth
 | End | A headline (`rn_dev_headline`) |
 | PgDn | An NCPD raid on the nearest raidable hideout (`rn_dev_raid`) |
 | `-` | The faction that hates V most goes to war with its main rival, then the streets move on once (`rn_dev_war`) |
-| (unbound) | Bind in the overlay if needed: `rn_hunt_now` (angriest nemesis hunts V now), `rn_promote` (climbs a rank), `rn_open_seat` (a head dies), `rn_boss_test` (next faction's head comes after V), `rn_dev_informants`, `rn_dev_standing` (+10 fear), `rn_world_tick` (one round of off-screen life), `rn_dev_text`, `rn_dev_drive` / `rn_dev_drive_bike` (drive test, log `drive test:`), `rn_dev_lucky` (next left-for-dead survives), `rn_dev_heat_text` (the fixer's text for a heat stage change of the angriest faction, now), `rn_dev_clear_street` (the street group near V leaves now), `rn_dump` (every record to the log), `rn_clear` (delete every record in this save) |
+| (unbound) | Bind in the overlay if needed: `rn_hunt_now` (angriest nemesis hunts V now), `rn_promote` (climbs a rank), `rn_open_seat` (a head dies), `rn_boss_test` (next faction's head comes after V), `rn_dev_informants`, `rn_dev_standing` (+10 fear), `rn_world_tick` (one round of off-screen life), `rn_dev_text`, `rn_dev_drive` / `rn_dev_drive_bike` (drive test, log `drive test:`), `rn_dev_lucky` (next left-for-dead survives), `rn_dev_heat_text` (the fixer's text for a heat stage change of the angriest faction, now), `rn_dump` (every record to the log), `rn_clear` (delete every record in this save) |
 | (unbound) | `rn_hierarchy` / `rn_hierarchy_next`: old developer hierarchy window / next faction in it |
 
 ## Status
