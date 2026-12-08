@@ -207,3 +207,18 @@ RealNRAGE.LC.CopBrawlDelaySeconds: 20
 # squats or the like while they wait, and that a ganger who loses their nerve gives up on the spot instead of running.
 RealNRAGE.StreetLife.IdlePercent: 70
 RealNRAGE.StreetLife.SurrenderPercent: 50
+# Gang bosses (Build 35): own boss records and fights for every faction, male and female. 90 s minimum fights.
+# Health of a head fighting as a boss (times the gang fighter his boss record is built from).
+RealNRAGE.Boss.HealthMultiplier: 10
+# Phases start at these health percentages; each starts with a few seconds where he takes no damage.
+RealNRAGE.Boss.PhaseTwoPercent: 66
+RealNRAGE.Boss.PhaseThreePercent: 33
+RealNRAGE.Boss.PhaseInvulnerableSeconds: 3
+# Crew shield: he takes no damage while the crew he called is up, for at most this many seconds.
+RealNRAGE.Boss.ShieldSeconds: 25
+# Heal move (percent of his health, once), backup and shield crew size, and the enrage power-level bonus.
+RealNRAGE.Boss.HealPercent: 25
+RealNRAGE.Boss.BackupCount: 2
+RealNRAGE.Boss.EnragePowerLevel: 5
+# 1 = a boss whose body can sit in a car may arrive in one (as a passenger); 0 = every boss arrives on foot.
+RealNRAGE.Boss.Ride: 1

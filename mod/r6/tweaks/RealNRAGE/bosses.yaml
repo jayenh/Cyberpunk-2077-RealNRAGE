@@ -1,0 +1,10 @@
+# RealNRAGE gang bosses (Build 35): the two boss bodies the game has no fighter record for. Each starts from the
+# other sex's fighter that Core/Bosses.reds picks for the identity and wears the gang's template for this body.
+# Every other boss record (RealNRAGE.Boss.<Gang>.M0/F0) is made by script at start-up (Core/OwnRecords.reds), which
+# also gives these two their Boss rarity, abilities and name. Nothing here is saved in the game save.
+RealNRAGE.Boss.TheMox.M0:
+  $base: Character.the_mox_elite3_fmelee3_mantis_wa_elite
+  entityTemplatePath: base\characters\entities\gang\gang_mox_ma.ent
+RealNRAGE.Boss.Militech.F0:
+  $base: Character.hil_militech_tech_grenadier2_omaha_ma_rare
+  entityTemplatePath: base\characters\entities\corpo\corpo__militech_wa.ent

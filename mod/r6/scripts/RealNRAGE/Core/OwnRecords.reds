@@ -10,9 +10,8 @@ module RealNRAGE.Core
 //   Weighed against script: handing an NPC a weapon at run time was unreliable (spike S7), and records are what the
 //   engine uses to equip NPCs anyway. Stat changes (armour, aim, resistances) stay in script: they are per person,
 //   combine freely and never show.
-// - Boss copies. A gang head fought as one of the game's story or outpost bosses under that boss's name. Now each
-//   usable boss body is copied as RealNRAGE.Boss.<Gang>.<M|F><n> with the display name of the gang's own top record.
-//   A gang with no boss body for one sex gets a copy of its top record of that sex with the boss rarity.
+// - Bosses (Build 35, James 2026-12-08: no recycled game bosses). Each faction's own boss for both sexes,
+//   RealNRAGE.Boss.<Gang>.M0 / .F0, built from the gang's own fighter for the boss identity (Core/Bosses.reds).
 //
 // Clones are not hostile on their own: the spawn code sets attitude exactly as it does for the game's records.
 // Switch the copies off with RealNRAGE.Records.Own: 0 in rules.yaml (the game's records are then used as before).
@@ -45,10 +44,6 @@ public abstract class RNOwnRecords {
     return (kind == 1 ? "RealNRAGE.Close." : "RealNRAGE.Range.") + StrAfterFirst(name, "Character.");
   }
 
-  public static func BossName(gang: CName, female: Bool, n: Int32) -> String {
-    return "RealNRAGE.Boss." + NameToString(gang) + (female ? ".F" : ".M") + ToString(n);
-  }
-
   // The weapon a survivor's tactics call for (RNTactics.Phrase): 1 close in, 2 keep range, 0 none.
   public static func TacticKind(rec: ref<NemesisRecord>) -> Int32 {
     if rec.Adapted(RNCause.Gun()) || rec.Adapted(RNCause.Headshot()) {
@@ -73,21 +68,6 @@ public abstract class RNOwnRecords {
     return rec.recordID;
   }
 
-  // Our boss copies for a gang and sex that exist in this game (none without TweakXL).
-  public static func Bosses(gang: CName, female: Bool) -> array<TweakDBID> {
-    let out: array<TweakDBID>;
-    let n = 0;
-    while n < 8 {
-      let id = TDBID.Create(RNOwnRecords.BossName(gang, female, n));
-      if !IsDefined(TweakDBInterface.GetCharacterRecord(id)) {
-        return out;
-      }
-      ArrayPush(out, id);
-      n += 1;
-    }
-    return out;
-  }
-
   public static func SelfTest() -> Bool {
     return RNOwnRecords.WeaponKind("Character.nid_tyger_claws_biker3_shotgun3_zhuo_ma_elite") == 1
       && RNOwnRecords.WeaponKind("Character.lch_maelstrom_fast_sniper2_grad_ma") == 2
@@ -97,7 +77,7 @@ public abstract class RNOwnRecords {
       && Equals(RNOwnRecords.TacticName("Character.a_b", 1), "RealNRAGE.Close.a_b")
       && Equals(RNOwnRecords.TacticName("Character.a_b", 2), "RealNRAGE.Range.a_b")
       && Equals(RNOwnRecords.TacticName("Vehicle.a_b", 2), "")
-      && Equals(RNOwnRecords.BossName(n"Maelstrom", true, 0), "RealNRAGE.Boss.Maelstrom.F0");
+      && RNBosses.SelfTest();
   }
 }
 
@@ -202,45 +182,40 @@ public class RNOwnRecordsTweak extends ScriptableTweak {
     return none;
   }
 
+  // The gang's own boss (Core/Bosses.reds): a copy of the fighter its identity starts from, at the Boss rarity, with
+  // the identity's abilities and the display name of the gang's top record. Bodies with no fighter of their own
+  // (bosses.yaml) are only given those flats here.
   private func MakeBosses(gang: CName, female: Bool) -> Int32 {
-    // Stored first: ArraySize straight on a call result reads an empty temporary.
-    let have = RNOwnRecords.Bosses(gang, female);
-    if ArraySize(have) > 0 {
+    let name = RNBosses.RecordName(gang, female);
+    let base = RNBosses.Base(gang, female);
+    if !TDBID.IsValid(base) {
+      RNLog("own records: no fighter to build the " + NameToString(gang) + (female ? " female" : " male") + " boss from");
       return 0;
     }
+    if RNBosses.Swapped(gang, female) {
+      // Made by tweaks/RealNRAGE/bosses.yaml (a template path is set there, where its type is certain).
+      if !this.Exists(TDBID.Create(name)) {
+        RNLog("own records: " + name + " missing (tweaks/RealNRAGE/bosses.yaml not loaded?)");
+        return 0;
+      }
+    } else if this.Exists(TDBID.Create(name)) || !TweakDBManager.CloneRecord(StringToName(name), base) {
+      return 0;
+    }
+    TweakDBManager.SetFlat(TDBID.Create(name + ".rarity"), ToVariant(t"NPCRarity.Boss"));
+    let abilities = TweakDBInterface.GetForeignKeyArray(TDBID.Create(name + ".abilities"));
+    for a in RNBosses.Abilities(gang) {
+      if TDBID.IsValid(a) && IsDefined(TweakDBInterface.GetRecord(a)) && !ArrayContains(abilities, a) {
+        ArrayPush(abilities, a);
+      }
+    }
+    TweakDBManager.SetFlat(TDBID.Create(name + ".abilities"), ToVariant(abilities));
     let top = this.Top(gang, female);
-    let made = 0;
-    let rarity: TweakDBID;
-    for c in RNBosses.Candidates(gang, female) {
-      let r = TweakDBInterface.GetCharacterRecord(c);
-      if IsDefined(r) && Equals(r.Affiliation().EnumName(), gang) {
-        let copy = RNOwnRecords.BossName(gang, female, made);
-        if TweakDBManager.CloneRecord(StringToName(copy), c) {
-          if TDBID.IsValid(top) {
-            TweakDBManager.SetFlat(TDBID.Create(copy + ".displayName"), TweakDBInterface.GetFlat(TDBID.Create(TDBID.ToStringDEBUG(top) + ".displayName")));
-          }
-          TweakDBManager.UpdateRecord(TDBID.Create(copy));
-          made += 1;
-        }
-      }
+    if !TDBID.IsValid(top) {
+      top = base;
     }
-    if made > 0 || !TDBID.IsValid(top) {
-      return made;
-    }
-    // No boss body of this sex: the gang's own top record, raised to the boss rarity of its other bosses.
-    for c in RNBosses.Candidates(gang, !female) {
-      if this.Exists(c) && !TDBID.IsValid(rarity) {
-        rarity = c;
-      }
-    }
-    let copy = RNOwnRecords.BossName(gang, female, 0);
-    if TweakDBManager.CloneRecord(StringToName(copy), top) {
-      if TDBID.IsValid(rarity) {
-        TweakDBManager.SetFlat(TDBID.Create(copy + ".rarity"), TweakDBInterface.GetFlat(TDBID.Create(TDBID.ToStringDEBUG(rarity) + ".rarity")));
-      }
-      TweakDBManager.UpdateRecord(TDBID.Create(copy));
-      return 1;
-    }
-    return 0;
+    TweakDBManager.SetFlat(TDBID.Create(name + ".displayName"), TweakDBInterface.GetFlat(TDBID.Create(TDBID.ToStringDEBUG(top) + ".displayName")));
+    TweakDBManager.UpdateRecord(TDBID.Create(name));
+    RNLog("own records: " + name + " from " + TDBID.ToStringDEBUG(base) + (RNBosses.Swapped(gang, female) ? " (template swapped)" : ""));
+    return 1;
   }
 }

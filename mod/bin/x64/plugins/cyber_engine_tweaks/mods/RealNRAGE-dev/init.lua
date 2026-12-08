@@ -151,6 +151,21 @@ registerHotkey("rn_boss_test", "Dev: the head of the next faction comes after V 
     local d = director(); if d then d:BossTest() end
 end)
 
+registerHotkey("rn_boss_sex", "Dev: boss tests use the head's own sex / the male boss / the female boss (cycles)", function()
+    local d = director(); if d then d:BossTestSex() end
+end)
+
+registerHotkey("rn_boss_phase", "Dev: the boss in the fight drops to his next phase (66% / 33%)", function()
+    local d = director(); if d then d:BossNextPhase() end
+end)
+
+registerHotkey("rn_boss_state", "Dev: show the boss fight state (phase, health, shield)", function()
+    local d = director(); if d then
+        local s = d:BossFightState()
+        print("[RealNRAGE-dev] boss: " .. (s ~= "" and s or "no boss fight"))
+    end
+end)
+
 registerHotkey("rn_dev_text", "Dev: a text from a vendor V knows (longest wording), to check size and sound", function()
     local d = director(); if d then d:DevText() end
 end)

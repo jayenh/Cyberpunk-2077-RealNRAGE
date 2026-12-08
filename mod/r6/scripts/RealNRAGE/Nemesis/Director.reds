@@ -36,6 +36,13 @@ public class NemesisDirector extends ScriptableSystem {
   // Dev key: the next hunter fights as a boss whatever his rank (not saved).
   private let m_bossTest: Bool;
   private let m_bossTestIdx: Int32;
+  // Dev key: 0 the head's own sex, 1 male, 2 female (the boss record of that sex is used for the test).
+  private let m_bossTestSex: Int32;
+  // Dev key choice for the cycling boss test (same values), kept between presses.
+  private let m_bossTestPick: Int32;
+  // The boss fight in progress (Nemesis/BossFight.reds), and whether its tick is scheduled.
+  private let m_bossFight: ref<RNBossFight>;
+  private let m_bossTick: Bool;
   // Phase 2. The hunt in progress is a tracked lead (V hunts him): no hostility until V starts it, a map pin.
   private let m_huntIsTarget: Bool;
   private let m_pin: NewMappinID;
@@ -3355,6 +3362,7 @@ public class NemesisDirector extends ScriptableSystem {
       for rec in core.Records() {
         if rec.alive && !rec.IsSpike() && Equals(rec.gang, gang) && RNRules.IsBossRank(rec.rank) {
           this.m_bossTest = true;
+          this.m_bossTestSex = this.m_bossTestPick;
           RNLog("boss test: " + rec.Describe());
           this.StartHunt(core, player, rec);
           this.EnsureTicking();
@@ -3367,6 +3375,229 @@ public class NemesisDirector extends ScriptableSystem {
       }
     }
     RNNotify(game, "RealNRAGE dev: no living faction head found.");
+  }
+
+  // Dev key: which boss record the next boss tests use. Cycles the head's own sex -> male -> female.
+  public func BossTestSex() -> Void {
+    this.m_bossTestPick = (this.m_bossTestPick + 1) % 3;
+    RNNotify(this.GetGameInstance(), "RealNRAGE dev: boss tests use " + (this.m_bossTestPick == 0 ? "the head's own sex" : (this.m_bossTestPick == 1 ? "the male boss" : "the female boss")) + ".");
+  }
+
+  // ---- Boss fights (Nemesis/BossFight.reds) ----
+
+  private func StartBossFight(npc: ref<ScriptedPuppet>, rec: ref<NemesisRecord>) -> Void {
+    let f = new RNBossFight();
+    f.npcId = npc.GetEntityID();
+    f.recId = rec.id;
+    f.gang = rec.gang;
+    let g: CName;
+    let fem: Bool;
+    f.female = RNBosses.Parse(npc.GetRecordID(), g, fem) ? fem : rec.female;
+    f.title = RNBosses.Title(rec.gang, f.female);
+    f.phase = 1;
+    f.health = 100.0;
+    f.spawnedAt = this.RealNow();
+    this.m_bossFight = f;
+    // The game's boss protections: no takedown, no interrupts from small hits.
+    StatusEffectHelper.ApplyStatusEffect(npc, t"BaseStatusEffect.BossNoTakeDown");
+    RNLog("boss fight: start, " + rec.Name() + " (" + f.title + ") as " + TDBID.ToStringDEBUG(npc.GetRecordID()) + ", moves "
+      + RNBossMove.Name(RNBosses.Move(rec.gang, 2)) + " / " + RNBossMove.Name(RNBosses.Move(rec.gang, 3)));
+    this.ScheduleBossTick();
+  }
+
+  private func ScheduleBossTick() -> Void {
+    if this.m_bossTick {
+      return;
+    }
+    this.m_bossTick = true;
+    let cb = new RNBossTick();
+    cb.director = this;
+    GameInstance.GetDelaySystem(this.GetGameInstance()).DelayCallback(cb, 0.5, false);
+  }
+
+  public func TickBossFight() -> Void {
+    this.m_bossTick = false;
+    let f = this.m_bossFight;
+    if !IsDefined(f) || f.over {
+      return;
+    }
+    let game = this.GetGameInstance();
+    let now = this.RealNow();
+    let npc = GameInstance.FindEntityByID(game, f.npcId) as ScriptedPuppet;
+    if !IsDefined(npc) {
+      // Streamed out or despawned: the hunt's own code decides what that means; stop after a long absence.
+      if now - f.spawnedAt > 600.0 {
+        this.EndBossFight("gone");
+        return;
+      }
+      this.ScheduleBossTick();
+      return;
+    }
+    if npc.IsDead() || ScriptedPuppet.IsDefeated(npc) {
+      this.EndBossFight(npc.IsDead() ? "dead" : "down");
+      return;
+    }
+    let hp = GameInstance.GetStatPoolsSystem(game).GetStatPoolValue(Cast<StatsObjectID>(f.npcId), gamedataStatPoolType.Health, true);
+    if hp < 99.5 && f.firstHitAt <= 0.0 {
+      f.firstHitAt = now;
+    }
+    f.health = hp;
+    if f.phase == 1 && hp <= RNBossRules.PhaseTwo() {
+      this.EnterBossPhase(npc, 2);
+    } else if f.phase == 2 && hp <= RNBossRules.PhaseThree() {
+      this.EnterBossPhase(npc, 3);
+    }
+    if f.shieldUntil > 0.0 && !this.BossShieldUp(f, now) {
+      f.shieldTotal += now - f.shieldFrom;
+      f.shieldUntil = 0.0;
+      RNLog("boss fight: shield down after " + FloatToStringPrec(now - f.shieldFrom, 1) + " s");
+      RNNotify(game, f.title + "'s crew is down. Hit " + (f.female ? "her" : "him") + " now.");
+    }
+    this.ScheduleBossTick();
+  }
+
+  private func EnterBossPhase(npc: ref<ScriptedPuppet>, phase: Int32) -> Void {
+    let f = this.m_bossFight;
+    let game = this.GetGameInstance();
+    let now = this.RealNow();
+    f.phase = phase;
+    f.invulnUntil = now + RNBossRules.PhaseInvulnerableSeconds();
+    let move = RNBosses.Move(f.gang, phase);
+    let core = RealNRAGESystem.Get(game);
+    let rec = core.FindRecord(f.recId);
+    let who = IsDefined(rec) ? f.title + " " + rec.Known() : f.title;
+    RNLog("boss fight: phase " + ToString(phase) + " (" + RNBossMove.Name(move) + ") at " + FloatToStringPrec(f.health, 0) + "%, "
+      + FloatToStringPrec(now - (f.firstHitAt > 0.0 ? f.firstHitAt : f.spawnedAt), 0) + " s in");
+    let stats = GameInstance.GetStatsSystem(game);
+    let sid = Cast<StatsObjectID>(f.npcId);
+    if move == RNBossMove.Backup() || move == RNBossMove.Shield() {
+      let n = this.BossCallCrew(npc, rec, RNBossRules.BackupCount());
+      if move == RNBossMove.Shield() && n > 0 {
+        f.shieldFrom = now;
+        f.shieldUntil = now + RNBossRules.ShieldSeconds();
+        RNNotify(game, who + " calls the crew in and hangs back behind them. Take the crew down first.");
+      } else {
+        RNNotify(game, who + " calls for backup.");
+      }
+    } else if move == RNBossMove.Heal() && !f.healed {
+      f.healed = true;
+      GameInstance.GetStatPoolsSystem(game).RequestChangingStatPoolValue(sid, gamedataStatPoolType.Health, RNBossRules.HealPercent(), npc, false, true);
+      RNNotify(game, who + " jams in a stim and gets back up.");
+    } else {
+      f.enraged = true;
+      StatusEffectHelper.ApplyStatusEffect(npc, t"BaseStatusEffect.BerserkNPCBuff");
+      stats.AddModifier(sid, RPGManager.CreateStatModifier(gamedataStatType.PowerLevel, gameStatModifierType.Additive, RNBossRules.EnragePowerLevel()));
+      RNNotify(game, who + " loses it. Watch yourself.");
+    }
+  }
+
+  // Gang fighters called in mid-fight, from a spot out of V's sight (FindSpot: behind V, on the navmesh), so they
+  // run in rather than appear. Returns how many were sent.
+  private func BossCallCrew(npc: ref<ScriptedPuppet>, rec: ref<NemesisRecord>, count: Int32) -> Int32 {
+    let player = GetPlayer(this.GetGameInstance());
+    let spot: Vector4;
+    if !IsDefined(player) || !IsDefined(rec) || !this.FindSpot(player, spot) {
+      RNLog("boss fight: no spot out of sight for the crew, none called");
+      return 0;
+    }
+    let des = GameInstance.GetDynamicEntitySystem();
+    let used: array<TweakDBID>;
+    let taken: array<Vector4>;
+    ArrayPush(taken, spot);
+    let i = 0;
+    while i < count {
+      let b = new DynamicEntitySpec();
+      b.recordID = this.BackupRecord(rec, i, used);
+      ArrayPush(used, b.recordID);
+      b.position = this.HiddenPlace(this.SpreadSpot(spot, 6.2831 * Cast<Float>(i) / Cast<Float>(count), 2.5, taken), spot, taken);
+      ArrayPush(taken, b.position);
+      b.orientation = Quaternion.BuildFromDirectionVector(Vector4.Normalize(player.GetWorldPosition() - spot), new Vector4(0.0, 0.0, 1.0, 0.0));
+      b.persistState = false;
+      b.persistSpawn = false;
+      b.tags = [n"RealNRAGE", n"RealNRAGE.Hunt", n"RealNRAGE.Backup", n"RealNRAGE.BossCrew"];
+      // Out of sight and Spawn.HuntMinDistance+ from V, like every other hunt member (FindSpot + HiddenPlace).
+      let id = this.NoteSpawn(des.CreateEntity(b), b.position);
+      ArrayPush(this.m_bossFight.crew, id);
+      i += 1;
+    }
+    RNLog("boss fight: " + ToString(count) + " crew called from " + FloatToStringPrec(Vector4.Distance(spot, player.GetWorldPosition()), 0) + " m");
+    return count;
+  }
+
+  // The crew shield holds while any of his crew stands (a member not streamed in yet counts for its first 10 s), and
+  // never past Boss.ShieldSeconds.
+  private func BossShieldUp(f: ref<RNBossFight>, now: Float) -> Bool {
+    if f.shieldUntil <= 0.0 || now >= f.shieldUntil {
+      return false;
+    }
+    for id in f.crew {
+      let p = GameInstance.FindEntityByID(this.GetGameInstance(), id) as ScriptedPuppet;
+      if IsDefined(p) {
+        if !p.IsDead() && !ScriptedPuppet.IsDefeated(p) {
+          return true;
+        }
+      } else if now - f.shieldFrom < 10.0 {
+        return true;
+      }
+    }
+    return false;
+  }
+
+  // Hooks/HitHook.reds: a hit on the boss does no damage during a phase's opening beat or while his crew shield holds.
+  public func BossTakesNoDamage(target: ref<GameObject>) -> Bool {
+    let f = this.m_bossFight;
+    if !IsDefined(f) || f.over || !IsDefined(target) || NotEquals(target.GetEntityID(), f.npcId) {
+      return false;
+    }
+    let now = this.RealNow();
+    return now < f.invulnUntil || this.BossShieldUp(f, now);
+  }
+
+  private func EndBossFight(why: String) -> Void {
+    let how = why;
+    let f = this.m_bossFight;
+    if !IsDefined(f) || f.over {
+      return;
+    }
+    f.over = true;
+    let now = this.RealNow();
+    let npc = GameInstance.FindEntityByID(this.GetGameInstance(), f.npcId) as ScriptedPuppet;
+    if IsDefined(npc) && npc.IsDead() {
+      how = "dead";
+    } else if IsDefined(npc) && ScriptedPuppet.IsDefeated(npc) {
+      how = "down";
+    }
+    if f.shieldUntil > 0.0 {
+      f.shieldTotal += now - f.shieldFrom;
+    }
+    let from = f.firstHitAt > 0.0 ? f.firstHitAt : f.spawnedAt;
+    RNLog("boss fight: over (" + how + ") after " + FloatToStringPrec(now - from, 0) + " s from V's first hit, phase " + ToString(f.phase)
+      + ", shield " + FloatToStringPrec(f.shieldTotal, 0) + " s" + (f.enraged ? ", enraged" : "") + (f.healed ? ", healed" : ""));
+  }
+
+  // Dev key: the fight in progress in one line ("" when none).
+  public func BossFightState() -> String {
+    let f = this.m_bossFight;
+    if !IsDefined(f) || f.over {
+      return "";
+    }
+    let shield = this.BossShieldUp(f, this.RealNow());
+    return f.Describe() + (shield ? " no-damage" : "") + " crew " + ToString(ArraySize(f.crew));
+  }
+
+  // Dev key: drops the boss's health to just under his next phase (no-op in phase 3).
+  public func BossNextPhase() -> Void {
+    let f = this.m_bossFight;
+    if !IsDefined(f) || f.over || f.phase >= 3 {
+      return;
+    }
+    let target = (f.phase == 1 ? RNBossRules.PhaseTwo() : RNBossRules.PhaseThree()) - 1.0;
+    let pools = GameInstance.GetStatPoolsSystem(this.GetGameInstance());
+    let sid = Cast<StatsObjectID>(f.npcId);
+    let hp = pools.GetStatPoolValue(sid, gamedataStatPoolType.Health, true);
+    if hp > target {
+      pools.RequestChangingStatPoolValue(sid, gamedataStatPoolType.Health, target - hp, null, false, true);
+    }
   }
 
   // Rows for the hierarchy screen (dev overlay), one per member of a gang, head first:
@@ -5706,6 +5937,12 @@ public class NemesisDirector extends ScriptableSystem {
     // with the gang whatever happens to the head in the fight.
     let isBoss = RNRules.IsBossRank(rec.rank);
     let bossCar = true;
+    if this.m_bossTest && !isBoss {
+      // A dev-key boss test: the same arrival rule, without the gang's boss cooldown.
+      let tbody: TweakDBID;
+      let tfemale = this.m_bossTestSex > 0 ? this.m_bossTestSex == 2 : rec.female;
+      bossCar = RNBosses.Pick(rec.gang, tfemale, tbody) && RNBosses.CanRide(tbody) && RNRules.BackupCount(rec.rank) > 0;
+    }
     if isBoss {
       core.SetBossHuntAfter(rec.gang, core.Now() + RNBossHuntRules.CooldownHours() * RNRules.Hour());
       RNLog("boss hunt: " + rec.Name() + " sets out for the " + RNRules.FactionName(rec.gang) + "; their next boss hunt no sooner than "
@@ -5713,7 +5950,8 @@ public class NemesisDirector extends ScriptableSystem {
       // By car only if the boss body can ride (big and exo bodies can't), and never as the driver: with nobody to
       // drive, the boss comes on foot.
       let body: TweakDBID;
-      let ride = RNBosses.Pick(rec.gang, rec.female, rec.id, body) ? RNBosses.CanRide(body) : RNBosses.CanRide(rec.recordID);
+      let bfemale = this.m_bossTestSex > 0 ? this.m_bossTestSex == 2 : rec.female;
+      let ride = RNBosses.Pick(rec.gang, bfemale, body) && RNBosses.CanRide(body);
       bossCar = ride && RNRules.BackupCount(rec.rank) > 0;
       RNLog("boss hunt: " + rec.Name() + (bossCar ? " may come by car, as a passenger" : " comes on foot (" + (ride ? "nobody to drive" : "this body can't ride") + ")"));
     }
@@ -5791,18 +6029,23 @@ public class NemesisDirector extends ScriptableSystem {
     if !hunting {
       ArrayPush(spec.tags, n"RealNRAGE.Target");
     }
-    // The head of a faction fights as a boss: boss rules and health bar always, and a borrowed boss body when his
-    // gang has one for his body type. The borrowed record is not saved; his own stays for everything else.
+    // The head of a faction fights as a boss: boss rules and health bar always, and his gang's own boss record
+    // (Core/Bosses.reds; Build 35: no recycled game bosses). The boss record is not saved; his own stays for
+    // everything else. His own look is kept when the boss record's template has it.
     if RNRules.IsBossRank(rec.rank) || this.m_bossTest {
       ArrayPush(spec.tags, n"RealNRAGE.Boss");
       let boss: TweakDBID;
-      if RNBosses.Pick(rec.gang, rec.female, rec.id, boss) {
+      let female = this.m_bossTestSex > 0 ? this.m_bossTestSex == 2 : rec.female;
+      if RNBosses.Pick(rec.gang, female, boss) {
         spec.recordID = boss;
-        spec.appearanceName = n"";
+        let keep = NotEquals(spec.appearanceName, n"") && Equals(female, rec.female) && IsDefined(this.m_looks) && this.m_looks.Has(boss, spec.appearanceName) == 1;
+        if !keep {
+          spec.appearanceName = n"";
+        }
         ArrayPush(spec.tags, n"RealNRAGE.BossBody");
-        RNLog("boss: " + rec.Name() + " fights as " + TDBID.ToStringDEBUG(boss));
+        RNLog("boss: " + rec.Name() + " fights as " + TDBID.ToStringDEBUG(boss) + " (" + RNBosses.Title(rec.gang, female) + (keep ? ", own look" : "") + ")");
       } else {
-        RNLog("boss: no boss body for " + NameToString(rec.gang) + (rec.female ? " (female)" : " (male)") + ", " + rec.Name() + " keeps his own record");
+        RNLog("boss: no boss record for " + NameToString(rec.gang) + (female ? " (female)" : " (male)") + ", " + rec.Name() + " keeps his own record");
       }
     } else {
       // A survivor's tactics bring the weapon for them (Core/OwnRecords.reds): our copy of his record, same body and look.
@@ -5816,6 +6059,7 @@ public class NemesisDirector extends ScriptableSystem {
       }
     }
     this.m_bossTest = false;
+    this.m_bossTestSex = 0;
     this.m_huntNemesisId = des.CreateEntity(spec);
     ArrayClear(this.m_huntIds);
     ArrayClear(this.m_huntSpawnAt);
@@ -6567,6 +6811,7 @@ public class NemesisDirector extends ScriptableSystem {
   }
 
   private func EndHunt(despawnNow: Bool) -> Void {
+    this.EndBossFight("hunt ended");
     this.Life().End(1);
     this.Life().End(3);
     if this.m_pin.value != 0ul {
@@ -6651,16 +6896,18 @@ public class NemesisDirector extends ScriptableSystem {
       if Equals(rec.appearance, n"") && !bossBody {
         rec.appearance = npc.GetCurrentAppearanceName();
       }
-      let health = bossBody ? RNRules.BossRecordHealthMultiplier() : RNRules.HealthMultiplier(rec.rank);
-      if des.IsTagged(npc.GetEntityID(), n"RealNRAGE.Boss") && !bossBody {
-        health = RNRules.HealthMultiplier(RNRules.MaxRank());
-      }
+      let isBoss = des.IsTagged(npc.GetEntityID(), n"RealNRAGE.Boss");
+      // A boss (own boss record or not) gets the boss health; everyone else the health of his rank.
+      let health = isBoss ? RNBossRules.HealthMultiplier() : RNRules.HealthMultiplier(rec.rank);
       let stats = GameInstance.GetStatsSystem(game);
       let id = Cast<StatsObjectID>(npc.GetEntityID());
       stats.AddModifier(id, RPGManager.CreateStatModifier(gamedataStatType.Health, gameStatModifierType.Multiplier, health));
       stats.AddModifier(id, RPGManager.CreateStatModifier(gamedataStatType.PowerLevel, gameStatModifierType.Additive, RNRules.LevelBonus(rec.rank)));
       this.ApplyAdaptations(npc, rec);
       this.ApplyTactics(npc, rec);
+      if isBoss && Equals(npc.GetEntityID(), this.m_huntNemesisId) {
+        this.StartBossFight(npc, rec);
+      }
       RNLog((tags.IsTagged(npc.GetEntityID(), n"RealNRAGE.Street") ? "street member attached: " : "hunter attached: ") + rec.Describe());
     }
     // A street group is hostile to V in the game's own sense but unaware of V: the game's detection decides when
