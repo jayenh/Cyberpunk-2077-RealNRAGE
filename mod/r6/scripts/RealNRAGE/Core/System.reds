@@ -7,6 +7,12 @@ public func RNLog(msg: String) -> Void {
 
 // The mod's one save-scoped system. It owns the world state; persistent fields are written into each game save,
 // so loading an older save rolls the nemeses back with it.
+// One gang's boss-hunt cooldown (saved).
+public class RNBossCooldown {
+  public persistent let gang: CName;
+  public persistent let until: Float;
+}
+
 public class RealNRAGESystem extends ScriptableSystem {
   private persistent let m_records: array<ref<NemesisRecord>>;
   private persistent let m_nextId: Int32;
@@ -23,6 +29,8 @@ public class RealNRAGESystem extends ScriptableSystem {
   private persistent let m_vehiclesOn: Bool;
   // Off-screen news, newest last, the latest RNRules.MaxEvents() kept.
   private persistent let m_events: array<ref<RNEvent>>;
+  // Boss hunts (Core/BossHunt.reds): per gang, the game time before which its head may not set out again.
+  private persistent let m_bossCooldowns: array<ref<RNBossCooldown>>;
 
   // Live links between spawned entities and records. Not saved: rebuilt as nemeses are spawned.
   private let m_liveEntities: array<Uint32>;
@@ -134,6 +142,29 @@ public class RealNRAGESystem extends ScriptableSystem {
     // Saves made while pruning was stuck (see m_eventsSincePrune) are cleaned up on load.
     this.PruneDead();
     this.DumpRecords();
+  }
+
+  // The game time before which this gang's head may not come for V again (0: never came).
+  public func BossHuntAfter(gang: CName) -> Float {
+    for c in this.m_bossCooldowns {
+      if Equals(c.gang, gang) {
+        return c.until;
+      }
+    }
+    return 0.0;
+  }
+
+  public func SetBossHuntAfter(gang: CName, until: Float) -> Void {
+    for c in this.m_bossCooldowns {
+      if Equals(c.gang, gang) {
+        c.until = until;
+        return;
+      }
+    }
+    let n = new RNBossCooldown();
+    n.gang = gang;
+    n.until = until;
+    ArrayPush(this.m_bossCooldowns, n);
   }
 
   public func Now() -> Float {

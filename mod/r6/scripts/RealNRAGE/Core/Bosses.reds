@@ -87,4 +87,12 @@ public abstract class RNBosses {
     id = valid[recId % ArraySize(valid)];
     return true;
   }
+
+  // Whether a boss body can ride in a car (as a passenger). Read from the record's flat rnRide (set by our own boss
+  // records' tweak: false for big and exo bodies); any record without it, the borrowed game bosses included, can't.
+  public static func CanRide(record: TweakDBID) -> Bool {
+    let flat = record;
+    TDBID.Append(flat, t".rnRide");
+    return TweakDBInterface.GetBool(flat, false);
+  }
 }

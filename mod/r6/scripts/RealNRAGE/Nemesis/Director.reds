@@ -81,6 +81,10 @@ public class NemesisDirector extends ScriptableSystem {
   private let m_huntWhy: String;
   // Real time the hunt-now key was pressed, until a hunt starts: the tick's quiet holds are then logged (test row 47).
   private let m_streetHoldLogged: Bool;
+  // Boss hunts (CallBosses): next check (real time), and the last logged answer per gang.
+  private let m_bossCheckAt: Float;
+  private let m_bossGangs: array<CName>;
+  private let m_bossWhy: array<String>;
   private let m_huntNowAt: Float;
   private let m_huntNowSkip: String;
   // The member the hunt-now key chose: the tick sends him, not the next in line (test run 00:52).
@@ -1035,7 +1039,7 @@ public class NemesisDirector extends ScriptableSystem {
   }
 
   // A survivor who chooses their seat over revenge (by their own temper and loyalty, RNMind.ReturnsHunting), or who can't
-  // come hunting (a head: they need a lead and heat stage 5, and V's lead died with the "kill")
+  // come hunting (a head: only as a boss hunt, Core/BossHunt.reds; V's lead died with the "kill")
   // would stay presumed dead for ever. Once their return time is up they turn up alive off-screen and take their seat
   // back (James, 05:33); whoever holds it moves down a rank. From then on the usual rules for them apply.
   private func ResurfaceOffscreen(core: ref<RealNRAGESystem>) -> Void {
@@ -3561,6 +3565,7 @@ public class NemesisDirector extends ScriptableSystem {
       return;
     }
     this.NoteQuietGangs();
+    this.CallBosses(core);
     // A hunter who already sent V a fair warning comes next and nobody else is picked or warns in the meantime: the
     // squad follows once the 2 game minutes are up and every check above passes, with no second text (James
     // 2026-12-08: the warning texts repeated while the hunt could not start).
@@ -3682,35 +3687,149 @@ public class NemesisDirector extends ScriptableSystem {
     return false;
   }
 
-  // Who may hunt V: anyone with a grudge, whatever the faction's heat stage (James, 22:44) — except the head, who
-  // also stays hidden until V has a lead on him and the faction is at the last stage (James, 22:40).
+  // Who may hunt V: anyone with a grudge, whatever the faction's heat stage (James, 22:44), except the head. The
+  // head comes for V only as a boss hunt (James 2026-12-08, Core/BossHunt.reds): heat at 90%+, the gang worn down to
+  // the minimum at every rank, and its boss-hunt cooldown over. This replaces the older ways a head could hunt (a
+  // lead at stage 5, or ranks 2 to 4 all empty, James 19:29), which skipped the cooldown and so could be farmed.
+  // A head V has a lead on still waits at their hideout as a tracked lead (MayComeOut).
   public func MayHunt(rec: ref<NemesisRecord>) -> Bool {
     if !RNRules.IsBossRank(rec.rank) {
       return true;
     }
-    // A gang with nobody left under its head draws him out himself (James 19:29), lead or no lead.
-    if this.Depleted(rec.gang) {
-      return true;
-    }
-    return this.MayComeOut(rec);
+    return this.BossHuntOpen(rec.gang);
   }
 
-  // Nobody on the ladder between the street soldiers and the head: ranks 2 to 4 have no active member. People who
-  // are secretly alive and waiting to come back (presumed dead) don't count as there, as the pyramid shows them
-  // vacant (James 19:29).
-  public func Depleted(gang: CName) -> Bool {
-    let core = RealNRAGESystem.Get(this.GetGameInstance());
-    let head = false;
+  // ---- The boss hunt (James 2026-12-08, Core/BossHunt.reds) ----
+
+  // Active members at ranks 1 to 4 of a gang (index 0 = rank 1).
+  private func ActiveByRank(core: ref<RealNRAGESystem>, gang: CName) -> array<Int32> {
+    let n: array<Int32> = [0, 0, 0, 0];
     for r in core.Records() {
-      if Equals(r.gang, gang) && !r.crew && !r.IsSpike() {
-        if RNRules.IsBossRank(r.rank) {
-          head = head || r.alive;
-        } else if r.rank >= 2 && r.Active() {
-          return false;
-        }
+      if r.ServesIn(gang) && r.rank >= 1 && r.rank <= 4 {
+        n[r.rank - 1] += 1;
       }
     }
-    return head;
+    return n;
+  }
+
+  // Whether the gang's head may come for V now. why: what holds it, or "" when nothing does.
+  public func BossHuntCheck(gang: CName, out why: String) -> Bool {
+    let core = RealNRAGESystem.Get(this.GetGameInstance());
+    let street = RNStreetSystem.Get(this.GetGameInstance());
+    let heat = street.Heat(gang);
+    if heat < RNBossHuntRules.HeatNeeded() {
+      why = "heat " + FloatToStringPrec(Cast<Float>(heat) / 10.0, 1) + "% is under " + ToString(RNBossHuntRules.HeatNeeded() / 10) + "%";
+      return false;
+    }
+    let after = core.BossHuntAfter(gang);
+    if core.Now() < after {
+      why = "on cooldown for " + FloatToStringPrec((after - core.Now()) / RNRules.Hour(), 1) + " more game hours (the seat-refill time)";
+      return false;
+    }
+    let active = this.ActiveByRank(core, gang);
+    let short = "";
+    let line = "";
+    let r = 4;
+    while r >= 1 {
+      let miss = RNBossHuntRules.Missing(r, active[r - 1]);
+      let need = RNBossHuntRules.MissingNeeded(r);
+      line += (r < 4 ? ", " : "") + RNBossHuntRules.RankWord(r) + " " + ToString(miss) + "/" + ToString(RNBossHuntRules.FullAt(r)) + " missing (need " + ToString(need) + ")";
+      if miss < need {
+        short += (NotEquals(short, "") ? ", " : "") + RNBossHuntRules.RankWord(r);
+      }
+      r -= 1;
+    }
+    if NotEquals(short, "") {
+      why = "not worn down enough: " + line + "; short at " + short;
+      return false;
+    }
+    why = line;
+    return true;
+  }
+
+  public func BossHuntOpen(gang: CName) -> Bool {
+    let why: String;
+    return this.BossHuntCheck(gang, why);
+  }
+
+  // The living, waiting head of a gang (null if the seat is empty or they are out).
+  private func HeadOf(core: ref<RealNRAGESystem>, gang: CName) -> ref<NemesisRecord> {
+    for r in core.Records() {
+      if r.ServesIn(gang) && RNRules.IsBossRank(r.rank) {
+        return r;
+      }
+    }
+    return null;
+  }
+
+  // Each hunt tick, at most every 20 real seconds: for every gang at 90%+ heat, checks the boss trigger and logs it
+  // when the answer changes (which rank is short, cooldown, ready). When it is met, the head is called out: given
+  // the contract as his reason to come and a grudge of at least a bounty hunter's, and due now. He then goes through
+  // the normal hunt flow (queue, fair warning text, squad, maybe a car), first in line.
+  private func CallBosses(core: ref<RealNRAGESystem>) -> Void {
+    if this.RealNow() < this.m_bossCheckAt {
+      return;
+    }
+    this.m_bossCheckAt = this.RealNow() + 20.0;
+    let street = RNStreetSystem.Get(this.GetGameInstance());
+    for f in RNRules.NemesisFactions() {
+      let why: String;
+      let open = this.BossHuntCheck(f, why);
+      let at = ArrayFindFirst(this.m_bossGangs, f);
+      let said = at >= 0 ? this.m_bossWhy[at] : "";
+      // Only gangs near the mark are worth a line; a gang that drops under it is logged once.
+      let hot = street.Heat(f) >= RNBossHuntRules.HeatNeeded();
+      let text = open ? "READY: " + why : why;
+      // Compared without the numbers that drift (heat, hours left), so a cooling bar or a running clock logs once.
+      let key = StrBeginsWith(why, "heat ") ? "heat" : (StrBeginsWith(why, "on cooldown") ? "cooldown" : text);
+      let fresh = (hot || at >= 0) && NotEquals(key, said);
+      if fresh {
+        RNLog("boss hunt check, " + RNRules.FactionName(f) + ": " + text);
+        if at >= 0 {
+          this.m_bossWhy[at] = key;
+        } else {
+          ArrayPush(this.m_bossGangs, f);
+          ArrayPush(this.m_bossWhy, key);
+        }
+      }
+      if open {
+        this.CallHead(core, f, fresh);
+      }
+    }
+  }
+
+  // The boss trigger is met for gang f: its head is called out (see CallBosses).
+  // fresh: the READY line was just logged, so a reason the head can't come is logged with it, once.
+  private func CallHead(core: ref<RealNRAGESystem>, f: CName, fresh: Bool) -> Void {
+    let head = this.HeadOf(core, f);
+    if !IsDefined(head) {
+      if fresh {
+        RNLog("boss hunt check, " + RNRules.FactionName(f) + ": met, but the head's seat is empty (dead, presumed dead or not refilled yet)");
+      }
+      return;
+    }
+    if head.state != RNState.Waiting() || head.Pending() || head.tracked {
+      if fresh {
+        RNLog("boss hunt check, " + RNRules.FactionName(f) + ": met, but " + head.Name() + (head.tracked ? " is V's tracked lead (waits at their hideout)" : " is busy (out or pending)"));
+      }
+      return;
+    }
+    let changed = false;
+    if head.hate < RNHeatRules.BountyHate() {
+      head.hate = RNHeatRules.BountyHate();
+      changed = true;
+    }
+    if head.origin == RNOrigin.None() {
+      head.origin = RNOrigin.Contract();
+      changed = true;
+    }
+    if head.returnAt > core.Now() {
+      head.returnAt = core.Now();
+      changed = true;
+    }
+    if changed {
+      RNLog("boss hunt: the " + RNRules.FactionName(f) + " call out their head, " + head.Name() + " (hate " + ToString(head.hate) + "): due now");
+    }
   }
 
   // Who may turn up in the world without a grudge (a sighting, or a tracked lead): the faction's heat stage must
@@ -4578,14 +4697,36 @@ public class NemesisDirector extends ScriptableSystem {
       RNNotify(game, who + " talks, but has nothing on anyone above them.");
       return null;
     }
-    // A plain ganger knows rank 2, a rank-4 lieutenant knows the head, and very rarely tells.
-    let lead = this.LeadAbove(core, gang, rank, IsDefined(rec) ? rec.id : 0);
+    // Once the gang's heat is gold (stage 5), a blue or purple may name the head himself (James 2026-12-08, the boss
+    // lead): a roll of RNBossHuntRules.LeadPercent. A blue who doesn't falls back to the next rung up as usual.
+    let lead: ref<NemesisRecord>;
+    let goldRoll = -1;
+    if RNBossHuntRules.GoldLead(Max(rank, 1), heat) {
+      let head = this.HeadOf(core, gang);
+      if IsDefined(head) && !head.exposed {
+        goldRoll = RandRange(0, 100);
+        let need = RNBossHuntRules.LeadPercent(rank);
+        RNLog("interrogation: boss lead roll " + ToString(goldRoll) + " < " + ToString(need) + "? (" + who + ", rank " + ToString(rank) + ", gold heat)");
+        if goldRoll < need {
+          lead = head;
+        } else if rank >= 4 {
+          RNLog("interrogation: " + who + " would not give up the head");
+          core.AddEvent(RNEventKind.NoTalk(), gang, n"", 0, whoId, head.rank, 3);
+          RNNotify(game, who + " won't give up the " + RNRules.Title(gang, head.rank) + ". Not this time.");
+          return null;
+        }
+      }
+    }
+    // A plain ganger knows rank 2, a rank-4 lieutenant knows the head, and below gold heat very rarely tells.
+    if !IsDefined(lead) {
+      lead = this.LeadAbove(core, gang, rank, IsDefined(rec) ? rec.id : 0);
+    }
     if !IsDefined(lead) {
       core.AddEvent(RNEventKind.NoTalk(), gang, n"", 0, whoId, Max(rank, 1) + 1, 2);
       RNNotify(game, who + " talks, but you already know everyone they know.");
       return null;
     }
-    if RNRules.IsBossRank(lead.rank) && RandRange(0, 100) >= RNStreetRules.HeadRevealPercent() {
+    if RNRules.IsBossRank(lead.rank) && goldRoll < 0 && RandRange(0, 100) >= RNStreetRules.HeadRevealPercent() {
       RNLog("interrogation: " + who + " would not give up the head");
       core.AddEvent(RNEventKind.NoTalk(), gang, n"", 0, whoId, lead.rank, 3);
       RNNotify(game, who + " won't give up the " + RNRules.Title(gang, lead.rank) + ". Not yet.");
@@ -5176,11 +5317,13 @@ public class NemesisDirector extends ScriptableSystem {
   private func InPool(core: ref<RealNRAGESystem>, rec: ref<NemesisRecord>, now: Float) -> Bool {
     let slots = RNData.Int("Hunts.PoolPerGang", 2);
     let ahead = 0;
+    // A head called out for a boss hunt skips the queue; hunters the gang already has out still use up its slots.
+    let boss = RNRules.IsBossRank(rec.rank);
     for r in core.Records() {
       if Equals(r.gang, rec.gang) && r.id != rec.id && r.alive && !r.IsSpike() {
         if r.state == RNState.Hunting() && !ArrayContains(this.m_streetRecIds, r.id) {
           slots -= 1;
-        } else if this.IsDue(r, now) && (r.queuedAt < rec.queuedAt || (r.queuedAt == rec.queuedAt && r.id < rec.id)) {
+        } else if !boss && this.IsDue(r, now) && (r.queuedAt < rec.queuedAt || (r.queuedAt == rec.queuedAt && r.id < rec.id)) {
           ahead += 1;
         }
       }
@@ -5211,8 +5354,12 @@ public class NemesisDirector extends ScriptableSystem {
     for rec in core.Records() {
       if this.IsDue(rec, now) && this.InPool(core, rec, now) {
         // Someone back from the dead comes first: that's the story.
+        // A head called out for a boss hunt comes before anyone but the back-from-the-dead.
+        let boss = RNRules.IsBossRank(rec.rank);
+        let bestBoss = IsDefined(best) && RNRules.IsBossRank(best.rank);
         let better = !IsDefined(best) || (rec.presumedDead && !best.presumedDead)
-          || (Equals(rec.presumedDead, best.presumedDead) && rec.hate > best.hate);
+          || (Equals(rec.presumedDead, best.presumedDead) && boss && !bestBoss)
+          || (Equals(rec.presumedDead, best.presumedDead) && Equals(boss, bestBoss) && rec.hate > best.hate);
         if better {
           best = rec;
         }
@@ -5451,9 +5598,24 @@ public class NemesisDirector extends ScriptableSystem {
     }
     this.m_huntIsTarget = false;
     this.m_huntVChose = false;
+    // A boss hunt starts the gang's boss cooldown, the same length as the seat refill (Core/BossHunt.reds). It stays
+    // with the gang whatever happens to the head in the fight.
+    let isBoss = RNRules.IsBossRank(rec.rank);
+    let bossCar = true;
+    if isBoss {
+      core.SetBossHuntAfter(rec.gang, core.Now() + RNBossHuntRules.CooldownHours() * RNRules.Hour());
+      RNLog("boss hunt: " + rec.Name() + " sets out for the " + RNRules.FactionName(rec.gang) + "; their next boss hunt no sooner than "
+        + FloatToStringPrec(RNBossHuntRules.CooldownHours(), 0) + " game hours from now (the seat-refill time)");
+      // By car only if the boss body can ride (big and exo bodies can't), and never as the driver: with nobody to
+      // drive, the boss comes on foot.
+      let body: TweakDBID;
+      let ride = RNBosses.Pick(rec.gang, rec.female, rec.id, body) ? RNBosses.CanRide(body) : RNBosses.CanRide(rec.recordID);
+      bossCar = ride && RNRules.BackupCount(rec.rank) > 0;
+      RNLog("boss hunt: " + rec.Name() + (bossCar ? " may come by car, as a passenger" : " comes on foot (" + (ride ? "nobody to drive" : "this body can't ride") + ")"));
+    }
     // Sometimes they come by car or bike: from a road lane V cannot see, driven to V.
     let lane: Vector4;
-    let byCar = this.WantsVehicle(core, "Street.HuntCarPercent", 25) && this.RoadNear(player.GetWorldPosition(), 50.0, true, lane);
+    let byCar = bossCar && this.WantsVehicle(core, "Street.HuntCarPercent", 25) && this.RoadNear(player.GetWorldPosition(), 50.0, true, lane);
     if byCar {
       let toV = Vector4.Normalize(player.GetWorldPosition() - lane);
       spot = new Vector4(lane.X + toV.X * 5.0, lane.Y + toV.Y * 5.0, lane.Z + 0.3, 1.0);
@@ -5462,7 +5624,18 @@ public class NemesisDirector extends ScriptableSystem {
     // By car, riders beyond the seats come in a second car (BeginArrival splits them).
     this.SpawnEscort(core, player, rec, spot);
     if byCar {
-      this.BeginArrival(this.m_huntIds, lane, player.GetWorldPosition(), rec.gang, n"RealNRAGE.Hunt", 0);
+      let riders = this.m_huntIds;
+      // The boss rides beside the driver: one of the escort takes the wheel (seat 0 is the driver's).
+      if isBoss && ArraySize(riders) > 1 {
+        let first = riders[0];
+        riders[0] = riders[1];
+        riders[1] = first;
+      }
+      if isBoss && ArraySize(riders) < 2 {
+        RNLog("boss hunt: nobody spawned to drive, " + rec.Name() + " walks in from the road");
+      } else {
+        this.BeginArrival(riders, lane, player.GetWorldPosition(), rec.gang, n"RealNRAGE.Hunt", 0);
+      }
     }
     this.CallCrew(core);
     if back {
@@ -5475,7 +5648,8 @@ public class NemesisDirector extends ScriptableSystem {
     }
     let line = back
       ? rec.Known() + " is alive: \"" + NemesisDirector.ReturnLine(rec) + "\""
-      : RNRules.Title(rec.gang, rec.rank) + " " + rec.Known() + " is hunting you.";
+      : (isBoss ? "The " + RNRules.FactionName(rec.gang) + " are down to the bone. " + RNRules.Title(rec.gang, rec.rank) + " " + rec.Known() + " is coming for you in person."
+        : RNRules.Title(rec.gang, rec.rank) + " " + rec.Known() + " is hunting you.");
     RNNotify(this.GetGameInstance(), line);
     return true;
   }

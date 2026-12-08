@@ -138,6 +138,16 @@ RealNRAGE.Hunts.MemberGapGameMinutes: 60
 # afterwards (V goes into a quest, a safe place, a car), the hunt waits with no second text, for at most this many
 # real minutes; then the warning is quietly dropped and a later hunt may warn again.
 RealNRAGE.Hunts.FairWarningHoldMinutes: 10.0
+# Boss hunt (James 2026-12-08): a gang's head comes for V once its heat is at 90%+ and every rank under the head is
+# missing at least this many members (purple 2 seats, blue 3, green 5, grey 8 recruits). Worse counts too. After a
+# boss hunt the gang waits as long as an empty seat takes to refill (12 game hours) before its head can come again.
+RealNRAGE.Boss.MissingPurple: 1
+RealNRAGE.Boss.MissingBlue: 2
+RealNRAGE.Boss.MissingGreen: 3
+RealNRAGE.Boss.MissingGrey: 4
+# Once a gang's heat is gold (70%+), chance in percent that a questioned or jacked purple / blue names the head.
+RealNRAGE.Boss.LeadPercentPurple: 50
+RealNRAGE.Boss.LeadPercentBlue: 25
 
 # 1 = after a talk with a vendor the talk choices come back at once; 0 = V walks off and back (safer: a crash was seen
 # opening a vendor's inventory right after buying info).

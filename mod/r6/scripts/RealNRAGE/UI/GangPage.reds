@@ -510,8 +510,8 @@ public class RNGangPage extends IScriptable {
     } else if r.hate == 0 {
       this.Line("Has never crossed V.", 30, n"Regular", RNUi.White());
       if RNRules.IsBossRank(r.rank) {
-        this.Line(r.exposed ? "V has a lead. They come out once the faction's heat reaches stage 5."
-          : "Stays out of sight. Only their lieutenants know where.", 28, n"Regular", RNUi.Grey());
+        this.Line(r.exposed ? "V has a lead. They wait at their hideout once the heat is gold."
+          : "Stays out of sight. Once the heat is gold, their blues and purples may give them up.", 28, n"Regular", RNUi.Grey());
       }
     } else {
       this.Line("Hatred for V: " + ToString(r.hate) + " / 100", 30, n"Regular", RNUi.Red());
@@ -520,8 +520,8 @@ public class RNGangPage extends IScriptable {
       let status = "Licking their wounds.";
       let director = NemesisDirector.Get(this.m_game);
       if r.state != RNState.Hunting() && IsDefined(director) && !director.MayHunt(r) {
-        status = RNRules.IsBossRank(r.rank) && !r.exposed ? "Stays out of sight. Only their lieutenants know where."
-          : "Only hunts V with a lead and the faction's heat at stage 5.";
+        status = RNRules.IsBossRank(r.rank) ? "Comes for V in person only at 90% heat, once the gang is worn down."
+          : "Can't come for V right now.";
       } else if r.state == RNState.Hunting() {
         status = "Hunting V right now.";
       } else {
