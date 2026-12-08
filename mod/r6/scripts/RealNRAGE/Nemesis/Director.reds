@@ -2565,6 +2565,10 @@ public class NemesisDirector extends ScriptableSystem {
         return true;
       }
       let d = Vector4.Distance(car.GetWorldPosition(), target);
+      if now - a.lastLogAt >= 15.0 {
+        a.lastLogAt = now;
+        RNLog("vehicle: driving (mode " + ToString(a.mode) + "), " + FloatToStringPrec(d, 0) + " m from the target, speed " + FloatToStringPrec(car.GetCurrentSpeed(), 1) + ", " + FloatToStringPrec(t, 0) + " s");
+      }
       if d < (a.hasWalk ? 14.0 : 40.0) || t > (d > 90.0 ? 150.0 : 75.0) || (t > 10.0 && car.GetCurrentSpeed() < 0.5 && d < 90.0) {
         // Pull over first (James 13:59: the riders got out in the lane and the empty car blocked traffic): a kerb
         // spot beside the lane, found like the parked street car's; none (a junction) means they stop where they are.
@@ -2682,7 +2686,7 @@ public class NemesisDirector extends ScriptableSystem {
       i += 1;
     }
     if seen == 0 && !carThere {
-      RNLog("vehicle: car lost, its riders went with it (" + ToString(ArraySize(a.riders)) + " rider(s) not found)");
+      RNLog(a.parking ? "vehicle: released riders are gone (out of sight)" : "vehicle: car lost, its riders went with it (" + ToString(ArraySize(a.riders)) + " rider(s) not found)");
       return true;
     }
     // The car is gone (streamed out, destroyed) but riders are left, maybe still in the riding pose (James 15:12, a
