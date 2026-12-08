@@ -432,6 +432,12 @@ public class RealNRAGESystem extends ScriptableSystem {
     if this.m_huntFreq == 2 { return RNData.Int("Hunts.MinutesInfrequent", 20); }
     return RNData.Int("Hunts.MinutesNormal", 10);
   }
+  // Height of the last outdoor spot V stood on (not saved): a tower's interior is far above it (RNSpawnSpot.InTower).
+  private let m_outdoorZ: Float;
+  private let m_haveOutdoorZ: Bool;
+  public func NoteOutdoorZ(z: Float) -> Void { this.m_outdoorZ = z; this.m_haveOutdoorZ = true; }
+  public func OutdoorZ() -> Float { return this.m_outdoorZ; }
+  public func HaveOutdoorZ() -> Bool { return this.m_haveOutdoorZ; }
   public func VehiclesOn() -> Bool { return this.m_vehiclesOn; }
   public func ToggleVehicles() -> Void { this.m_vehiclesOn = !this.m_vehiclesOn; }
   public func RomanceOff() -> Bool { return this.m_romanceOff; }

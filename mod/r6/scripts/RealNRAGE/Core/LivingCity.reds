@@ -969,7 +969,7 @@ public class RNLivingCity extends ScriptableSystem {
     while i < ArraySize(this.m_wakeGang) {
       if now - this.m_wakeDue[i] > 24.0 * RNRules.Hour() {
         this.DropWake(i);
-      } else if now >= this.m_wakeDue[i] && !this.StoryBusy() && !RNInMenu(game) {
+      } else if now >= this.m_wakeDue[i] && !this.StoryBusy() && !RNInMenu(game) && !RNSpawnSpot.SafeHere(game, player) {
         if this.BuildWake(core, player, i) {
           this.DropWake(i);
           return;

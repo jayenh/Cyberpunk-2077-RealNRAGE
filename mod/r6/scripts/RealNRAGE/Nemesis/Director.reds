@@ -515,6 +515,9 @@ public class NemesisDirector extends ScriptableSystem {
     if !core.VehiclesOn() || this.m_copAt > 0.0 || ArraySize(this.m_copRiders) > 0 || core.Now() < this.m_copNextAt {
       return;
     }
+    if RNSpawnSpot.SafeHere(game, GetPlayer(game)) {
+      return;
+    }
     let street = RNStreetSystem.Get(game);
     if !RNLivingCity.Get(game).CopsCome(winner, loser, street.CurrentDistrict()) {
       RNLog("ncpd brawl: the cops stay away (paid, safe district, authority or switch off)");
@@ -638,6 +641,10 @@ public class NemesisDirector extends ScriptableSystem {
   }
 
   private func SendPatrol(player: ref<PlayerPuppet>) -> Void {
+    if RNSpawnSpot.SafeHere(this.GetGameInstance(), player) {
+      RNLog("ncpd brawl: V is somewhere safe or up a tower, no patrol");
+      return;
+    }
     let lane: Vector4;
     if !this.RoadNear(this.m_copPos, 60.0, true, lane) {
       RNLog("ncpd brawl: no road out of sight for the patrol");
@@ -1362,6 +1369,9 @@ public class NemesisDirector extends ScriptableSystem {
     let game = this.GetGameInstance();
     let player = GetPlayer(game);
     let core = RealNRAGESystem.Get(game);
+    if !IsDefined(player) || RNSpawnSpot.SafeHere(game, player) {
+      return false;
+    }
     let des = GameInstance.GetDynamicEntitySystem();
     let nav = GameInstance.GetNavigationSystem(game);
     let spot = plan.pos;
@@ -3193,11 +3203,15 @@ public class NemesisDirector extends ScriptableSystem {
     // Log 22:09: a hunt started 26 s after a load while V stood in an apartment, so the zone was probably not set yet
     // (0 = not reported). Hold everything until the game reports a zone, for up to 90 real seconds.
     // The area V is in, logged when it changes: to see which names the game uses for homes and refuges.
+    // The last outdoor height, for the tower check (outdoors only: not in any interior area).
+    if !IsEntityInInteriorArea(player) {
+      core.NoteOutdoorZ(vPos.Z);
+    }
     let place = RNSpawnSpot.Place(this.GetGameInstance());
     if NotEquals(place, this.m_lastPlace) {
       this.m_lastPlace = place;
       RNLog("area: " + place + ", zone " + ToString(RNSpawnSpot.Zone(this.GetGameInstance(), player)) + (RNSpawnSpot.SafePlace(place) ? " (counts as safe)" : "")
-        + ", safe interior " + ToString(RNSpawnSpot.InSafeInterior(this.GetGameInstance(), player)));
+        + ", safe interior " + ToString(RNSpawnSpot.InSafeInterior(this.GetGameInstance(), player)) + ", tower " + ToString(RNSpawnSpot.InTower(this.GetGameInstance(), player)));
     }
     if RNSpawnSpot.Zone(this.GetGameInstance(), player) == 0 && this.RealNow() - this.m_loadAt < 90.0 {
       this.HeldForHuntNow("the game has not reported V's zone since the load yet");
@@ -3208,7 +3222,7 @@ public class NemesisDirector extends ScriptableSystem {
       if !this.m_wasSafe || this.RealNow() - this.m_heldLogAt > 120.0 {
         this.m_heldLogAt = this.RealNow();
         RNLog("safe place: spawns held (zone " + ToString(RNSpawnSpot.Zone(this.GetGameInstance(), player)) + ", area "
-          + RNSpawnSpot.Place(this.GetGameInstance()) + ", safe interior " + ToString(RNSpawnSpot.InSafeInterior(this.GetGameInstance(), player)) + ")");
+          + RNSpawnSpot.Place(this.GetGameInstance()) + ", safe interior " + ToString(RNSpawnSpot.InSafeInterior(this.GetGameInstance(), player)) + ", tower " + ToString(RNSpawnSpot.InTower(this.GetGameInstance(), player)) + ")");
       }
       this.m_wasSafe = true;
       return;
