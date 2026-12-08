@@ -7,6 +7,14 @@ How each system works is in `docs/` (PLAN, PHASE1 to PHASE5, LIVING_CITY).
 **State**: **Working**: seen working in a play test. **Needs testing**: built and checked by the compiler, not yet
 confirmed in game. **Replaced in Build N**: changed later, see that build. **Removed**: taken out.
 
+### Build 33 (2026-12-08): after the test run
+
+| Feature | State |
+| --- | --- |
+| **Hunt now says why it waits**: the developer key logs which hold it skipped (spacing, calm after a scene, a street group) and which it can't skip, and says in a notice why a member can't hunt | Needs testing |
+| **A street group holds a hunt by name**: the log names the group's gang, not the hunter it held back, and the hunt-now target keeps their place in the queue | Needs testing |
+| **Fixer heat lines**: the self-test accepts the 3-line heat pools; the stand-in count is stored before it is read (a redscript quirk) | Needs testing |
+
 ### Build 32 (2026-12-07): the game's own assets do the work
 
 | Feature | State |

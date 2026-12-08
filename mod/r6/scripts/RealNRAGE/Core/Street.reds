@@ -1372,7 +1372,9 @@ public class RNStreetSystem extends ScriptableSystem {
     }
     // Standing in for a fixer V hasn't met, Regina also draws on her stand-in lines ("not my usual crowd").
     let standing = who != home;
-    let m = standing ? ArraySize(RNDialogue.Lines(RNLines.HeatStandIn(to > from, to - 1))) : 0;
+    // Stored first: ArraySize on a call result reads an empty temporary (redscript 0.5.32).
+    let stand = RNDialogue.Lines(RNLines.HeatStandIn(to > from, to - 1));
+    let m = standing ? ArraySize(stand) : 0;
     // Never one of the last 3 lines this fixer sent for the same change, whichever gang it was about.
     let key = RNHeatTextRules.Encode(who, from, to, 0);
     let recent: array<Int32>;
