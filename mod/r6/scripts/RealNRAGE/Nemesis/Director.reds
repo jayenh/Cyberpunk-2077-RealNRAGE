@@ -2949,9 +2949,16 @@ public class NemesisDirector extends ScriptableSystem {
     let now = core.Now();
     // A hunt never starts into a street group (or its rivals): they would fight each other (James 18:58: Tyger Claws
     // came for V and the Maelstrom group nearby attacked them). It waits until V has left that group.
+    // The name logged is the hunter's; the group is named by its gang (test run 00:42 read the hunter as the group).
+    // A hunt-now target keeps his place at the front instead of being pushed back, and the wait is logged once.
     if this.m_hasStreet {
-      due.returnAt = now + 0.1 * RNRules.Hour();
-      RNLog("hunt put off: a street group is about: " + due.Name());
+      let held = "a " + RNRules.FactionName(this.m_streetFaction) + " street group is about (hunts never start into one): hunter " + due.Name() + " waits";
+      if this.HuntNowPending() {
+        this.HuntWhy(held);
+      } else {
+        due.returnAt = now + 0.1 * RNRules.Hour();
+        RNLog("hunt put off: " + held);
+      }
       return true;
     }
     // Someone back from the dead who chose to hunt comes at once: no truce, postponing or warning (James 19:30).
@@ -4556,6 +4563,8 @@ public class NemesisDirector extends ScriptableSystem {
     this.EnsureTicking();
     if this.m_huntRecId != 0 {
       RNNotify(this.GetGameInstance(), best.Nick() + " is next, once the current hunt is over.");
+    } else if this.m_hasStreet {
+      RNNotify(this.GetGameInstance(), best.Nick() + " comes once V is away from the " + RNRules.FactionName(this.m_streetFaction) + " street group.");
     }
     RNLog("hunt now: " + best.Describe() + " is due (hunts start out of combat and on foot)");
   }
