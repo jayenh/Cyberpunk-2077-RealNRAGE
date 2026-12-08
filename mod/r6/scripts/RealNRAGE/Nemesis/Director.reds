@@ -649,7 +649,10 @@ public class NemesisDirector extends ScriptableSystem {
     let t = this.RealNow() - this.m_copSentAt;
     // Officers created a moment ago may not have streamed in yet: "nobody alive" only counts after a grace period
     // (the patrol "left" in the second it was sent, with the car still driving up).
-    let done = (alive == 0 && t > 30.0) || t > 600.0 || (t > 150.0 && (!IsDefined(killerP) || killerP.IsDead())) || (this.m_copArrestAt > 0.0 && this.RealNow() - this.m_copArrestAt > 40.0);
+    // Officers sitting in a moving car may not be found by the entity lookup either: while the patrol car still drives
+    // up (arrival not yet at the unmount stage) nobody counts as gone.
+    let carDriving = IsDefined(this.m_copArr) && this.m_copArr.stage < 2 && IsDefined(GameInstance.FindEntityByID(game, this.m_copArr.car) as VehicleObject);
+    let done = (alive == 0 && t > 30.0 && !carDriving) || t > 600.0 || (t > 150.0 && (!IsDefined(killerP) || killerP.IsDead())) || (this.m_copArrestAt > 0.0 && this.RealNow() - this.m_copArrestAt > 40.0);
     if !done {
       return;
     }
@@ -2281,7 +2284,7 @@ public class NemesisDirector extends ScriptableSystem {
     }
     let a = new RNArrival();
     let rest: array<EntityID>;
-    a.bike = ArraySize(ids) == 1 && (bike || RandRange(0, 100) < 35);
+    a.bike = ArraySize(ids) == 1 && (bike || (!TDBID.IsValid(vehicle) && RandRange(0, 100) < 35));
     let b = new DynamicEntitySpec();
     if TDBID.IsValid(vehicle) {
       b.recordID = vehicle;
@@ -2679,6 +2682,7 @@ public class NemesisDirector extends ScriptableSystem {
       i += 1;
     }
     if seen == 0 && !carThere {
+      RNLog("vehicle: car lost, its riders went with it (" + ToString(ArraySize(a.riders)) + " rider(s) not found)");
       return true;
     }
     // The car is gone (streamed out, destroyed) but riders are left, maybe still in the riding pose (James 15:12, a
