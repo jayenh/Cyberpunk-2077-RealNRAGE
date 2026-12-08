@@ -74,6 +74,10 @@ public class NemesisDirector extends ScriptableSystem {
   // Real time the hunt-now key was pressed, until a hunt starts: the tick's quiet holds are then logged (test row 47).
   private let m_huntNowAt: Float;
   private let m_huntNowSkip: String;
+  // The member the hunt-now key chose: the tick sends him, not the next in line (test run 00:52).
+  private let m_huntNowRecId: Int32;
+  // Dev key rn_dev_clear_street: the street group leaves on the next tick as if V had walked away.
+  private let m_devClearStreet: Bool;
   // Gangs V has left alone for the lay-low wait, as last logged (not saved).
   private let m_quietGangs: array<CName>;
   // Records V has hit this session while they were revealed (heat for the first hit only).
@@ -4455,6 +4459,13 @@ public class NemesisDirector extends ScriptableSystem {
   private func NextDue(core: ref<RealNRAGESystem>) -> ref<NemesisRecord> {
     let now = core.Now();
     let best: ref<NemesisRecord>;
+    // The hunt-now key's own pick comes first while it waits, so its notice and the tick name the same hunter.
+    if this.HuntNowPending() && this.m_huntNowRecId != 0 {
+      let chosen = core.FindRecord(this.m_huntNowRecId);
+      if IsDefined(chosen) && this.IsDue(chosen, now) {
+        return chosen;
+      }
+    }
     // Join or leave the queue.
     for rec in core.Records() {
       if this.IsDue(rec, now) {
@@ -4556,6 +4567,7 @@ public class NemesisDirector extends ScriptableSystem {
     }
     best.returnAt = 0.0;
     this.m_huntNowAt = this.RealNow();
+    this.m_huntNowRecId = best.id;
     this.m_huntNowSkip = "";
     this.m_huntWhy = "";
     this.m_huntCooldownUntil = 0.0;
@@ -4616,6 +4628,18 @@ public class NemesisDirector extends ScriptableSystem {
       RNLog(why);
     }
     return true;
+  }
+
+  // Dev key (RealNRAGE-dev CET mod only): the street group near V leaves now, its named members back to waiting, and
+  // the usual cooldown before the next group starts. For unattended tests where a group stands between V and a hunt.
+  public func DevClearStreet() -> Void {
+    if !this.m_hasStreet {
+      RNLog("street group: dev clear asked, but there is none");
+      return;
+    }
+    this.m_devClearStreet = true;
+    this.EnsureTicking();
+    RNLog("street group: dev clear asked (" + RNRules.FactionName(this.m_streetFaction) + "): it leaves on the next tick");
   }
 
   // Dev key: the angriest waiting nemesis climbs one rank (with new chrome) if a seat above is empty.
@@ -5389,8 +5413,12 @@ public class NemesisDirector extends ScriptableSystem {
     this.TickCivBikes(core, vPos);
     // Log 20:45: a group that stayed 17 minutes held every hunt back. After 8 minutes a calm group (nobody turned on V) leaves too.
     let stale = this.m_hasStreet && !this.m_streetHostile && this.RealNow() - this.m_streetSince > 480.0;
-    if !this.m_hasStreet || (Vector4.Distance(vPos, this.m_streetAt) < RNStreetRules.StreetGroupLeaveDistance() && !stale) {
+    if !this.m_hasStreet || (Vector4.Distance(vPos, this.m_streetAt) < RNStreetRules.StreetGroupLeaveDistance() && !stale && !this.m_devClearStreet) {
       return;
+    }
+    if this.m_devClearStreet {
+      this.m_devClearStreet = false;
+      RNLog("street group: cleared by the dev key");
     }
     let des = GameInstance.GetDynamicEntitySystem();
     this.Life().End(0);

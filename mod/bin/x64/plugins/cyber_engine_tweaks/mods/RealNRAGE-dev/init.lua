@@ -175,6 +175,10 @@ registerHotkey("rn_dev_heat_text", "Dev: the fixer text for a heat stage change 
     local d = director(); if d then d:DevLivingCity(7) end
 end)
 
+registerHotkey("rn_dev_clear_street", "Dev: the street group near V leaves now (named members back to waiting)", function()
+    local d = director(); if d then d:DevClearStreet() end
+end)
+
 registerHotkey("rn_dev_scene", "Dev: an aftermath scene 20 m ahead (killing, arrest, takeover in turn), with its props", function()
     local d = director(); if d then d:DevLivingCity(4) end
 end)
