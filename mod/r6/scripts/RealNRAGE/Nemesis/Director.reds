@@ -1284,7 +1284,10 @@ public class NemesisDirector extends ScriptableSystem {
   // 8 seconds, backup is on the way: gangers of the gang arrive 45 to 90 seconds later, out of sight, and go for V.
   // One call per fight, and a gang can call again only after 10 game minutes. Not while a story or side quest is tracked.
   private let m_callDone: Bool;
+  // A fair warning that went out and whose hunt has not started yet (one at a time; play log 2026-12-08 20:43: two due
+  // hunters took turns overwriting a single slot and texted V every 10 s for 3 minutes). Real time it was sent.
   private let m_fairRecId: Int32;
+  private let m_fairAt: Float;
   private let m_callIds: array<EntityID>;
   private let m_callAt: Float;
   private let m_callGang: CName;
@@ -3558,9 +3561,17 @@ public class NemesisDirector extends ScriptableSystem {
       return;
     }
     this.NoteQuietGangs();
+    // A hunter who already sent V a fair warning comes next and nobody else is picked or warns in the meantime: the
+    // squad follows once the 2 game minutes are up and every check above passes, with no second text (James
+    // 2026-12-08: the warning texts repeated while the hunt could not start).
+    let fair = this.FairPending(core);
+    if IsDefined(fair) && fair.returnAt > core.Now() {
+      this.HuntWhy("fair warning sent by " + fair.Name() + ", the squad follows when the 2 game minutes are up");
+      return;
+    }
     // One hunt at a time with a cooldown, then a random moment in the next window (James 17:06, 2026-12-06).
-    let windowOpen = this.HuntWindowOpen(core);
-    let due = windowOpen ? this.NextDue(core) : null;
+    let windowOpen = IsDefined(fair) || this.HuntWindowOpen(core);
+    let due = IsDefined(fair) ? fair : (windowOpen ? this.NextDue(core) : null);
     if windowOpen && !IsDefined(due) {
       this.HuntWhy(this.NobodyDueWhy(core));
     }
@@ -3570,7 +3581,9 @@ public class NemesisDirector extends ScriptableSystem {
         return;
       }
       this.m_huntNowAt = 0.0;
-      this.StartHunt(core, player, due);
+      if this.StartHunt(core, player, due) && this.m_fairRecId == due.id {
+        this.m_fairRecId = 0;
+      }
       return;
     }
     // A pending hunt-now has skipped the event spacing: it must not let a street group through as well.
@@ -3592,7 +3605,7 @@ public class NemesisDirector extends ScriptableSystem {
     // A hunt-now target keeps his place at the front instead of being pushed back, and the wait is logged once.
     if this.m_hasStreet {
       let held = "a " + RNRules.FactionName(this.m_streetFaction) + " street group is about (hunts never start into one): hunter " + due.Name() + " waits";
-      if this.HuntNowPending() {
+      if this.HuntNowPending() || this.m_fairRecId == due.id {
         this.HuntWhy(held);
       } else {
         due.returnAt = now + 0.1 * RNRules.Hour();
@@ -3612,7 +3625,14 @@ public class NemesisDirector extends ScriptableSystem {
     if street.HasTruce(due.gang) {
       due.returnAt = street.TruceEnds(due.gang) + 0.5 * RNRules.Hour();
       RNLog("hunt held back by the truce with the " + RNRules.FactionName(due.gang) + ": " + due.Name());
+      if this.m_fairRecId == due.id {
+        this.CancelFair(due.Name() + "'s fair warning is called off: the truce came first");
+      }
       return true;
+    }
+    // Warned already: the decision to come is made, so no second roll, debt or warning (all ran before the text).
+    if this.m_fairRecId == due.id {
+      return false;
     }
     if this.m_warnedRecId == due.id {
       this.m_warnedRecId = 0;
@@ -3633,17 +3653,22 @@ public class NemesisDirector extends ScriptableSystem {
     }
     // Living City (LC1c, fair warning): a hunt led by rank 3 or higher is announced by a text at least 2 game minutes
     // before the squad turns up, so the boss always speaks first.
+    // Sent only once nothing stands in the way: every hold of the tick has passed by now (story gate, safe place,
+    // busy, combat, vehicle, spacing, street group, truce, the postpone roll), and there must be a navmesh spot behind
+    // V right now (play log 20:18: both texts went out, then "no spot on the navmesh behind V").
     let lcFair = RNLivingCity.Get(this.GetGameInstance());
     if due.rank >= 3 && IsDefined(lcFair) && lcFair.On(RNLC.Backup()) {
-      if this.m_fairRecId == due.id {
-        this.m_fairRecId = 0;
-      } else {
-        this.m_fairRecId = due.id;
-        due.returnAt = now + 120.0;
-        street.Send(RNTextKind.Taunt(), due.id, 0, due.gang);
-        RNLog("hunt: fair warning sent by " + due.Name() + ", the squad follows in 2 game minutes");
+      let probe: Vector4;
+      if !this.FindSpot(GetPlayer(this.GetGameInstance()), probe) {
+        this.HuntWhy("no spot on the navmesh behind V for " + due.Name() + "'s squad (no warning sent yet)");
         return true;
       }
+      this.m_fairRecId = due.id;
+      this.m_fairAt = this.RealNow();
+      due.returnAt = now + 120.0;
+      street.Send(RNTextKind.Taunt(), due.id, 0, due.gang);
+      RNLog("hunt: fair warning sent by " + due.Name() + ", the squad follows in 2 game minutes");
+      return true;
     }
     // Under a contract, people V knows are too scared to warn V.
     let informant = street.HasContract(due.gang) ? null : street.AnyInformant();
@@ -5311,11 +5336,44 @@ public class NemesisDirector extends ScriptableSystem {
     return "";
   }
 
-  // While a hunt-now is waiting for the tick, a hold the tick normally keeps quiet goes in the log (once per reason).
+  // While a hunt-now or a warned hunter is waiting for the tick, a hold the tick normally keeps quiet goes in the log
+  // (once per reason).
   private func HeldForHuntNow(why: String) -> Void {
-    if this.HuntNowPending() {
+    if this.HuntNowPending() || this.m_fairRecId != 0 {
       this.HuntWhy(why);
     }
+  }
+
+  // The hunter whose fair warning is out and whose hunt has not started yet, or null. Called off quietly (log only, no
+  // text) if they can no longer come, or if the hunt could not start for RealNRAGE.Hunts.FairWarningHoldMinutes real
+  // minutes after the text (V went on a long quest or stayed somewhere safe): the vague "see you soon" then simply
+  // never happened, and a later hunt may warn again. Until then the hunt comes as soon as every hold clears.
+  private func FairPending(core: ref<RealNRAGESystem>) -> ref<NemesisRecord> {
+    if this.m_fairRecId == 0 {
+      return null;
+    }
+    let rec = core.FindRecord(this.m_fairRecId);
+    if !IsDefined(rec) || !rec.alive || rec.state != RNState.Waiting() || rec.Pending() || ArrayContains(this.m_streetRecIds, rec.id) || !this.MayHunt(rec) {
+      this.CancelFair("fair warning called off: " + (IsDefined(rec) ? rec.Name() : "the hunter") + " can no longer come");
+      return null;
+    }
+    if RNStreetSystem.Get(this.GetGameInstance()).HuntsQuiet(rec.gang) {
+      this.CancelFair(rec.Name() + "'s fair warning called off: the " + RNRules.FactionName(rec.gang) + " have gone quiet");
+      return null;
+    }
+    let hold = RNData.Float("Hunts.FairWarningHoldMinutes", 10.0) * 60.0;
+    if this.RealNow() - this.m_fairAt > hold {
+      this.CancelFair(rec.Name() + "'s fair warning lapsed: the hunt could not start within " + FloatToStringPrec(hold / 60.0, 0) + " real minutes (last hold: "
+        + (NotEquals(this.m_huntWhy, "") ? this.m_huntWhy : "none logged") + ")");
+      return null;
+    }
+    return rec;
+  }
+
+  private func CancelFair(why: String) -> Void {
+    this.m_fairRecId = 0;
+    this.m_fairAt = 0.0;
+    RNLog("hunt: " + why);
   }
 
   // A hunt-now key press waits for the tick for 2 real minutes at most, so a forgotten one never changes play.
@@ -5330,6 +5388,9 @@ public class NemesisDirector extends ScriptableSystem {
   // hold is skipped; logged once per hold. Normal play never gets here with a hunt-now pending.
   private func HuntNowBypass(hold: String) -> Bool {
     if !this.HuntNowPending() {
+      if this.m_fairRecId != 0 {
+        this.HuntWhy(hold + " (a warned hunter waits)");
+      }
       return false;
     }
     let why = "hunt now: skipping " + hold;
@@ -5363,11 +5424,12 @@ public class NemesisDirector extends ScriptableSystem {
     }
   }
 
-  private func StartHunt(core: ref<RealNRAGESystem>, player: ref<PlayerPuppet>, rec: ref<NemesisRecord>) -> Void {
+  // True if the hunt started.
+  private func StartHunt(core: ref<RealNRAGESystem>, player: ref<PlayerPuppet>, rec: ref<NemesisRecord>) -> Bool {
     let spot: Vector4;
     if !this.FindSpot(player, spot) {
-      RNLog("hunt: no spot on the navmesh behind V, will try again");
-      return;
+      this.HuntWhy("no spot on the navmesh behind V for " + rec.Name() + (this.m_fairRecId == rec.id ? " (warned already: no second text)" : ""));
+      return false;
     }
     RNLog("hunt: V's area is " + RNSpawnSpot.Place(this.GetGameInstance()) + ", zone is " + ToString(RNSpawnSpot.Zone(this.GetGameInstance(), player)) + " (2 = safe)");
     this.m_huntCooldownUntil = core.Now() + Cast<Float>(core.HuntMinutes()) * RNRules.Hour() / 60.0;
@@ -5415,6 +5477,7 @@ public class NemesisDirector extends ScriptableSystem {
       ? rec.Known() + " is alive: \"" + NemesisDirector.ReturnLine(rec) + "\""
       : RNRules.Title(rec.gang, rec.rank) + " " + rec.Known() + " is hunting you.";
     RNNotify(this.GetGameInstance(), line);
+    return true;
   }
 
   // Spawns him and his backup at spot. hunting: he comes for V; else he waits there as a tracked lead.

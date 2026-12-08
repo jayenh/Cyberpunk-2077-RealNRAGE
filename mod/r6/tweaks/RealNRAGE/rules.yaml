@@ -134,6 +134,10 @@ RealNRAGE.Heat.FixerTextGapMinutes: 60.0
 # The same member does not hunt again for this many game minutes after their last hunt began (at normal; half at
 # frequent, double at infrequent).
 RealNRAGE.Hunts.MemberGapGameMinutes: 60
+# A fair warning text (rank 3+ hunters) goes out only when the hunt can start. If something still holds the hunt
+# afterwards (V goes into a quest, a safe place, a car), the hunt waits with no second text, for at most this many
+# real minutes; then the warning is quietly dropped and a later hunt may warn again.
+RealNRAGE.Hunts.FairWarningHoldMinutes: 10.0
 
 # 1 = after a talk with a vendor the talk choices come back at once; 0 = V walks off and back (safer: a crash was seen
 # opening a vendor's inventory right after buying info).
