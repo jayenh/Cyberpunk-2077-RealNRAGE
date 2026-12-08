@@ -391,6 +391,7 @@ public class RNWorldPage extends IScriptable {
       case RNEventKind.Brawl(): return "BRAWL";
       case RNEventKind.Wake(): return "WAKE";
       case RNEventKind.Raid(): return "RAID";
+      case RNEventKind.CopsBreakUp(): return "PATROL";
       case RNEventKind.Crackdown(): return "CRACKDOWN";
       case RNEventKind.TipOff(): return "TIP-OFF";
       case RNEventKind.PrivateContract(): return "PRIVATE JOB";
@@ -445,6 +446,7 @@ public class RNWorldPage extends IScriptable {
       case RNEventKind.Brawl(): return RNUi.Rgb(255, 160, 70);
       case RNEventKind.Wake(): return RNUi.Grey();
       case RNEventKind.Raid(): return RNUi.Rgb(70, 160, 255);
+      case RNEventKind.CopsBreakUp(): return RNUi.Rgb(70, 160, 255);
       case RNEventKind.Crackdown(): return RNUi.Rgb(70, 160, 255);
       case RNEventKind.TipOff(): return RNUi.Rgb(70, 160, 255);
       case RNEventKind.PrivateContract(): return RNUi.Rgb(255, 220, 90);
@@ -483,6 +485,8 @@ public class RNWorldPage extends IScriptable {
           : "The " + RNRules.FactionName(e.gang) + " mourned " + (IsDefined(a) ? a.Name() : "one of their own") + " together.";
       case RNEventKind.Raid():
         return "NCPD raided a " + RNRules.FactionName(e.gang) + " hideout" + RNWorldPage.HideoutIn(e.detail) + (IsDefined(a) ? " and took " + a.Name() + " in." : ".");
+      case RNEventKind.CopsBreakUp():
+        return "NCPD turned up at the " + RNRules.FactionName(e.gang) + " and " + RNRules.FactionName(e.other) + " brawl V saw" + (e.detail == 2 ? " and arrested the killer." : (e.detail == 1 ? " and went in against the survivors." : "."));
       case RNEventKind.Crackdown():
         return e.detail == 1
           ? "Corp security left the " + RNRules.FactionName(e.other) + " streets, for now."

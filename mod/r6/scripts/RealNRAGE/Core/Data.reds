@@ -73,6 +73,14 @@ public abstract class RNData {
 
   // The faction's war band: an attitude group made by relations.yaml (a child of the game's own gang group). The name is
   // empty if the group does not exist (no TweakXL, or a faction without a game group).
+  public static func CopBand() -> CName {
+    let rec = TweakDBInterface.GetAttitudeGroupRecord(t"Attitudes.RN_Cops");
+    if !IsDefined(rec) {
+      return n"";
+    }
+    return rec.Name();
+  }
+
   public static func WarBand(gang: CName) -> CName {
     let rec = TweakDBInterface.GetAttitudeGroupRecord(TDBID.Create("Attitudes.RN_War_" + NameToString(gang)));
     if !IsDefined(rec) {

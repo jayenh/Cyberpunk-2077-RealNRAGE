@@ -23,6 +23,20 @@ public class RNArrival extends IScriptable {
   public let bumps: array<Float>;
   // The rider's record (civilian bikes: one that can't mount is not used again).
   public let riderRec: TweakDBID;
+  // After a fight (gang traffic): since when every rider outside the car has been out of combat, and when they were
+  // told to get back in (0 = not).
+  public let calmAt: Float;
+  public let regroupAt: Float;
+  // Arrivals that stop near their target (hunters, clashes, patrols): pulling over to the kerb before the riders get out.
+  public let parking: Bool;
+  public let parkAt: Float;
+  public let lastLogAt: Float;
+  public let stillAt: Float;
+  public let reissued: Bool;
+  public let parkPos: Vector4;
+  // Street-clash cars drive to the road point nearest the group (dest) and the riders then walk on to walkTo, the group.
+  public let hasWalk: Bool;
+  public let walkTo: Vector4;
 }
 
 // Civilian bikes in the game's traffic (James 22:09): the game's own traffic mix can't be edited (it lives in world

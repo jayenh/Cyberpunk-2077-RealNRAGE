@@ -7,6 +7,25 @@ How each system works is in `docs/` (PLAN, PHASE1 to PHASE5, LIVING_CITY).
 **State**: **Working**: seen working in a play test. **Needs testing**: built and checked by the compiler, not yet
 confirmed in game. **Replaced in Build N**: changed later, see that build. **Removed**: taken out.
 
+### Build 34 (2026-12-08): the street after the fight
+
+| Feature | State |
+| --- | --- |
+| **Gang traffic leaves only when V is 220 m+ away**: from the car and from every rider; the 8-minute timer is gone | Needs testing |
+| **Survivors get back in the car after a fight** (8 s out of combat), and the car rejoins traffic; a wrecked car or dead driver sends them off, removed out of sight | Needs testing |
+| **Parked street cars sit at the road's edge, along the lane**, never across it or on the pavement; no car at a junction or where there is no pavement | Needs testing |
+| **No spawns up a tower**: when V is in an interior area far above the last outdoor spot (a megablock reached by elevator), every spawn path is held like in a safe place: street groups, hunts, camps, traffic, backup, scenes, wakes and NCPD patrols; hunters already out give up after 6 s; hideouts are never learned or used up a tower either (8 m or more above the nearest traffic lane) | Needs testing |
+| **Gang-liveried traffic cars are switched to a plain look of the same model**: the game picks a car's look at random from its model's list, so the mod remembers plain looks it sees and swaps a gang look for one of them; a model with none seen yet is left, and the log's "livery check" lines say which | Working (runner test 2026-12-08: 98 plain, 0 gang-looking; the look in play still needs testing) |
+| **Cars have a seat for every rider**: hunt, backup and clash cars are picked with enough seats (the data package's seat set); a crew too big for any car comes in two cars (below); the log names the car and its seats | Working (runner test 2026-12-08: no rider is ever left standing) |
+| **A lost car releases its riders**: if a gang or civilian car vanishes with riders left, civilians are removed, gang riders walk off the road and go once out of V's sight; the log says whether they were released or went with the car | Working (runner test 2026-12-08) |
+| **Vehicles appear at least 80 m from V**: traffic, clash, hunt and patrol cars (rules.yaml `Spawn.CarMinDistanceFromV`), and arrivals pull over to the kerb before the riders get out, so the empty car no longer blocks the lane; hidden road points prefer 80 to 105 m, because cars started 105+ m out stalled in the test | Working (runner test 2026-12-08: every vehicle spawn 80 m+ and out of sight or behind V; how it looks in play still needs testing) |
+| **Street-clash cars drive up to the group**: they spawn out of sight (80 m+ from V), drive to the road point nearest the group without leaving the road, pull over, the riders get out and walk to within 8 m of the group and fight (a brawl V sees then runs the NCPD checks) | Needs testing |
+| **NCPD sometimes turns up at a brawl V sees**: a small chance (6%), only where neither gang pays NCPD and outside the districts they ignore; a patrol car arrives out of sight about 20 s later. Usually a shootout with the surviving killer, now and then (30%) an arrest: the killer kneels with hands up, then the officers drive off. WORLD feed line PATROL; follows Living City "NCPD and gangs"; the log names which rule kept the cops away | Working (runner test 2026-12-08: patrol 111 m out and unseen, arrest with the kneel; the shootout and the pose in play still need testing) |
+| **Crews bigger than a car's seats come in two cars**: the biggest car takes the first riders and a second car of the same model follows 18 m further back on the same road, both 80 m+ out of sight; nobody is left standing in the street | Working (runner test 2026-12-08: 4 riders in 2 + 2, both cars unseen) |
+| **Hunt and patrol cars drive to the nearest traffic lane point** to the target (not to V), get their drive command once more if stalled 95 m+ out, and a car standing still 12 s lets its riders out to walk the rest, so no car idles in the road | Working (runner test 2026-12-08: a natural hunt car arrived 12 s after spawn; routes in real streets still need testing) |
+| **The NCPD patrol stays until its officers have streamed in** and while its car is still driving up; it waits 4 minutes for the killer | Working (runner test 2026-12-08) |
+| **Hunt now skips a gang with a truce** (developer key) | Working (runner test 2026-12-08) |
+
 ### Build 33 (2026-12-08): after the test run
 
 | Feature | State |

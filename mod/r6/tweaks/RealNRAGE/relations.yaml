@@ -133,6 +133,60 @@ Attitudes.RN_WarPair_TygerClaws_Valentinos:
   group2: Attitudes.RN_War_Valentinos
   value: Hostile
 
+Attitudes.RN_Cops:
+  $type: AttitudeGroup
+  name: rn_cops
+  isState: false
+  parent: Attitudes.Group_Police
+
+Attitudes.RN_CopsPair_TygerClaws:
+  $type: Attitude
+  group1: Attitudes.RN_Cops
+  group2: Attitudes.RN_War_TygerClaws
+  value: Hostile
+
+Attitudes.RN_CopsPair_Maelstrom:
+  $type: Attitude
+  group1: Attitudes.RN_Cops
+  group2: Attitudes.RN_War_Maelstrom
+  value: Hostile
+
+Attitudes.RN_CopsPair_Valentinos:
+  $type: Attitude
+  group1: Attitudes.RN_Cops
+  group2: Attitudes.RN_War_Valentinos
+  value: Hostile
+
+Attitudes.RN_CopsPair_SixthStreet:
+  $type: Attitude
+  group1: Attitudes.RN_Cops
+  group2: Attitudes.RN_War_SixthStreet
+  value: Hostile
+
+Attitudes.RN_CopsPair_Animals:
+  $type: Attitude
+  group1: Attitudes.RN_Cops
+  group2: Attitudes.RN_War_Animals
+  value: Hostile
+
+Attitudes.RN_CopsPair_VoodooBoys:
+  $type: Attitude
+  group1: Attitudes.RN_Cops
+  group2: Attitudes.RN_War_VoodooBoys
+  value: Hostile
+
+Attitudes.RN_CopsPair_Scavengers:
+  $type: Attitude
+  group1: Attitudes.RN_Cops
+  group2: Attitudes.RN_War_Scavengers
+  value: Hostile
+
+Attitudes.RN_CopsPair_Wraiths:
+  $type: Attitude
+  group1: Attitudes.RN_Cops
+  group2: Attitudes.RN_War_Wraiths
+  value: Hostile
+
 Attitudes.RN_Tolerance_Police_TygerClaws:
   $type: Attitude
   group1: Attitudes.Group_Police

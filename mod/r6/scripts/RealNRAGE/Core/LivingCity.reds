@@ -481,6 +481,31 @@ public class RNLivingCity extends ScriptableSystem {
     return RNNcpd.IsPaid(gang, (h + 37 * idx) % 100);
   }
 
+  // NCPD at a street brawl: not where either gang pays them, in the districts they ignore, or when an authority is involved.
+  public func CopsCome(winner: CName, loser: CName, district: TweakDBID) -> Bool {
+    return Equals(this.CopsStayWhy(winner, loser, district), "");
+  }
+
+  // Empty when the cops may come; else which rule keeps them away (for the log).
+  public func CopsStayWhy(winner: CName, loser: CName, district: TweakDBID) -> String {
+    if !this.On(RNLC.NcpdGangs()) {
+      return "the NCPD feature is off";
+    }
+    if RNNcpd.Authority(winner) || RNNcpd.Authority(loser) {
+      return "an authority gang is in it (" + NameToString(winner) + " / " + NameToString(loser) + ")";
+    }
+    if RNNcpd.SafeDistrict(RNStreetSystem.DistrictName(district)) {
+      return "safe district " + RNStreetSystem.DistrictName(district);
+    }
+    if this.Paid(winner, district) {
+      return "the " + NameToString(winner) + " have paid the NCPD here";
+    }
+    if this.Paid(loser, district) {
+      return "the " + NameToString(loser) + " have paid the NCPD here";
+    }
+    return "";
+  }
+
   public func RaidableNow(h: ref<RNHideout>) -> Bool {
     if !this.On(RNLC.NcpdGangs()) || Equals(h.gang, n"") || RNNcpd.Authority(h.gang) {
       return false;
@@ -958,7 +983,7 @@ public class RNLivingCity extends ScriptableSystem {
     while i < ArraySize(this.m_wakeGang) {
       if now - this.m_wakeDue[i] > 24.0 * RNRules.Hour() {
         this.DropWake(i);
-      } else if now >= this.m_wakeDue[i] && !this.StoryBusy() && !RNInMenu(game) {
+      } else if now >= this.m_wakeDue[i] && !this.StoryBusy() && !RNInMenu(game) && !RNSpawnSpot.SafeHere(game, player) {
         if this.BuildWake(core, player, i) {
           this.DropWake(i);
           return;
@@ -1852,6 +1877,11 @@ public abstract class RNContract {
 // LC4a rules.
 public abstract class RNNcpd {
   public static func RaidPercent() -> Int32 { return RNData.Int("LC.RaidPercent", 4); }
+  public static func CopBrawlPercent() -> Int32 { return RNData.Int("LC.CopBrawlPercent", 6); }
+  // Of the patrols that do come, how many arrest the killer (he kneels, hands up) rather than shoot it out.
+  public static func CopArrestPercent() -> Int32 { return RNData.Int("LC.CopArrestPercent", 30); }
+  public static func CopBrawlCooldownHours() -> Float { return RNData.Float("LC.CopBrawlCooldownHours", 3.0); }
+  public static func CopBrawlDelay() -> Float { return RNData.Float("LC.CopBrawlDelaySeconds", 20.0); }
   public static func TipHours() -> Float { return 6.0; }
   public static func TipCost() -> Int32 { return 4000; }
   public static func MaxTips() -> Int32 { return 4; }

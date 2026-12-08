@@ -23,7 +23,36 @@ public abstract class RNSpawnSpot {
     if IsDefined(bb) && bb.GetInt(GetAllBlackboardDefs().PlayerStateMachine.Zones) == EnumInt(gamePSMZones.Safe) {
       return true;
     }
-    return RNSpawnSpot.SafePlace(RNSpawnSpot.Place(game)) || RNSpawnSpot.InSafeInterior(game, player);
+    return RNSpawnSpot.SafePlace(RNSpawnSpot.Place(game)) || RNSpawnSpot.InSafeInterior(game, player) || RNSpawnSpot.InTower(game, player);
+  }
+
+  // V is inside a tower (a megablock reached by elevator, an office block): in the game's interior area AND far above
+  // the last place V stood outdoors (James 13:27: Maelstrom spawned in the Megabuilding H10 gym). Covered walkways and
+  // ground-floor shops are interiors too but not high, so they do not count (the dropped indoors check did). When no
+  // outdoor spot is known yet (a load inside the tower) the nearest road's height stands in for it.
+  public static func TowerHeight() -> Float { return 8.0; }
+  // A vehicle the mod puts on a road appears at least this far from V, in view or not (James 13:59: a Maelstrom car
+  // appeared close when V looked away).
+  public static func CarSpawnDistance() -> Float { return Cast<Float>(Max(40, RNData.Int("Spawn.CarMinDistanceFromV", 80))); }
+  public static func InTower(game: GameInstance, player: ref<PlayerPuppet>) -> Bool {
+    if !IsEntityInInteriorArea(player) {
+      return false;
+    }
+    let pos = player.GetWorldPosition();
+    let z = pos.Z;
+    let core = RealNRAGESystem.Get(game);
+    if IsDefined(core) && core.HaveOutdoorZ() {
+      return z - core.OutdoorZ() >= RNSpawnSpot.TowerHeight();
+    }
+    let sys = GameInstance.GetPreventionSpawnSystem(game);
+    if IsDefined(sys) {
+      let road: NearestRoadFromPlayerInfo;
+      sys.GetNearestRoadFromPlayerInfo(road);
+      if !Vector4.IsXYZZero(road.point) {
+        return z - road.point.Z >= RNSpawnSpot.TowerHeight();
+      }
+    }
+    return false;
   }
 
   // The game's own "safe interior area": the check its crowd AI uses to leave NPCs alone indoors (apartments, bars and

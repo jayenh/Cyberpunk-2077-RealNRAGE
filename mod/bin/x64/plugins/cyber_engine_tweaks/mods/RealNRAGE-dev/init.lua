@@ -187,6 +187,9 @@ registerHotkey("rn_dev_surrender", "Dev: everyone in the street group gives up (
     local d = director(); if d then d:DevLivingCity(6) end
 end)
 
+registerHotkey("rn_dev_cops", "Dev: an NCPD patrol drives to V's spot (as after a brawl)", function()
+    local d = director(); if d then d:DevCops() end
+end)
 registerHotkey("rn_dev_street", "Dev: a street group of a local faction turns up near V now", function()
     local d = director(); if d then d:DevStreet() end
 end)

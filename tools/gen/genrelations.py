@@ -32,6 +32,15 @@ for a, rs in RIVALS.items():
 for a, b in sorted(pairs):
     out += [f"Attitudes.RN_WarPair_{a}_{b}:", "  $type: Attitude", f"  group1: Attitudes.RN_War_{a}",
             f"  group2: Attitudes.RN_War_{b}", "  value: Hostile", ""]
+# NCPD at a street brawl (Director.reds, NcpdBrawl): officers are moved into RN_Cops, a child of the police group (it keeps
+# every relation the police have), hostile to the war bands of the gangs that are not the authorities themselves.
+out += ["Attitudes.RN_Cops:", "  $type: AttitudeGroup", "  name: rn_cops", "  isState: false",
+        "  parent: Attitudes.Group_Police", ""]
+for f in GROUPS:
+    if f in ("Militech", "Arasaka"):
+        continue
+    out += [f"Attitudes.RN_CopsPair_{f}:", "  $type: Attitude", "  group1: Attitudes.RN_Cops",
+            f"  group2: Attitudes.RN_War_{f}", "  value: Hostile", ""]
 for f in GROUPS:
     for p in ("Police", "PoliceHostile"):
         out += [f"Attitudes.RN_Tolerance_{p}_{f}:", "  $type: Attitude", f"  group1: Attitudes.Group_{p}",
