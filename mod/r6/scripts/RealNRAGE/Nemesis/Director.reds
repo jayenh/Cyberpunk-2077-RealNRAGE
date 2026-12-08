@@ -5321,6 +5321,60 @@ public class NemesisDirector extends ScriptableSystem {
   // Phase 5 (experimental, Settings > Gang vehicles, off by default): now and then the group has a car parked at the
   // kerb. The road comes from RoadNear (the game's traffic lanes); the car only goes where that road point
   // is within 35 m of the group, out of V's sight, and leaves with the group. Records checked to exist in 2.5's tweakdb.
+  // Where a parked street car goes (James 13:04, 2026-12-08: it sat across the lane, pointing at the group). From a lane
+  // point: the lane's direction is the axis along which the road continues 7 m and 14 m both ways (lane probes, as
+  // RNSpawnSpot.OnRoad); the kerb is where the road ends going sideways toward the group; the car goes just past
+  // it, along the lane. False (no car) when no clear axis (a junction) or no pavement within 12 m.
+  private func KerbPose(lane: Vector4, toward: Vector4, out park: Vector4, out along: Vector4) -> Bool {
+    let game = this.GetGameInstance();
+    let k = 0;
+    let found = false;
+    let c = 1.0;
+    let s = 0.0;
+    while k < 12 && !found {
+      let ang = Deg2Rad(Cast<Float>(k) * 15.0);
+      c = CosF(ang);
+      s = SinF(ang);
+      let ok = true;
+      let steps = [7.0, 14.0, -7.0, -14.0];
+      for d in steps {
+        if !RNSpawnSpot.OnRoad(game, new Vector4(lane.X + d * c, lane.Y + d * s, lane.Z, 1.0)) {
+          ok = false;
+        }
+      }
+      found = ok;
+      k += 1;
+    }
+    if !found {
+      return false;
+    }
+    let nx = -s;
+    let ny = c;
+    let side = 1.0;
+    if (toward.X - lane.X) * nx + (toward.Y - lane.Y) * ny < 0.0 {
+      side = -1.0;
+    }
+    let d = 1.5;
+    while d <= 12.0 {
+      let q = new Vector4(lane.X + side * nx * d, lane.Y + side * ny * d, lane.Z, 1.0);
+      if !RNSpawnSpot.OnRoad(game, q) {
+        let off = d + 1.8;
+        park = new Vector4(lane.X + side * nx * off, lane.Y + side * ny * off, lane.Z, 1.0);
+        if RNSpawnSpot.OnRoad(game, park) {
+          return false;
+        }
+        along = new Vector4(c, s, 0.0, 0.0);
+        if RandRange(0, 2) == 0 {
+          along = new Vector4(-c, -s, 0.0, 0.0);
+        }
+        RNLog("street car: kerb " + FloatToStringPrec(off, 1) + " m from the lane, parked along it");
+        return true;
+      }
+      d += 1.0;
+    }
+    return false;
+  }
+
   private func SpawnParkedCar(core: ref<RealNRAGESystem>, spot: Vector4, player: ref<PlayerPuppet>) -> Void {
     if !core.VehiclesOn() || RandRange(0, 100) >= RNStreetRules.CarPercent() {
       return;
@@ -5341,8 +5395,14 @@ public class NemesisDirector extends ScriptableSystem {
     let cars = RNData.Cars(this.m_streetFaction);
     let b = new DynamicEntitySpec();
     b.recordID = cars[RandRange(0, ArraySize(cars))];
-    b.position = new Vector4(road.point.X, road.point.Y, road.point.Z + 0.5, 1.0);
-    b.orientation = Quaternion.BuildFromDirectionVector(Vector4.Normalize(spot - road.point), new Vector4(0.0, 0.0, 1.0, 0.0));
+    let park: Vector4;
+    let along: Vector4;
+    if !this.KerbPose(road.point, spot, park, along) {
+      RNLog("street car: no kerb to park at (lane direction or pavement not found), no car");
+      return;
+    }
+    b.position = new Vector4(park.X, park.Y, park.Z + 0.5, 1.0);
+    b.orientation = Quaternion.BuildFromDirectionVector(along, new Vector4(0.0, 0.0, 1.0, 0.0));
     b.persistState = false;
     b.persistSpawn = false;
     b.tags = [n"RealNRAGE", n"RealNRAGE.Car"];
