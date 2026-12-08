@@ -246,6 +246,54 @@ public class NemesisDirector extends ScriptableSystem {
       let affil = IsDefined(vrec) && IsDefined(vrec.Affiliation()) ? NameToString(vrec.Affiliation().EnumName()) : "?";
       RNLog("traffic census: " + TDBID.ToStringDEBUG(id) + " affiliation " + affil + (v.IsPlayerVehicle() ? " (V's)" : ""));
     }
+    this.CleanLivery(v, id);
+  }
+
+  // Catch-all for liveried cars the record tweak missed (James 13:52: a red Mizutani Shion with the Tyger tiger on the
+  // door, driven by a civilian, after the record fix). Every vehicle the game spawns whose record name or current
+  // appearance carries a gang word is looked at once per record: if it has a plain twin the car is switched to the
+  // twin's appearance (ScheduleAppearanceChange), and the log says what it found, so one run shows whether the record
+  // flats or the appearance carried the decal. Not for the mod's own vehicles (managed, so never here) or V's.
+  private let m_livCheck: array<TweakDBID>;
+  private func CleanLivery(v: ref<VehicleObject>, id: TweakDBID) -> Void {
+    if v.IsPlayerVehicle() || TweakDBInterface.GetInt(t"RealNRAGE.Traffic.CleanGangLivery", 1) == 0 {
+      return;
+    }
+    let name = TDBID.ToStringDEBUG(id);
+    if StrBeginsWith(name, "RealNRAGE.") {
+      return;
+    }
+    let appearance = NameToString(v.GetCurrentAppearanceName());
+    let at: Int32;
+    let nameWord = RNTrafficRules.GangToken(name, at);
+    let appWord = RNTrafficRules.GangToken(appearance, at);
+    if Equals(nameWord, "") && Equals(appWord, "") {
+      return;
+    }
+    let plain = RNTrafficRules.PlainName(name);
+    let plainApp = n"";
+    if NotEquals(plain, "") && IsDefined(TweakDBInterface.GetVehicleRecord(TDBID.Create(plain))) {
+      plainApp = TweakDBInterface.GetCName(TDBID.Create(plain + ".appearanceName"), n"");
+    }
+    let first = !ArrayContains(this.m_livCheck, id);
+    if first && ArraySize(this.m_livCheck) < 80 {
+      ArrayPush(this.m_livCheck, id);
+      // Other record fields that could carry a livery, for both records, so a repeat shows which one it is.
+      let rec = TweakDBInterface.GetVehicleRecord(id);
+      let prec = TweakDBInterface.GetVehicleRecord(TDBID.Create(plain));
+      let extra = "";
+      if IsDefined(rec) {
+        extra += " [record: customizable " + NameToString(rec.CustomizableAppearance()) + ", package " + (IsDefined(rec.VehDataPackage()) ? TDBID.ToStringDEBUG(rec.VehDataPackage().GetID()) : "-") + "]";
+      }
+      if IsDefined(prec) {
+        extra += " [plain: customizable " + NameToString(prec.CustomizableAppearance()) + ", package " + (IsDefined(prec.VehDataPackage()) ? TDBID.ToStringDEBUG(prec.VehDataPackage().GetID()) : "-") + "]";
+      }
+      RNLog("livery check: " + name + " appearance " + appearance + "; plain " + plain + " appearance " + NameToString(plainApp) + extra
+        + (Equals(NameToString(plainApp), "") ? " (no twin: left)" : (Equals(NameToString(plainApp), appearance) ? " (already the same)" : " (switching)")));
+    }
+    if NotEquals(NameToString(plainApp), "") && NotEquals(NameToString(plainApp), appearance) {
+      v.ScheduleAppearanceChange(plainApp);
+    }
   }
 
   // Every NPC the game spawns: a ganger of a faction gets tougher with its heat stage (RNStreetRules), once.
