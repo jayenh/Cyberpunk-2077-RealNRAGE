@@ -92,6 +92,7 @@ RealNRAGE.Hunts.PoolPerGang: 2
 RealNRAGE.Camp.SpawnDistance: 150.0
 RealNRAGE.Camp.InViewMinDistance: 100.0
 RealNRAGE.Camp.WaitSeconds: 20.0
+RealNRAGE.Camp.MinDistance: 60.0
 RealNRAGE.Heat.BarFast: 100
 RealNRAGE.Heat.BarNormal: 500
 RealNRAGE.Heat.BarSlow: 1000

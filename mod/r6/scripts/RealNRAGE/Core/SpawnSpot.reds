@@ -186,6 +186,14 @@ public abstract class RNSpawnSpot {
     return RNSpawnSpot.Blocked(game, eye, p + new Vector4(0.0, 0.0, 1.5, 0.0));
   }
 
+  // For the log: could V see the spot when it was used ("out of sight", "behind V", or "IN VIEW").
+  public static func SightWord(game: GameInstance, player: ref<PlayerPuppet>, p: Vector4) -> String {
+    if RNSpawnSpot.OutOfSight(game, player, p) {
+      return "out of sight";
+    }
+    return RNSpawnSpot.Behind(player, p) ? "behind V" : "IN VIEW";
+  }
+
   // A walkable way from the spot to V that is not much longer than the straight line (James 17:47: a hunter ended up
   // on a container in a yard of containers, facing a wall, with no way to V).
   public static func Reachable(game: GameInstance, player: ref<PlayerPuppet>, p: Vector4) -> Bool {

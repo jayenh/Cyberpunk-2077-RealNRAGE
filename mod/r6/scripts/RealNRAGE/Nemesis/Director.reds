@@ -61,6 +61,14 @@ public class NemesisDirector extends ScriptableSystem {
   private let m_campPollAt: Float;
   private let m_campLogAt: Float;
   private let m_campWhy: String;
+  // A hostage rescue V is near but that cannot be placed yet: since when, and the last reason logged.
+  private let m_rescueWaitSince: Float;
+  private let m_rescueLogAt: Float;
+  private let m_rescueWhy: String;
+  // The hideout the hostage pin points at, so the pin follows if the captor moves.
+  private let m_rescuePinHideout: Int32;
+  // The hideout pin now sits on the lead in their camp (moved, not replaced, so V's GPS tracking carries over).
+  private let m_leadPinMoved: Bool;
   // Heat from ordinary kills, per gang, capped per real minute (not saved).
   private let m_okGang: array<CName>;
   private let m_okAt: array<Float>;
@@ -3516,11 +3524,8 @@ public class NemesisDirector extends ScriptableSystem {
         return;
       }
     }
-    // A crew member held hostage: pinned where they are held; V going there starts the rescue.
-    if this.TickHostage(core, player, vPos) {
-      this.HeldForHuntNow("a crew member is held hostage nearby");
-      return;
-    }
+    // A crew member held hostage: pinned and placed by HostagePoll (once a real second, from CampPoll), not here: this
+    // tick's event gaps kept the rescue from coming at all (play test 2026-12-08 20:13).
     // A tracked lead waits at their hideout, pinned on the map (James, 00:16): they are placed there when V comes
     // near, whether V walks, drives or fights their way in.
     // The pin is there as soon as V tracks them and their hideout is known, whatever the heat (play test 13:43:
@@ -3920,10 +3925,23 @@ public class NemesisDirector extends ScriptableSystem {
         this.HideoutNear(core, lead, player.GetWorldPosition());
       }
     }
-    let want = IsDefined(lead) && lead.hideout != 0 && !(this.m_huntIsTarget && this.m_huntRecId == lead.id);
+    // The pin stays through the lead's camp (CampPoll moves it onto them): a new pin there was only tracked for GPS
+    // once the map opened (play tests 2026-12-08: 3 of 9 camps).
+    let want = IsDefined(lead) && lead.hideout != 0;
     if want && this.m_leadPin.value != 0ul && this.m_leadPinRec == lead.id && this.m_leadPinHideout == lead.hideout {
+      if this.m_leadPinMoved && !(this.m_huntIsTarget && this.m_huntRecId == lead.id) {
+        let back = RNTurfSystem.Get(this.GetGameInstance()).FindHideout(lead.hideout);
+        if IsDefined(back) {
+          let bp = back.Position();
+          bp.Z += 2.0;
+          GameInstance.GetMappinSystem(this.GetGameInstance()).SetMappinPosition(this.m_leadPin, bp);
+          RNLog("lead pin: back on hideout #" + ToString(back.id) + " (the camp is over)");
+        }
+        this.m_leadPinMoved = false;
+      }
       return;
     }
+    this.m_leadPinMoved = false;
     let mappins = GameInstance.GetMappinSystem(this.GetGameInstance());
     if this.m_leadPin.value != 0ul {
       mappins.UnregisterMappin(this.m_leadPin);
@@ -3985,12 +4003,25 @@ public class NemesisDirector extends ScriptableSystem {
     let game = this.GetGameInstance();
     let player = GetPlayer(game);
     let core = RealNRAGESystem.Get(game);
+    // A crew member held hostage comes first (play test 2026-12-08 20:13: the rescue sat in the 10 s tick behind every
+    // event gap and never came while a lead's camp was up nearby). True: the rescue is near, so no lead camp now.
+    this.FollowLeadPin();
+    if this.HostagePoll(core, player) {
+      return;
+    }
     if !IsDefined(player) || !IsDefined(core) || player.IsReplacer() || this.m_huntRecId != 0 || !this.m_loadWaited
         || RNInMenu(game) || RNSpawnSpot.Zone(game, player) == 0 || RNSpawnSpot.SafeHere(game, player) {
       return;
     }
     let lead = this.TrackedLead(core);
     if !IsDefined(lead) || lead.hideout == 0 || lead.state == RNState.Hunting() {
+      this.m_campWaitSince = 0.0;
+      return;
+    }
+    // The tracked lead holds V's crew member: the rescue places them with the hostage, not a plain camp (else beating
+    // them closed the job with no hostage ever seen).
+    let held = this.Hostage(core);
+    if IsDefined(held) && held.captorId == lead.id {
       this.m_campWaitSince = 0.0;
       return;
     }
@@ -4001,6 +4032,12 @@ public class NemesisDirector extends ScriptableSystem {
     let away = Vector4.Distance(player.GetWorldPosition(), h.Position());
     if away > RNCampRules.SpawnDistance() {
       this.m_campWaitSince = 0.0;
+      return;
+    }
+    // Never placed right next to V, whether behind V or out of sight (play test 2026-12-08 20:00: placed 7 m off,
+    // "behind V", after waiting at 16 m in view). V steps back past this and they are there.
+    if away < RNCampRules.MinDistance() {
+      this.CampWhy(lead, away, "V is closer than " + FloatToStringPrec(RNCampRules.MinDistance(), 0) + " m");
       return;
     }
     if RNSpawnSpot.Busy(game, player) || this.RealNow() < this.m_calmAt {
@@ -4035,6 +4072,20 @@ public class NemesisDirector extends ScriptableSystem {
     this.m_campWaitSince = 0.0;
     this.m_campWhy = "";
     this.StartCamp(core, player, lead, h);
+  }
+
+  // While the tracked lead is in their camp, the hideout pin follows them (once a real second, from CampPoll).
+  private func FollowLeadPin() -> Void {
+    if !this.m_leadPinMoved || this.m_leadPin.value == 0ul || !this.m_huntIsTarget || this.m_huntRecId != this.m_leadPinRec {
+      return;
+    }
+    let him = GameInstance.GetDynamicEntitySystem().GetEntity(this.m_huntNemesisId) as ScriptedPuppet;
+    if !IsDefined(him) || him.IsDead() {
+      return;
+    }
+    let p = him.GetWorldPosition();
+    p.Z += 2.0;
+    GameInstance.GetMappinSystem(this.GetGameInstance()).SetMappinPosition(this.m_leadPin, p);
   }
 
   // Why the camp is not placed yet, logged when it changes and every 10 real seconds while it holds.
@@ -4077,8 +4128,14 @@ public class NemesisDirector extends ScriptableSystem {
     this.m_pinTarget = true;
     this.m_campHideout = h.id;
     if this.m_leadPin.value != 0ul {
-      GameInstance.GetMappinSystem(this.GetGameInstance()).UnregisterMappin(this.m_leadPin);
-      this.m_leadPin.value = 0ul;
+      let mp = GameInstance.GetMappinSystem(this.GetGameInstance());
+      let pp = spot;
+      pp.Z += 2.0;
+      mp.SetMappinPosition(this.m_leadPin, pp);
+      this.m_leadPinMoved = true;
+      let gps = mp.GetManuallyTrackedMappinID();
+      RNLog("lead pin: kept for the camp (mappin " + ToString(this.m_leadPin.value) + "), moved to the camp spot; GPS tracked "
+        + ToString(gps.value == this.m_leadPin.value));
     }
     this.SpawnHunt(core, player, rec, spot, false);
     RNLog("camp: " + rec.Name() + " placed at hideout #" + ToString(h.id));
@@ -5727,7 +5784,8 @@ public class NemesisDirector extends ScriptableSystem {
       names += m.Name() + " (rank " + ToString(m.rank) + ") ";
     }
     RNLog("street group: " + RNRules.FactionName(gang) + " at heat stage " + ToString(stage) + ", " + names + "with "
-      + ToString(gangers) + " gangers, " + FloatToStringPrec(Vector4.Distance(player.GetWorldPosition(), spot), 0) + " m from V");
+      + ToString(gangers) + " gangers, " + FloatToStringPrec(Vector4.Distance(player.GetWorldPosition(), spot), 0) + " m from V"
+      + ", " + RNSpawnSpot.SightWord(this.GetGameInstance(), player, spot));
   }
 
   // A named member of gang at rank (or the nearest rank below it with someone free) who is about: alive, no grudge
@@ -6237,14 +6295,15 @@ public class NemesisDirector extends ScriptableSystem {
       RNLog("crew attached: " + (IsDefined(rec) ? rec.Name() : "?"));
       return;
     }
-    if this.m_pinTarget && tags.IsTagged(npc.GetEntityID(), n"RealNRAGE.Target") && Equals(npc.GetEntityID(), this.m_huntNemesisId) && this.m_pin.value == 0ul {
+    if this.m_pinTarget && tags.IsTagged(npc.GetEntityID(), n"RealNRAGE.Target") && Equals(npc.GetEntityID(), this.m_huntNemesisId) && this.m_pin.value == 0ul
+        && this.m_leadPin.value == 0ul {
       let pin: MappinData;
       pin.mappinType = t"Mappins.QuestDynamicMappinDefinition";
       pin.variant = gamedataMappinVariant.BountyHuntVariant;
       pin.active = true;
       pin.visibleThroughWalls = true;
       this.m_pin = GameInstance.GetMappinSystem(game).RegisterMappinWithObject(pin, npc, n"poi_mappin", new Vector3(0.0, 0.0, 2.0));
-      RNLog("tracked lead pinned (mappin " + ToString(this.m_pin.value) + ")");
+      RNLog("tracked lead pinned (mappin " + ToString(this.m_pin.value) + "): no hideout pin to keep, GPS tracks it once the map opens");
     }
     if IsDefined(rec) {
       let des = GameInstance.GetDynamicEntitySystem();
@@ -6596,11 +6655,16 @@ public class NemesisDirector extends ScriptableSystem {
     return null;
   }
 
-  // A hostage: out of time, they die; otherwise their hideout is pinned, and V coming near starts the rescue.
-  // True if this tick started something.
-  private func TickHostage(core: ref<RealNRAGESystem>, player: ref<PlayerPuppet>, vPos: Vector4) -> Bool {
+  // A hostage, once a real second: out of time, they die; whoever held them gone, they walk free; otherwise their
+  // hideout is pinned, and V coming near places the captor, their people and the hostage there (same arrival rules as
+  // a tracked lead's camp). True while V is near the place a rescue is due or under way (no lead camp then).
+  private func HostagePoll(core: ref<RealNRAGESystem>, player: ref<PlayerPuppet>) -> Bool {
+    let game = this.GetGameInstance();
+    if !IsDefined(player) || !IsDefined(core) || player.IsReplacer() || !this.m_loadWaited {
+      return false;
+    }
     let c = this.Hostage(core);
-    let mappins = GameInstance.GetMappinSystem(this.GetGameInstance());
+    let mappins = GameInstance.GetMappinSystem(game);
     let captor = IsDefined(c) ? core.FindRecord(c.captorId) : null;
     if IsDefined(c) && core.Now() >= c.hostageUntil {
       this.KillHostage(core, c, captor);
@@ -6608,39 +6672,176 @@ public class NemesisDirector extends ScriptableSystem {
     }
     if IsDefined(c) && (!IsDefined(captor) || !captor.alive) {
       // Whoever held them is gone: they walk free.
+      RNLog("hostage: " + c.Name() + "'s captor " + (IsDefined(captor) ? captor.Name() + " is dead" : "#" + ToString(c.captorId) + " is gone")
+        + ", they walk free");
       this.FreeHostagesOf(core, captor, 1);
       c = null;
     }
-    let h = IsDefined(captor) && IsDefined(c) ? RNTurfSystem.Get(this.GetGameInstance()).FindHideout(captor.hideout) : null;
+    let h = IsDefined(captor) && IsDefined(c) ? RNTurfSystem.Get(game).FindHideout(captor.hideout) : null;
+    if IsDefined(c) && !IsDefined(h) && IsDefined(captor) {
+      this.RescueWhy(c, -1.0, "the captor " + captor.Name() + " has no hideout (#" + ToString(captor.hideout) + ")");
+    }
     let want = IsDefined(h);
-    if this.m_rescuePin.value != 0ul && (!want || this.m_rescuePinRec != c.id) {
+    if this.m_rescuePin.value != 0ul && (!want || this.m_rescuePinRec != c.id || this.m_rescuePinHideout != h.id) {
       mappins.UnregisterMappin(this.m_rescuePin);
       this.m_rescuePin.value = 0ul;
     }
     if !want {
+      this.m_rescueWaitSince = 0.0;
       return false;
     }
-    if this.m_rescuePin.value == 0ul {
-      let pin = RNJobs.Pin(RNJobs.Get(this.GetGameInstance()).Open(RNJobKind.Hostage(), c.id));
+    let vPos = player.GetWorldPosition();
+    let away = Vector4.Distance(vPos, h.Position());
+    let rescueOn = this.m_huntRecId != 0 && this.m_huntRecId == captor.id;
+    if this.m_rescuePin.value == 0ul && !rescueOn {
+      let pin = RNJobs.Pin(RNJobs.Get(game).Open(RNJobKind.Hostage(), c.id));
       let pos = h.Position();
       pos.Z += 2.0;
       this.m_rescuePin = mappins.RegisterMappin(pin, pos);
       this.m_rescuePinRec = c.id;
+      this.m_rescuePinHideout = h.id;
+      RNLog("hostage pin: " + c.Name() + " held by " + captor.Name() + " at hideout #" + ToString(h.id) + " at "
+        + FloatToStringPrec(h.x, 0) + "," + FloatToStringPrec(h.y, 0) + "," + FloatToStringPrec(h.z, 0) + ", "
+        + FloatToStringPrec(away, 0) + " m from V");
     }
-    if Vector4.Distance(vPos, h.Position()) >= RNTurfRules.CampSpawnDistance() || captor.state == RNState.Hunting() {
+    if rescueOn {
+      return away <= RNTurfRules.CampDespawnDistance();
+    }
+    if away > RNCampRules.SpawnDistance() {
+      if this.m_rescueWaitSince > 0.0 {
+        RNLog("hostage: V moved off from hideout #" + ToString(h.id) + " (" + FloatToStringPrec(away, 0) + " m) before the rescue was placed");
+      }
+      this.m_rescueWaitSince = 0.0;
+      this.m_rescueWhy = "";
       return false;
     }
-    // The rescue: the captor and their people are there and ready for V; the hostage is with them.
+    // V is near where they are held.
+    if RNInMenu(game) {
+      return true;
+    }
+    if this.m_rescueWaitSince <= 0.0 {
+      this.m_rescueWaitSince = this.RealNow();
+      RNLog("hostage: V arrived near hideout #" + ToString(h.id) + " where " + captor.Name() + " holds " + c.Name() + ", "
+        + FloatToStringPrec(away, 0) + " m off");
+    }
+    if this.m_huntRecId != 0 && !this.ClearForRescue(core, player, h) {
+      this.RescueWhy(c, away, "another hunt or camp is on (#" + ToString(this.m_huntRecId) + ")");
+      return true;
+    }
+    if RNSpawnSpot.Zone(game, player) == 0 {
+      this.RescueWhy(c, away, "the game has not reported V's zone yet");
+      return true;
+    }
+    if RNSpawnSpot.SafeHere(game, player) {
+      this.RescueWhy(c, away, "V is somewhere safe");
+      return true;
+    }
+    if RNSpawnSpot.Busy(game, player) || this.RealNow() < this.m_calmAt {
+      this.RescueWhy(c, away, "V is in a conversation or scene");
+      return true;
+    }
+    if RNLivingCity.Get(game).StoryBusy() {
+      this.RescueWhy(c, away, "V is on a story objective");
+      return true;
+    }
+    if captor.state == RNState.Hunting() {
+      this.RescueWhy(c, away, "the captor " + captor.Name() + " is out hunting");
+      return true;
+    }
+    if away < RNCampRules.MinDistance() {
+      this.RescueWhy(c, away, "V is closer than " + FloatToStringPrec(RNCampRules.MinDistance(), 0) + " m");
+      return true;
+    }
+    let waited = this.RealNow() - this.m_rescueWaitSince;
+    let why = "";
+    if RNSpawnSpot.OutOfSight(game, player, h.Position()) {
+      why = "out of sight";
+    } else if RNSpawnSpot.Behind(player, h.Position()) {
+      why = "behind V";
+    } else if away >= RNCampRules.InViewMinDistance() {
+      why = "in view, far enough off";
+    } else if waited >= RNCampRules.WaitSeconds() {
+      why = "in view, placed after waiting " + FloatToStringPrec(waited, 0) + " s";
+    }
+    if Equals(why, "") {
+      this.RescueWhy(c, away, "the spot is in V's view");
+      return true;
+    }
+    this.m_rescueWaitSince = 0.0;
+    this.m_rescueWhy = "";
+    this.StartRescue(core, player, c, captor, h, away, why);
+    return true;
+  }
+
+  // A lead's camp (not the captor's) is up while V stands at the place a hostage is held: the hostage comes first.
+  // The camp goes only while its people can't be seen vanish (out of sight or past the camp distance) and V is not
+  // fighting; the lead waits at their hideout as when V walks away. True if nothing is in the way now.
+  private func ClearForRescue(core: ref<RealNRAGESystem>, player: ref<PlayerPuppet>, h: ref<RNHideout>) -> Bool {
+    if this.m_huntRecId == 0 {
+      return true;
+    }
+    if !this.m_huntIsTarget || player.IsInCombat() {
+      return false;
+    }
+    let camp = RNTurfSystem.Get(this.GetGameInstance()).FindHideout(this.m_campHideout);
+    if !IsDefined(camp) || camp.id == h.id {
+      return false;
+    }
+    let vPos = player.GetWorldPosition();
+    let campAway = Vector4.Distance(vPos, camp.Position());
+    if campAway < Vector4.Distance(vPos, h.Position())
+      || campAway < RNTurfRules.CampSpawnDistance() && !RNSpawnSpot.OutOfSight(this.GetGameInstance(), player, camp.Position()) {
+      return false;
+    }
+    let rec = core.FindRecord(this.m_huntRecId);
+    if IsDefined(rec) && rec.alive {
+      rec.state = RNState.Waiting();
+      RNLog("hostage: " + rec.Name() + "'s camp at hideout #" + ToString(camp.id) + " (" + FloatToStringPrec(campAway, 0)
+        + " m off) makes way for the rescue at #" + ToString(h.id));
+    }
+    this.EndHunt(true);
+    return true;
+  }
+
+  // Why the rescue is not placed yet, logged when it changes and every 10 real seconds while it holds.
+  private func RescueWhy(c: ref<NemesisRecord>, away: Float, why: String) -> Void {
+    if NotEquals(why, this.m_rescueWhy) || this.RealNow() - this.m_rescueLogAt > 10.0 {
+      this.m_rescueWhy = why;
+      this.m_rescueLogAt = this.RealNow();
+      RNLog("hostage: rescue of " + c.Name() + " waits" + (away >= 0.0 ? ", V " + FloatToStringPrec(away, 0) + " m off" : "") + ": " + why);
+    }
+  }
+
+  // The rescue: the captor and their people are at the hideout and ready for V; the hostage kneels with them. Like a
+  // camp, the spot moves to open ground at street level so nobody stands inside a building.
+  private func StartRescue(core: ref<RealNRAGESystem>, player: ref<PlayerPuppet>, c: ref<NemesisRecord>, captor: ref<NemesisRecord>,
+      h: ref<RNHideout>, away: Float, why: String) -> Void {
+    let mappins = GameInstance.GetMappinSystem(this.GetGameInstance());
     let nav = GameInstance.GetNavigationSystem(this.GetGameInstance());
     let spot = h.Position();
     let r = nav.FindPointInSphereOnlyHumanNavmesh(spot, 10.0, NavGenAgentSize.Human, false);
     if Equals(r.status, worldNavigationRequestStatus.OK) {
       spot = r.point;
     }
-    mappins.UnregisterMappin(this.m_rescuePin);
-    this.m_rescuePin.value = 0ul;
+    spot = this.CampSpot(player, h.Position(), spot);
+    h.x = spot.X;
+    h.y = spot.Y;
+    h.z = spot.Z;
+    RNLog("hostage: rescue started for " + c.Name() + " at hideout #" + ToString(h.id) + ", V " + FloatToStringPrec(away, 0) + " m off, "
+      + why + "; spot " + FloatToStringPrec(spot.X, 0) + "," + FloatToStringPrec(spot.Y, 0) + "," + FloatToStringPrec(spot.Z, 0)
+      + (RNSpawnSpot.StreetLevel(this.GetGameInstance(), player, spot, RNSpawnSpot.CampHeightDifference()) ? " (street level)" : " (no street spot found)"));
+    if this.m_rescuePin.value != 0ul {
+      // Kept (moved to the spot) so V's GPS tracking carries over; it goes when the hostage is free or dead.
+      let rp = spot;
+      rp.Z += 2.0;
+      mappins.SetMappinPosition(this.m_rescuePin, rp);
+    }
     this.m_huntVChose = true;
     this.SpawnHunt(core, player, captor, spot, true);
+    if this.m_huntRecId != captor.id {
+      RNLog("hostage: the captor " + captor.Name() + " could not be placed, the rescue tries again");
+      return;
+    }
     let spec = new DynamicEntitySpec();
     spec.recordID = c.recordID;
     if NotEquals(c.appearance, n"") {
@@ -6659,14 +6860,16 @@ public class NemesisDirector extends ScriptableSystem {
     ArrayPush(this.m_crewRecIds, c.id);
     ArrayPush(this.m_crewEntIds, id);
     core.LinkEntity(id, c.id);
-    RNLog("hostage: rescue started for " + c.Name() + " at hideout #" + ToString(h.id));
-    return true;
+    RNLog("hostage: " + c.Name() + " placed kneeling at " + FloatToStringPrec(spec.position.X, 0) + "," + FloatToStringPrec(spec.position.Y, 0) + ","
+      + FloatToStringPrec(spec.position.Z, 0) + " with " + captor.Name() + " (record " + TDBID.ToStringDEBUG(spec.recordID) + ")");
   }
 
   // The one holding V's crew member is down (how: 1 rescued, 2 ransomed): the hostage goes free.
   public func FreeHostagesOf(core: ref<RealNRAGESystem>, captor: ref<NemesisRecord>, how: Int32) -> Void {
     for r in core.Records() {
       if r.alive && r.crew && r.IsHostage() && (!IsDefined(captor) || r.captorId == captor.id) {
+        RNLog("hostage: " + r.Name() + " free, job closes as done (" + (how == 2 ? "ransom paid" : IsDefined(captor) && captor.alive
+          ? "captor " + captor.Name() + " beaten" : "captor dead or gone") + ")");
         core.AddEvent(RNEventKind.Hostage(), r.hostageOf, n"", r.id, r.captorId, IsDefined(captor) ? captor.rank : 0, how);
         if !RNJobs.Get(this.GetGameInstance()).Close(r.id, true) {
           RNNotify(this.GetGameInstance(), how == 2 ? r.Name() + " is free. The money did the talking." : "You got " + r.Name() + " out.");
@@ -6688,7 +6891,7 @@ public class NemesisDirector extends ScriptableSystem {
     c.alive = false;
     c.state = RNState.Dead();
     c.fate = RNFate.KilledInFeud();
-    RNLog("hostage: " + c.Name() + " killed, V ran out of time");
+    RNLog("hostage: " + c.Name() + " killed, V ran out of time; job closes as failed");
   }
 
   public func RansomCost(c: ref<NemesisRecord>) -> Int32 {
@@ -6707,6 +6910,7 @@ public class NemesisDirector extends ScriptableSystem {
       RNNotify(this.GetGameInstance(), "Not enough eddies: the " + RNRules.FactionName(c.hostageOf) + " want " + ToString(cost) + ".");
       return false;
     }
+    RNLog("hostage: V paid the " + RNRules.FactionName(c.hostageOf) + " " + ToString(cost) + " eddies ransom for " + c.Name());
     this.FreeHostagesOf(core, core.FindRecord(c.captorId), 2);
     return true;
   }

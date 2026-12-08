@@ -45,6 +45,8 @@ public abstract class RNCampRules {
   public static func InViewMinDistance() -> Float { return RNData.Float("Camp.InViewMinDistance", 100.0); }
   // ...for at most this many real seconds, then place them anyway.
   public static func WaitSeconds() -> Float { return RNData.Float("Camp.WaitSeconds", 20.0); }
+  // Never closer than this to V, behind V or out of sight or not (play test 2026-12-08: placed 7 m off).
+  public static func MinDistance() -> Float { return RNData.Float("Camp.MinDistance", 60.0); }
 }
 
 // Pure rules, no game calls (self-tested).
