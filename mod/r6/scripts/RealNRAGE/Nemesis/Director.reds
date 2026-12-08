@@ -2231,6 +2231,19 @@ public class NemesisDirector extends ScriptableSystem {
         }
         k += 1;
       }
+      if hidden && ArraySize(found) > 1 && IsDefined(player) {
+        // Prefer lane points not far beyond the spawn distance: cars started 105+ m out stalled after a few metres
+        // in the test (the AI driver gets no path that far from V).
+        let nearer: array<Vector4>;
+        for f in found {
+          if Vector4.Distance(f, player.GetWorldPosition()) <= RNSpawnSpot.CarSpawnDistance() + 25.0 {
+            ArrayPush(nearer, f);
+          }
+        }
+        if ArraySize(nearer) > 0 {
+          found = nearer;
+        }
+      }
       if ArraySize(found) > 0 {
         pt = found[RandRange(0, ArraySize(found))];
         RNLog("road: traffic lane " + FloatToStringPrec(Vector4.Distance(centre, pt), 0) + " m away (" + ToString(ArraySize(found)) + " usable)");
@@ -2589,6 +2602,25 @@ public class NemesisDirector extends ScriptableSystem {
         }
       } else {
         a.stillAt = 0.0;
+      }
+      // Stalled 5 s while still far out: the drive command is sent once more before the riders are let out.
+      if a.stillAt > 0.0 && now - a.stillAt > 5.0 && d > 95.0 && !a.reissued && (a.mode == 0 || a.mode == 4) {
+        a.reissued = true;
+        let again: Vector4;
+        let to2 = this.RoadNear(target, 0.0, false, again) ? again : target;
+        let cmd2 = new AIVehicleDriveToPointAutonomousCommand();
+        cmd2.targetPosition = Vector4.Vector4To3(to2);
+        cmd2.minimumDistanceToTarget = 5.0;
+        cmd2.maxSpeed = 24.0;
+        cmd2.minSpeed = 8.0;
+        cmd2.clearTrafficOnPath = false;
+        cmd2.forcedStartSpeed = 5.0;
+        cmd2.driveDownTheRoadIndefinitely = false;
+        let evt2 = new AICommandEvent();
+        evt2.command = cmd2;
+        car.QueueEvent(evt2);
+        car.GetAIComponent().SetInitCmd(cmd2);
+        RNLog("vehicle: stalled " + FloatToStringPrec(d, 0) + " m out, drive command sent again");
       }
       let stuck = a.stillAt > 0.0 && now - a.stillAt > 12.0;
       if stuck && !a.parking {
