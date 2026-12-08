@@ -250,11 +250,23 @@ public class NemesisDirector extends ScriptableSystem {
   }
 
   // Catch-all for liveried cars the record tweak missed (James 13:52: a red Mizutani Shion with the Tyger tiger on the
-  // door, driven by a civilian, after the record fix). Every vehicle the game spawns whose record name or current
-  // appearance carries a gang word is looked at once per record: if it has a plain twin the car is switched to the
-  // twin's appearance (ScheduleAppearanceChange), and the log says what it found, so one run shows whether the record
-  // flats or the appearance carried the decal. Not for the mod's own vehicles (managed, so never here) or V's.
-  private let m_livCheck: array<TweakDBID>;
+  // door, driven by a civilian). The game's vehicle records carry no appearance of their own (the flat reads "None"):
+  // the car picks one at random from its model's list, gang liveries included, so changing the record changes nothing.
+  // So: every plain-looking appearance the game spawns is remembered by model ("mizutani_shion__" from
+  // "mizutani_shion__basic_suburban_07"), and a car that comes with a gang appearance for the same model is switched to
+  // one of them. A model with no plain one seen yet is left (and logged). Never switched to an empty appearance
+  // (the first version did that and made bikes disappear under their riders, 15:00 play test).
+  private let m_livCheck: array<String>;
+  private let m_plainKeys: array<String>;
+  private let m_plainApps: array<CName>;
+
+  private func AppearanceIsGang(app: String) -> Bool {
+    let l = StrLower(app);
+    return StrContains(l, "tyger") || StrContains(l, "maelstrom") || StrContains(l, "6th") || StrContains(l, "sixth") || StrContains(l, "valentino")
+      || StrContains(l, "arasaka") || StrContains(l, "militech") || StrContains(l, "voodoo") || StrContains(l, "animals") || StrContains(l, "wraith")
+      || StrContains(l, "scavenger") || StrContains(l, "barghest") || StrContains(l, "_mox") || StrContains(l, "nomad_");
+  }
+
   private func CleanLivery(v: ref<VehicleObject>, id: TweakDBID) -> Void {
     if v.IsPlayerVehicle() || TweakDBInterface.GetInt(t"RealNRAGE.Traffic.CleanGangLivery", 1) == 0 {
       return;
@@ -264,35 +276,36 @@ public class NemesisDirector extends ScriptableSystem {
       return;
     }
     let appearance = NameToString(v.GetCurrentAppearanceName());
-    let at: Int32;
-    let nameWord = RNTrafficRules.GangToken(name, at);
-    let appWord = RNTrafficRules.GangToken(appearance, at);
-    if Equals(nameWord, "") && Equals(appWord, "") {
+    if Equals(appearance, "") || Equals(appearance, "None") || !StrContains(appearance, "basic") {
       return;
     }
-    let plain = RNTrafficRules.PlainName(name);
-    let plainApp = n"";
-    if NotEquals(plain, "") && IsDefined(TweakDBInterface.GetVehicleRecord(TDBID.Create(plain))) {
-      plainApp = TweakDBInterface.GetCName(TDBID.Create(plain + ".appearanceName"), n"");
-    }
-    let first = !ArrayContains(this.m_livCheck, id);
-    if first && ArraySize(this.m_livCheck) < 80 {
-      ArrayPush(this.m_livCheck, id);
-      // Other record fields that could carry a livery, for both records, so a repeat shows which one it is.
-      let rec = TweakDBInterface.GetVehicleRecord(id);
-      let prec = TweakDBInterface.GetVehicleRecord(TDBID.Create(plain));
-      let extra = "";
-      if IsDefined(rec) {
-        extra += " [record: customizable " + NameToString(rec.CustomizableAppearance()) + ", package " + (IsDefined(rec.VehDataPackage()) ? TDBID.ToStringDEBUG(rec.VehDataPackage().GetID()) : "-") + "]";
+    let key = StrBeforeFirst(appearance, "basic");
+    let at: Int32;
+    let nameGang = NotEquals(RNTrafficRules.GangToken(name, at), "");
+    if !this.AppearanceIsGang(appearance) {
+      // A plain look: remember it for its model (and for no record-name gang word, so a "_mox" record's plain look counts too).
+      if !ArrayContains(this.m_plainApps, v.GetCurrentAppearanceName()) && ArraySize(this.m_plainApps) < 300 {
+        ArrayPush(this.m_plainKeys, key);
+        ArrayPush(this.m_plainApps, v.GetCurrentAppearanceName());
       }
-      if IsDefined(prec) {
-        extra += " [plain: customizable " + NameToString(prec.CustomizableAppearance()) + ", package " + (IsDefined(prec.VehDataPackage()) ? TDBID.ToStringDEBUG(prec.VehDataPackage().GetID()) : "-") + "]";
-      }
-      RNLog("livery check: " + name + " appearance " + appearance + "; plain " + plain + " appearance " + NameToString(plainApp) + extra
-        + (Equals(NameToString(plainApp), "") ? " (no twin: left)" : (Equals(NameToString(plainApp), appearance) ? " (already the same)" : " (switching)")));
+      return;
     }
-    if NotEquals(NameToString(plainApp), "") && NotEquals(NameToString(plainApp), appearance) {
-      v.ScheduleAppearanceChange(plainApp);
+    let pool: array<CName>;
+    let i = 0;
+    while i < ArraySize(this.m_plainApps) {
+      if Equals(this.m_plainKeys[i], key) {
+        ArrayPush(pool, this.m_plainApps[i]);
+      }
+      i += 1;
+    }
+    let tag = name + "|" + appearance;
+    if !ArrayContains(this.m_livCheck, tag) && ArraySize(this.m_livCheck) < 120 {
+      ArrayPush(this.m_livCheck, tag);
+      RNLog("livery check: " + name + " appearance " + appearance + "; plain looks known for " + key + ": " + ToString(ArraySize(pool))
+        + (ArraySize(pool) == 0 ? " (left as it is)" : " (switching)") + (nameGang ? "" : " [record name has no gang word]"));
+    }
+    if ArraySize(pool) > 0 {
+      v.ScheduleAppearanceChange(pool[RandRange(0, ArraySize(pool))]);
     }
   }
 
@@ -2238,6 +2251,25 @@ public class NemesisDirector extends ScriptableSystem {
 
   // A vehicle appears on the lane point and carries ids (mounted by TickArrivals). The people were already created at
   // the lane. mode: 0 to V, 1 to dest (a place), 2 gang traffic.
+  // Seats a vehicle record really has (its data package's seat set); 4 if the game does not say.
+  private func SeatsOf(id: TweakDBID) -> Int32 {
+    let rec = TweakDBInterface.GetVehicleRecord(id);
+    if !IsDefined(rec) {
+      return 4;
+    }
+    let pack = rec.VehDataPackage();
+    if !IsDefined(pack) {
+      return 4;
+    }
+    let set = pack.VehSeatSet();
+    if !IsDefined(set) {
+      return 4;
+    }
+    let seats: array<wref<VehicleSeat_Record>>;
+    set.VehSeats(seats);
+    return ArraySize(seats) > 0 ? ArraySize(seats) : 4;
+  }
+
   private func BeginArrival(ids: array<EntityID>, lane: Vector4, dest: Vector4, gang: CName, tag: CName, mode: Int32, opt bike: Bool, opt vehicle: TweakDBID) -> ref<RNArrival> {
     if ArraySize(ids) == 0 {
       return null;
@@ -2250,8 +2282,28 @@ public class NemesisDirector extends ScriptableSystem {
     } else if a.bike {
       b.recordID = RNData.Bike(gang);
     } else {
+      // A car with a seat for everyone (James 15:12: a third hunter had no seat in a two-seater and floated): the cars
+      // that seat them all, one at random; if none does, the first ones that fit ride and the rest are not spawned.
       let cars = RNData.Cars(gang);
-      b.recordID = cars[RandRange(0, ArraySize(cars))];
+      let fit: array<TweakDBID>;
+      for c in cars {
+        if this.SeatsOf(c) >= ArraySize(ids) {
+          ArrayPush(fit, c);
+        }
+      }
+      if ArraySize(fit) > 0 {
+        b.recordID = fit[RandRange(0, ArraySize(fit))];
+      } else {
+        b.recordID = cars[RandRange(0, ArraySize(cars))];
+        let seats = this.SeatsOf(b.recordID);
+        let extra = ArraySize(ids) - seats;
+        while extra > 0 && ArraySize(ids) > 1 {
+          GameInstance.GetDynamicEntitySystem().DeleteEntity(ids[ArraySize(ids) - 1]);
+          ArrayErase(ids, ArraySize(ids) - 1);
+          extra -= 1;
+        }
+        RNLog("vehicle: no car with " + ToString(seats + 1) + "+ seats for " + NameToString(gang) + ", rode with " + ToString(ArraySize(ids)));
+      }
     }
     b.position = new Vector4(lane.X, lane.Y, lane.Z + 0.5, 1.0);
     b.orientation = Quaternion.BuildFromDirectionVector(Vector4.Normalize(dest - lane), new Vector4(0.0, 0.0, 1.0, 0.0));
@@ -2276,7 +2328,7 @@ public class NemesisDirector extends ScriptableSystem {
     }
     ArrayPush(this.m_arrivals, a);
     this.ScheduleArrivals();
-    RNLog("vehicle: " + (a.bike ? "bike" : "car") + " for " + ToString(ArraySize(a.riders)) + " (" + (mode == 0 ? "to V" : (mode == 1 ? "to a street group" : (mode == 3 ? "civilian traffic" : (mode == 4 ? "NCPD patrol" : "gang traffic")))) + ", "
+    RNLog("vehicle: " + (a.bike ? "bike" : "car") + " " + TDBID.ToStringDEBUG(b.recordID) + " (" + ToString(this.SeatsOf(b.recordID)) + " seats) for " + ToString(ArraySize(a.riders)) + " (" + (mode == 0 ? "to V" : (mode == 1 ? "to a street group" : (mode == 3 ? "civilian traffic" : (mode == 4 ? "NCPD patrol" : "gang traffic")))) + ", "
       + NameToString(gang) + "), " + FloatToStringPrec(Vector4.Distance(lane, dest), 0) + " m out, " + FloatToStringPrec(Vector4.Distance(lane, GetPlayer(this.GetGameInstance()).GetWorldPosition()), 0) + " m from V");
     return a;
   }
@@ -2594,6 +2646,28 @@ public class NemesisDirector extends ScriptableSystem {
     }
     if seen == 0 && !carThere {
       return true;
+    }
+    // The car is gone (streamed out, destroyed) but riders are left, maybe still in the riding pose (James 15:12, a
+    // civilian "on a bike" with no bike): civilians are removed at once, gang riders walk off the road and go once
+    // out of V's sight.
+    if !carThere && seen > 0 {
+      if !a.parking {
+        a.parking = true;
+        RNLog("vehicle: car lost, " + ToString(seen) + " rider(s) released");
+      }
+      let q = 0;
+      while q < ArraySize(a.riders) {
+        let rp = GameInstance.FindEntityByID(game, a.riders[q]) as ScriptedPuppet;
+        if IsDefined(rp) {
+          if a.mode == 3 || RNSpawnSpot.OutOfSight(game, player, rp.GetWorldPosition()) {
+            des.DeleteEntity(a.riders[q]);
+          } else {
+            this.MoveOffRoad(rp);
+          }
+        }
+        q += 1;
+      }
+      return false;
     }
     if t > 60.0 && nearest > 220.0 {
       for r in a.riders {
