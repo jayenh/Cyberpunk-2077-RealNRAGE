@@ -5139,6 +5139,9 @@ public class NemesisDirector extends ScriptableSystem {
     if RNStreetSystem.Get(this.GetGameInstance()).HuntsQuiet(rec.gang) {
       return "the " + RNRules.FactionName(rec.gang) + " have gone quiet (V left them alone 12 game hours; hurt one of theirs to wake them)";
     }
+    if RNStreetSystem.Get(this.GetGameInstance()).HasTruce(rec.gang) {
+      return "the " + RNRules.FactionName(rec.gang) + " have a truce with V";
+    }
     if !this.HasReason(rec) {
       return "no reason to come (no history with V and no grudge origin)";
     }
