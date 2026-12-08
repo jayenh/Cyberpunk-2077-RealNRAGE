@@ -5259,17 +5259,23 @@ public class NemesisDirector extends ScriptableSystem {
     // Sometimes they come by car or bike: from a road lane V cannot see, driven to V.
     let lane: Vector4;
     let byCar = this.WantsVehicle(core, "Street.HuntCarPercent", 25) && this.RoadNear(player.GetWorldPosition(), 50.0, true, lane);
+    let footSpot = spot;
     if byCar {
       let toV = Vector4.Normalize(player.GetWorldPosition() - lane);
       spot = new Vector4(lane.X + toV.X * 5.0, lane.Y + toV.Y * 5.0, lane.Z + 0.3, 1.0);
     }
     this.SpawnHunt(core, player, rec, spot, true);
-    // By car, nobody is spawned that the car cannot seat (nobody is left standing in the street).
-    if !byCar || ArraySize(this.m_huntIds) < this.MaxSeats(rec.gang) {
+    // By car, nobody is spawned in the car that it cannot seat (nobody is left standing in the street): an escort
+    // that does not fit comes on foot from the usual out-of-sight spot instead.
+    let escortOnFoot = byCar && ArraySize(this.m_huntIds) >= this.MaxSeats(rec.gang);
+    if !escortOnFoot {
       this.SpawnEscort(core, player, rec, spot);
     }
     if byCar {
       this.BeginArrival(this.m_huntIds, lane, player.GetWorldPosition(), rec.gang, n"RealNRAGE.Hunt", 0);
+    }
+    if escortOnFoot {
+      this.SpawnEscort(core, player, rec, footSpot);
     }
     this.CallCrew(core);
     if back {
