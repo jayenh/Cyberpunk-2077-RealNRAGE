@@ -273,7 +273,7 @@ public class RNStreetLife extends IScriptable {
       if s.state == 1 && s.kind == 1 && IsDefined(player) && IsDefined(npc)
         && Vector4.Distance(player.GetWorldPosition(), npc.GetWorldPosition()) < RNStreetLifeRules.FreeDistance() {
         this.Finish(s, false);
-        RNLog("street life: hostage freed");
+        RNLog("street life: hostage freed, V reached them");
       }
       if s.state == 0 && !(s.kind == 0 && this.m_noticed) {
         this.Enter(s, npc);

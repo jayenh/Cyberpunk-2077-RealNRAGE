@@ -14,6 +14,8 @@ public class NemesisDirector extends ScriptableSystem {
   private let m_huntRecId: Int32;
   private let m_huntNemesisId: EntityID;
   private let m_huntIds: array<EntityID>;
+  // Where each member of the hunt being spawned was put (LogHuntSpawn), beside m_huntIds while SpawnHunt runs.
+  private let m_huntSpawnAt: array<Vector4>;
   // The hunt in the world now is one V went to (a tracked lead's camp, a hostage rescue), not one the gang sent.
   private let m_huntVChose: Bool;
   // Bodies left from hunts the gang sent, until they are cleaned up (harm to them keeps the lay-low wait).
@@ -34,6 +36,13 @@ public class NemesisDirector extends ScriptableSystem {
   // Dev key: the next hunter fights as a boss whatever his rank (not saved).
   private let m_bossTest: Bool;
   private let m_bossTestIdx: Int32;
+  // Dev key: 0 the head's own sex, 1 male, 2 female (the boss record of that sex is used for the test).
+  private let m_bossTestSex: Int32;
+  // Dev key choice for the cycling boss test (same values), kept between presses.
+  private let m_bossTestPick: Int32;
+  // The boss fight in progress (Nemesis/BossFight.reds), and whether its tick is scheduled.
+  private let m_bossFight: ref<RNBossFight>;
+  private let m_bossTick: Bool;
   // Phase 2. The hunt in progress is a tracked lead (V hunts him): no hostility until V starts it, a map pin.
   private let m_huntIsTarget: Bool;
   private let m_pin: NewMappinID;
@@ -61,6 +70,14 @@ public class NemesisDirector extends ScriptableSystem {
   private let m_campPollAt: Float;
   private let m_campLogAt: Float;
   private let m_campWhy: String;
+  // A hostage rescue V is near but that cannot be placed yet: since when, and the last reason logged.
+  private let m_rescueWaitSince: Float;
+  private let m_rescueLogAt: Float;
+  private let m_rescueWhy: String;
+  // The hideout the hostage pin points at, so the pin follows if the captor moves.
+  private let m_rescuePinHideout: Int32;
+  // The hideout pin now sits on the lead in their camp (moved, not replaced, so V's GPS tracking carries over).
+  private let m_leadPinMoved: Bool;
   // Heat from ordinary kills, per gang, capped per real minute (not saved).
   private let m_okGang: array<CName>;
   private let m_okAt: array<Float>;
@@ -73,6 +90,10 @@ public class NemesisDirector extends ScriptableSystem {
   private let m_huntWhy: String;
   // Real time the hunt-now key was pressed, until a hunt starts: the tick's quiet holds are then logged (test row 47).
   private let m_streetHoldLogged: Bool;
+  // Boss hunts (CallBosses): next check (real time), and the last logged answer per gang.
+  private let m_bossCheckAt: Float;
+  private let m_bossGangs: array<CName>;
+  private let m_bossWhy: array<String>;
   private let m_huntNowAt: Float;
   private let m_huntNowSkip: String;
   // The member the hunt-now key chose: the tick sends him, not the next in line (test run 00:52).
@@ -1027,15 +1048,23 @@ public class NemesisDirector extends ScriptableSystem {
   }
 
   // A survivor who chooses their seat over revenge (by their own temper and loyalty, RNMind.ReturnsHunting), or who can't
-  // come hunting (a head: they need a lead and heat stage 5, and V's lead died with the "kill")
+  // come hunting (a head: only as a boss hunt, Core/BossHunt.reds; V's lead died with the "kill")
   // would stay presumed dead for ever. Once their return time is up they turn up alive off-screen and take their seat
   // back (James, 05:33); whoever holds it moves down a rank. From then on the usual rules for them apply.
+  // Whether a survivor whose return time is up comes for V at once: their own choice (temper and loyalty), never a
+  // head outside a boss hunt, and never twice running (James 2026-12-09: no die, come back hunting, die loop).
+  public func ReturnHunts(r: ref<NemesisRecord>) -> Bool {
+    return this.MayHunt(r) && !r.returnHunted && RNMind.ReturnsHunting(r.id, r.Survivals(), r.Temper(), r.Loyalty());
+  }
+
   private func ResurfaceOffscreen(core: ref<RealNRAGESystem>) -> Void {
     let now = core.Now();
     for r in core.Records() {
       if r.alive && r.presumedDead && !r.Pending() && r.returnAt <= now
-        && (!this.MayHunt(r) || !RNMind.ReturnsHunting(r.id, r.Survivals(), r.Temper(), r.Loyalty()) || now > r.returnAt + RNStoryRules.LateHours() * RNRules.Hour()) {
+        && (!this.ReturnHunts(r) || now > r.returnAt + RNStoryRules.LateHours() * RNRules.Hour()) {
         r.presumedDead = false;
+        // A quiet return: the next comeback may be a hunt again.
+        r.returnHunted = false;
         r.seatHeldUntil = 0.0;
         r.RevealStory();
         r.AddStory(RNStoryKind.Returned(), r.LastSurvivedCause(), r.district, now, true, 1);
@@ -1054,9 +1083,9 @@ public class NemesisDirector extends ScriptableSystem {
         this.EnsureRoster(core);
         core.AddEvent(RNEventKind.Resurfaced(), r.gang, n"", r.id, IsDefined(bumped) ? bumped.id : 0, r.rank);
         RNLog("resurfaced off-screen: " + r.Describe() + (IsDefined(bumped) ? ", " + bumped.Name() + " moved down" : ""));
-        RNNotify(this.GetGameInstance(), RNRules.IsBossRank(r.rank)
-          ? r.Known() + " is alive, and back at the head of the " + RNRules.FactionName(r.gang) + "."
-          : r.Known() + " is alive, and back with the " + RNRules.FactionName(r.gang) + ".");
+        // "I'm back" (James 2026-12-09): the survivor tells V themselves, in their gang's voice and their own
+        // personality, instead of the old generic notice.
+        RNStreetSystem.Get(this.GetGameInstance()).SendPersonal(RNTextKind.ImBack(), r);
       }
     }
   }
@@ -1276,7 +1305,10 @@ public class NemesisDirector extends ScriptableSystem {
   // 8 seconds, backup is on the way: gangers of the gang arrive 45 to 90 seconds later, out of sight, and go for V.
   // One call per fight, and a gang can call again only after 10 game minutes. Not while a story or side quest is tracked.
   private let m_callDone: Bool;
+  // A fair warning that went out and whose hunt has not started yet (one at a time; play log 2026-12-08 20:43: two due
+  // hunters took turns overwriting a single slot and texted V every 10 s for 3 minutes). Real time it was sent.
   private let m_fairRecId: Int32;
+  private let m_fairAt: Float;
   private let m_callIds: array<EntityID>;
   private let m_callAt: Float;
   private let m_callGang: CName;
@@ -1634,12 +1666,12 @@ public class NemesisDirector extends ScriptableSystem {
     }
     let b = new DynamicEntitySpec();
     b.recordID = rid;
-    b.position = this.Snap(new Vector4(spot.X - 8.0, spot.Y - 6.0, spot.Z, 1.0), spot);
+    b.position = this.BackPlace(spot, 8.0, -6.0);
     b.orientation = Quaternion.BuildFromDirectionVector(Vector4.Normalize(player.GetWorldPosition() - spot), new Vector4(0.0, 0.0, 1.0, 0.0));
     b.persistState = false;
     b.persistSpawn = false;
     b.tags = [n"RealNRAGE", n"RealNRAGE.Hunt", n"RealNRAGE.Backup"];
-    ArrayPush(this.m_huntIds, GameInstance.GetDynamicEntitySystem().CreateEntity(b));
+    this.NoteSpawn(GameInstance.GetDynamicEntitySystem().CreateEntity(b), b.position);
     RNLog("tactics: " + rec.Name() + " brings a netrunner escort");
   }
 
@@ -1679,36 +1711,6 @@ public class NemesisDirector extends ScriptableSystem {
   }
 
   // ---- comebacks ----
-
-  // What a survivor says when he turns up, by how V left him and where.
-  public static func ReturnLine(rec: ref<NemesisRecord>) -> String {
-    let where = "";
-    let i = ArraySize(rec.story) - 1;
-    let cause = 0;
-    while i >= 0 && Equals(where, "") {
-      let s = rec.story[i];
-      if s.kind == RNStoryKind.Survived() {
-        cause = s.cause;
-        where = TDBID.IsValid(s.district) ? RNStreetSystem.DistrictName(s.district) : "that street";
-      }
-      i -= 1;
-    }
-    if Equals(where, "") {
-      where = "that street";
-    }
-    switch cause {
-      case 1: return "You put lead in me in " + where + " and walked off. Should've checked.";
-      case 2: return "You cut me open in " + where + ". I sewed myself shut.";
-      case 3: return "You left me broken in " + where + ". I got up.";
-      case 4: return "You burned me in " + where + ". Your turn.";
-      case 5: return "You fried me in " + where + ". Still twitching. Still coming.";
-      case 6: return "Your poison in " + where + " wasn't enough.";
-      case 7: return "You burned my brain in " + where + ". I rebooted.";
-      case 8: return "You blew me apart in " + where + ". They put me back together.";
-      case 9: return "A bullet in the head, " + where + ". Didn't take.";
-    }
-    return "You left me for dead in " + where + ". Should've checked.";
-  }
 
   // He comes back with chrome against what nearly killed him (one bit per RNCause).
   private func ApplyAdaptations(npc: ref<ScriptedPuppet>, rec: ref<NemesisRecord>) -> Void {
@@ -2137,6 +2139,93 @@ public class NemesisDirector extends ScriptableSystem {
     return p;
   }
 
+  // A hunt member's spawn place next to the hunt's spot: kept when V cannot see it (behind a wall, or behind V) and it
+  // is at least Spawn.HuntMinDistance from V; otherwise the ring round the spot is tried again for such a place, then
+  // one a few metres further from V. Nobody appears in V's view or close to V (James: visible pop-in is a failure).
+  // Last resort: the place as it was, logged.
+  private func HiddenPlace(p: Vector4, spot: Vector4, taken: array<Vector4>) -> Vector4 {
+    let game = this.GetGameInstance();
+    let player = GetPlayer(game);
+    if !IsDefined(player) || this.HiddenFar(player, p) {
+      return p;
+    }
+    let k = 0;
+    while k < 8 {
+      let a = Cast<Float>(k) * 0.785;
+      let c = spot;
+      c.X += 3.5 * CosF(a);
+      c.Y += 3.5 * SinF(a);
+      let s = this.Snap(c, spot);
+      let clear = Vector4.Distance(s, spot) >= 1.5;
+      for t in taken {
+        if Vector4.Distance(s, t) < 1.5 {
+          clear = false;
+        }
+      }
+      if clear && this.HiddenFar(player, s) {
+        return s;
+      }
+      k += 1;
+    }
+    let dir = spot - player.GetWorldPosition();
+    dir.Z = 0.0;
+    dir.W = 0.0;
+    dir = Vector4.Normalize(dir);
+    let far = this.Snap(new Vector4(spot.X + dir.X * 4.0, spot.Y + dir.Y * 4.0, spot.Z, 1.0), spot);
+    if Vector4.Distance(far, spot) >= 1.5 && this.HiddenFar(player, far) {
+      return far;
+    }
+    RNLog("spawn: no hidden place " + FloatToStringPrec(RNSpawnSpot.HuntMinDistance(), 0) + " m+ round the spot for a hunt member, using "
+      + FloatToStringPrec(Vector4.Distance(p, player.GetWorldPosition()), 0) + " m, " + RNSpawnSpot.SightWord(game, player, p));
+    return p;
+  }
+
+  // V cannot see the place and it is at least the hunt minimum from V.
+  private func HiddenFar(player: ref<PlayerPuppet>, p: Vector4) -> Bool {
+    return Vector4.Distance(p, player.GetWorldPosition()) >= RNSpawnSpot.HuntMinDistance()
+      && NotEquals(RNSpawnSpot.SightWord(this.GetGameInstance(), player, p), "IN VIEW");
+  }
+
+  // A place behind the spot, further from V by back metres and side metres to the side, hidden as HiddenPlace
+  // (netrunners, snipers and escorts hang back).
+  private func BackPlace(spot: Vector4, back: Float, side: Float) -> Vector4 {
+    let pl = GetPlayer(this.GetGameInstance());
+    let dir = IsDefined(pl) ? spot - pl.GetWorldPosition() : new Vector4(-1.0, -0.6, 0.0, 0.0);
+    dir.Z = 0.0;
+    dir.W = 0.0;
+    dir = Vector4.Normalize(dir);
+    let across = new Vector4(-dir.Y, dir.X, 0.0, 0.0);
+    let want = new Vector4(spot.X + dir.X * back + across.X * side, spot.Y + dir.Y * back + across.Y * side, spot.Z, 1.0);
+    let none: array<Vector4>;
+    return this.HiddenPlace(this.Snap(want, spot), spot, none);
+  }
+
+  // Remembers where a hunt member was put, for the spawn log line (LogHuntSpawn).
+  private func NoteSpawn(id: EntityID, p: Vector4) -> EntityID {
+    ArrayPush(this.m_huntIds, id);
+    ArrayPush(this.m_huntSpawnAt, p);
+    return id;
+  }
+
+  // One line per hunt: every member's distance from V and whether V could see the place.
+  private func LogHuntSpawn(rec: ref<NemesisRecord>) -> Void {
+    let game = this.GetGameInstance();
+    let player = GetPlayer(game);
+    if !IsDefined(player) {
+      return;
+    }
+    let v = player.GetWorldPosition();
+    let line = "";
+    let near = 99999.0;
+    for p in this.m_huntSpawnAt {
+      let d = Vector4.Distance(p, v);
+      near = MinF(near, d);
+      line += (NotEquals(line, "") ? ", " : "") + FloatToStringPrec(d, 0) + " m " + RNSpawnSpot.SightWord(game, player, p);
+    }
+    RNLog("hunt spawn: " + rec.Name() + "'s " + ToString(ArraySize(this.m_huntSpawnAt)) + " on foot (min " + FloatToStringPrec(RNSpawnSpot.HuntMinDistance(), 0)
+      + " m), nearest " + FloatToStringPrec(near, 0) + " m: " + line);
+  }
+
   private func Snap(p: Vector4, fallback: Vector4) -> Vector4 {
     let nav = GameInstance.GetNavigationSystem(this.GetGameInstance());
     let r = nav.FindPointInSphereOnlyHumanNavmesh(p, 6.0, NavGenAgentSize.Human, false);
@@ -2291,7 +2380,7 @@ public class NemesisDirector extends ScriptableSystem {
     return ArraySize(seats) > 0 ? ArraySize(seats) : 4;
   }
 
-  private func BeginArrival(ids: array<EntityID>, lane: Vector4, dest: Vector4, gang: CName, tag: CName, mode: Int32, opt bike: Bool, opt vehicle: TweakDBID) -> ref<RNArrival> {
+  private func BeginArrival(ids: array<EntityID>, lane: Vector4, dest: Vector4, gang: CName, tag: CName, mode: Int32, opt bike: Bool, opt vehicle: TweakDBID, opt carNo: Int32) -> ref<RNArrival> {
     if ArraySize(ids) == 0 {
       return null;
     }
@@ -2333,6 +2422,17 @@ public class NemesisDirector extends ScriptableSystem {
         RNLog("vehicle: no car with " + ToString(seats + 1) + "+ seats for " + NameToString(gang) + ": " + ToString(ArraySize(ids)) + " ride in the first car, " + ToString(ArraySize(rest)) + " follow in a second");
       }
     }
+    // Never more riders than the car seats, whichever way it was picked (test run 9, 2026-12-09: a follow-up car of the
+    // same 2-seat model was given 4 of 5 riders; the rest stood at the lane and walked in, some in sight). The rest go
+    // in the next car; after the third car anyone left walks in from the lane, out of sight and far off.
+    let cap = a.bike ? 1 : Min(4, this.SeatsOf(b.recordID));
+    if ArraySize(ids) > cap && cap > 0 && ArraySize(rest) == 0 {
+      while ArraySize(ids) > cap {
+        ArrayInsert(rest, 0, ids[ArraySize(ids) - 1]);
+        ArrayErase(ids, ArraySize(ids) - 1);
+      }
+      RNLog("vehicle: " + TDBID.ToStringDEBUG(b.recordID) + " seats " + ToString(cap) + ": " + ToString(ArraySize(rest)) + " go in the next car");
+    }
     b.position = new Vector4(lane.X, lane.Y, lane.Z + 0.5, 1.0);
     b.orientation = Quaternion.BuildFromDirectionVector(Vector4.Normalize(dest - lane), new Vector4(0.0, 0.0, 1.0, 0.0));
     b.persistState = false;
@@ -2361,9 +2461,13 @@ public class NemesisDirector extends ScriptableSystem {
       + ", unseen " + ToString(RNSpawnSpot.OutOfSight(this.GetGameInstance(), GetPlayer(this.GetGameInstance()), lane))
       + ", behind V " + ToString(RNSpawnSpot.Behind(GetPlayer(this.GetGameInstance()), lane)));
     if ArraySize(rest) > 0 {
-      let back = Vector4.Normalize(lane - dest);
-      let lane2 = new Vector4(lane.X + back.X * 18.0, lane.Y + back.Y * 18.0, lane.Z, 1.0);
-      this.BeginArrival(rest, lane2, dest, gang, tag, mode, false, b.recordID);
+      if carNo >= 2 {
+        RNLog("vehicle: no more cars after the third, " + ToString(ArraySize(rest)) + " walk in from the lane, " + FloatToStringPrec(Vector4.Distance(lane, GetPlayer(this.GetGameInstance()).GetWorldPosition()), 0) + " m from V");
+      } else {
+        let back = Vector4.Normalize(lane - dest);
+        let lane2 = new Vector4(lane.X + back.X * 18.0, lane.Y + back.Y * 18.0, lane.Z, 1.0);
+        this.BeginArrival(rest, lane2, dest, gang, tag, mode, false, b.recordID, carNo + 1);
+      }
     }
     return a;
   }
@@ -3236,6 +3340,7 @@ public class NemesisDirector extends ScriptableSystem {
       for rec in core.Records() {
         if rec.alive && !rec.IsSpike() && Equals(rec.gang, gang) && RNRules.IsBossRank(rec.rank) {
           this.m_bossTest = true;
+          this.m_bossTestSex = this.m_bossTestPick;
           RNLog("boss test: " + rec.Describe());
           this.StartHunt(core, player, rec);
           this.EnsureTicking();
@@ -3248,6 +3353,229 @@ public class NemesisDirector extends ScriptableSystem {
       }
     }
     RNNotify(game, "RealNRAGE dev: no living faction head found.");
+  }
+
+  // Dev key: which boss record the next boss tests use. Cycles the head's own sex -> male -> female.
+  public func BossTestSex() -> Void {
+    this.m_bossTestPick = (this.m_bossTestPick + 1) % 3;
+    RNNotify(this.GetGameInstance(), "RealNRAGE dev: boss tests use " + (this.m_bossTestPick == 0 ? "the head's own sex" : (this.m_bossTestPick == 1 ? "the male boss" : "the female boss")) + ".");
+  }
+
+  // ---- Boss fights (Nemesis/BossFight.reds) ----
+
+  private func StartBossFight(npc: ref<ScriptedPuppet>, rec: ref<NemesisRecord>) -> Void {
+    let f = new RNBossFight();
+    f.npcId = npc.GetEntityID();
+    f.recId = rec.id;
+    f.gang = rec.gang;
+    let g: CName;
+    let fem: Bool;
+    f.female = RNBosses.Parse(npc.GetRecordID(), g, fem) ? fem : rec.female;
+    f.title = RNBosses.Title(rec.gang, f.female);
+    f.phase = 1;
+    f.health = 100.0;
+    f.spawnedAt = this.RealNow();
+    this.m_bossFight = f;
+    // The game's boss protections: no takedown, no interrupts from small hits.
+    StatusEffectHelper.ApplyStatusEffect(npc, t"BaseStatusEffect.BossNoTakeDown");
+    RNLog("boss fight: start, " + rec.Name() + " (" + f.title + ") as " + TDBID.ToStringDEBUG(npc.GetRecordID()) + ", moves "
+      + RNBossMove.Name(RNBosses.Move(rec.gang, 2)) + " / " + RNBossMove.Name(RNBosses.Move(rec.gang, 3)));
+    this.ScheduleBossTick();
+  }
+
+  private func ScheduleBossTick() -> Void {
+    if this.m_bossTick {
+      return;
+    }
+    this.m_bossTick = true;
+    let cb = new RNBossTick();
+    cb.director = this;
+    GameInstance.GetDelaySystem(this.GetGameInstance()).DelayCallback(cb, 0.5, false);
+  }
+
+  public func TickBossFight() -> Void {
+    this.m_bossTick = false;
+    let f = this.m_bossFight;
+    if !IsDefined(f) || f.over {
+      return;
+    }
+    let game = this.GetGameInstance();
+    let now = this.RealNow();
+    let npc = GameInstance.FindEntityByID(game, f.npcId) as ScriptedPuppet;
+    if !IsDefined(npc) {
+      // Streamed out or despawned: the hunt's own code decides what that means; stop after a long absence.
+      if now - f.spawnedAt > 600.0 {
+        this.EndBossFight("gone");
+        return;
+      }
+      this.ScheduleBossTick();
+      return;
+    }
+    if npc.IsDead() || ScriptedPuppet.IsDefeated(npc) {
+      this.EndBossFight(npc.IsDead() ? "dead" : "down");
+      return;
+    }
+    let hp = GameInstance.GetStatPoolsSystem(game).GetStatPoolValue(Cast<StatsObjectID>(f.npcId), gamedataStatPoolType.Health, true);
+    if hp < 99.5 && f.firstHitAt <= 0.0 {
+      f.firstHitAt = now;
+    }
+    f.health = hp;
+    if f.phase == 1 && hp <= RNBossRules.PhaseTwo() {
+      this.EnterBossPhase(npc, 2);
+    } else if f.phase == 2 && hp <= RNBossRules.PhaseThree() {
+      this.EnterBossPhase(npc, 3);
+    }
+    if f.shieldUntil > 0.0 && !this.BossShieldUp(f, now) {
+      f.shieldTotal += now - f.shieldFrom;
+      f.shieldUntil = 0.0;
+      RNLog("boss fight: shield down after " + FloatToStringPrec(now - f.shieldFrom, 1) + " s");
+      RNNotify(game, f.title + "'s crew is down. Hit " + (f.female ? "her" : "him") + " now.");
+    }
+    this.ScheduleBossTick();
+  }
+
+  private func EnterBossPhase(npc: ref<ScriptedPuppet>, phase: Int32) -> Void {
+    let f = this.m_bossFight;
+    let game = this.GetGameInstance();
+    let now = this.RealNow();
+    f.phase = phase;
+    f.invulnUntil = now + RNBossRules.PhaseInvulnerableSeconds();
+    let move = RNBosses.Move(f.gang, phase);
+    let core = RealNRAGESystem.Get(game);
+    let rec = core.FindRecord(f.recId);
+    let who = IsDefined(rec) ? f.title + " " + rec.Known() : f.title;
+    RNLog("boss fight: phase " + ToString(phase) + " (" + RNBossMove.Name(move) + ") at " + FloatToStringPrec(f.health, 0) + "%, "
+      + FloatToStringPrec(now - (f.firstHitAt > 0.0 ? f.firstHitAt : f.spawnedAt), 0) + " s in");
+    let stats = GameInstance.GetStatsSystem(game);
+    let sid = Cast<StatsObjectID>(f.npcId);
+    if move == RNBossMove.Backup() || move == RNBossMove.Shield() {
+      let n = this.BossCallCrew(npc, rec, RNBossRules.BackupCount());
+      if move == RNBossMove.Shield() && n > 0 {
+        f.shieldFrom = now;
+        f.shieldUntil = now + RNBossRules.ShieldSeconds();
+        RNNotify(game, who + " calls the crew in and hangs back behind them. Take the crew down first.");
+      } else {
+        RNNotify(game, who + " calls for backup.");
+      }
+    } else if move == RNBossMove.Heal() && !f.healed {
+      f.healed = true;
+      GameInstance.GetStatPoolsSystem(game).RequestChangingStatPoolValue(sid, gamedataStatPoolType.Health, RNBossRules.HealPercent(), npc, false, true);
+      RNNotify(game, who + " jams in a stim and gets back up.");
+    } else {
+      f.enraged = true;
+      StatusEffectHelper.ApplyStatusEffect(npc, t"BaseStatusEffect.BerserkNPCBuff");
+      stats.AddModifier(sid, RPGManager.CreateStatModifier(gamedataStatType.PowerLevel, gameStatModifierType.Additive, RNBossRules.EnragePowerLevel()));
+      RNNotify(game, who + " loses it. Watch yourself.");
+    }
+  }
+
+  // Gang fighters called in mid-fight, from a spot out of V's sight (FindSpot: behind V, on the navmesh), so they
+  // run in rather than appear. Returns how many were sent.
+  private func BossCallCrew(npc: ref<ScriptedPuppet>, rec: ref<NemesisRecord>, count: Int32) -> Int32 {
+    let player = GetPlayer(this.GetGameInstance());
+    let spot: Vector4;
+    if !IsDefined(player) || !IsDefined(rec) || !this.FindSpot(player, spot) {
+      RNLog("boss fight: no spot out of sight for the crew, none called");
+      return 0;
+    }
+    let des = GameInstance.GetDynamicEntitySystem();
+    let used: array<TweakDBID>;
+    let taken: array<Vector4>;
+    ArrayPush(taken, spot);
+    let i = 0;
+    while i < count {
+      let b = new DynamicEntitySpec();
+      b.recordID = this.BackupRecord(rec, i, used);
+      ArrayPush(used, b.recordID);
+      b.position = this.HiddenPlace(this.SpreadSpot(spot, 6.2831 * Cast<Float>(i) / Cast<Float>(count), 2.5, taken), spot, taken);
+      ArrayPush(taken, b.position);
+      b.orientation = Quaternion.BuildFromDirectionVector(Vector4.Normalize(player.GetWorldPosition() - spot), new Vector4(0.0, 0.0, 1.0, 0.0));
+      b.persistState = false;
+      b.persistSpawn = false;
+      b.tags = [n"RealNRAGE", n"RealNRAGE.Hunt", n"RealNRAGE.Backup", n"RealNRAGE.BossCrew"];
+      // Out of sight and Spawn.HuntMinDistance+ from V, like every other hunt member (FindSpot + HiddenPlace).
+      let id = this.NoteSpawn(des.CreateEntity(b), b.position);
+      ArrayPush(this.m_bossFight.crew, id);
+      i += 1;
+    }
+    RNLog("boss fight: " + ToString(count) + " crew called from " + FloatToStringPrec(Vector4.Distance(spot, player.GetWorldPosition()), 0) + " m");
+    return count;
+  }
+
+  // The crew shield holds while any of his crew stands (a member not streamed in yet counts for its first 10 s), and
+  // never past Boss.ShieldSeconds.
+  private func BossShieldUp(f: ref<RNBossFight>, now: Float) -> Bool {
+    if f.shieldUntil <= 0.0 || now >= f.shieldUntil {
+      return false;
+    }
+    for id in f.crew {
+      let p = GameInstance.FindEntityByID(this.GetGameInstance(), id) as ScriptedPuppet;
+      if IsDefined(p) {
+        if !p.IsDead() && !ScriptedPuppet.IsDefeated(p) {
+          return true;
+        }
+      } else if now - f.shieldFrom < 10.0 {
+        return true;
+      }
+    }
+    return false;
+  }
+
+  // Hooks/HitHook.reds: a hit on the boss does no damage during a phase's opening beat or while his crew shield holds.
+  public func BossTakesNoDamage(target: ref<GameObject>) -> Bool {
+    let f = this.m_bossFight;
+    if !IsDefined(f) || f.over || !IsDefined(target) || NotEquals(target.GetEntityID(), f.npcId) {
+      return false;
+    }
+    let now = this.RealNow();
+    return now < f.invulnUntil || this.BossShieldUp(f, now);
+  }
+
+  private func EndBossFight(why: String) -> Void {
+    let how = why;
+    let f = this.m_bossFight;
+    if !IsDefined(f) || f.over {
+      return;
+    }
+    f.over = true;
+    let now = this.RealNow();
+    let npc = GameInstance.FindEntityByID(this.GetGameInstance(), f.npcId) as ScriptedPuppet;
+    if IsDefined(npc) && npc.IsDead() {
+      how = "dead";
+    } else if IsDefined(npc) && ScriptedPuppet.IsDefeated(npc) {
+      how = "down";
+    }
+    if f.shieldUntil > 0.0 {
+      f.shieldTotal += now - f.shieldFrom;
+    }
+    let from = f.firstHitAt > 0.0 ? f.firstHitAt : f.spawnedAt;
+    RNLog("boss fight: over (" + how + ") after " + FloatToStringPrec(now - from, 0) + " s from V's first hit, phase " + ToString(f.phase)
+      + ", shield " + FloatToStringPrec(f.shieldTotal, 0) + " s" + (f.enraged ? ", enraged" : "") + (f.healed ? ", healed" : ""));
+  }
+
+  // Dev key: the fight in progress in one line ("" when none).
+  public func BossFightState() -> String {
+    let f = this.m_bossFight;
+    if !IsDefined(f) || f.over {
+      return "";
+    }
+    let shield = this.BossShieldUp(f, this.RealNow());
+    return f.Describe() + (shield ? " no-damage" : "") + " crew " + ToString(ArraySize(f.crew));
+  }
+
+  // Dev key: drops the boss's health to just under his next phase (no-op in phase 3).
+  public func BossNextPhase() -> Void {
+    let f = this.m_bossFight;
+    if !IsDefined(f) || f.over || f.phase >= 3 {
+      return;
+    }
+    let target = (f.phase == 1 ? RNBossRules.PhaseTwo() : RNBossRules.PhaseThree()) - 1.0;
+    let pools = GameInstance.GetStatPoolsSystem(this.GetGameInstance());
+    let sid = Cast<StatsObjectID>(f.npcId);
+    let hp = pools.GetStatPoolValue(sid, gamedataStatPoolType.Health, true);
+    if hp > target {
+      pools.RequestChangingStatPoolValue(sid, gamedataStatPoolType.Health, target - hp, null, false, true);
+    }
   }
 
   // Rows for the hierarchy screen (dev overlay), one per member of a gang, head first:
@@ -3516,11 +3844,8 @@ public class NemesisDirector extends ScriptableSystem {
         return;
       }
     }
-    // A crew member held hostage: pinned where they are held; V going there starts the rescue.
-    if this.TickHostage(core, player, vPos) {
-      this.HeldForHuntNow("a crew member is held hostage nearby");
-      return;
-    }
+    // A crew member held hostage: pinned and placed by HostagePoll (once a real second, from CampPoll), not here: this
+    // tick's event gaps kept the rescue from coming at all (play test 2026-12-08 20:13).
     // A tracked lead waits at their hideout, pinned on the map (James, 00:16): they are placed there when V comes
     // near, whether V walks, drives or fights their way in.
     // The pin is there as soon as V tracks them and their hideout is known, whatever the heat (play test 13:43:
@@ -3553,9 +3878,18 @@ public class NemesisDirector extends ScriptableSystem {
       return;
     }
     this.NoteQuietGangs();
+    this.CallBosses(core);
+    // A hunter who already sent V a fair warning comes next and nobody else is picked or warns in the meantime: the
+    // squad follows once the 2 game minutes are up and every check above passes, with no second text (James
+    // 2026-12-08: the warning texts repeated while the hunt could not start).
+    let fair = this.FairPending(core);
+    if IsDefined(fair) && fair.returnAt > core.Now() {
+      this.HuntWhy("fair warning sent by " + fair.Name() + ", the squad follows when the 2 game minutes are up");
+      return;
+    }
     // One hunt at a time with a cooldown, then a random moment in the next window (James 17:06, 2026-12-06).
-    let windowOpen = this.HuntWindowOpen(core);
-    let due = windowOpen ? this.NextDue(core) : null;
+    let windowOpen = IsDefined(fair) || this.HuntWindowOpen(core);
+    let due = IsDefined(fair) ? fair : (windowOpen ? this.NextDue(core) : null);
     if windowOpen && !IsDefined(due) {
       this.HuntWhy(this.NobodyDueWhy(core));
     }
@@ -3565,7 +3899,9 @@ public class NemesisDirector extends ScriptableSystem {
         return;
       }
       this.m_huntNowAt = 0.0;
-      this.StartHunt(core, player, due);
+      if this.StartHunt(core, player, due) && this.m_fairRecId == due.id {
+        this.m_fairRecId = 0;
+      }
       return;
     }
     // A pending hunt-now has skipped the event spacing: it must not let a street group through as well.
@@ -3587,7 +3923,7 @@ public class NemesisDirector extends ScriptableSystem {
     // A hunt-now target keeps his place at the front instead of being pushed back, and the wait is logged once.
     if this.m_hasStreet {
       let held = "a " + RNRules.FactionName(this.m_streetFaction) + " street group is about (hunts never start into one): hunter " + due.Name() + " waits";
-      if this.HuntNowPending() {
+      if this.HuntNowPending() || this.m_fairRecId == due.id {
         this.HuntWhy(held);
       } else {
         due.returnAt = now + 0.1 * RNRules.Hour();
@@ -3607,7 +3943,14 @@ public class NemesisDirector extends ScriptableSystem {
     if street.HasTruce(due.gang) {
       due.returnAt = street.TruceEnds(due.gang) + 0.5 * RNRules.Hour();
       RNLog("hunt held back by the truce with the " + RNRules.FactionName(due.gang) + ": " + due.Name());
+      if this.m_fairRecId == due.id {
+        this.CancelFair(due.Name() + "'s fair warning is called off: the truce came first");
+      }
       return true;
+    }
+    // Warned already: the decision to come is made, so no second roll, debt or warning (all ran before the text).
+    if this.m_fairRecId == due.id {
+      return false;
     }
     if this.m_warnedRecId == due.id {
       this.m_warnedRecId = 0;
@@ -3628,17 +3971,22 @@ public class NemesisDirector extends ScriptableSystem {
     }
     // Living City (LC1c, fair warning): a hunt led by rank 3 or higher is announced by a text at least 2 game minutes
     // before the squad turns up, so the boss always speaks first.
+    // Sent only once nothing stands in the way: every hold of the tick has passed by now (story gate, safe place,
+    // busy, combat, vehicle, spacing, street group, truce, the postpone roll), and there must be a navmesh spot behind
+    // V right now (play log 20:18: both texts went out, then "no spot on the navmesh behind V").
     let lcFair = RNLivingCity.Get(this.GetGameInstance());
     if due.rank >= 3 && IsDefined(lcFair) && lcFair.On(RNLC.Backup()) {
-      if this.m_fairRecId == due.id {
-        this.m_fairRecId = 0;
-      } else {
-        this.m_fairRecId = due.id;
-        due.returnAt = now + 120.0;
-        street.Send(RNTextKind.Taunt(), due.id, 0, due.gang);
-        RNLog("hunt: fair warning sent by " + due.Name() + ", the squad follows in 2 game minutes");
+      let probe: Vector4;
+      if !this.FindSpot(GetPlayer(this.GetGameInstance()), probe) {
+        this.HuntWhy("no spot on the navmesh behind V for " + due.Name() + "'s squad (no warning sent yet)");
         return true;
       }
+      this.m_fairRecId = due.id;
+      this.m_fairAt = this.RealNow();
+      due.returnAt = now + 120.0;
+      street.SendFairWarning(due.id, due.gang);
+      RNLog("hunt: fair warning sent by " + due.Name() + ", the squad follows in 2 game minutes");
+      return true;
     }
     // Under a contract, people V knows are too scared to warn V.
     let informant = street.HasContract(due.gang) ? null : street.AnyInformant();
@@ -3652,35 +4000,149 @@ public class NemesisDirector extends ScriptableSystem {
     return false;
   }
 
-  // Who may hunt V: anyone with a grudge, whatever the faction's heat stage (James, 22:44) — except the head, who
-  // also stays hidden until V has a lead on him and the faction is at the last stage (James, 22:40).
+  // Who may hunt V: anyone with a grudge, whatever the faction's heat stage (James, 22:44), except the head. The
+  // head comes for V only as a boss hunt (James 2026-12-08, Core/BossHunt.reds): heat at 90%+, the gang worn down to
+  // the minimum at every rank, and its boss-hunt cooldown over. This replaces the older ways a head could hunt (a
+  // lead at stage 5, or ranks 2 to 4 all empty, James 19:29), which skipped the cooldown and so could be farmed.
+  // A head V has a lead on still waits at their hideout as a tracked lead (MayComeOut).
   public func MayHunt(rec: ref<NemesisRecord>) -> Bool {
     if !RNRules.IsBossRank(rec.rank) {
       return true;
     }
-    // A gang with nobody left under its head draws him out himself (James 19:29), lead or no lead.
-    if this.Depleted(rec.gang) {
-      return true;
-    }
-    return this.MayComeOut(rec);
+    return this.BossHuntOpen(rec.gang);
   }
 
-  // Nobody on the ladder between the street soldiers and the head: ranks 2 to 4 have no active member. People who
-  // are secretly alive and waiting to come back (presumed dead) don't count as there, as the pyramid shows them
-  // vacant (James 19:29).
-  public func Depleted(gang: CName) -> Bool {
-    let core = RealNRAGESystem.Get(this.GetGameInstance());
-    let head = false;
+  // ---- The boss hunt (James 2026-12-08, Core/BossHunt.reds) ----
+
+  // Active members at ranks 1 to 4 of a gang (index 0 = rank 1).
+  private func ActiveByRank(core: ref<RealNRAGESystem>, gang: CName) -> array<Int32> {
+    let n: array<Int32> = [0, 0, 0, 0];
     for r in core.Records() {
-      if Equals(r.gang, gang) && !r.crew && !r.IsSpike() {
-        if RNRules.IsBossRank(r.rank) {
-          head = head || r.alive;
-        } else if r.rank >= 2 && r.Active() {
-          return false;
-        }
+      if r.ServesIn(gang) && r.rank >= 1 && r.rank <= 4 {
+        n[r.rank - 1] += 1;
       }
     }
-    return head;
+    return n;
+  }
+
+  // Whether the gang's head may come for V now. why: what holds it, or "" when nothing does.
+  public func BossHuntCheck(gang: CName, out why: String) -> Bool {
+    let core = RealNRAGESystem.Get(this.GetGameInstance());
+    let street = RNStreetSystem.Get(this.GetGameInstance());
+    let heat = street.Heat(gang);
+    if heat < RNBossHuntRules.HeatNeeded() {
+      why = "heat " + FloatToStringPrec(Cast<Float>(heat) / 10.0, 1) + "% is under " + ToString(RNBossHuntRules.HeatNeeded() / 10) + "%";
+      return false;
+    }
+    let after = core.BossHuntAfter(gang);
+    if core.Now() < after {
+      why = "on cooldown for " + FloatToStringPrec((after - core.Now()) / RNRules.Hour(), 1) + " more game hours (boss cooldown)";
+      return false;
+    }
+    let active = this.ActiveByRank(core, gang);
+    let short = "";
+    let line = "";
+    let r = 4;
+    while r >= 1 {
+      let miss = RNBossHuntRules.Missing(r, active[r - 1]);
+      let need = RNBossHuntRules.MissingNeeded(r);
+      line += (r < 4 ? ", " : "") + RNBossHuntRules.RankWord(r) + " " + ToString(miss) + "/" + ToString(RNBossHuntRules.FullAt(r)) + " missing (need " + ToString(need) + ")";
+      if miss < need {
+        short += (NotEquals(short, "") ? ", " : "") + RNBossHuntRules.RankWord(r);
+      }
+      r -= 1;
+    }
+    if NotEquals(short, "") {
+      why = "not worn down enough: " + line + "; short at " + short;
+      return false;
+    }
+    why = line;
+    return true;
+  }
+
+  public func BossHuntOpen(gang: CName) -> Bool {
+    let why: String;
+    return this.BossHuntCheck(gang, why);
+  }
+
+  // The living, waiting head of a gang (null if the seat is empty or they are out).
+  private func HeadOf(core: ref<RealNRAGESystem>, gang: CName) -> ref<NemesisRecord> {
+    for r in core.Records() {
+      if r.ServesIn(gang) && RNRules.IsBossRank(r.rank) {
+        return r;
+      }
+    }
+    return null;
+  }
+
+  // Each hunt tick, at most every 20 real seconds: for every gang at 90%+ heat, checks the boss trigger and logs it
+  // when the answer changes (which rank is short, cooldown, ready). When it is met, the head is called out: given
+  // the contract as his reason to come and a grudge of at least a bounty hunter's, and due now. He then goes through
+  // the normal hunt flow (queue, fair warning text, squad, maybe a car), first in line.
+  private func CallBosses(core: ref<RealNRAGESystem>) -> Void {
+    if this.RealNow() < this.m_bossCheckAt {
+      return;
+    }
+    this.m_bossCheckAt = this.RealNow() + 20.0;
+    let street = RNStreetSystem.Get(this.GetGameInstance());
+    for f in RNRules.NemesisFactions() {
+      let why: String;
+      let open = this.BossHuntCheck(f, why);
+      let at = ArrayFindFirst(this.m_bossGangs, f);
+      let said = at >= 0 ? this.m_bossWhy[at] : "";
+      // Only gangs near the mark are worth a line; a gang that drops under it is logged once.
+      let hot = street.Heat(f) >= RNBossHuntRules.HeatNeeded();
+      let text = open ? "READY: " + why : why;
+      // Compared without the numbers that drift (heat, hours left), so a cooling bar or a running clock logs once.
+      let key = StrBeginsWith(why, "heat ") ? "heat" : (StrBeginsWith(why, "on cooldown") ? "cooldown" : text);
+      let fresh = (hot || at >= 0) && NotEquals(key, said);
+      if fresh {
+        RNLog("boss hunt check, " + RNRules.FactionName(f) + ": " + text);
+        if at >= 0 {
+          this.m_bossWhy[at] = key;
+        } else {
+          ArrayPush(this.m_bossGangs, f);
+          ArrayPush(this.m_bossWhy, key);
+        }
+      }
+      if open {
+        this.CallHead(core, f, fresh);
+      }
+    }
+  }
+
+  // The boss trigger is met for gang f: its head is called out (see CallBosses).
+  // fresh: the READY line was just logged, so a reason the head can't come is logged with it, once.
+  private func CallHead(core: ref<RealNRAGESystem>, f: CName, fresh: Bool) -> Void {
+    let head = this.HeadOf(core, f);
+    if !IsDefined(head) {
+      if fresh {
+        RNLog("boss hunt check, " + RNRules.FactionName(f) + ": met, but the head's seat is empty (dead, presumed dead or not refilled yet)");
+      }
+      return;
+    }
+    if head.state != RNState.Waiting() || head.Pending() || head.tracked {
+      if fresh {
+        RNLog("boss hunt check, " + RNRules.FactionName(f) + ": met, but " + head.Name() + (head.tracked ? " is V's tracked lead (waits at their hideout)" : " is busy (out or pending)"));
+      }
+      return;
+    }
+    let changed = false;
+    if head.hate < RNHeatRules.BountyHate() {
+      head.hate = RNHeatRules.BountyHate();
+      changed = true;
+    }
+    if head.origin == RNOrigin.None() {
+      head.origin = RNOrigin.Contract();
+      changed = true;
+    }
+    if head.returnAt > core.Now() {
+      head.returnAt = core.Now();
+      changed = true;
+    }
+    if changed {
+      RNLog("boss hunt: the " + RNRules.FactionName(f) + " call out their head, " + head.Name() + " (hate " + ToString(head.hate) + "): due now");
+    }
   }
 
   // Who may turn up in the world without a grudge (a sighting, or a tracked lead): the faction's heat stage must
@@ -3920,10 +4382,23 @@ public class NemesisDirector extends ScriptableSystem {
         this.HideoutNear(core, lead, player.GetWorldPosition());
       }
     }
-    let want = IsDefined(lead) && lead.hideout != 0 && !(this.m_huntIsTarget && this.m_huntRecId == lead.id);
+    // The pin stays through the lead's camp (CampPoll moves it onto them): a new pin there was only tracked for GPS
+    // once the map opened (play tests 2026-12-08: 3 of 9 camps).
+    let want = IsDefined(lead) && lead.hideout != 0;
     if want && this.m_leadPin.value != 0ul && this.m_leadPinRec == lead.id && this.m_leadPinHideout == lead.hideout {
+      if this.m_leadPinMoved && !(this.m_huntIsTarget && this.m_huntRecId == lead.id) {
+        let back = RNTurfSystem.Get(this.GetGameInstance()).FindHideout(lead.hideout);
+        if IsDefined(back) {
+          let bp = back.Position();
+          bp.Z += 2.0;
+          GameInstance.GetMappinSystem(this.GetGameInstance()).SetMappinPosition(this.m_leadPin, bp);
+          RNLog("lead pin: back on hideout #" + ToString(back.id) + " (the camp is over)");
+        }
+        this.m_leadPinMoved = false;
+      }
       return;
     }
+    this.m_leadPinMoved = false;
     let mappins = GameInstance.GetMappinSystem(this.GetGameInstance());
     if this.m_leadPin.value != 0ul {
       mappins.UnregisterMappin(this.m_leadPin);
@@ -3985,12 +4460,25 @@ public class NemesisDirector extends ScriptableSystem {
     let game = this.GetGameInstance();
     let player = GetPlayer(game);
     let core = RealNRAGESystem.Get(game);
+    // A crew member held hostage comes first (play test 2026-12-08 20:13: the rescue sat in the 10 s tick behind every
+    // event gap and never came while a lead's camp was up nearby). True: the rescue is near, so no lead camp now.
+    this.FollowLeadPin();
+    if this.HostagePoll(core, player) {
+      return;
+    }
     if !IsDefined(player) || !IsDefined(core) || player.IsReplacer() || this.m_huntRecId != 0 || !this.m_loadWaited
         || RNInMenu(game) || RNSpawnSpot.Zone(game, player) == 0 || RNSpawnSpot.SafeHere(game, player) {
       return;
     }
     let lead = this.TrackedLead(core);
     if !IsDefined(lead) || lead.hideout == 0 || lead.state == RNState.Hunting() {
+      this.m_campWaitSince = 0.0;
+      return;
+    }
+    // The tracked lead holds V's crew member: the rescue places them with the hostage, not a plain camp (else beating
+    // them closed the job with no hostage ever seen).
+    let held = this.Hostage(core);
+    if IsDefined(held) && held.captorId == lead.id {
       this.m_campWaitSince = 0.0;
       return;
     }
@@ -4001,6 +4489,12 @@ public class NemesisDirector extends ScriptableSystem {
     let away = Vector4.Distance(player.GetWorldPosition(), h.Position());
     if away > RNCampRules.SpawnDistance() {
       this.m_campWaitSince = 0.0;
+      return;
+    }
+    // Never placed right next to V, whether behind V or out of sight (play test 2026-12-08 20:00: placed 7 m off,
+    // "behind V", after waiting at 16 m in view). V steps back past this and they are there.
+    if away < RNCampRules.MinDistance() {
+      this.CampWhy(lead, away, "V is closer than " + FloatToStringPrec(RNCampRules.MinDistance(), 0) + " m");
       return;
     }
     if RNSpawnSpot.Busy(game, player) || this.RealNow() < this.m_calmAt {
@@ -4035,6 +4529,20 @@ public class NemesisDirector extends ScriptableSystem {
     this.m_campWaitSince = 0.0;
     this.m_campWhy = "";
     this.StartCamp(core, player, lead, h);
+  }
+
+  // While the tracked lead is in their camp, the hideout pin follows them (once a real second, from CampPoll).
+  private func FollowLeadPin() -> Void {
+    if !this.m_leadPinMoved || this.m_leadPin.value == 0ul || !this.m_huntIsTarget || this.m_huntRecId != this.m_leadPinRec {
+      return;
+    }
+    let him = GameInstance.GetDynamicEntitySystem().GetEntity(this.m_huntNemesisId) as ScriptedPuppet;
+    if !IsDefined(him) || him.IsDead() {
+      return;
+    }
+    let p = him.GetWorldPosition();
+    p.Z += 2.0;
+    GameInstance.GetMappinSystem(this.GetGameInstance()).SetMappinPosition(this.m_leadPin, p);
   }
 
   // Why the camp is not placed yet, logged when it changes and every 10 real seconds while it holds.
@@ -4077,8 +4585,14 @@ public class NemesisDirector extends ScriptableSystem {
     this.m_pinTarget = true;
     this.m_campHideout = h.id;
     if this.m_leadPin.value != 0ul {
-      GameInstance.GetMappinSystem(this.GetGameInstance()).UnregisterMappin(this.m_leadPin);
-      this.m_leadPin.value = 0ul;
+      let mp = GameInstance.GetMappinSystem(this.GetGameInstance());
+      let pp = spot;
+      pp.Z += 2.0;
+      mp.SetMappinPosition(this.m_leadPin, pp);
+      this.m_leadPinMoved = true;
+      let gps = mp.GetManuallyTrackedMappinID();
+      RNLog("lead pin: kept for the camp (mappin " + ToString(this.m_leadPin.value) + "), moved to the camp spot; GPS tracked "
+        + ToString(gps.value == this.m_leadPin.value));
     }
     this.SpawnHunt(core, player, rec, spot, false);
     RNLog("camp: " + rec.Name() + " placed at hideout #" + ToString(h.id));
@@ -4496,14 +5010,36 @@ public class NemesisDirector extends ScriptableSystem {
       RNNotify(game, who + " talks, but has nothing on anyone above them.");
       return null;
     }
-    // A plain ganger knows rank 2, a rank-4 lieutenant knows the head, and very rarely tells.
-    let lead = this.LeadAbove(core, gang, rank, IsDefined(rec) ? rec.id : 0);
+    // Once the gang's heat is gold (stage 5), a blue or purple may name the head himself (James 2026-12-08, the boss
+    // lead): a roll of RNBossHuntRules.LeadPercent. A blue who doesn't falls back to the next rung up as usual.
+    let lead: ref<NemesisRecord>;
+    let goldRoll = -1;
+    if RNBossHuntRules.GoldLead(Max(rank, 1), heat) {
+      let head = this.HeadOf(core, gang);
+      if IsDefined(head) && !head.exposed {
+        goldRoll = RandRange(0, 100);
+        let need = RNBossHuntRules.LeadPercent(rank);
+        RNLog("interrogation: boss lead roll " + ToString(goldRoll) + " < " + ToString(need) + "? (" + who + ", rank " + ToString(rank) + ", gold heat)");
+        if goldRoll < need {
+          lead = head;
+        } else if rank >= 4 {
+          RNLog("interrogation: " + who + " would not give up the head");
+          core.AddEvent(RNEventKind.NoTalk(), gang, n"", 0, whoId, head.rank, 3);
+          RNNotify(game, who + " won't give up the " + RNRules.Title(gang, head.rank) + ". Not this time.");
+          return null;
+        }
+      }
+    }
+    // A plain ganger knows rank 2, a rank-4 lieutenant knows the head, and below gold heat very rarely tells.
+    if !IsDefined(lead) {
+      lead = this.LeadAbove(core, gang, rank, IsDefined(rec) ? rec.id : 0);
+    }
     if !IsDefined(lead) {
       core.AddEvent(RNEventKind.NoTalk(), gang, n"", 0, whoId, Max(rank, 1) + 1, 2);
       RNNotify(game, who + " talks, but you already know everyone they know.");
       return null;
     }
-    if RNRules.IsBossRank(lead.rank) && RandRange(0, 100) >= RNStreetRules.HeadRevealPercent() {
+    if RNRules.IsBossRank(lead.rank) && goldRoll < 0 && RandRange(0, 100) >= RNStreetRules.HeadRevealPercent() {
       RNLog("interrogation: " + who + " would not give up the head");
       core.AddEvent(RNEventKind.NoTalk(), gang, n"", 0, whoId, lead.rank, 3);
       RNNotify(game, who + " won't give up the " + RNRules.Title(gang, lead.rank) + ". Not yet.");
@@ -5085,6 +5621,10 @@ public class NemesisDirector extends ScriptableSystem {
     if rec.huntedAt > 0.0 && now - rec.huntedAt < this.MemberGap(RealNRAGESystem.Get(this.GetGameInstance())) {
       return false;
     }
+    // A presumed-dead survivor is only ever due as a return hunt; the rest come back quietly (ResurfaceOffscreen).
+    if rec.presumedDead && !this.ReturnHunts(rec) {
+      return false;
+    }
     return rec.alive && !rec.IsSpike() && rec.hate > 0 && rec.state == RNState.Waiting() && rec.returnAt <= now
       && !rec.Pending() && !RNStreetSystem.Get(this.GetGameInstance()).HuntsQuiet(rec.gang) && this.HasReason(rec) && this.MayHunt(rec) && !ArrayContains(this.m_streetRecIds, rec.id);
   }
@@ -5094,11 +5634,13 @@ public class NemesisDirector extends ScriptableSystem {
   private func InPool(core: ref<RealNRAGESystem>, rec: ref<NemesisRecord>, now: Float) -> Bool {
     let slots = RNData.Int("Hunts.PoolPerGang", 2);
     let ahead = 0;
+    // A head called out for a boss hunt skips the queue; hunters the gang already has out still use up its slots.
+    let boss = RNRules.IsBossRank(rec.rank);
     for r in core.Records() {
       if Equals(r.gang, rec.gang) && r.id != rec.id && r.alive && !r.IsSpike() {
         if r.state == RNState.Hunting() && !ArrayContains(this.m_streetRecIds, r.id) {
           slots -= 1;
-        } else if this.IsDue(r, now) && (r.queuedAt < rec.queuedAt || (r.queuedAt == rec.queuedAt && r.id < rec.id)) {
+        } else if !boss && this.IsDue(r, now) && (r.queuedAt < rec.queuedAt || (r.queuedAt == rec.queuedAt && r.id < rec.id)) {
           ahead += 1;
         }
       }
@@ -5129,8 +5671,12 @@ public class NemesisDirector extends ScriptableSystem {
     for rec in core.Records() {
       if this.IsDue(rec, now) && this.InPool(core, rec, now) {
         // Someone back from the dead comes first: that's the story.
+        // A head called out for a boss hunt comes before anyone but the back-from-the-dead.
+        let boss = RNRules.IsBossRank(rec.rank);
+        let bestBoss = IsDefined(best) && RNRules.IsBossRank(best.rank);
         let better = !IsDefined(best) || (rec.presumedDead && !best.presumedDead)
-          || (Equals(rec.presumedDead, best.presumedDead) && rec.hate > best.hate);
+          || (Equals(rec.presumedDead, best.presumedDead) && boss && !bestBoss)
+          || (Equals(rec.presumedDead, best.presumedDead) && Equals(boss, bestBoss) && rec.hate > best.hate);
         if better {
           best = rec;
         }
@@ -5254,11 +5800,44 @@ public class NemesisDirector extends ScriptableSystem {
     return "";
   }
 
-  // While a hunt-now is waiting for the tick, a hold the tick normally keeps quiet goes in the log (once per reason).
+  // While a hunt-now or a warned hunter is waiting for the tick, a hold the tick normally keeps quiet goes in the log
+  // (once per reason).
   private func HeldForHuntNow(why: String) -> Void {
-    if this.HuntNowPending() {
+    if this.HuntNowPending() || this.m_fairRecId != 0 {
       this.HuntWhy(why);
     }
+  }
+
+  // The hunter whose fair warning is out and whose hunt has not started yet, or null. Called off quietly (log only, no
+  // text) if they can no longer come, or if the hunt could not start for RealNRAGE.Hunts.FairWarningHoldMinutes real
+  // minutes after the text (V went on a long quest or stayed somewhere safe): the vague "see you soon" then simply
+  // never happened, and a later hunt may warn again. Until then the hunt comes as soon as every hold clears.
+  private func FairPending(core: ref<RealNRAGESystem>) -> ref<NemesisRecord> {
+    if this.m_fairRecId == 0 {
+      return null;
+    }
+    let rec = core.FindRecord(this.m_fairRecId);
+    if !IsDefined(rec) || !rec.alive || rec.state != RNState.Waiting() || rec.Pending() || ArrayContains(this.m_streetRecIds, rec.id) || !this.MayHunt(rec) {
+      this.CancelFair("fair warning called off: " + (IsDefined(rec) ? rec.Name() : "the hunter") + " can no longer come");
+      return null;
+    }
+    if RNStreetSystem.Get(this.GetGameInstance()).HuntsQuiet(rec.gang) {
+      this.CancelFair(rec.Name() + "'s fair warning called off: the " + RNRules.FactionName(rec.gang) + " have gone quiet");
+      return null;
+    }
+    let hold = RNData.Float("Hunts.FairWarningHoldMinutes", 10.0) * 60.0;
+    if this.RealNow() - this.m_fairAt > hold {
+      this.CancelFair(rec.Name() + "'s fair warning lapsed: the hunt could not start within " + FloatToStringPrec(hold / 60.0, 0) + " real minutes (last hold: "
+        + (NotEquals(this.m_huntWhy, "") ? this.m_huntWhy : "none logged") + ")");
+      return null;
+    }
+    return rec;
+  }
+
+  private func CancelFair(why: String) -> Void {
+    this.m_fairRecId = 0;
+    this.m_fairAt = 0.0;
+    RNLog("hunt: " + why);
   }
 
   // A hunt-now key press waits for the tick for 2 real minutes at most, so a forgotten one never changes play.
@@ -5273,6 +5852,9 @@ public class NemesisDirector extends ScriptableSystem {
   // hold is skipped; logged once per hold. Normal play never gets here with a hunt-now pending.
   private func HuntNowBypass(hold: String) -> Bool {
     if !this.HuntNowPending() {
+      if this.m_fairRecId != 0 {
+        this.HuntWhy(hold + " (a warned hunter waits)");
+      }
       return false;
     }
     let why = "hunt now: skipping " + hold;
@@ -5306,11 +5888,12 @@ public class NemesisDirector extends ScriptableSystem {
     }
   }
 
-  private func StartHunt(core: ref<RealNRAGESystem>, player: ref<PlayerPuppet>, rec: ref<NemesisRecord>) -> Void {
+  // True if the hunt started.
+  private func StartHunt(core: ref<RealNRAGESystem>, player: ref<PlayerPuppet>, rec: ref<NemesisRecord>) -> Bool {
     let spot: Vector4;
     if !this.FindSpot(player, spot) {
-      RNLog("hunt: no spot on the navmesh behind V, will try again");
-      return;
+      this.HuntWhy("no spot on the navmesh behind V for " + rec.Name() + (this.m_fairRecId == rec.id ? " (warned already: no second text)" : ""));
+      return false;
     }
     RNLog("hunt: V's area is " + RNSpawnSpot.Place(this.GetGameInstance()) + ", zone is " + ToString(RNSpawnSpot.Zone(this.GetGameInstance(), player)) + " (2 = safe)");
     this.m_huntCooldownUntil = core.Now() + Cast<Float>(core.HuntMinutes()) * RNRules.Hour() / 60.0;
@@ -5329,12 +5912,38 @@ public class NemesisDirector extends ScriptableSystem {
       if !this.ClimbIfSeat(core, rec) {
         this.TakeSeatBack(core, rec);
       }
+      // "I'm back and I'm coming for you" (James 2026-12-09): a survivor who comes for V at once sends this one
+      // text instead of both the "I'm back" and the fair warning (which a return hunt never sends).
+      RNStreetSystem.Get(this.GetGameInstance()).SendPersonal(RNTextKind.ImBackComing(), rec);
+      rec.returnHunted = true;
     }
     this.m_huntIsTarget = false;
     this.m_huntVChose = false;
+    // A boss hunt starts the gang's boss cooldown, 48 game hours by default (Core/BossHunt.reds). It stays
+    // with the gang whatever happens to the head in the fight.
+    let isBoss = RNRules.IsBossRank(rec.rank);
+    let bossCar = true;
+    if this.m_bossTest && !isBoss {
+      // A dev-key boss test: the same arrival rule, without the gang's boss cooldown.
+      let tbody: TweakDBID;
+      let tfemale = this.m_bossTestSex > 0 ? this.m_bossTestSex == 2 : rec.female;
+      bossCar = RNBosses.Pick(rec.gang, tfemale, tbody) && RNBosses.CanRide(tbody) && RNRules.BackupCount(rec.rank) > 0;
+    }
+    if isBoss {
+      core.SetBossHuntAfter(rec.gang, core.Now() + RNBossHuntRules.CooldownHours() * RNRules.Hour());
+      RNLog("boss hunt: " + rec.Name() + " sets out for the " + RNRules.FactionName(rec.gang) + "; their next boss hunt no sooner than "
+        + FloatToStringPrec(RNBossHuntRules.CooldownHours(), 0) + " game hours from now (boss cooldown)");
+      // By car only if the boss body can ride (big and exo bodies can't), and never as the driver: with nobody to
+      // drive, the boss comes on foot.
+      let body: TweakDBID;
+      let bfemale = this.m_bossTestSex > 0 ? this.m_bossTestSex == 2 : rec.female;
+      let ride = RNBosses.Pick(rec.gang, bfemale, body) && RNBosses.CanRide(body);
+      bossCar = ride && RNRules.BackupCount(rec.rank) > 0;
+      RNLog("boss hunt: " + rec.Name() + (bossCar ? " may come by car, as a passenger" : " comes on foot (" + (ride ? "nobody to drive" : "this body can't ride") + ")"));
+    }
     // Sometimes they come by car or bike: from a road lane V cannot see, driven to V.
     let lane: Vector4;
-    let byCar = this.WantsVehicle(core, "Street.HuntCarPercent", 25) && this.RoadNear(player.GetWorldPosition(), 50.0, true, lane);
+    let byCar = bossCar && this.WantsVehicle(core, "Street.HuntCarPercent", 25) && this.RoadNear(player.GetWorldPosition(), 50.0, true, lane);
     if byCar {
       let toV = Vector4.Normalize(player.GetWorldPosition() - lane);
       spot = new Vector4(lane.X + toV.X * 5.0, lane.Y + toV.Y * 5.0, lane.Z + 0.3, 1.0);
@@ -5342,8 +5951,20 @@ public class NemesisDirector extends ScriptableSystem {
     this.SpawnHunt(core, player, rec, spot, true);
     // By car, riders beyond the seats come in a second car (BeginArrival splits them).
     this.SpawnEscort(core, player, rec, spot);
+    this.LogHuntSpawn(rec);
     if byCar {
-      this.BeginArrival(this.m_huntIds, lane, player.GetWorldPosition(), rec.gang, n"RealNRAGE.Hunt", 0);
+      let riders = this.m_huntIds;
+      // The boss rides beside the driver: one of the escort takes the wheel (seat 0 is the driver's).
+      if isBoss && ArraySize(riders) > 1 {
+        let first = riders[0];
+        riders[0] = riders[1];
+        riders[1] = first;
+      }
+      if isBoss && ArraySize(riders) < 2 {
+        RNLog("boss hunt: nobody spawned to drive, " + rec.Name() + " walks in from the road");
+      } else {
+        this.BeginArrival(riders, lane, player.GetWorldPosition(), rec.gang, n"RealNRAGE.Hunt", 0);
+      }
     }
     this.CallCrew(core);
     if back {
@@ -5354,10 +5975,13 @@ public class NemesisDirector extends ScriptableSystem {
     if IsDefined(lcT) && lcT.On(RNLC.Adaptive()) && rec.adapted != 0 && NotEquals(RNTactics.Phrase(rec), "") && !back {
       RNNotifyGang(this.GetGameInstance(), rec.gang, rec.Known() + " is back, " + RNTactics.Phrase(rec) + ".");
     }
-    let line = back
-      ? rec.Known() + " is alive: \"" + NemesisDirector.ReturnLine(rec) + "\""
-      : RNRules.Title(rec.gang, rec.rank) + " " + rec.Known() + " is hunting you.";
-    RNNotify(this.GetGameInstance(), line);
+    // Back from the dead: their own "I'm back and I'm coming" text (sent above) is the only word V gets.
+    if !back {
+      RNNotify(this.GetGameInstance(), isBoss
+        ? "The " + RNRules.FactionName(rec.gang) + " are down to the bone. " + RNRules.Title(rec.gang, rec.rank) + " " + rec.Known() + " is coming for you in person."
+        : RNRules.Title(rec.gang, rec.rank) + " " + rec.Known() + " is hunting you.");
+    }
+    return true;
   }
 
   // Spawns him and his backup at spot. hunting: he comes for V; else he waits there as a tracked lead.
@@ -5392,18 +6016,23 @@ public class NemesisDirector extends ScriptableSystem {
     if !hunting {
       ArrayPush(spec.tags, n"RealNRAGE.Target");
     }
-    // The head of a faction fights as a boss: boss rules and health bar always, and a borrowed boss body when his
-    // gang has one for his body type. The borrowed record is not saved; his own stays for everything else.
+    // The head of a faction fights as a boss: boss rules and health bar always, and his gang's own boss record
+    // (Core/Bosses.reds; Build 35: no recycled game bosses). The boss record is not saved; his own stays for
+    // everything else. His own look is kept when the boss record's template has it.
     if RNRules.IsBossRank(rec.rank) || this.m_bossTest {
       ArrayPush(spec.tags, n"RealNRAGE.Boss");
       let boss: TweakDBID;
-      if RNBosses.Pick(rec.gang, rec.female, rec.id, boss) {
+      let female = this.m_bossTestSex > 0 ? this.m_bossTestSex == 2 : rec.female;
+      if RNBosses.Pick(rec.gang, female, boss) {
         spec.recordID = boss;
-        spec.appearanceName = n"";
+        let keep = NotEquals(spec.appearanceName, n"") && Equals(female, rec.female) && IsDefined(this.m_looks) && this.m_looks.Has(boss, spec.appearanceName) == 1;
+        if !keep {
+          spec.appearanceName = n"";
+        }
         ArrayPush(spec.tags, n"RealNRAGE.BossBody");
-        RNLog("boss: " + rec.Name() + " fights as " + TDBID.ToStringDEBUG(boss));
+        RNLog("boss: " + rec.Name() + " fights as " + TDBID.ToStringDEBUG(boss) + " (" + RNBosses.Title(rec.gang, female) + (keep ? ", own look" : "") + ")");
       } else {
-        RNLog("boss: no boss body for " + NameToString(rec.gang) + (rec.female ? " (female)" : " (male)") + ", " + rec.Name() + " keeps his own record");
+        RNLog("boss: no boss record for " + NameToString(rec.gang) + (female ? " (female)" : " (male)") + ", " + rec.Name() + " keeps his own record");
       }
     } else {
       // A survivor's tactics bring the weapon for them (Core/OwnRecords.reds): our copy of his record, same body and look.
@@ -5417,9 +6046,11 @@ public class NemesisDirector extends ScriptableSystem {
       }
     }
     this.m_bossTest = false;
+    this.m_bossTestSex = 0;
     this.m_huntNemesisId = des.CreateEntity(spec);
     ArrayClear(this.m_huntIds);
-    ArrayPush(this.m_huntIds, this.m_huntNemesisId);
+    ArrayClear(this.m_huntSpawnAt);
+    this.NoteSpawn(this.m_huntNemesisId, spot);
     core.LinkEntity(this.m_huntNemesisId, rec.id);
 
     let backup = RNRules.BackupCount(rec.rank);
@@ -5450,14 +6081,13 @@ public class NemesisDirector extends ScriptableSystem {
       let ang = 0.9 + (6.2831 - 1.8) * (Cast<Float>(i) + 0.5) / Cast<Float>(backup) + RandRangeF(-0.1, 0.1);
       let rad = 3.0 + RandRangeF(0.0, 1.0);
       // Play test 20:25: two spawned inside each other (the snap failed and fell back to the leader's spot).
-      b.position = this.SpreadSpot(spot, ang, rad, taken);
+      b.position = this.HiddenPlace(this.SpreadSpot(spot, ang, rad, taken), spot, taken);
       ArrayPush(taken, b.position);
       b.orientation = spec.orientation;
       b.persistState = false;
       b.persistSpawn = false;
       b.tags = hunting ? [n"RealNRAGE", n"RealNRAGE.Hunt", n"RealNRAGE.Backup"] : [n"RealNRAGE", n"RealNRAGE.Hunt", n"RealNRAGE.Backup", n"RealNRAGE.Target"];
-      let bid = des.CreateEntity(b);
-      ArrayPush(this.m_huntIds, bid);
+      let bid = this.NoteSpawn(des.CreateEntity(b), b.position);
       if !hunting {
         this.Life().Camp(bid, b.recordID, b.position, b.orientation);
       }
@@ -5492,13 +6122,12 @@ public class NemesisDirector extends ScriptableSystem {
       }
       let both: array<Vector4>;
       ArrayPush(both, spot);
-      m.position = this.SpreadSpot(spot, 0.0, 4.0, both);
+      m.position = this.HiddenPlace(this.SpreadSpot(spot, 0.0, 4.0, both), spot, both);
       m.orientation = facing;
       m.persistState = false;
       m.persistSpawn = false;
       m.tags = [n"RealNRAGE", n"RealNRAGE.Hunt", n"RealNRAGE.Nemesis"];
-      let id = des.CreateEntity(m);
-      ArrayPush(this.m_huntIds, id);
+      let id = this.NoteSpawn(des.CreateEntity(m), m.position);
       core.LinkEntity(id, mate.id);
       mate.state = RNState.Hunting();
       mate.hate = Max(mate.hate, 10);
@@ -5525,16 +6154,13 @@ public class NemesisDirector extends ScriptableSystem {
     for s in specials {
       let b = new DynamicEntitySpec();
       b.recordID = s;
-      b.position = spot;
-      // Netrunners and snipers hang back.
-      b.position.X -= 10.0 + 4.0 * Cast<Float>(i);
-      b.position.Y -= 6.0;
-      b.position = this.Snap(b.position, spot);
+      // Netrunners and snipers hang back: further from V than the spot, a little to the side.
+      b.position = this.BackPlace(spot, 10.0 + 4.0 * Cast<Float>(i), 6.0);
       b.orientation = facing;
       b.persistState = false;
       b.persistSpawn = false;
       b.tags = [n"RealNRAGE", n"RealNRAGE.Hunt", n"RealNRAGE.Backup"];
-      ArrayPush(this.m_huntIds, des.CreateEntity(b));
+      this.NoteSpawn(des.CreateEntity(b), b.position);
       i += 1;
     }
     RNLog("contract: hit squad for " + rec.Name() + ": " + (IsDefined(mate) ? mate.Name() + " and " : "") + ToString(ArraySize(specials)) + " specialists");
@@ -5727,7 +6353,8 @@ public class NemesisDirector extends ScriptableSystem {
       names += m.Name() + " (rank " + ToString(m.rank) + ") ";
     }
     RNLog("street group: " + RNRules.FactionName(gang) + " at heat stage " + ToString(stage) + ", " + names + "with "
-      + ToString(gangers) + " gangers, " + FloatToStringPrec(Vector4.Distance(player.GetWorldPosition(), spot), 0) + " m from V");
+      + ToString(gangers) + " gangers, " + FloatToStringPrec(Vector4.Distance(player.GetWorldPosition(), spot), 0) + " m from V"
+      + ", " + RNSpawnSpot.SightWord(this.GetGameInstance(), player, spot));
   }
 
   // A named member of gang at rank (or the nearest rank below it with someone free) who is about: alive, no grudge
@@ -6166,10 +6793,12 @@ public class NemesisDirector extends ScriptableSystem {
   // About 30 m behind V, on the human navmesh, so nobody spawns inside a wall.
   // Out of sight, on V's level (Core/SpawnSpot.reds), 22-45 m away.
   private func FindSpot(player: ref<PlayerPuppet>, out spot: Vector4) -> Bool {
-    return RNSpawnSpot.Find(this.GetGameInstance(), player, 22.0, 45.0, spot);
+    // The spot is kept a few metres past the minimum, so backup on the ring round it is past it too.
+    return RNSpawnSpot.Find(this.GetGameInstance(), player, RNSpawnSpot.HuntMinDistance() + 6.0, RNSpawnSpot.HuntMaxDistance(), spot);
   }
 
   private func EndHunt(despawnNow: Bool) -> Void {
+    this.EndBossFight("hunt ended");
     this.Life().End(1);
     this.Life().End(3);
     if this.m_pin.value != 0ul {
@@ -6237,14 +6866,15 @@ public class NemesisDirector extends ScriptableSystem {
       RNLog("crew attached: " + (IsDefined(rec) ? rec.Name() : "?"));
       return;
     }
-    if this.m_pinTarget && tags.IsTagged(npc.GetEntityID(), n"RealNRAGE.Target") && Equals(npc.GetEntityID(), this.m_huntNemesisId) && this.m_pin.value == 0ul {
+    if this.m_pinTarget && tags.IsTagged(npc.GetEntityID(), n"RealNRAGE.Target") && Equals(npc.GetEntityID(), this.m_huntNemesisId) && this.m_pin.value == 0ul
+        && this.m_leadPin.value == 0ul {
       let pin: MappinData;
       pin.mappinType = t"Mappins.QuestDynamicMappinDefinition";
       pin.variant = gamedataMappinVariant.BountyHuntVariant;
       pin.active = true;
       pin.visibleThroughWalls = true;
       this.m_pin = GameInstance.GetMappinSystem(game).RegisterMappinWithObject(pin, npc, n"poi_mappin", new Vector3(0.0, 0.0, 2.0));
-      RNLog("tracked lead pinned (mappin " + ToString(this.m_pin.value) + ")");
+      RNLog("tracked lead pinned (mappin " + ToString(this.m_pin.value) + "): no hideout pin to keep, GPS tracks it once the map opens");
     }
     if IsDefined(rec) {
       let des = GameInstance.GetDynamicEntitySystem();
@@ -6253,16 +6883,18 @@ public class NemesisDirector extends ScriptableSystem {
       if Equals(rec.appearance, n"") && !bossBody {
         rec.appearance = npc.GetCurrentAppearanceName();
       }
-      let health = bossBody ? RNRules.BossRecordHealthMultiplier() : RNRules.HealthMultiplier(rec.rank);
-      if des.IsTagged(npc.GetEntityID(), n"RealNRAGE.Boss") && !bossBody {
-        health = RNRules.HealthMultiplier(RNRules.MaxRank());
-      }
+      let isBoss = des.IsTagged(npc.GetEntityID(), n"RealNRAGE.Boss");
+      // A boss (own boss record or not) gets the boss health; everyone else the health of his rank.
+      let health = isBoss ? RNBossRules.HealthMultiplier() : RNRules.HealthMultiplier(rec.rank);
       let stats = GameInstance.GetStatsSystem(game);
       let id = Cast<StatsObjectID>(npc.GetEntityID());
       stats.AddModifier(id, RPGManager.CreateStatModifier(gamedataStatType.Health, gameStatModifierType.Multiplier, health));
       stats.AddModifier(id, RPGManager.CreateStatModifier(gamedataStatType.PowerLevel, gameStatModifierType.Additive, RNRules.LevelBonus(rec.rank)));
       this.ApplyAdaptations(npc, rec);
       this.ApplyTactics(npc, rec);
+      if isBoss && Equals(npc.GetEntityID(), this.m_huntNemesisId) {
+        this.StartBossFight(npc, rec);
+      }
       RNLog((tags.IsTagged(npc.GetEntityID(), n"RealNRAGE.Street") ? "street member attached: " : "hunter attached: ") + rec.Describe());
     }
     // A street group is hostile to V in the game's own sense but unaware of V: the game's detection decides when
@@ -6596,11 +7228,16 @@ public class NemesisDirector extends ScriptableSystem {
     return null;
   }
 
-  // A hostage: out of time, they die; otherwise their hideout is pinned, and V coming near starts the rescue.
-  // True if this tick started something.
-  private func TickHostage(core: ref<RealNRAGESystem>, player: ref<PlayerPuppet>, vPos: Vector4) -> Bool {
+  // A hostage, once a real second: out of time, they die; whoever held them gone, they walk free; otherwise their
+  // hideout is pinned, and V coming near places the captor, their people and the hostage there (same arrival rules as
+  // a tracked lead's camp). True while V is near the place a rescue is due or under way (no lead camp then).
+  private func HostagePoll(core: ref<RealNRAGESystem>, player: ref<PlayerPuppet>) -> Bool {
+    let game = this.GetGameInstance();
+    if !IsDefined(player) || !IsDefined(core) || player.IsReplacer() || !this.m_loadWaited {
+      return false;
+    }
     let c = this.Hostage(core);
-    let mappins = GameInstance.GetMappinSystem(this.GetGameInstance());
+    let mappins = GameInstance.GetMappinSystem(game);
     let captor = IsDefined(c) ? core.FindRecord(c.captorId) : null;
     if IsDefined(c) && core.Now() >= c.hostageUntil {
       this.KillHostage(core, c, captor);
@@ -6608,39 +7245,176 @@ public class NemesisDirector extends ScriptableSystem {
     }
     if IsDefined(c) && (!IsDefined(captor) || !captor.alive) {
       // Whoever held them is gone: they walk free.
+      RNLog("hostage: " + c.Name() + "'s captor " + (IsDefined(captor) ? captor.Name() + " is dead" : "#" + ToString(c.captorId) + " is gone")
+        + ", they walk free");
       this.FreeHostagesOf(core, captor, 1);
       c = null;
     }
-    let h = IsDefined(captor) && IsDefined(c) ? RNTurfSystem.Get(this.GetGameInstance()).FindHideout(captor.hideout) : null;
+    let h = IsDefined(captor) && IsDefined(c) ? RNTurfSystem.Get(game).FindHideout(captor.hideout) : null;
+    if IsDefined(c) && !IsDefined(h) && IsDefined(captor) {
+      this.RescueWhy(c, -1.0, "the captor " + captor.Name() + " has no hideout (#" + ToString(captor.hideout) + ")");
+    }
     let want = IsDefined(h);
-    if this.m_rescuePin.value != 0ul && (!want || this.m_rescuePinRec != c.id) {
+    if this.m_rescuePin.value != 0ul && (!want || this.m_rescuePinRec != c.id || this.m_rescuePinHideout != h.id) {
       mappins.UnregisterMappin(this.m_rescuePin);
       this.m_rescuePin.value = 0ul;
     }
     if !want {
+      this.m_rescueWaitSince = 0.0;
       return false;
     }
-    if this.m_rescuePin.value == 0ul {
-      let pin = RNJobs.Pin(RNJobs.Get(this.GetGameInstance()).Open(RNJobKind.Hostage(), c.id));
+    let vPos = player.GetWorldPosition();
+    let away = Vector4.Distance(vPos, h.Position());
+    let rescueOn = this.m_huntRecId != 0 && this.m_huntRecId == captor.id;
+    if this.m_rescuePin.value == 0ul && !rescueOn {
+      let pin = RNJobs.Pin(RNJobs.Get(game).Open(RNJobKind.Hostage(), c.id));
       let pos = h.Position();
       pos.Z += 2.0;
       this.m_rescuePin = mappins.RegisterMappin(pin, pos);
       this.m_rescuePinRec = c.id;
+      this.m_rescuePinHideout = h.id;
+      RNLog("hostage pin: " + c.Name() + " held by " + captor.Name() + " at hideout #" + ToString(h.id) + " at "
+        + FloatToStringPrec(h.x, 0) + "," + FloatToStringPrec(h.y, 0) + "," + FloatToStringPrec(h.z, 0) + ", "
+        + FloatToStringPrec(away, 0) + " m from V");
     }
-    if Vector4.Distance(vPos, h.Position()) >= RNTurfRules.CampSpawnDistance() || captor.state == RNState.Hunting() {
+    if rescueOn {
+      return away <= RNTurfRules.CampDespawnDistance();
+    }
+    if away > RNCampRules.SpawnDistance() {
+      if this.m_rescueWaitSince > 0.0 {
+        RNLog("hostage: V moved off from hideout #" + ToString(h.id) + " (" + FloatToStringPrec(away, 0) + " m) before the rescue was placed");
+      }
+      this.m_rescueWaitSince = 0.0;
+      this.m_rescueWhy = "";
       return false;
     }
-    // The rescue: the captor and their people are there and ready for V; the hostage is with them.
+    // V is near where they are held.
+    if RNInMenu(game) {
+      return true;
+    }
+    if this.m_rescueWaitSince <= 0.0 {
+      this.m_rescueWaitSince = this.RealNow();
+      RNLog("hostage: V arrived near hideout #" + ToString(h.id) + " where " + captor.Name() + " holds " + c.Name() + ", "
+        + FloatToStringPrec(away, 0) + " m off");
+    }
+    if this.m_huntRecId != 0 && !this.ClearForRescue(core, player, h) {
+      this.RescueWhy(c, away, "another hunt or camp is on (#" + ToString(this.m_huntRecId) + ")");
+      return true;
+    }
+    if RNSpawnSpot.Zone(game, player) == 0 {
+      this.RescueWhy(c, away, "the game has not reported V's zone yet");
+      return true;
+    }
+    if RNSpawnSpot.SafeHere(game, player) {
+      this.RescueWhy(c, away, "V is somewhere safe");
+      return true;
+    }
+    if RNSpawnSpot.Busy(game, player) || this.RealNow() < this.m_calmAt {
+      this.RescueWhy(c, away, "V is in a conversation or scene");
+      return true;
+    }
+    if RNLivingCity.Get(game).StoryBusy() {
+      this.RescueWhy(c, away, "V is on a story objective");
+      return true;
+    }
+    if captor.state == RNState.Hunting() {
+      this.RescueWhy(c, away, "the captor " + captor.Name() + " is out hunting");
+      return true;
+    }
+    if away < RNCampRules.MinDistance() {
+      this.RescueWhy(c, away, "V is closer than " + FloatToStringPrec(RNCampRules.MinDistance(), 0) + " m");
+      return true;
+    }
+    let waited = this.RealNow() - this.m_rescueWaitSince;
+    let why = "";
+    if RNSpawnSpot.OutOfSight(game, player, h.Position()) {
+      why = "out of sight";
+    } else if RNSpawnSpot.Behind(player, h.Position()) {
+      why = "behind V";
+    } else if away >= RNCampRules.InViewMinDistance() {
+      why = "in view, far enough off";
+    } else if waited >= RNCampRules.WaitSeconds() {
+      why = "in view, placed after waiting " + FloatToStringPrec(waited, 0) + " s";
+    }
+    if Equals(why, "") {
+      this.RescueWhy(c, away, "the spot is in V's view");
+      return true;
+    }
+    this.m_rescueWaitSince = 0.0;
+    this.m_rescueWhy = "";
+    this.StartRescue(core, player, c, captor, h, away, why);
+    return true;
+  }
+
+  // A lead's camp (not the captor's) is up while V stands at the place a hostage is held: the hostage comes first.
+  // The camp goes only while its people can't be seen vanish (out of sight or past the camp distance) and V is not
+  // fighting; the lead waits at their hideout as when V walks away. True if nothing is in the way now.
+  private func ClearForRescue(core: ref<RealNRAGESystem>, player: ref<PlayerPuppet>, h: ref<RNHideout>) -> Bool {
+    if this.m_huntRecId == 0 {
+      return true;
+    }
+    if !this.m_huntIsTarget || player.IsInCombat() {
+      return false;
+    }
+    let camp = RNTurfSystem.Get(this.GetGameInstance()).FindHideout(this.m_campHideout);
+    if !IsDefined(camp) || camp.id == h.id {
+      return false;
+    }
+    let vPos = player.GetWorldPosition();
+    let campAway = Vector4.Distance(vPos, camp.Position());
+    if campAway < Vector4.Distance(vPos, h.Position())
+      || campAway < RNTurfRules.CampSpawnDistance() && !RNSpawnSpot.OutOfSight(this.GetGameInstance(), player, camp.Position()) {
+      return false;
+    }
+    let rec = core.FindRecord(this.m_huntRecId);
+    if IsDefined(rec) && rec.alive {
+      rec.state = RNState.Waiting();
+      RNLog("hostage: " + rec.Name() + "'s camp at hideout #" + ToString(camp.id) + " (" + FloatToStringPrec(campAway, 0)
+        + " m off) makes way for the rescue at #" + ToString(h.id));
+    }
+    this.EndHunt(true);
+    return true;
+  }
+
+  // Why the rescue is not placed yet, logged when it changes and every 10 real seconds while it holds.
+  private func RescueWhy(c: ref<NemesisRecord>, away: Float, why: String) -> Void {
+    if NotEquals(why, this.m_rescueWhy) || this.RealNow() - this.m_rescueLogAt > 10.0 {
+      this.m_rescueWhy = why;
+      this.m_rescueLogAt = this.RealNow();
+      RNLog("hostage: rescue of " + c.Name() + " waits" + (away >= 0.0 ? ", V " + FloatToStringPrec(away, 0) + " m off" : "") + ": " + why);
+    }
+  }
+
+  // The rescue: the captor and their people are at the hideout and ready for V; the hostage kneels with them. Like a
+  // camp, the spot moves to open ground at street level so nobody stands inside a building.
+  private func StartRescue(core: ref<RealNRAGESystem>, player: ref<PlayerPuppet>, c: ref<NemesisRecord>, captor: ref<NemesisRecord>,
+      h: ref<RNHideout>, away: Float, why: String) -> Void {
+    let mappins = GameInstance.GetMappinSystem(this.GetGameInstance());
     let nav = GameInstance.GetNavigationSystem(this.GetGameInstance());
     let spot = h.Position();
     let r = nav.FindPointInSphereOnlyHumanNavmesh(spot, 10.0, NavGenAgentSize.Human, false);
     if Equals(r.status, worldNavigationRequestStatus.OK) {
       spot = r.point;
     }
-    mappins.UnregisterMappin(this.m_rescuePin);
-    this.m_rescuePin.value = 0ul;
+    spot = this.CampSpot(player, h.Position(), spot);
+    h.x = spot.X;
+    h.y = spot.Y;
+    h.z = spot.Z;
+    RNLog("hostage: rescue started for " + c.Name() + " at hideout #" + ToString(h.id) + ", V " + FloatToStringPrec(away, 0) + " m off, "
+      + why + "; spot " + FloatToStringPrec(spot.X, 0) + "," + FloatToStringPrec(spot.Y, 0) + "," + FloatToStringPrec(spot.Z, 0)
+      + (RNSpawnSpot.StreetLevel(this.GetGameInstance(), player, spot, RNSpawnSpot.CampHeightDifference()) ? " (street level)" : " (no street spot found)"));
+    if this.m_rescuePin.value != 0ul {
+      // Kept (moved to the spot) so V's GPS tracking carries over; it goes when the hostage is free or dead.
+      let rp = spot;
+      rp.Z += 2.0;
+      mappins.SetMappinPosition(this.m_rescuePin, rp);
+    }
     this.m_huntVChose = true;
     this.SpawnHunt(core, player, captor, spot, true);
+    if this.m_huntRecId != captor.id {
+      RNLog("hostage: the captor " + captor.Name() + " could not be placed, the rescue tries again");
+      return;
+    }
     let spec = new DynamicEntitySpec();
     spec.recordID = c.recordID;
     if NotEquals(c.appearance, n"") {
@@ -6659,14 +7433,16 @@ public class NemesisDirector extends ScriptableSystem {
     ArrayPush(this.m_crewRecIds, c.id);
     ArrayPush(this.m_crewEntIds, id);
     core.LinkEntity(id, c.id);
-    RNLog("hostage: rescue started for " + c.Name() + " at hideout #" + ToString(h.id));
-    return true;
+    RNLog("hostage: " + c.Name() + " placed kneeling at " + FloatToStringPrec(spec.position.X, 0) + "," + FloatToStringPrec(spec.position.Y, 0) + ","
+      + FloatToStringPrec(spec.position.Z, 0) + " with " + captor.Name() + " (record " + TDBID.ToStringDEBUG(spec.recordID) + ")");
   }
 
   // The one holding V's crew member is down (how: 1 rescued, 2 ransomed): the hostage goes free.
   public func FreeHostagesOf(core: ref<RealNRAGESystem>, captor: ref<NemesisRecord>, how: Int32) -> Void {
     for r in core.Records() {
       if r.alive && r.crew && r.IsHostage() && (!IsDefined(captor) || r.captorId == captor.id) {
+        RNLog("hostage: " + r.Name() + " free, job closes as done (" + (how == 2 ? "ransom paid" : IsDefined(captor) && captor.alive
+          ? "captor " + captor.Name() + " beaten" : "captor dead or gone") + ")");
         core.AddEvent(RNEventKind.Hostage(), r.hostageOf, n"", r.id, r.captorId, IsDefined(captor) ? captor.rank : 0, how);
         if !RNJobs.Get(this.GetGameInstance()).Close(r.id, true) {
           RNNotify(this.GetGameInstance(), how == 2 ? r.Name() + " is free. The money did the talking." : "You got " + r.Name() + " out.");
@@ -6688,7 +7464,7 @@ public class NemesisDirector extends ScriptableSystem {
     c.alive = false;
     c.state = RNState.Dead();
     c.fate = RNFate.KilledInFeud();
-    RNLog("hostage: " + c.Name() + " killed, V ran out of time");
+    RNLog("hostage: " + c.Name() + " killed, V ran out of time; job closes as failed");
   }
 
   public func RansomCost(c: ref<NemesisRecord>) -> Int32 {
@@ -6707,6 +7483,7 @@ public class NemesisDirector extends ScriptableSystem {
       RNNotify(this.GetGameInstance(), "Not enough eddies: the " + RNRules.FactionName(c.hostageOf) + " want " + ToString(cost) + ".");
       return false;
     }
+    RNLog("hostage: V paid the " + RNRules.FactionName(c.hostageOf) + " " + ToString(cost) + " eddies ransom for " + c.Name());
     this.FreeHostagesOf(core, core.FindRecord(c.captorId), 2);
     return true;
   }

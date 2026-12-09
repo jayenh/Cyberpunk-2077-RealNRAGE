@@ -218,8 +218,7 @@ public abstract class RNRules {
   }
 
   // Health multiplier applied when he spawns (1.0 = unchanged). It climbs steeply towards the top of the ladder:
-  // a recruit is a ganger, a captain is tough, and the head is a boss fight. A head fighting in a borrowed boss
-  // record (see RNBosses) already has that boss's large health pool, so he gets BossRecordHealthMultiplier instead.
+  // a recruit is a ganger, a captain is tough, and the head is a boss fight (RNBossRules.HealthMultiplier instead).
   public static func HealthMultiplier(rank: Int32) -> Float {
     switch RNRules.Clamp(rank, 1, RNRules.MaxRank()) {
       case 1: return 1.0;
@@ -230,7 +229,6 @@ public abstract class RNRules {
     return 4.0;
   }
 
-  public static func BossRecordHealthMultiplier() -> Float { return 1.5; }
 
   // Only the head of a faction fights as a boss (boss body, boss health bar, boss rules).
   public static func IsBossRank(rank: Int32) -> Bool {
@@ -284,6 +282,7 @@ public abstract class RNRules {
     failed += RNTurfRules.SelfTest();
     failed += RNMind.SelfTest();
     failed += RNHeatRules.SelfTest();
+    failed += RNBossHuntRules.SelfTest();
     failed += RNFearRules.SelfTest();
     // Stories (05:01): titles, adaptation bits, escapes.
     let titles = RNEpithets.All();
@@ -348,4 +347,23 @@ public abstract class RNRules {
     RNLog("SELFTEST FAIL " + what + ": got " + ToString(got) + ", want " + ToString(want));
     return 1;
   }
+}
+
+// Boss fights (Nemesis/BossFight.reds, Build 35). James 2026-12-08: 90 s minimum with good gear. rules.yaml Boss.*.
+public abstract class RNBossRules {
+  // Health of a gang head fighting as a boss, against the gang fighter his boss record is built from.
+  public static func HealthMultiplier() -> Float { return Cast<Float>(Max(1, RNData.Int("Boss.HealthMultiplier", 10))); }
+  // Phase thresholds (percent of health): phase 2 and phase 3.
+  public static func PhaseTwo() -> Float { return Cast<Float>(RNData.Int("Boss.PhaseTwoPercent", 66)); }
+  public static func PhaseThree() -> Float { return Cast<Float>(RNData.Int("Boss.PhaseThreePercent", 33)); }
+  // Seconds he takes no damage as a phase starts (he braces, calls out, changes pace).
+  public static func PhaseInvulnerableSeconds() -> Float { return Cast<Float>(Max(0, RNData.Int("Boss.PhaseInvulnerableSeconds", 3))); }
+  // Crew shield: the longest it holds even if V can't reach the backup.
+  public static func ShieldSeconds() -> Float { return Cast<Float>(Max(5, RNData.Int("Boss.ShieldSeconds", 25))); }
+  // Heal move: percent of his health, once per fight.
+  public static func HealPercent() -> Float { return Cast<Float>(RNData.Int("Boss.HealPercent", 25)); }
+  // Backup and shield moves: how many gang fighters come.
+  public static func BackupCount() -> Int32 { return RNRules.Clamp(RNData.Int("Boss.BackupCount", 2), 1, 4); }
+  // Enrage: extra power level while enraged (hits harder).
+  public static func EnragePowerLevel() -> Float { return Cast<Float>(RNData.Int("Boss.EnragePowerLevel", 5)); }
 }

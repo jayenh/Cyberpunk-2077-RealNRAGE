@@ -92,6 +92,7 @@ RealNRAGE.Hunts.PoolPerGang: 2
 RealNRAGE.Camp.SpawnDistance: 150.0
 RealNRAGE.Camp.InViewMinDistance: 100.0
 RealNRAGE.Camp.WaitSeconds: 20.0
+RealNRAGE.Camp.MinDistance: 60.0
 RealNRAGE.Heat.BarFast: 100
 RealNRAGE.Heat.BarNormal: 500
 RealNRAGE.Heat.BarSlow: 1000
@@ -133,6 +134,26 @@ RealNRAGE.Heat.FixerTextGapMinutes: 60.0
 # The same member does not hunt again for this many game minutes after their last hunt began (at normal; half at
 # frequent, double at infrequent).
 RealNRAGE.Hunts.MemberGapGameMinutes: 60
+# A fair warning text (rank 3+ hunters) goes out only when the hunt can start. If something still holds the hunt
+# afterwards (V goes into a quest, a safe place, a car), the hunt waits with no second text, for at most this many
+# real minutes; then the warning is quietly dropped and a later hunt may warn again.
+RealNRAGE.Hunts.FairWarningHoldMinutes: 10.0
+# Hunts on foot (hunter, backup, squad mate, specialists; boss hunts too) appear at least this far from V, out of
+# sight, like a lead's camp. With no such spot the hunt waits and tries again, never closer. Metres.
+RealNRAGE.Spawn.HuntMinDistance: 60.0
+RealNRAGE.Spawn.HuntMaxDistance: 90.0
+# Boss hunt (James 2026-12-08): a gang's head comes for V once its heat is at 90%+ and every rank under the head is
+# missing at least this many members (purple 2 seats, blue 3, green 5, grey 8 recruits). Worse counts too.
+RealNRAGE.Boss.MissingPurple: 1
+RealNRAGE.Boss.MissingBlue: 2
+RealNRAGE.Boss.MissingGreen: 3
+RealNRAGE.Boss.MissingGrey: 4
+# After a boss hunt starts, game hours before that gang's head can come again (James 2026-12-09: 48, was 12). Never
+# shorter than the 12 game hours an empty seat takes to refill, which is a separate timer and stays as it is.
+RealNRAGE.Boss.CooldownGameHours: 48.0
+# Once a gang's heat is gold (70%+), chance in percent that a questioned or jacked purple / blue names the head.
+RealNRAGE.Boss.LeadPercentPurple: 50
+RealNRAGE.Boss.LeadPercentBlue: 25
 
 # 1 = after a talk with a vendor the talk choices come back at once; 0 = V walks off and back (safer: a crash was seen
 # opening a vendor's inventory right after buying info).
@@ -188,3 +209,18 @@ RealNRAGE.LC.CopBrawlDelaySeconds: 20
 # squats or the like while they wait, and that a ganger who loses their nerve gives up on the spot instead of running.
 RealNRAGE.StreetLife.IdlePercent: 70
 RealNRAGE.StreetLife.SurrenderPercent: 50
+# Gang bosses (Build 35): own boss records and fights for every faction, male and female. 90 s minimum fights.
+# Health of a head fighting as a boss (times the gang fighter his boss record is built from).
+RealNRAGE.Boss.HealthMultiplier: 10
+# Phases start at these health percentages; each starts with a few seconds where he takes no damage.
+RealNRAGE.Boss.PhaseTwoPercent: 66
+RealNRAGE.Boss.PhaseThreePercent: 33
+RealNRAGE.Boss.PhaseInvulnerableSeconds: 3
+# Crew shield: he takes no damage while the crew he called is up, for at most this many seconds.
+RealNRAGE.Boss.ShieldSeconds: 25
+# Heal move (percent of his health, once), backup and shield crew size, and the enrage power-level bonus.
+RealNRAGE.Boss.HealPercent: 25
+RealNRAGE.Boss.BackupCount: 2
+RealNRAGE.Boss.EnragePowerLevel: 5
+# 1 = a boss whose body can sit in a car may arrive in one (as a passenger); 0 = every boss arrives on foot.
+RealNRAGE.Boss.Ride: 1

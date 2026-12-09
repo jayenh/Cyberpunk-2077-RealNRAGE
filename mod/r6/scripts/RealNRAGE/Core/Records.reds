@@ -90,6 +90,9 @@ public class NemesisRecord {
   public persistent let adapted: Int32;
   // V "killed" him without making sure: off the ladder, his seat filled, until he turns up again (or forever).
   public persistent let presumedDead: Bool;
+  // Their last comeback was a hunt on V at once (James 2026-12-09): the next comeback is a quiet return to their seat,
+  // so nobody loops die, come back hunting, die again. Cleared by that quiet return. Old saves load false.
+  public persistent let returnHunted: Bool;
   // He took a dead nemesis's seat and wears their chrome (their record id; 0 if none).
   public persistent let heirOf: Int32;
   // Why he hunts V if V never fought him (RNOrigin), so nobody hunts V without a reason.

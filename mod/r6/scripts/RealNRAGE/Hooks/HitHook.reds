@@ -16,6 +16,13 @@ private final func ProcessPipeline(hitEvent: ref<gameHitEvent>, cache: ref<Cache
       hitEvent.attackData.AddFlag(hitFlag.DealNoDamage, n"RealNRAGE captive");
     }
   }
+  // A boss bracing at a new phase, or hanging back behind his crew shield, takes no damage (Nemesis/BossFight.reds).
+  if IsDefined(hitEvent.target) && !hitEvent.target.IsPlayer() {
+    let boss = NemesisDirector.Get(hitEvent.target.GetGame());
+    if IsDefined(boss) && boss.BossTakesNoDamage(hitEvent.target) {
+      hitEvent.attackData.AddFlag(hitFlag.DealNoDamage, n"RealNRAGE boss");
+    }
+  }
   wrappedMethod(hitEvent, cache);
 
   let instigator = hitEvent.attackData.GetInstigator();
