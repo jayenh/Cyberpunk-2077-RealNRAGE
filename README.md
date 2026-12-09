@@ -27,7 +27,24 @@ See [docs/PLAN.md](docs/PLAN.md).
 
 ## Latest changes
 
-The last five builds on GitHub, newest first. **State**: **Working** means seen working in a play test; **Needs testing** means built and checked by the compiler but not yet confirmed in game. Every earlier build is in **[CHANGELOG.md](CHANGELOG.md)**.
+The last five builds on GitHub, newest first. **State**: **Working** means seen working in a play test; **Needs testing** means built and checked by the compiler but not yet confirmed in game; **Replaced in Build N** means changed later. Every earlier build is in **[CHANGELOG.md](CHANGELOG.md)**.
+
+### Build 35 (2026-12-09): the heads come in person
+
+| Feature | State |
+| --- | --- |
+| **Own gang bosses for every faction, male and female**: 13 boss identities (title, fighting style, abilities), each built from the gang's own fighters at Boss rarity, so no head is a copy of Royce, Sasquatch, Oda, Kurt or MaxTac any more. A boss has 10x health and three phases: at 66% and 33% he takes no damage for 3 seconds, then uses his move (backup from out of sight, a crew shield of up to 25 s, enrage, or one heal). Fights are meant to last 90 s at least (`Boss.*` in `rules.yaml`) | Working (runner test 2026-12-09: a male and a female boss of each gang tried spawn as their own records; the fight itself needs testing) |
+| **Boss hunt**: once a gang's heat is 90%+ and every rank under the head is worn down (purple 1 of 2 missing, blue 2 of 3, green 3 of 5, grey 4 of 8), the head comes for V in person, ahead of the gang's queue, with a fair warning, squad and maybe a car. A boss rides only if his body fits a seat, always as a passenger; big bodies come on foot | Working (runner test 2026-12-09; the boss's arrival in play still needs testing) |
+| **Boss cooldown of 48 game hours** per gang after a boss hunt starts (`Boss.CooldownGameHours`), kept apart from the 12 game hours an empty seat takes to refill; killing the head does not reset it | Working (runner test 2026-12-09: still blocked at 12 h with seats refilled, free at 48 h) |
+| **Leads on the head**: at gold heat (70%+) a questioned or jacked purple gives up the head half the time, a blue a quarter of the time; the GANGS dossier says so | Working (runner test 2026-12-09: purple 92 of 200, blue 57 of 200, never below gold or from greens) |
+| **Personal texts from gang members**: a survivor who takes their seat back texts V "I'm back" in their own words (replacing the "X is alive, and back" notice); a fair warning before a hunt is "I'm coming"; one who returns and hunts at once sends a single "I'm back and coming" text. Each gang has 7 personalities from temper, loyalty and ambition, with 12 lines per personality and text type: 3,276 lines, none repeating the last 6 of its kind | Working (runner test 2026-12-09: right gang and personality, no repeats; how the texts look on screen still needs testing) |
+| **No die, come back hunting, die loops**: a member who came back and hunted at once comes back quietly the next time; a presumed-dead survivor who chose their seat is never picked to hunt | Working (runner test 2026-12-09; whether it survives a save and reload still needs testing) |
+| **Fair warning only when the hunt can start**, one per hunt; if something still holds the hunt (a quest, a safe place, a car) it waits without a second text, and after 10 real minutes the warning quietly lapses (`Hunts.FairWarningHoldMinutes`) | Working (runner test 2026-12-09) |
+| **Hunters on foot appear 60 to 90 m from V and out of sight**, every member (backup, squad mate and specialists too, who hang back away from V); with no such spot the hunt waits and tries again, never closer. The log's `hunt spawn:` line gives each member's distance | Working (runner test 2026-12-09: every hunt 65 to 111 m out, out of sight or behind V) |
+| **Cars never take more riders than seats**: up to three cars per hunt, and anyone left walks in from the lane out of sight | Working (runner test 2026-12-09: a squad of 7 in three 2-seat cars, the seventh walked in unseen) |
+| **Hostage rescue comes when V arrives**: the captor, their people and V's crew member kneeling with them are placed at street level as V nears the pin, no longer held back by event gaps after a hunt or fight; a tracked lead's camp nearby makes way for it, and tracking the captor as a lead brings the hostage too | Needs testing |
+| **The lead pin follows the camp**: the tracked pin moves onto the lead when their camp is placed, so the GPS route carries on, and goes back to the hideout afterwards | Needs testing |
+| **Camps and rescues never appear right next to V**: at least 60 m away, behind V or not (`Camp.MinDistance`) | Needs testing |
 
 ### Build 34 (2026-12-08): the street after the fight
 
@@ -62,7 +79,7 @@ The last five builds on GitHub, newest first. **State**: **Working** means seen 
 | --- | --- |
 | **Gang cars keep their colours**: the mod's gang cars and bikes use their own copies of the gang liveries, so they stay painted while civilian traffic is plain | Needs testing |
 | **Survivors bring the right weapon**: one adapted to guns comes with a shotgun, one adapted to blades or blunt hits with a rifle | Needs testing |
-| **Boss bodies with the gang's own title**, for every gang, male and female | Needs testing |
+| **Boss bodies with the gang's own title**, for every gang, male and female | Replaced in Build 35 (own boss records) |
 | **Faces kept on promotion**: a promoted nemesis keeps their face and outfit (every look of a gang shared across its bodies) | Needs testing |
 | **Street life**: street gangers smoke, drink, use a phone, squat or lean on a bat, stop to watch V and go back to it; a captive hostage kneels | Needs testing |
 | **Giving up**: with Street Cred presence, half the gangers who lose their nerve put their hands up, kneel or cower instead of running | Needs testing |
@@ -117,12 +134,6 @@ Test plan: [docs/TEST_PLAN_BUILD32.md](docs/TEST_PLAN_BUILD32.md). Languages: [d
 
 Details and decisions: [docs/LIVING_CITY.md](docs/LIVING_CITY.md). Every part has a switch in CONTACTS > Settings > Living City switches.
 
-### Build 30 (2026-12-07): nobody stands on the road
-
-| Feature | State |
-| --- | --- |
-| **Gang members no longer spawn on roads**: hunts, street groups, clashes and camps pick spots off the traffic lanes, and anyone who gets out of a gang car onto the road walks to the pavement | Needs testing |
-
 ## Features
 
 What the mod does in the newest build. This section is updated with every build, like Latest changes. **Working** means
@@ -133,9 +144,10 @@ confirmed in game; **Needs testing** means built but not yet confirmed.
 | Feature | What it does | State |
 | --- | --- | --- |
 | Nemeses | Knock out a ganger (or, rarely, kill one who turns out to have lived) and they get a name and a grudge. Some game hours later they hunt V with backup, tougher each time. At most 8 hunt at once, and nobody hunts V without a reason (V fought them, revenge, a bounty or a contract). | Working |
-| Hunts | Hunters appear out of sight, from a random direction, on V's level with a walkable route, never in a safe place (apartment, Lizzie's, the Afterlife) and not straight after a load. A hunt waits while a street group is about. After a hunt there is a cooldown (10 game minutes at normal), then the next starts at a random moment within the next 10 real minutes (Settings > Hunt frequency: 5 / 10 / 20). Each gang lets two members hunt at once; the rest queue, and the same member waits an hour of game time before hunting again. Moving 250 m away calls a hunt off for 2 game hours. Leave a gang alone for 12 game hours and it sends no new hunts until you hurt one of theirs again. | Needs testing |
+| Hunts | Hunters appear out of sight, from a random direction, on V's level with a walkable route, never in a safe place (apartment, Lizzie's, the Afterlife) and not straight after a load. A hunt waits while a street group is about. After a hunt there is a cooldown (10 game minutes at normal), then the next starts at a random moment within the next 10 real minutes (Settings > Hunt frequency: 5 / 10 / 20). Each gang lets two members hunt at once; the rest queue, and the same member waits an hour of game time before hunting again. Hunters on foot appear 60 to 90 m from V, out of sight, and a car never carries more riders than seats. Moving 250 m away calls a hunt off for 2 game hours. Leave a gang alone for 12 game hours and it sends no new hunts until you hurt one of theirs again. | Needs testing |
 | Make sure, or they come back | Anything but an explosion, a headshot or a lethal takedown only looks like a kill. Stand over the body (or loot it) to make sure; walk away and they may have lived (40% plus 5% per rank, 10% less per earlier escape, 10-65%, heads never below 25%). V finds out when they return, with chrome against whatever nearly killed them, maybe an earned title (355 of them) and a line about where V left them. Nobody is certain to be dead. | Working |
 | Escapes | A named nemesis below a quarter health may cloak and run. | Working |
+| Personal texts | Survivors text V in their own voice when they take their seat back ("I'm back"), before a hunt ("I'm coming"), or both at once: 7 personalities per gang from temper, loyalty and ambition, 3,276 lines in all, never one of the last 6 of its kind. Someone who came back hunting comes back quietly the next time. | Working (runner test 2026-12-09; on screen: Needs testing) |
 | Weapons that answer back | A survivor adapted to guns comes back with a shotgun, one adapted to blades or blunt hits with a rifle (the gang's own weapons, from TweakXL copies of its records). | Needs testing |
 | New chrome per rank | A nemesis who climbs swaps to a tougher character record, and keeps their face and outfit (every look of a gang is shared across its bodies by ArchiveXL). | Working (faces kept: Needs testing) |
 | Nameplates | Looking at a nemesis shows their name, title and scars in a frame coloured by rank (grey, green, blue, purple, gold), with the health bar centred. | Working |
@@ -150,7 +162,8 @@ confirmed in game; **Needs testing** means built but not yet confirmed.
 | --- | --- | --- |
 | 13 factions | Tyger Claws, Maelstrom, Valentinos, 6th Street, Animals, Voodoo Boys, Scavengers, Mox, Wraiths, Barghest, Arasaka, Militech and NCPD, each with its own rank titles, names and chrome. | Working |
 | Pyramids | Each faction has 1 head, 2, 3 and 5 ranked seats and at least 8 named recruits. Nobody climbs without an empty seat above. When a member dies, the best of the rank below steps up. | Working |
-| Heads are boss fights | A head has the game's boss bar with their own title and name, boss rules, health up to x2.5, and where the game has one for their gang, a borrowed boss body. Heads always have at least a 25% chance to survive and stay out of sight until V has earned them. | Working |
+| Heads are boss fights | Every faction's head is the mod's own boss, male or female (13 identities, no borrowed game bosses), with the boss bar, their title and name, 10x health and three phases; at 66% and 33% they take no damage for 3 seconds, then call backup, raise a crew shield, enrage or heal once. Heads always have at least a 25% chance to survive and stay out of sight until V has earned them. | Working (own bosses: Needs testing) |
+| Boss hunts | At 90% heat, once every rank under the head is worn down, the head comes for V in person (with a fair warning and a squad; by car only as a passenger and only if the body fits). Then 48 game hours before that gang's head can come again. At gold heat, purples and blues may give up where the head is. | Working (runner test 2026-12-09) |
 | Characters | Temper, loyalty and ambition shift with beatings, escapes, infights, feuds and grief. Members have ties (kin, friends, rivals): kill someone's kin and they swear revenge. Ambitious, disloyal members betray the one above them or defect. | Needs testing |
 | Infighting | Off-screen only: the loser drops a rank, nobody dies, heads are never touched. | Needs testing |
 | Notices | Every notice about a gang starts with the gang's name as a header line. | Needs testing |
@@ -173,7 +186,7 @@ confirmed in game; **Needs testing** means built but not yet confirmed.
 | --- | --- | --- |
 | Interrogation | Grab a ganger and hold them 3 seconds, or look at a downed one: tap **5** to Interrogate (they may refuse), **hold 5** to Jack in (a gamble whose odds follow V's Intelligence and cyberdeck; the burn-out may kill them or leave them a new scar). **F** is left for looting, which shows at once. They only give up the next rank up, and only once the heat has reached their colour. | Working |
 | Fear | While you question someone a panel shows how they are holding up (Holding out, Wavering, Breaking), moved by aiming and chrome (hits no longer count, since a downed ganger has almost no health). Some people never talk; a broken captive may also offer a stash, eddies or a guard count. | Working |
-| Leads | A lead holes up at a hideout. Track one in CONTACTS and it becomes a minor quest in the journal with a quest pin on the map and minimap (Living City switch **Journal jobs**; off, the old cyan "!"). Go there and they wait with their people. The camp stands on open ground, not in a building. Bounties, contracts and hostages are journal quests too. Leads you don't want can be dropped in CONTACTS (one, or all you aren't tracking). | Working (journal: Needs testing) |
+| Leads | A lead holes up at a hideout. Track one in CONTACTS and it becomes a minor quest in the journal with a quest pin on the map and minimap (Living City switch **Journal jobs**; off, the old cyan "!"). Go there and they wait with their people, never placed within 60 m of V; the tracked pin moves onto them so the GPS route carries on. The camp stands on open ground, not in a building. Bounties, contracts and hostages are journal quests too. Leads you don't want can be dropped in CONTACTS (one, or all you aren't tracking). | Working (journal: Needs testing) |
 | Leads sent by factions | A faction that wants V's help against its enemy sends the job through the fixer of the district V is in (Regina Jones, Wakako Okada, Padre, Dino Dinovic, El Capitan, Mr. Hands, Dakota Smith; Rogue elsewhere), each in their own voice, and a lead goes into LEADS ("The Valentinos sent you this") and pays eddies once V takes the target down. With **Journal jobs** on the offer comes in the fixer's own phone thread (Street work): reply yes to track it, and the fixer confirms the payment there. Only fixers already in V's phone are used. One fixer job at a time; an unanswered offer lapses after 4 game hours, and at most 3 offers come in a game day. | Working (phone: Needs testing) |
 | Talking to vendors | A vendor's own choices get **Ask about the news** (free) and **Buy information** (a lead on a ranked gang member, 750, or 600 from an informant, once a day). More heat around them means more refusals; 400+ lines that don't repeat. Scene-based vendors (Claire) use **R** / **hold R** hints instead. | Working |
 | Informants | Keep trading with a vendor and they become an informant: a warning before a hunter comes, and now and then a lead. | Working |
@@ -347,7 +360,7 @@ compact keyboard without Insert, Del or the page keys, bind those hotkeys to oth
 | End | A headline (`rn_dev_headline`) |
 | PgDn | An NCPD raid on the nearest raidable hideout (`rn_dev_raid`) |
 | `-` | The faction that hates V most goes to war with its main rival, then the streets move on once (`rn_dev_war`) |
-| (unbound) | Bind in the overlay if needed: `rn_hunt_now` (angriest nemesis hunts V now), `rn_promote` (climbs a rank), `rn_open_seat` (a head dies), `rn_boss_test` (next faction's head comes after V), `rn_dev_informants`, `rn_dev_standing` (+10 fear), `rn_world_tick` (one round of off-screen life), `rn_dev_text`, `rn_dev_drive` / `rn_dev_drive_bike` (drive test, log `drive test:`), `rn_dev_lucky` (next left-for-dead survives), `rn_dev_heat_text` (the fixer's text for a heat stage change of the angriest faction, now), `rn_dump` (every record to the log), `rn_clear` (delete every record in this save) |
+| (unbound) | Bind in the overlay if needed: `rn_hunt_now` (angriest nemesis hunts V now), `rn_promote` (climbs a rank), `rn_open_seat` (a head dies), `rn_boss_test` (next faction's head comes after V), `rn_boss_sex` (boss tests use the head's own sex / male / female), `rn_boss_phase` (the boss in the fight drops to his next phase), `rn_boss_state` (prints the boss fight's phase, health and shield), `rn_dev_informants`, `rn_dev_standing` (+10 fear), `rn_world_tick` (one round of off-screen life), `rn_dev_text`, `rn_dev_drive` / `rn_dev_drive_bike` (drive test, log `drive test:`), `rn_dev_lucky` (next left-for-dead survives), `rn_dev_heat_text` (the fixer's text for a heat stage change of the angriest faction, now), `rn_dump` (every record to the log), `rn_clear` (delete every record in this save) |
 | (unbound) | `rn_hierarchy` / `rn_hierarchy_next`: old developer hierarchy window / next faction in it |
 
 ## Status
@@ -370,13 +383,14 @@ Design notes and play test results: [docs/PHASE1.md](docs/PHASE1.md), [docs/PHAS
 CHANGELOG.md        every build since the start, newest first
 mod/                 mirrors the game folder; copied into the game as-is
   r6/scripts/RealNRAGE/Core/      saved records and their stories, rules (self-tested), names, titles, vendor talk lines,
-                                  chrome tables, boss records, the street (standing, people, texts), turf (hideouts, relations, wars)
+                                  chrome tables, boss records and boss hunt rules, gang members' texts, the street (standing, people,
+                                  texts), turf (hideouts, relations, wars)
   r6/scripts/RealNRAGE/Nemesis/   the director (hunts, the hierarchy, hideout camps), WorldSim (Phase 3 off-screen world),
-                                  Downed (questioning downed gangers) and Talk (talking to vendors)
+                                  Downed (questioning downed gangers), Talk (talking to vendors) and BossFight (boss phases)
   r6/scripts/RealNRAGE/Hooks/     game hooks, one per file (map pin colour, vendor choices, hub buttons, nameplates...)
   r6/scripts/RealNRAGE/UI/        the GANGS, WORLD and CONTACTS menu screens (MenuScreen, GangPage, WorldPage,
                                   ContactsPage, Widgets, Story: history lines)
-  r6/tweaks/RealNRAGE/            TweakXL data: relations, rules (tuning, car lists), chrome (records per tier)
+  r6/tweaks/RealNRAGE/            TweakXL data: relations, rules (tuning, car lists), chrome (records per tier), bosses
   archive/pc/mod/                 RealNRAGE.archive + .archive.xl (ArchiveXL): looks, idle spots, journal and texts;
                                   built by tools/pack.ps1, committed so the installer gets it
   bin/x64/plugins/cyber_engine_tweaks/mods/RealNRAGE-dev/   developer keys (CET), not for players
@@ -400,8 +414,8 @@ tools/lint.sh        type-check mod/ against the game's compiled scripts, no gam
                      faction has chrome records and names
 tools/assets/        asset sources: Python that writes WolvenKit JSON (looks, idle anchor, journal, text) and the
                      .archive.xl; tools/pack.ps1 converts and packs them with the WolvenKit CLI
-tools/gen/           generators for Core/Names.reds, Core/Chrome.reds, Core/Epithets.reds (earned titles) and
-                     Core/Dialogue.reds (vendor talk lines)
+tools/gen/           generators for Core/Names.reds, Core/Chrome.reds, Core/Epithets.reds (earned titles),
+                     Core/Dialogue.reds (vendor talk lines) and Core/GangTexts.reds (gang members' texts, from tools/gen/gangtexts/)
 ```
 
 ## Licence and credits

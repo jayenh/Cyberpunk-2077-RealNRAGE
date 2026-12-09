@@ -7,6 +7,23 @@ How each system works is in `docs/` (PLAN, PHASE1 to PHASE5, LIVING_CITY).
 **State**: **Working**: seen working in a play test. **Needs testing**: built and checked by the compiler, not yet
 confirmed in game. **Replaced in Build N**: changed later, see that build. **Removed**: taken out.
 
+### Build 35 (2026-12-09): the heads come in person
+
+| Feature | State |
+| --- | --- |
+| **Own gang bosses for every faction, male and female**: 13 boss identities (title, fighting style, abilities), each built from the gang's own fighters at Boss rarity, so no head is a copy of Royce, Sasquatch, Oda, Kurt or MaxTac any more. A boss has 10x health and three phases: at 66% and 33% he takes no damage for 3 seconds, then uses his move (backup from out of sight, a crew shield of up to 25 s, enrage, or one heal). Fights are meant to last 90 s at least (`Boss.*` in `rules.yaml`) | Working (runner test 2026-12-09: a male and a female boss of each gang tried spawn as their own records; the fight itself needs testing) |
+| **Boss hunt**: once a gang's heat is 90%+ and every rank under the head is worn down (purple 1 of 2 missing, blue 2 of 3, green 3 of 5, grey 4 of 8), the head comes for V in person, ahead of the gang's queue, with a fair warning, squad and maybe a car. A boss rides only if his body fits a seat, always as a passenger; big bodies come on foot | Working (runner test 2026-12-09; the boss's arrival in play still needs testing) |
+| **Boss cooldown of 48 game hours** per gang after a boss hunt starts (`Boss.CooldownGameHours`), kept apart from the 12 game hours an empty seat takes to refill; killing the head does not reset it | Working (runner test 2026-12-09: still blocked at 12 h with seats refilled, free at 48 h) |
+| **Leads on the head**: at gold heat (70%+) a questioned or jacked purple gives up the head half the time, a blue a quarter of the time; the GANGS dossier says so | Working (runner test 2026-12-09: purple 92 of 200, blue 57 of 200, never below gold or from greens) |
+| **Personal texts from gang members**: a survivor who takes their seat back texts V "I'm back" in their own words (replacing the "X is alive, and back" notice); a fair warning before a hunt is "I'm coming"; one who returns and hunts at once sends a single "I'm back and coming" text. Each gang has 7 personalities from temper, loyalty and ambition, with 12 lines per personality and text type: 3,276 lines, none repeating the last 6 of its kind | Working (runner test 2026-12-09: right gang and personality, no repeats; how the texts look on screen still needs testing) |
+| **No die, come back hunting, die loops**: a member who came back and hunted at once comes back quietly the next time; a presumed-dead survivor who chose their seat is never picked to hunt | Working (runner test 2026-12-09; whether it survives a save and reload still needs testing) |
+| **Fair warning only when the hunt can start**, one per hunt; if something still holds the hunt (a quest, a safe place, a car) it waits without a second text, and after 10 real minutes the warning quietly lapses (`Hunts.FairWarningHoldMinutes`) | Working (runner test 2026-12-09) |
+| **Hunters on foot appear 60 to 90 m from V and out of sight**, every member (backup, squad mate and specialists too, who hang back away from V); with no such spot the hunt waits and tries again, never closer. The log's `hunt spawn:` line gives each member's distance | Working (runner test 2026-12-09: every hunt 65 to 111 m out, out of sight or behind V) |
+| **Cars never take more riders than seats**: up to three cars per hunt, and anyone left walks in from the lane out of sight | Working (runner test 2026-12-09: a squad of 7 in three 2-seat cars, the seventh walked in unseen) |
+| **Hostage rescue comes when V arrives**: the captor, their people and V's crew member kneeling with them are placed at street level as V nears the pin, no longer held back by event gaps after a hunt or fight; a tracked lead's camp nearby makes way for it, and tracking the captor as a lead brings the hostage too | Needs testing |
+| **The lead pin follows the camp**: the tracked pin moves onto the lead when their camp is placed, so the GPS route carries on, and goes back to the hideout afterwards | Needs testing |
+| **Camps and rescues never appear right next to V**: at least 60 m away, behind V or not (`Camp.MinDistance`) | Needs testing |
+
 ### Build 34 (2026-12-08): the street after the fight
 
 | Feature | State |
@@ -40,7 +57,7 @@ confirmed in game. **Replaced in Build N**: changed later, see that build. **Rem
 | --- | --- |
 | **Gang cars keep their colours**: the mod's gang cars and bikes use their own copies of the gang liveries, so they stay painted while civilian traffic is plain | Needs testing |
 | **Survivors bring the right weapon**: one adapted to guns comes with a shotgun, one adapted to blades or blunt hits with a rifle | Needs testing |
-| **Boss bodies with the gang's own title**, for every gang, male and female | Needs testing |
+| **Boss bodies with the gang's own title**, for every gang, male and female | Replaced in Build 35 (own boss records) |
 | **Faces kept on promotion**: a promoted nemesis keeps their face and outfit (every look of a gang shared across its bodies) | Needs testing |
 | **Street life**: street gangers smoke, drink, use a phone, squat or lean on a bat, stop to watch V and go back to it; a captive hostage kneels | Needs testing |
 | **Giving up**: with Street Cred presence, half the gangers who lose their nerve put their hands up, kneel or cower instead of running | Needs testing |
