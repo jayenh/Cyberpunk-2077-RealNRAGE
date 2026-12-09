@@ -492,7 +492,10 @@ public abstract class RNPersonalTexts {
 
   // Every nemesis faction has all 21 pools (7 personalities x 3 types), each at least PoolSize lines, none empty or
   // repeated within the gang; personalities come out of the traits as designed. Logs and returns the failures.
-  public static func PoolSize() -> Int32 { return 6; }
+  public static func PoolSize() -> Int32 { return 12; }
+  // How many of the last texts of the same kind, gang and personality a new pick avoids (half a pool, James
+  // 2026-12-09: as little repetition as possible).
+  public static func Recent() -> Int32 { return 6; }
 
   public static func Expect(what: String, got: Int32, want: Int32) -> Int32 {
     if got == want {

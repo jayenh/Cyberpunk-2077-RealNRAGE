@@ -1051,12 +1051,20 @@ public class NemesisDirector extends ScriptableSystem {
   // come hunting (a head: only as a boss hunt, Core/BossHunt.reds; V's lead died with the "kill")
   // would stay presumed dead for ever. Once their return time is up they turn up alive off-screen and take their seat
   // back (James, 05:33); whoever holds it moves down a rank. From then on the usual rules for them apply.
+  // Whether a survivor whose return time is up comes for V at once: their own choice (temper and loyalty), never a
+  // head outside a boss hunt, and never twice running (James 2026-12-09: no die, come back hunting, die loop).
+  public func ReturnHunts(r: ref<NemesisRecord>) -> Bool {
+    return this.MayHunt(r) && !r.returnHunted && RNMind.ReturnsHunting(r.id, r.Survivals(), r.Temper(), r.Loyalty());
+  }
+
   private func ResurfaceOffscreen(core: ref<RealNRAGESystem>) -> Void {
     let now = core.Now();
     for r in core.Records() {
       if r.alive && r.presumedDead && !r.Pending() && r.returnAt <= now
-        && (!this.MayHunt(r) || !RNMind.ReturnsHunting(r.id, r.Survivals(), r.Temper(), r.Loyalty()) || now > r.returnAt + RNStoryRules.LateHours() * RNRules.Hour()) {
+        && (!this.ReturnHunts(r) || now > r.returnAt + RNStoryRules.LateHours() * RNRules.Hour()) {
         r.presumedDead = false;
+        // A quiet return: the next comeback may be a hunt again.
+        r.returnHunted = false;
         r.seatHeldUntil = 0.0;
         r.RevealStory();
         r.AddStory(RNStoryKind.Returned(), r.LastSurvivedCause(), r.district, now, true, 1);
@@ -5613,6 +5621,10 @@ public class NemesisDirector extends ScriptableSystem {
     if rec.huntedAt > 0.0 && now - rec.huntedAt < this.MemberGap(RealNRAGESystem.Get(this.GetGameInstance())) {
       return false;
     }
+    // A presumed-dead survivor is only ever due as a return hunt; the rest come back quietly (ResurfaceOffscreen).
+    if rec.presumedDead && !this.ReturnHunts(rec) {
+      return false;
+    }
     return rec.alive && !rec.IsSpike() && rec.hate > 0 && rec.state == RNState.Waiting() && rec.returnAt <= now
       && !rec.Pending() && !RNStreetSystem.Get(this.GetGameInstance()).HuntsQuiet(rec.gang) && this.HasReason(rec) && this.MayHunt(rec) && !ArrayContains(this.m_streetRecIds, rec.id);
   }
@@ -5903,6 +5915,7 @@ public class NemesisDirector extends ScriptableSystem {
       // "I'm back and I'm coming for you" (James 2026-12-09): a survivor who comes for V at once sends this one
       // text instead of both the "I'm back" and the fair warning (which a return hunt never sends).
       RNStreetSystem.Get(this.GetGameInstance()).SendPersonal(RNTextKind.ImBackComing(), rec);
+      rec.returnHunted = true;
     }
     this.m_huntIsTarget = false;
     this.m_huntVChose = false;

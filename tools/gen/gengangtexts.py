@@ -16,7 +16,7 @@ TYPES = ["back", "coming", "both"]
 HERE = os.path.dirname(os.path.abspath(__file__))
 SRC = os.path.join(HERE, "gangtexts")
 OUT = os.path.join(HERE, "..", "..", "mod", "r6", "scripts", "RealNRAGE", "Core", "GangTexts.reds")
-MIN_LINES = 6
+MIN_LINES = 12
 
 
 def parse(path):

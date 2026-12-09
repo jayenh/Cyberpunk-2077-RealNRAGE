@@ -25,5 +25,5 @@ python3 tools/gen/gendialogue.py
 `gengangtexts.py` builds `mod/r6/scripts/RealNRAGE/Core/GangTexts.reds` from `gangtexts/<Gang>.txt`: a gang member's
 own texts to V by gang, personality (hothead, climber, savage, loyalist, cold, snake, coward; see `RNPersona` in
 `Core/HuntTexts.reds`) and type (`back`: back in their seat, not hunting; `coming`: the warning before a hunt; `both`:
-back and hunting at once). At least 6 lines per section, no line used twice anywhere. A sent text saves only
+back and hunting at once). At least 12 lines per section, no line used twice anywhere. A sent text saves only
 persona * 100 + line index: reword freely, but add new lines at the end of a section and never remove or reorder.

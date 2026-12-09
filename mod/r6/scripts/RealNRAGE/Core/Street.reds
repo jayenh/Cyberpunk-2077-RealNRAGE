@@ -1426,7 +1426,7 @@ public class RNStreetSystem extends ScriptableSystem {
     }
     let recent: array<Int32>;
     let k = ArraySize(this.m_texts) - 1;
-    while k >= 0 && ArraySize(recent) < RNHuntTexts.Recent() {
+    while k >= 0 && ArraySize(recent) < RNPersonalTexts.Recent() {
       let t = this.m_texts[k];
       if t.kind == kind && Equals(t.gang, r.gang) && RNPersonalTexts.Persona(t.variant) == persona {
         ArrayPush(recent, RNPersonalTexts.Index(t.variant));
