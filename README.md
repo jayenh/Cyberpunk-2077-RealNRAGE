@@ -1,5 +1,10 @@
 # Cyberpunk 2077 RealNRAGE
 
+> [!WARNING]
+> **Game version 2.50 only. Do not update to 2.51 yet.** RealNRAGE is currently tested only on Cyberpunk 2077
+> **2.50**. Its frameworks (RED4ext, Codeware, ArchiveXL and TweakXL) have no 2.51 release yet, so the mod cannot load
+> on 2.51. Please stay on 2.50 until further notice: this notice will be updated once the frameworks support 2.51.
+
 A nemesis system and living-faction mod for Cyberpunk 2077 (PC). Gang members you hurt, beat or let go remember you:
 they survive, climb their gang's hierarchy, come back with new chrome, and hunt V. Thirteen factions (ten gangs plus
 Arasaka, Militech and the NCPD) each have a full chain of command that keeps changing while you're not looking, and
@@ -10,7 +15,7 @@ content is taken from the RDR2 mod or the mods it was built from** (enRAGE, Real
 See [docs/PLAN.md](docs/PLAN.md).
 
 > [!IMPORTANT]
-> **Requirements:** Cyberpunk 2077 **2.5** on PC, plus **RED4ext**, **redscript 0.5.32** (not 1.0.x), **Codeware**,
+> **Requirements:** Cyberpunk 2077 **2.50** on PC (not 2.51 yet), plus **RED4ext**, **redscript 0.5.32** (not 1.0.x), **Codeware**,
 > **TweakXL** (strongly recommended: without it gangs at war won't fight and the mod's own records are missing) and **ArchiveXL**.
 > Cyber Engine Tweaks is optional. See
 > **[Requirements](#requirements)** for the tested versions and download links before you install.
@@ -230,7 +235,7 @@ Everything is saved **inside the game save**, so loading an older save rolls the
 
 ## Requirements
 
-Cyberpunk 2077 **2.5** on PC (Steam, GOG or Epic), with these frameworks:
+Cyberpunk 2077 **2.50** on PC (Steam, GOG or Epic), with the frameworks below. Not 2.51 yet: they have no 2.51 release.
 
 | Framework | Version tested | Why |
 | --- | --- | --- |
