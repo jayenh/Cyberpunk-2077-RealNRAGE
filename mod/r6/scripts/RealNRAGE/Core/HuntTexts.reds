@@ -380,3 +380,166 @@ public abstract class RNHuntTexts {
     return failed;
   }
 }
+
+// A gang member's personality as their texts show it (James 2026-12-09), from the three Phase 3 traits (temper,
+// loyalty, ambition, 0..100, RNMind; the same 70/30 lines as the GANGS screen's labels). In order: hot-headed and
+// ambitious is a savage; hot-headed a hothead; ambitious (and not cold, or cold and disloyal) a climber; cold a cold
+// one; disloyal a snake; content (no ambition) a coward; anyone else a steady loyalist. Before any shifts, the three
+// traits of a member move together (RNMind.Trait is one hash), so the order is set for an even spread: about 25%
+// hotheads, 18% cowards, 13% each loyalists, climbers, cold ones and snakes, 5% savages. Worked out when a text is sent
+// and saved in it, so a later change of character never rewrites an old text.
+public abstract class RNPersona {
+  public static func Hothead() -> Int32 { return 0; }
+  public static func Climber() -> Int32 { return 1; }
+  public static func Savage() -> Int32 { return 2; }
+  public static func Loyalist() -> Int32 { return 3; }
+  public static func Cold() -> Int32 { return 4; }
+  public static func Snake() -> Int32 { return 5; }
+  public static func Coward() -> Int32 { return 6; }
+  public static func Count() -> Int32 { return 7; }
+
+  public static func Of(r: ref<NemesisRecord>) -> Int32 {
+    return RNPersona.From(r.Temper(), r.Loyalty(), r.Ambition());
+  }
+
+  public static func From(temper: Int32, loyalty: Int32, ambition: Int32) -> Int32 {
+    if temper >= 70 {
+      return ambition >= 70 ? RNPersona.Savage() : RNPersona.Hothead();
+    }
+    if ambition >= 70 && (temper > 30 || loyalty <= 30) {
+      return RNPersona.Climber();
+    }
+    if temper <= 30 && ambition > 30 {
+      return RNPersona.Cold();
+    }
+    if loyalty <= 30 && temper > 30 {
+      return RNPersona.Snake();
+    }
+    if ambition <= 30 {
+      return RNPersona.Coward();
+    }
+    return RNPersona.Loyalist();
+  }
+
+  public static func Label(p: Int32) -> String {
+    switch p {
+      case 0: return "hothead";
+      case 1: return "climber";
+      case 2: return "savage";
+      case 3: return "loyalist";
+      case 4: return "cold";
+      case 5: return "snake";
+      case 6: return "coward";
+    }
+    return "?";
+  }
+}
+
+// The three personal texts (James 2026-12-09): "I'm back" when a survivor takes their seat back but does not (or
+// cannot) hunt; "I'm coming" before a hunt (the fair warning, one per hunt); "I'm back and I'm coming" when a survivor
+// returns and hunts at once, sent instead of the other two.
+public abstract class RNGangTextType {
+  public static func Back() -> Int32 { return 0; }
+  public static func Coming() -> Int32 { return 1; }
+  public static func Both() -> Int32 { return 2; }
+
+  public static func OfKind(kind: Int32) -> Int32 {
+    if kind == RNTextKind.ImBack() { return RNGangTextType.Back(); }
+    if kind == RNTextKind.ImBackComing() { return RNGangTextType.Both(); }
+    return RNGangTextType.Coming();
+  }
+}
+
+// Picking and showing the personal texts. Script rather than data layer: the texts are built when shown from numbers
+// saved with the text (persona * 100 + line), like every other text of the mod; generated from plain text files
+// (tools/gen/gangtexts) so they are easy to edit, with no TweakDB lookups and nothing new for the game to load.
+public abstract class RNPersonalTexts {
+  public static func Encode(persona: Int32, line: Int32) -> Int32 { return persona * 100 + line; }
+  public static func Persona(variant: Int32) -> Int32 { return variant / 100; }
+  public static func Index(variant: Int32) -> Int32 { return variant % 100; }
+
+  // The gang's pool for this personality and type, or the generic lines for a gang without its own.
+  public static func Pool(gang: CName, persona: Int32, type: Int32) -> array<String> {
+    let pool = RNGangTexts.Pool(gang, persona, type);
+    if ArraySize(pool) > 0 {
+      return pool;
+    }
+    if type == RNGangTextType.Back() {
+      return [
+        "I'm back, V. Thought you should hear it from me.",
+        "Still here. Still remember you.",
+        "Took my seat back. Don't make me leave it."
+      ];
+    }
+    if type == RNGangTextType.Both() {
+      return [
+        "Back from the dead, and coming straight for you.",
+        "You didn't finish me. I'm back, and I'm on my way.",
+        "Alive, back, and hunting you. See you soon."
+      ];
+    }
+    return RNHuntTexts.Generic();
+  }
+
+  public static func Line(gang: CName, kind: Int32, variant: Int32) -> String {
+    let pool = RNPersonalTexts.Pool(gang, RNPersonalTexts.Persona(variant), RNGangTextType.OfKind(kind));
+    let n = ArraySize(pool);
+    if n == 0 {
+      return "";
+    }
+    return pool[RNPersonalTexts.Index(variant) % n];
+  }
+
+  // Every nemesis faction has all 21 pools (7 personalities x 3 types), each at least PoolSize lines, none empty or
+  // repeated within the gang; personalities come out of the traits as designed. Logs and returns the failures.
+  public static func PoolSize() -> Int32 { return 6; }
+
+  public static func Expect(what: String, got: Int32, want: Int32) -> Int32 {
+    if got == want {
+      return 0;
+    }
+    RNLog("personal texts self-test FAIL " + what + ": got " + ToString(got) + ", want " + ToString(want));
+    return 1;
+  }
+
+  public static func SelfTest() -> Int32 {
+    let failed = 0;
+    let total = 0;
+    for f in RNRules.NemesisFactions() {
+      let seen: array<String>;
+      let p = 0;
+      while p < RNPersona.Count() {
+        let t = 0;
+        while t < 3 {
+          // Stored first: ArraySize straight on a call result reads an empty temporary.
+          let pool = RNGangTexts.Pool(f, p, t);
+          let n = ArraySize(pool);
+          total += n;
+          if n < RNPersonalTexts.PoolSize() {
+            RNLog("personal texts self-test FAIL: " + NameToString(f) + " " + RNPersona.Label(p) + " type " + ToString(t) + " has " + ToString(n) + " lines");
+            failed += 1;
+          }
+          for l in pool {
+            if StrLen(l) == 0 || ArrayContains(seen, l) {
+              RNLog("personal texts self-test FAIL: " + NameToString(f) + " empty or repeated line: \"" + l + "\"");
+              failed += 1;
+            }
+            ArrayPush(seen, l);
+          }
+          t += 1;
+        }
+        p += 1;
+      }
+    }
+    failed += RNPersonalTexts.Expect("persona: hot and ambitious is a savage", RNPersona.From(80, 50, 75), RNPersona.Savage());
+    failed += RNPersonalTexts.Expect("persona: hot-headed", RNPersona.From(90, 40, 60), RNPersona.Hothead());
+    failed += RNPersonalTexts.Expect("persona: cold", RNPersona.From(5, 90, 75), RNPersona.Cold());
+    failed += RNPersonalTexts.Expect("persona: ambitious", RNPersona.From(20, 10, 95), RNPersona.Climber());
+    failed += RNPersonalTexts.Expect("persona: no ambition is a coward", RNPersona.From(50, 40, 20), RNPersona.Coward());
+    failed += RNPersonalTexts.Expect("persona: loyal", RNPersona.From(60, 45, 40), RNPersona.Loyalist());
+    failed += RNPersonalTexts.Expect("persona: disloyal is a snake", RNPersona.From(40, 20, 10), RNPersona.Snake());
+    failed += RNPersonalTexts.Expect("personal text variant round trip", RNPersonalTexts.Persona(RNPersonalTexts.Encode(6, 5)) * 10 + RNPersonalTexts.Index(RNPersonalTexts.Encode(6, 5)), 65);
+    RNLog("personal texts self-test " + (failed == 0 ? "passed" : "FAILED " + ToString(failed)) + ": " + ToString(total) + " lines");
+    return failed;
+  }
+}

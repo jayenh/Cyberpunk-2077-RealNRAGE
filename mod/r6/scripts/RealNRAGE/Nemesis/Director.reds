@@ -1075,9 +1075,9 @@ public class NemesisDirector extends ScriptableSystem {
         this.EnsureRoster(core);
         core.AddEvent(RNEventKind.Resurfaced(), r.gang, n"", r.id, IsDefined(bumped) ? bumped.id : 0, r.rank);
         RNLog("resurfaced off-screen: " + r.Describe() + (IsDefined(bumped) ? ", " + bumped.Name() + " moved down" : ""));
-        RNNotify(this.GetGameInstance(), RNRules.IsBossRank(r.rank)
-          ? r.Known() + " is alive, and back at the head of the " + RNRules.FactionName(r.gang) + "."
-          : r.Known() + " is alive, and back with the " + RNRules.FactionName(r.gang) + ".");
+        // "I'm back" (James 2026-12-09): the survivor tells V themselves, in their gang's voice and their own
+        // personality, instead of the old generic notice.
+        RNStreetSystem.Get(this.GetGameInstance()).SendPersonal(RNTextKind.ImBack(), r);
       }
     }
   }
@@ -1703,36 +1703,6 @@ public class NemesisDirector extends ScriptableSystem {
   }
 
   // ---- comebacks ----
-
-  // What a survivor says when he turns up, by how V left him and where.
-  public static func ReturnLine(rec: ref<NemesisRecord>) -> String {
-    let where = "";
-    let i = ArraySize(rec.story) - 1;
-    let cause = 0;
-    while i >= 0 && Equals(where, "") {
-      let s = rec.story[i];
-      if s.kind == RNStoryKind.Survived() {
-        cause = s.cause;
-        where = TDBID.IsValid(s.district) ? RNStreetSystem.DistrictName(s.district) : "that street";
-      }
-      i -= 1;
-    }
-    if Equals(where, "") {
-      where = "that street";
-    }
-    switch cause {
-      case 1: return "You put lead in me in " + where + " and walked off. Should've checked.";
-      case 2: return "You cut me open in " + where + ". I sewed myself shut.";
-      case 3: return "You left me broken in " + where + ". I got up.";
-      case 4: return "You burned me in " + where + ". Your turn.";
-      case 5: return "You fried me in " + where + ". Still twitching. Still coming.";
-      case 6: return "Your poison in " + where + " wasn't enough.";
-      case 7: return "You burned my brain in " + where + ". I rebooted.";
-      case 8: return "You blew me apart in " + where + ". They put me back together.";
-      case 9: return "A bullet in the head, " + where + ". Didn't take.";
-    }
-    return "You left me for dead in " + where + ". Should've checked.";
-  }
 
   // He comes back with chrome against what nearly killed him (one bit per RNCause).
   private func ApplyAdaptations(npc: ref<ScriptedPuppet>, rec: ref<NemesisRecord>) -> Void {
@@ -5930,6 +5900,9 @@ public class NemesisDirector extends ScriptableSystem {
       if !this.ClimbIfSeat(core, rec) {
         this.TakeSeatBack(core, rec);
       }
+      // "I'm back and I'm coming for you" (James 2026-12-09): a survivor who comes for V at once sends this one
+      // text instead of both the "I'm back" and the fair warning (which a return hunt never sends).
+      RNStreetSystem.Get(this.GetGameInstance()).SendPersonal(RNTextKind.ImBackComing(), rec);
     }
     this.m_huntIsTarget = false;
     this.m_huntVChose = false;
@@ -5989,11 +5962,12 @@ public class NemesisDirector extends ScriptableSystem {
     if IsDefined(lcT) && lcT.On(RNLC.Adaptive()) && rec.adapted != 0 && NotEquals(RNTactics.Phrase(rec), "") && !back {
       RNNotifyGang(this.GetGameInstance(), rec.gang, rec.Known() + " is back, " + RNTactics.Phrase(rec) + ".");
     }
-    let line = back
-      ? rec.Known() + " is alive: \"" + NemesisDirector.ReturnLine(rec) + "\""
-      : (isBoss ? "The " + RNRules.FactionName(rec.gang) + " are down to the bone. " + RNRules.Title(rec.gang, rec.rank) + " " + rec.Known() + " is coming for you in person."
+    // Back from the dead: their own "I'm back and I'm coming" text (sent above) is the only word V gets.
+    if !back {
+      RNNotify(this.GetGameInstance(), isBoss
+        ? "The " + RNRules.FactionName(rec.gang) + " are down to the bone. " + RNRules.Title(rec.gang, rec.rank) + " " + rec.Known() + " is coming for you in person."
         : RNRules.Title(rec.gang, rec.rank) + " " + rec.Known() + " is hunting you.");
-    RNNotify(this.GetGameInstance(), line);
+    }
     return true;
   }
 

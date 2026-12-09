@@ -174,6 +174,17 @@ public abstract class RNTextKind {
   // A rank 3+ hunter's fair warning before the squad comes (James 2026-12-08). The variant is the line in the gang's
   // pool (Core/HuntTexts.reds). Fair warnings sent by older builds were Taunt texts and stay so.
   public static func FairWarning() -> Int32 { return 25; }
+  // Personal texts (James 2026-12-09), in the sender's own voice by gang and personality (Core/HuntTexts.reds,
+  // Core/GangTexts.reds); variant = persona * 100 + line. ImBack: a survivor took their seat back and isn't hunting
+  // (replaces the old "X is alive, and back" notice). ImComing: the fair warning before a hunt (replaces
+  // FairWarning for new texts). ImBackComing: back and hunting at once, sent instead of both.
+  public static func ImBack() -> Int32 { return 26; }
+  public static func ImComing() -> Int32 { return 27; }
+  public static func ImBackComing() -> Int32 { return 28; }
+
+  public static func Personal(kind: Int32) -> Bool {
+    return kind == RNTextKind.ImBack() || kind == RNTextKind.ImComing() || kind == RNTextKind.ImBackComing();
+  }
 
   // Sent in the faction's name rather than a person's.
   public static func FromFaction(kind: Int32) -> Bool {
@@ -1396,21 +1407,36 @@ public class RNStreetSystem extends ScriptableSystem {
     return true;
   }
 
-  // A hunter's fair warning: a random line from the gang's own pool, not one of the last few that gang sent.
+  // A hunter's fair warning ("I'm coming for you"): a random line from the gang's pool for the hunter's personality.
   public func SendFairWarning(recId: Int32, gang: CName) -> Void {
-    let pool = RNHuntTexts.Lines(gang);
+    let r = RealNRAGESystem.Get(this.GetGameInstance()).FindRecord(recId);
+    if IsDefined(r) {
+      this.SendPersonal(RNTextKind.ImComing(), r);
+    }
+  }
+
+  // One of the personal texts (RNTextKind.ImBack / ImComing / ImBackComing) from a gang member, in their gang's voice
+  // and their own personality, never one of the last few of the same kind that gang sent for that personality.
+  public func SendPersonal(kind: Int32, r: ref<NemesisRecord>) -> Void {
+    let persona = RNPersona.Of(r);
+    let pool = RNPersonalTexts.Pool(r.gang, persona, RNGangTextType.OfKind(kind));
+    let n = ArraySize(pool);
+    if n == 0 {
+      return;
+    }
     let recent: array<Int32>;
     let k = ArraySize(this.m_texts) - 1;
     while k >= 0 && ArraySize(recent) < RNHuntTexts.Recent() {
       let t = this.m_texts[k];
-      if t.kind == RNTextKind.FairWarning() && Equals(t.gang, gang) {
-        ArrayPush(recent, t.variant);
+      if t.kind == kind && Equals(t.gang, r.gang) && RNPersonalTexts.Persona(t.variant) == persona {
+        ArrayPush(recent, RNPersonalTexts.Index(t.variant));
       }
       k -= 1;
     }
-    let pick = RNHuntTexts.Choose(ArraySize(pool), recent);
-    RNLog("hunt text: " + RNRules.FactionName(gang) + " line " + ToString(pick) + " of " + ToString(ArraySize(pool)));
-    this.SendVariant(RNTextKind.FairWarning(), recId, 0, gang, pick);
+    let pick = RNHuntTexts.Choose(n, recent);
+    RNLog("personal text: " + r.Name() + " (" + RNRules.FactionName(r.gang) + ", " + RNPersona.Label(persona) + ") kind "
+      + ToString(kind) + ", line " + ToString(pick) + " of " + ToString(n));
+    this.SendVariant(kind, r.id, 0, r.gang, RNPersonalTexts.Encode(persona, pick));
   }
 
   // Dev key: the next stage text for the faction that hates V most goes now, one stage up (or down from gold).
@@ -1464,6 +1490,9 @@ public class RNStreetSystem extends ScriptableSystem {
     }
     if t.kind == RNTextKind.FairWarning() {
       return RNHuntTexts.Line(t.gang, t.variant);
+    }
+    if RNTextKind.Personal(t.kind) {
+      return RNPersonalTexts.Line(t.gang, t.kind, t.variant);
     }
     if t.kind >= RNTextKind.Thanks() {
       let lines = RNDialogue.Lines(RNStreetRules.TextCategory(t.kind));

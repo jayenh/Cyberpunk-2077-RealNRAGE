@@ -192,6 +192,7 @@ public class RNLivingCity extends ScriptableSystem {
     RNStoryGate.SelfTest();
     RNHeatTextRules.SelfTest();
     RNHuntTexts.SelfTest();
+    RNPersonalTexts.SelfTest();
   }
 
   // ---- switches ----
