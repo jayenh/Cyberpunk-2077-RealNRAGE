@@ -14,6 +14,8 @@ public class NemesisDirector extends ScriptableSystem {
   private let m_huntRecId: Int32;
   private let m_huntNemesisId: EntityID;
   private let m_huntIds: array<EntityID>;
+  // Where each member of the hunt being spawned was put (LogHuntSpawn), beside m_huntIds while SpawnHunt runs.
+  private let m_huntSpawnAt: array<Vector4>;
   // The hunt in the world now is one V went to (a tracked lead's camp, a hostage rescue), not one the gang sent.
   private let m_huntVChose: Bool;
   // Bodies left from hunts the gang sent, until they are cleaned up (harm to them keeps the lay-low wait).
@@ -1649,12 +1651,12 @@ public class NemesisDirector extends ScriptableSystem {
     }
     let b = new DynamicEntitySpec();
     b.recordID = rid;
-    b.position = this.Snap(new Vector4(spot.X - 8.0, spot.Y - 6.0, spot.Z, 1.0), spot);
+    b.position = this.BackPlace(spot, 8.0, -6.0);
     b.orientation = Quaternion.BuildFromDirectionVector(Vector4.Normalize(player.GetWorldPosition() - spot), new Vector4(0.0, 0.0, 1.0, 0.0));
     b.persistState = false;
     b.persistSpawn = false;
     b.tags = [n"RealNRAGE", n"RealNRAGE.Hunt", n"RealNRAGE.Backup"];
-    ArrayPush(this.m_huntIds, GameInstance.GetDynamicEntitySystem().CreateEntity(b));
+    this.NoteSpawn(GameInstance.GetDynamicEntitySystem().CreateEntity(b), b.position);
     RNLog("tactics: " + rec.Name() + " brings a netrunner escort");
   }
 
@@ -2152,13 +2154,14 @@ public class NemesisDirector extends ScriptableSystem {
     return p;
   }
 
-  // A hunt member's spawn place next to the hunt's spot: kept when V cannot see it (behind a wall, or behind V);
-  // otherwise the ring round the spot is tried again for a place V cannot see, then one a few metres further from V.
-  // Nobody appears in V's view (James: visible pop-in is a failure). Last resort: the place as it was.
+  // A hunt member's spawn place next to the hunt's spot: kept when V cannot see it (behind a wall, or behind V) and it
+  // is at least Spawn.HuntMinDistance from V; otherwise the ring round the spot is tried again for such a place, then
+  // one a few metres further from V. Nobody appears in V's view or close to V (James: visible pop-in is a failure).
+  // Last resort: the place as it was, logged.
   private func HiddenPlace(p: Vector4, spot: Vector4, taken: array<Vector4>) -> Vector4 {
     let game = this.GetGameInstance();
     let player = GetPlayer(game);
-    if !IsDefined(player) || NotEquals(RNSpawnSpot.SightWord(game, player, p), "IN VIEW") {
+    if !IsDefined(player) || this.HiddenFar(player, p) {
       return p;
     }
     let k = 0;
@@ -2174,7 +2177,7 @@ public class NemesisDirector extends ScriptableSystem {
           clear = false;
         }
       }
-      if clear && NotEquals(RNSpawnSpot.SightWord(game, player, s), "IN VIEW") {
+      if clear && this.HiddenFar(player, s) {
         return s;
       }
       k += 1;
@@ -2184,11 +2187,58 @@ public class NemesisDirector extends ScriptableSystem {
     dir.W = 0.0;
     dir = Vector4.Normalize(dir);
     let far = this.Snap(new Vector4(spot.X + dir.X * 4.0, spot.Y + dir.Y * 4.0, spot.Z, 1.0), spot);
-    if Vector4.Distance(far, spot) >= 1.5 && NotEquals(RNSpawnSpot.SightWord(game, player, far), "IN VIEW") {
+    if Vector4.Distance(far, spot) >= 1.5 && this.HiddenFar(player, far) {
       return far;
     }
-    RNLog("spawn: no hidden place round the spot for a hunt member, using the one V could see");
+    RNLog("spawn: no hidden place " + FloatToStringPrec(RNSpawnSpot.HuntMinDistance(), 0) + " m+ round the spot for a hunt member, using "
+      + FloatToStringPrec(Vector4.Distance(p, player.GetWorldPosition()), 0) + " m, " + RNSpawnSpot.SightWord(game, player, p));
     return p;
+  }
+
+  // V cannot see the place and it is at least the hunt minimum from V.
+  private func HiddenFar(player: ref<PlayerPuppet>, p: Vector4) -> Bool {
+    return Vector4.Distance(p, player.GetWorldPosition()) >= RNSpawnSpot.HuntMinDistance()
+      && NotEquals(RNSpawnSpot.SightWord(this.GetGameInstance(), player, p), "IN VIEW");
+  }
+
+  // A place behind the spot, further from V by back metres and side metres to the side, hidden as HiddenPlace
+  // (netrunners, snipers and escorts hang back).
+  private func BackPlace(spot: Vector4, back: Float, side: Float) -> Vector4 {
+    let pl = GetPlayer(this.GetGameInstance());
+    let dir = IsDefined(pl) ? spot - pl.GetWorldPosition() : new Vector4(-1.0, -0.6, 0.0, 0.0);
+    dir.Z = 0.0;
+    dir.W = 0.0;
+    dir = Vector4.Normalize(dir);
+    let across = new Vector4(-dir.Y, dir.X, 0.0, 0.0);
+    let want = new Vector4(spot.X + dir.X * back + across.X * side, spot.Y + dir.Y * back + across.Y * side, spot.Z, 1.0);
+    let none: array<Vector4>;
+    return this.HiddenPlace(this.Snap(want, spot), spot, none);
+  }
+
+  // Remembers where a hunt member was put, for the spawn log line (LogHuntSpawn).
+  private func NoteSpawn(id: EntityID, p: Vector4) -> EntityID {
+    ArrayPush(this.m_huntIds, id);
+    ArrayPush(this.m_huntSpawnAt, p);
+    return id;
+  }
+
+  // One line per hunt: every member's distance from V and whether V could see the place.
+  private func LogHuntSpawn(rec: ref<NemesisRecord>) -> Void {
+    let game = this.GetGameInstance();
+    let player = GetPlayer(game);
+    if !IsDefined(player) {
+      return;
+    }
+    let v = player.GetWorldPosition();
+    let line = "";
+    let near = 99999.0;
+    for p in this.m_huntSpawnAt {
+      let d = Vector4.Distance(p, v);
+      near = MinF(near, d);
+      line += (NotEquals(line, "") ? ", " : "") + FloatToStringPrec(d, 0) + " m " + RNSpawnSpot.SightWord(game, player, p);
+    }
+    RNLog("hunt spawn: " + rec.Name() + "'s " + ToString(ArraySize(this.m_huntSpawnAt)) + " on foot (min " + FloatToStringPrec(RNSpawnSpot.HuntMinDistance(), 0)
+      + " m), nearest " + FloatToStringPrec(near, 0) + " m: " + line);
   }
 
   private func Snap(p: Vector4, fallback: Vector4) -> Vector4 {
@@ -2345,7 +2395,7 @@ public class NemesisDirector extends ScriptableSystem {
     return ArraySize(seats) > 0 ? ArraySize(seats) : 4;
   }
 
-  private func BeginArrival(ids: array<EntityID>, lane: Vector4, dest: Vector4, gang: CName, tag: CName, mode: Int32, opt bike: Bool, opt vehicle: TweakDBID) -> ref<RNArrival> {
+  private func BeginArrival(ids: array<EntityID>, lane: Vector4, dest: Vector4, gang: CName, tag: CName, mode: Int32, opt bike: Bool, opt vehicle: TweakDBID, opt carNo: Int32) -> ref<RNArrival> {
     if ArraySize(ids) == 0 {
       return null;
     }
@@ -2387,6 +2437,17 @@ public class NemesisDirector extends ScriptableSystem {
         RNLog("vehicle: no car with " + ToString(seats + 1) + "+ seats for " + NameToString(gang) + ": " + ToString(ArraySize(ids)) + " ride in the first car, " + ToString(ArraySize(rest)) + " follow in a second");
       }
     }
+    // Never more riders than the car seats, whichever way it was picked (test run 9, 2026-12-09: a follow-up car of the
+    // same 2-seat model was given 4 of 5 riders; the rest stood at the lane and walked in, some in sight). The rest go
+    // in the next car; after the third car anyone left walks in from the lane, out of sight and far off.
+    let cap = a.bike ? 1 : Min(4, this.SeatsOf(b.recordID));
+    if ArraySize(ids) > cap && cap > 0 && ArraySize(rest) == 0 {
+      while ArraySize(ids) > cap {
+        ArrayInsert(rest, 0, ids[ArraySize(ids) - 1]);
+        ArrayErase(ids, ArraySize(ids) - 1);
+      }
+      RNLog("vehicle: " + TDBID.ToStringDEBUG(b.recordID) + " seats " + ToString(cap) + ": " + ToString(ArraySize(rest)) + " go in the next car");
+    }
     b.position = new Vector4(lane.X, lane.Y, lane.Z + 0.5, 1.0);
     b.orientation = Quaternion.BuildFromDirectionVector(Vector4.Normalize(dest - lane), new Vector4(0.0, 0.0, 1.0, 0.0));
     b.persistState = false;
@@ -2415,9 +2476,13 @@ public class NemesisDirector extends ScriptableSystem {
       + ", unseen " + ToString(RNSpawnSpot.OutOfSight(this.GetGameInstance(), GetPlayer(this.GetGameInstance()), lane))
       + ", behind V " + ToString(RNSpawnSpot.Behind(GetPlayer(this.GetGameInstance()), lane)));
     if ArraySize(rest) > 0 {
-      let back = Vector4.Normalize(lane - dest);
-      let lane2 = new Vector4(lane.X + back.X * 18.0, lane.Y + back.Y * 18.0, lane.Z, 1.0);
-      this.BeginArrival(rest, lane2, dest, gang, tag, mode, false, b.recordID);
+      if carNo >= 2 {
+        RNLog("vehicle: no more cars after the third, " + ToString(ArraySize(rest)) + " walk in from the lane, " + FloatToStringPrec(Vector4.Distance(lane, GetPlayer(this.GetGameInstance()).GetWorldPosition()), 0) + " m from V");
+      } else {
+        let back = Vector4.Normalize(lane - dest);
+        let lane2 = new Vector4(lane.X + back.X * 18.0, lane.Y + back.Y * 18.0, lane.Z, 1.0);
+        this.BeginArrival(rest, lane2, dest, gang, tag, mode, false, b.recordID, carNo + 1);
+      }
     }
     return a;
   }
@@ -5662,6 +5727,7 @@ public class NemesisDirector extends ScriptableSystem {
     this.SpawnHunt(core, player, rec, spot, true);
     // By car, riders beyond the seats come in a second car (BeginArrival splits them).
     this.SpawnEscort(core, player, rec, spot);
+    this.LogHuntSpawn(rec);
     if byCar {
       let riders = this.m_huntIds;
       // The boss rides beside the driver: one of the escort takes the wheel (seat 0 is the driver's).
@@ -5752,7 +5818,8 @@ public class NemesisDirector extends ScriptableSystem {
     this.m_bossTest = false;
     this.m_huntNemesisId = des.CreateEntity(spec);
     ArrayClear(this.m_huntIds);
-    ArrayPush(this.m_huntIds, this.m_huntNemesisId);
+    ArrayClear(this.m_huntSpawnAt);
+    this.NoteSpawn(this.m_huntNemesisId, spot);
     core.LinkEntity(this.m_huntNemesisId, rec.id);
 
     let backup = RNRules.BackupCount(rec.rank);
@@ -5789,8 +5856,7 @@ public class NemesisDirector extends ScriptableSystem {
       b.persistState = false;
       b.persistSpawn = false;
       b.tags = hunting ? [n"RealNRAGE", n"RealNRAGE.Hunt", n"RealNRAGE.Backup"] : [n"RealNRAGE", n"RealNRAGE.Hunt", n"RealNRAGE.Backup", n"RealNRAGE.Target"];
-      let bid = des.CreateEntity(b);
-      ArrayPush(this.m_huntIds, bid);
+      let bid = this.NoteSpawn(des.CreateEntity(b), b.position);
       if !hunting {
         this.Life().Camp(bid, b.recordID, b.position, b.orientation);
       }
@@ -5830,8 +5896,7 @@ public class NemesisDirector extends ScriptableSystem {
       m.persistState = false;
       m.persistSpawn = false;
       m.tags = [n"RealNRAGE", n"RealNRAGE.Hunt", n"RealNRAGE.Nemesis"];
-      let id = des.CreateEntity(m);
-      ArrayPush(this.m_huntIds, id);
+      let id = this.NoteSpawn(des.CreateEntity(m), m.position);
       core.LinkEntity(id, mate.id);
       mate.state = RNState.Hunting();
       mate.hate = Max(mate.hate, 10);
@@ -5859,21 +5924,12 @@ public class NemesisDirector extends ScriptableSystem {
       let b = new DynamicEntitySpec();
       b.recordID = s;
       // Netrunners and snipers hang back: further from V than the spot, a little to the side.
-      let back = 10.0 + 4.0 * Cast<Float>(i);
-      let pl = GetPlayer(this.GetGameInstance());
-      let dir = IsDefined(pl) ? spot - pl.GetWorldPosition() : new Vector4(-1.0, -0.6, 0.0, 0.0);
-      dir.Z = 0.0;
-      dir.W = 0.0;
-      dir = Vector4.Normalize(dir);
-      let side = new Vector4(-dir.Y, dir.X, 0.0, 0.0);
-      let want = new Vector4(spot.X + dir.X * back + side.X * 6.0, spot.Y + dir.Y * back + side.Y * 6.0, spot.Z, 1.0);
-      let none: array<Vector4>;
-      b.position = this.HiddenPlace(this.Snap(want, spot), spot, none);
+      b.position = this.BackPlace(spot, 10.0 + 4.0 * Cast<Float>(i), 6.0);
       b.orientation = facing;
       b.persistState = false;
       b.persistSpawn = false;
       b.tags = [n"RealNRAGE", n"RealNRAGE.Hunt", n"RealNRAGE.Backup"];
-      ArrayPush(this.m_huntIds, des.CreateEntity(b));
+      this.NoteSpawn(des.CreateEntity(b), b.position);
       i += 1;
     }
     RNLog("contract: hit squad for " + rec.Name() + ": " + (IsDefined(mate) ? mate.Name() + " and " : "") + ToString(ArraySize(specials)) + " specialists");
@@ -6506,7 +6562,8 @@ public class NemesisDirector extends ScriptableSystem {
   // About 30 m behind V, on the human navmesh, so nobody spawns inside a wall.
   // Out of sight, on V's level (Core/SpawnSpot.reds), 22-45 m away.
   private func FindSpot(player: ref<PlayerPuppet>, out spot: Vector4) -> Bool {
-    return RNSpawnSpot.Find(this.GetGameInstance(), player, 22.0, 45.0, spot);
+    // The spot is kept a few metres past the minimum, so backup on the ring round it is past it too.
+    return RNSpawnSpot.Find(this.GetGameInstance(), player, RNSpawnSpot.HuntMinDistance() + 6.0, RNSpawnSpot.HuntMaxDistance(), spot);
   }
 
   private func EndHunt(despawnNow: Bool) -> Void {

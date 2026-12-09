@@ -138,6 +138,10 @@ RealNRAGE.Hunts.MemberGapGameMinutes: 60
 # afterwards (V goes into a quest, a safe place, a car), the hunt waits with no second text, for at most this many
 # real minutes; then the warning is quietly dropped and a later hunt may warn again.
 RealNRAGE.Hunts.FairWarningHoldMinutes: 10.0
+# Hunts on foot (hunter, backup, squad mate, specialists; boss hunts too) appear at least this far from V, out of
+# sight, like a lead's camp. With no such spot the hunt waits and tries again, never closer. Metres.
+RealNRAGE.Spawn.HuntMinDistance: 60.0
+RealNRAGE.Spawn.HuntMaxDistance: 90.0
 # Boss hunt (James 2026-12-08): a gang's head comes for V once its heat is at 90%+ and every rank under the head is
 # missing at least this many members (purple 2 seats, blue 3, green 5, grey 8 recruits). Worse counts too. After a
 # boss hunt the gang waits as long as an empty seat takes to refill (12 game hours) before its head can come again.

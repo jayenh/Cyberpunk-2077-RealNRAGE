@@ -33,6 +33,11 @@ public abstract class RNSpawnSpot {
   public static func TowerHeight() -> Float { return 8.0; }
   // A vehicle the mod puts on a road appears at least this far from V, in view or not (James 13:59: a Maelstrom car
   // appeared close when V looked away).
+  // Hunts on foot (the hunter, backup, squad mate, specialists, escort; boss hunts too) never appear closer to V than
+  // this, out of sight, the same as a lead's camp (James' standing goal 2026-12-08: hidden and at a distance, not just
+  // "out of sight because V's back was turned"). No spot that far: the hunt waits and tries again, never closer.
+  public static func HuntMinDistance() -> Float { return MaxF(20.0, RNData.Float("Spawn.HuntMinDistance", 60.0)); }
+  public static func HuntMaxDistance() -> Float { return MaxF(RNSpawnSpot.HuntMinDistance() + 15.0, RNData.Float("Spawn.HuntMaxDistance", 90.0)); }
   public static func CarSpawnDistance() -> Float { return Cast<Float>(Max(40, RNData.Int("Spawn.CarMinDistanceFromV", 80))); }
   public static func InTower(game: GameInstance, player: ref<PlayerPuppet>) -> Bool {
     if !IsEntityInInteriorArea(player) {
@@ -236,7 +241,9 @@ public abstract class RNSpawnSpot {
         let dist = RandRangeF(minDist, maxDist);
         let c = new Vector4(pos.X + CosF(angle) * dist, pos.Y + SinF(angle) * dist, pos.Z, 1.0);
         let r = nav.FindPointInSphereOnlyHumanNavmesh(c, 5.0, NavGenAgentSize.Human, false);
-        if Equals(r.status, worldNavigationRequestStatus.OK) && RNSpawnSpot.Ok(game, player, r.point, pass == 0) && RNSpawnSpot.Reachable(game, player, r.point)
+        // The snap can move the point up to 5 m: the distance is checked again on the snapped point.
+        if Equals(r.status, worldNavigationRequestStatus.OK) && Vector4.Distance(r.point, pos) >= minDist
+          && RNSpawnSpot.Ok(game, player, r.point, pass == 0) && RNSpawnSpot.Reachable(game, player, r.point)
           && !RNSpawnSpot.OnRoad(game, r.point) {
           spot = r.point;
           return true;
