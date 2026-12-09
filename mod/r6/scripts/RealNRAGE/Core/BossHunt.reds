@@ -6,8 +6,9 @@ module RealNRAGE.Core
 //   2. the gang is worn down: every rank under the head is missing at least its share of members (purple rank 4 at
 //      least 1 of 2, blue rank 3 at least 2 of 3, green rank 2 at least 3 of 5, grey recruits at least 4 of 8). Worse
 //      than that at any rank still counts; every one of the four must meet its minimum, and
-//   3. the gang's boss-hunt cooldown is over. It starts when the boss sets out and lasts as long as an empty seat is
-//      held before the ladder refills it (RNStoryRules.VacancyHours, 12 game hours), so by the time the boss could
+//   3. the gang's boss-hunt cooldown is over. It starts when the boss sets out and lasts 48 game hours (James
+//      2026-12-09; rules.yaml Boss.CooldownGameHours). It is its own setting, longer than the 12 game hours an empty
+//      seat is held before the ladder refills it (RNStoryRules.VacancyHours, unchanged), so by the time the boss could
 //      come again the roster has refilled and V has to wear the gang down again. The cooldown belongs to the gang,
 //      not the person: killing the boss does not reset it, and the heir who takes the seat waits it out too.
 // A member counts as missing when their seat has nobody active in it: dead, presumed dead (seat still held for them)
@@ -39,9 +40,10 @@ public abstract class RNBossHuntRules {
     return RNHeatRules.ContractAt();
   }
 
-  // Game hours between boss hunts for one gang: the same as the seat refill.
+  // Game hours between boss hunts for one gang (James 2026-12-09: 48, was the 12 h seat refill). Never shorter than
+  // the seat refill, so the roster is always whole again before the boss can come back.
   public static func CooldownHours() -> Float {
-    return RNStoryRules.VacancyHours();
+    return MaxF(RNStoryRules.VacancyHours(), RNData.Float("Boss.CooldownGameHours", 48.0));
   }
 
   // Percent that a questioned or jacked blue (rank 3) or purple (rank 4) gives up the head once the gang's heat has

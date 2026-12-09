@@ -4058,7 +4058,7 @@ public class NemesisDirector extends ScriptableSystem {
     }
     let after = core.BossHuntAfter(gang);
     if core.Now() < after {
-      why = "on cooldown for " + FloatToStringPrec((after - core.Now()) / RNRules.Hour(), 1) + " more game hours (the seat-refill time)";
+      why = "on cooldown for " + FloatToStringPrec((after - core.Now()) / RNRules.Hour(), 1) + " more game hours (boss cooldown)";
       return false;
     }
     let active = this.ActiveByRank(core, gang);
@@ -5933,7 +5933,7 @@ public class NemesisDirector extends ScriptableSystem {
     }
     this.m_huntIsTarget = false;
     this.m_huntVChose = false;
-    // A boss hunt starts the gang's boss cooldown, the same length as the seat refill (Core/BossHunt.reds). It stays
+    // A boss hunt starts the gang's boss cooldown, 48 game hours by default (Core/BossHunt.reds). It stays
     // with the gang whatever happens to the head in the fight.
     let isBoss = RNRules.IsBossRank(rec.rank);
     let bossCar = true;
@@ -5946,7 +5946,7 @@ public class NemesisDirector extends ScriptableSystem {
     if isBoss {
       core.SetBossHuntAfter(rec.gang, core.Now() + RNBossHuntRules.CooldownHours() * RNRules.Hour());
       RNLog("boss hunt: " + rec.Name() + " sets out for the " + RNRules.FactionName(rec.gang) + "; their next boss hunt no sooner than "
-        + FloatToStringPrec(RNBossHuntRules.CooldownHours(), 0) + " game hours from now (the seat-refill time)");
+        + FloatToStringPrec(RNBossHuntRules.CooldownHours(), 0) + " game hours from now (boss cooldown)");
       // By car only if the boss body can ride (big and exo bodies can't), and never as the driver: with nobody to
       // drive, the boss comes on foot.
       let body: TweakDBID;
