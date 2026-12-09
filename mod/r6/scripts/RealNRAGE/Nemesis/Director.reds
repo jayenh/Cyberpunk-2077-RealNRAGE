@@ -2152,6 +2152,45 @@ public class NemesisDirector extends ScriptableSystem {
     return p;
   }
 
+  // A hunt member's spawn place next to the hunt's spot: kept when V cannot see it (behind a wall, or behind V);
+  // otherwise the ring round the spot is tried again for a place V cannot see, then one a few metres further from V.
+  // Nobody appears in V's view (James: visible pop-in is a failure). Last resort: the place as it was.
+  private func HiddenPlace(p: Vector4, spot: Vector4, taken: array<Vector4>) -> Vector4 {
+    let game = this.GetGameInstance();
+    let player = GetPlayer(game);
+    if !IsDefined(player) || NotEquals(RNSpawnSpot.SightWord(game, player, p), "IN VIEW") {
+      return p;
+    }
+    let k = 0;
+    while k < 8 {
+      let a = Cast<Float>(k) * 0.785;
+      let c = spot;
+      c.X += 3.5 * CosF(a);
+      c.Y += 3.5 * SinF(a);
+      let s = this.Snap(c, spot);
+      let clear = Vector4.Distance(s, spot) >= 1.5;
+      for t in taken {
+        if Vector4.Distance(s, t) < 1.5 {
+          clear = false;
+        }
+      }
+      if clear && NotEquals(RNSpawnSpot.SightWord(game, player, s), "IN VIEW") {
+        return s;
+      }
+      k += 1;
+    }
+    let dir = spot - player.GetWorldPosition();
+    dir.Z = 0.0;
+    dir.W = 0.0;
+    dir = Vector4.Normalize(dir);
+    let far = this.Snap(new Vector4(spot.X + dir.X * 4.0, spot.Y + dir.Y * 4.0, spot.Z, 1.0), spot);
+    if Vector4.Distance(far, spot) >= 1.5 && NotEquals(RNSpawnSpot.SightWord(game, player, far), "IN VIEW") {
+      return far;
+    }
+    RNLog("spawn: no hidden place round the spot for a hunt member, using the one V could see");
+    return p;
+  }
+
   private func Snap(p: Vector4, fallback: Vector4) -> Vector4 {
     let nav = GameInstance.GetNavigationSystem(this.GetGameInstance());
     let r = nav.FindPointInSphereOnlyHumanNavmesh(p, 6.0, NavGenAgentSize.Human, false);
@@ -5744,7 +5783,7 @@ public class NemesisDirector extends ScriptableSystem {
       let ang = 0.9 + (6.2831 - 1.8) * (Cast<Float>(i) + 0.5) / Cast<Float>(backup) + RandRangeF(-0.1, 0.1);
       let rad = 3.0 + RandRangeF(0.0, 1.0);
       // Play test 20:25: two spawned inside each other (the snap failed and fell back to the leader's spot).
-      b.position = this.SpreadSpot(spot, ang, rad, taken);
+      b.position = this.HiddenPlace(this.SpreadSpot(spot, ang, rad, taken), spot, taken);
       ArrayPush(taken, b.position);
       b.orientation = spec.orientation;
       b.persistState = false;
@@ -5786,7 +5825,7 @@ public class NemesisDirector extends ScriptableSystem {
       }
       let both: array<Vector4>;
       ArrayPush(both, spot);
-      m.position = this.SpreadSpot(spot, 0.0, 4.0, both);
+      m.position = this.HiddenPlace(this.SpreadSpot(spot, 0.0, 4.0, both), spot, both);
       m.orientation = facing;
       m.persistState = false;
       m.persistSpawn = false;
@@ -5819,11 +5858,17 @@ public class NemesisDirector extends ScriptableSystem {
     for s in specials {
       let b = new DynamicEntitySpec();
       b.recordID = s;
-      b.position = spot;
-      // Netrunners and snipers hang back.
-      b.position.X -= 10.0 + 4.0 * Cast<Float>(i);
-      b.position.Y -= 6.0;
-      b.position = this.Snap(b.position, spot);
+      // Netrunners and snipers hang back: further from V than the spot, a little to the side.
+      let back = 10.0 + 4.0 * Cast<Float>(i);
+      let pl = GetPlayer(this.GetGameInstance());
+      let dir = IsDefined(pl) ? spot - pl.GetWorldPosition() : new Vector4(-1.0, -0.6, 0.0, 0.0);
+      dir.Z = 0.0;
+      dir.W = 0.0;
+      dir = Vector4.Normalize(dir);
+      let side = new Vector4(-dir.Y, dir.X, 0.0, 0.0);
+      let want = new Vector4(spot.X + dir.X * back + side.X * 6.0, spot.Y + dir.Y * back + side.Y * 6.0, spot.Z, 1.0);
+      let none: array<Vector4>;
+      b.position = this.HiddenPlace(this.Snap(want, spot), spot, none);
       b.orientation = facing;
       b.persistState = false;
       b.persistSpawn = false;
