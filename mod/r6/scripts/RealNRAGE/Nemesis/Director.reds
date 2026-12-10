@@ -6321,6 +6321,13 @@ public class NemesisDirector extends ScriptableSystem {
         if !keep {
           spec.appearanceName = n"";
         }
+        // The gang's boss outfit (tools/assets/bosslooks.py) wins over his own look, unless the template is known
+        // to lack it (RealNRAGE.archive or ArchiveXL missing): then the record's own appearance rules, as before.
+        let outfit = StringToName(RNBosses.LookName(rec.gang, female));
+        if RNData.Int("Boss.OwnLooks", 1) == 1 && (!IsDefined(this.m_looks) || this.m_looks.Has(boss, outfit) != 0) {
+          spec.appearanceName = outfit;
+          keep = false;
+        }
         ArrayPush(spec.tags, n"RealNRAGE.BossBody");
         RNLog("boss: " + rec.Name() + " fights as " + TDBID.ToStringDEBUG(boss) + " (" + RNBosses.Title(rec.gang, female) + (keep ? ", own look" : "") + ")");
       } else {
