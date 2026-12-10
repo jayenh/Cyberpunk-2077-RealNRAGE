@@ -1,4 +1,4 @@
-// A different look for a spawned ganger (James 15:18: three identical gangers in one group). A character's entity
+// A different look for a spawned ganger (owner 15:18: three identical gangers in one group). A character's entity
 // template holds its set of appearances; we pick one from the same family as the record's own (same name up to its
 // last "__", for example gang__animals_mb_grunt__lvl1_01 -> gang__animals_mb_grunt__), one not used yet if we can.
 // Templates load in the background through Codeware's ResourceDepot: the first time a record is asked for, the

@@ -1,8 +1,8 @@
 # Phase 5: a seamless world (data layer plus script)
 
-Plan: https://claude.ai/artifact/EbD7Y58fhAZj8KyqyvPZSv. The aim (James 22:44): the immersion and flexibility Night City Alive gets from data, working in tandem with our memory, hierarchy and heat. The split rule: if the game already knows how to do something, change its data and let the engine do it; if it needs memory or a decision about one person, the script does it.
+Plan: https://claude.ai/artifact/EbD7Y58fhAZj8KyqyvPZSv. The aim (owner 22:44): the immersion and flexibility Night City Alive gets from data, working in tandem with our memory, hierarchy and heat. The split rule: if the game already knows how to do something, change its data and let the engine do it; if it needs memory or a decision about one person, the script does it.
 
-## Decisions (James asked me to decide and report)
+## Decisions (owner asked me to decide and report)
 
 | Decision | Choice | Why |
 | --- | --- | --- |
@@ -28,7 +28,7 @@ Plan: https://claude.ai/artifact/EbD7Y58fhAZj8KyqyvPZSv. The aim (James 22:44): 
 
 TweakXL loading these records (watch red4ext/logs and `war band:` lines), the war-band hostility actually starting a fight, and cars at the kerb.
 
-## Vehicles roadmap (James 14:46, 2026-12-06)
+## Vehicles roadmap (owner 14:46, 2026-12-06)
 
 Working now (tested): finding a lane through the game's TrafficSystem (the police road info is empty off-wanted), spawning a gang car or bike 45+ m away, riders mount (re-told each second), `AIVehicleDriveToPointAutonomousCommand` drives it to V. Random direction and out-of-sight rule added in Build 21f (same Ok() as hunters).
 
@@ -48,7 +48,7 @@ Built in Build 21 (2026-12-06), in game testing pending; steps 1 to 3 are done, 
 
 ## Build 32: the data layer build (2026-12-07)
 
-James's picks (17:28): existing fixers first for texts; journal jobs replace the lead pin and the on-screen notices;
+The owner's picks (17:28): existing fixers first for texts; journal jobs replace the lead pin and the on-screen notices;
 name-free line pools first, a text-swap hook later. Every feature was weighed as script, data or a mix.
 
 | Step | Built | Data or script | Why |
@@ -62,7 +62,7 @@ name-free line pools first, a text-swap hook later. Every feature was weighed as
 | 7 | Every game language, line checks, test keys | Data (onscreens per language) | English fallback so no language sees bare keys; see LOCALIZATION.md |
 
 Not built: scars and bandages on survivors (new mesh components, needs authoring and in-game checks); a text-swap
-hook for named journal lines (later, per James's pick). Interrogation poses cannot play on downed captives (the
+hook for named journal lines (later, per the owner's pick). Interrogation poses cannot play on downed captives (the
 game's defeated state), so poses are used for hostages and for giving up instead.
 
 Test plan: [TEST_PLAN_BUILD32.md](TEST_PLAN_BUILD32.md).

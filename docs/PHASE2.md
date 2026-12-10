@@ -1,16 +1,16 @@
 # Phase 2: the street remembers V
 
-Built 2026-12-04 (22:29 onwards, James: "complete phase 2 in full"). Lint-clean against the game's 2.5 scripts;
+Built 2026-12-04 (22:29 onwards, the owner: "complete phase 2 in full"). Lint-clean against the game's 2.5 scripts;
 **not yet compiled or played in the game**. Phase 1 notes, the boss heads and the menu screens are in
 [PHASE1.md](PHASE1.md).
 
-## Rules for faction heads (James, 22:31 to 22:42)
+## Rules for faction heads (owner, 22:31 to 22:42)
 
 - Always at least a 25% chance to survive a "death", whoever killed them, and the same roll when a feud would kill them.
 - Never join V's crew.
 - Interrogation gives **only the next rank up**: a plain ganger knows rank 2, rank 2 knows rank 3, and so on. Only a
   rank-4 lieutenant knows the head, and gives them up 4% of the time. Informants never reveal heads.
-- **The heat meter** (James, 22:42 and 22:44). Heat = the higher of the faction's city-wide fear of V and its enmity
+- **The heat meter** (owner, 22:42 and 22:44). Heat = the higher of the faction's city-wide fear of V and its enmity
   (negative respect), 0..100, in five stages: 1 from 0 "On their radar", 2 from 10 "A problem", 3 from 25 "A threat",
   4 from 45 "Public enemy", 5 from 70 "All-out war". Each stage lets the next rank of the hierarchy out into the
   world (sightings and tracked leads without a grudge) and makes the faction's ordinary, game-spawned gangers tougher
@@ -37,7 +37,7 @@ Built 2026-12-04 (22:29 onwards, James: "complete phase 2 in full"). Lint-clean 
 | Diplomacy | CONTACTS > DEALS. Tribute to a faction: `1000 + 40 x its total hate` eddies, a 24 h truce (no hunts from it), every member's hate -15, respect +15. Pay-off: `500 x rank + 30 x hate` eddies ends one grudge (not while he's hunting V). | `Director.PayTribute / PayOff` |
 | Messages | Taunts (40% when a beaten nemesis climbs), defections, warnings, leads, new informants, truces, pay-offs, crew lost. Shown on screen ("Message from ...") and kept (last 30) in CONTACTS. Written fresh, built from templates when shown. | `RNStreetSystem.Send / TextLine` |
 
-## Decisions (Claude, by James's rule: weigh, recommend, act, list them here)
+## Decisions (Claude, by the owner's rule: weigh, recommend, act, list them here)
 
 1. **Texts are on-screen messages plus a CONTACTS list, not real phone texts.** The game's phone messages come only from
    quest journal entries; scripts can't add new ones safely. Revisit with a phone framework in Phase 4.
@@ -51,7 +51,7 @@ Built 2026-12-04 (22:29 onwards, James: "complete phase 2 in full"). Lint-clean 
    bartenders need their own hooks: later.
 6. **Diplomacy pays immediately on select**, with the price on the row. No confirmation popup yet.
 7. **Standing is per district and city-wide.** District standing drives hesitation; city-wide heat drives the
-   stages (James: "standing threshold with that gang", "fear/enemy").
+   stages (owner: "standing threshold with that gang", "fear/enemy").
 8. **The city-wide view takes the full change from each fight.** Stage 5 (70) then takes about 12 to 18 fights with
    one faction; at half it would take 30 or more.
 11. **Stage thresholds 0 / 10 / 25 / 45 / 70**, widening as they climb, so early stages come quickly and war takes
@@ -60,7 +60,7 @@ Built 2026-12-04 (22:29 onwards, James: "complete phase 2 in full"). Lint-clean 
     character records: it touches every ganger of the faction without changing who the game spawns.
 13. **Ranked members appear in the world as sightings** near V, in districts where their faction is present, rather
     than as permanent placed NPCs. Cheap, never inside a quest, and cleaned up like hunts.
-9. **Mod Settings is not in this phase.** It needs the Mod Settings mod, an extra dependency, and James tests on the
+9. **Mod Settings is not in this phase.** It needs the Mod Settings mod, an extra dependency, and the owner tests on the
    base game plus our frameworks only. Tuning stays in `RNRules` / `RNStreetRules`.
 10. **Crew do not follow V around yet.** They appear when a hunter comes. A follower AI command is untested ground; it
     can come once the backup version works in game.
@@ -89,13 +89,13 @@ Built 2026-12-04 (22:29 onwards, James: "complete phase 2 in full"). Lint-clean 
   members are in the world and re-uses one that is still there instead of spawning a copy.
 - **Heat meter colours.** The meter is split into five segments, one per stage, each in the colour of the rank that
   stage lets out (grey, green, blue, purple, gold). Reached segments are bright, the rest dim. A thick yellow marker
-  (James, 23:57) shows the exact heat and sticks out above and below the bar.
+  (owner, 23:57) shows the exact heat and sticks out above and below the bar.
 - **Informants had no action.** Informant rows in CONTACTS are now selectable: buy a lead for 750 eddies (confirm box
   first), once per game day per informant. It gives a rank 2 to 4 member of the faction that hates V most.
 - **Interrogation gave no pin.** The lead was refused because the faction's heat stage was too low. Now the lead is
   always tracked; the message says which stage it surfaces at, CONTACTS shows "Surfaces at heat stage N (now M)",
   and the pin appears when they come out.
-- **Boss toughness (decision).** Left as is until James says which way: heads x4.0 health, rank 4 x2.5, and a head
+- **Boss toughness (decision).** Left as is until the owner says which way: heads x4.0 health, rank 4 x2.5, and a head
   on a borrowed boss body a further x1.5. All in `Core/Rules.reds` (`HealthMultiplier`,
   `BossRecordHealthMultiplier`).
 - **Esc on GANGS / WORLD / CONTACTS went back to the game (00:02).** The game's menu controller turns every back

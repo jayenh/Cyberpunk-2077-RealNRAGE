@@ -1,6 +1,6 @@
 module RealNRAGE.Core
 
-// Fear and intimidation of a captive (James 14:01, 15:43). Pure rules, checked by RNFearRules.SelfTest at startup.
+// Fear and intimidation of a captive (owner 14:01, 15:43). Pure rules, checked by RNFearRules.SelfTest at startup.
 // A captive's fear is 0..100 and lives only while V is dealing with them. It starts from how the faction already
 // feels about V and rises with what V does to them; what they will give up depends on fear against their resistance.
 public abstract class RNFearRules {
@@ -21,7 +21,7 @@ public abstract class RNFearRules {
     return RNRules.Clamp(Cast<Int32>(fear) - resistance + 30, 5, 95);
   }
 
-  // The word shown instead of a number (James 15:43): 0 holding out, 1 wavering, 2 breaking.
+  // The word shown instead of a number (owner 15:43): 0 holding out, 1 wavering, 2 breaking.
   public static func Band(chance: Int32) -> Int32 {
     if chance < 35 {
       return 0;
@@ -41,7 +41,7 @@ public abstract class RNFearRules {
   }
 
   // What V does, in fear, on average: per second while it goes on, or per hit. Each is multiplied by how that
-  // person takes it (their profile) and by a fresh random amount, and each is capped for that person (James 16:04:
+  // person takes it (their profile) and by a fresh random amount, and each is capped for that person (owner 16:04:
   // standing there pointing a gun must not fill the bar, and it must not work the same on everyone).
   public static func AimPerSecond() -> Float { return 2.5; }
   public static func ChromePerSecond() -> Float { return 1.8; }
@@ -122,7 +122,7 @@ public abstract class RNFearRules {
 }
 
 // How one person takes being scared, from a seed that is theirs alone (a named member's id, or a plain ganger's
-// entity hash): the same every time V meets them, different from everyone else (James 16:04). Nothing is saved.
+// entity hash): the same every time V meets them, different from everyone else (owner 16:04). Nothing is saved.
 public class RNFearProfile {
   // How strongly each kind of threat works on them (0.3 shrugs it off, 1.7 is badly shaken by it).
   public let aimK: Float;

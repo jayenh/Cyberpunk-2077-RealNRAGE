@@ -4,7 +4,7 @@ module RealNRAGE.Core
 // Tuning lives here. Phase 1 later moves the knobs into Mod Settings.
 public abstract class RNRules {
   public static func MaxRank() -> Int32 { return 5; }
-  // Fewer, more memorable hunters (James, 05:01).
+  // Fewer, more memorable hunters (owner, 05:01).
   public static func MaxLivingNemeses() -> Int32 { return 8; }
 
   // One game hour in game-time seconds.
@@ -102,7 +102,7 @@ public abstract class RNRules {
   // Off-screen life (Phase 3). Every WorldTickHours game hours each faction rolls for something to happen:
   // a feud with a rival faction, an NCPD arrest (gangs only), or a member dying of other causes. Deaths and arrests
   // open seats; the rank below steps up (see NemesisDirector.FillSeat).
-  // James 20:40: the world ticks every game hour instead of every 6, with each chance divided by EventSlices (6) so the
+  // The owner 20:40: the world ticks every game hour instead of every 6, with each chance divided by EventSlices (6) so the
   // average over 6 hours is unchanged but events come singly. Slow things (relations, ties, heat, informant tips,
   // resettling) still turn once per SlowHours.
   public static func WorldTickHours() -> Float { return 1.0; }
@@ -189,7 +189,7 @@ public abstract class RNRules {
 
   // Percent chance that a killed nemesis turns out to have survived. Higher ranks have better ripperdocs; every
   // scar makes the next miracle less likely. A plain ganger (not yet a nemesis) uses rank 0, scars 0.
-  // Survival when V didn't make sure of the kill (James, 05:01, after Shadow of Mordor: stories need people who come
+  // Survival when V didn't make sure of the kill (owner, 05:01, after Shadow of Mordor: stories need people who come
   // back). A plain ganger 10%; a named nemesis 40% + 5 per rank - 10 per earlier survival, 10..65%; a head never
   // below 25%. Each comeback costs them, so every story still ends.
   public static func CheatDeathPercent(rank: Int32, scars: Int32) -> Int32 {
@@ -198,7 +198,7 @@ public abstract class RNRules {
     }
     let p = RNRules.Clamp(40 + 5 * rank - 10 * scars, 10, 65);
     // A faction head always has a real chance to survive, however often he has cheated death before, and whoever
-    // killed him (James, 22:31: "Bosses should always have a chance to survive").
+    // killed him (owner, 22:31: "Bosses should always have a chance to survive").
     if RNRules.IsBossRank(rank) {
       return Max(p, RNRules.BossSurvivePercent());
     }
@@ -349,7 +349,7 @@ public abstract class RNRules {
   }
 }
 
-// Boss fights (Nemesis/BossFight.reds, Build 35). James 2026-12-08: 90 s minimum with good gear. rules.yaml Boss.*.
+// Boss fights (Nemesis/BossFight.reds, Build 35). The owner 2026-12-08: 90 s minimum with good gear. rules.yaml Boss.*.
 public abstract class RNBossRules {
   // Health of a gang head fighting as a boss, against the gang fighter his boss record is built from.
   public static func HealthMultiplier() -> Float { return Cast<Float>(Max(1, RNData.Int("Boss.HealthMultiplier", 10))); }

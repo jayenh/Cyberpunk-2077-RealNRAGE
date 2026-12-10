@@ -44,7 +44,7 @@ protected cb func OnInitialize() -> Bool {
     + FloatToStringPrec(journal.GetHeight(), 0) + ", root " + NameToString(root.GetName()) + " "
     + FloatToStringPrec(root.GetWidth(), 0) + "x" + FloatToStringPrec(root.GetHeight(), 0));
   // A canvas with every button placed by its own margin: in a horizontal panel the button art was drawn as wide as its
-  // slot plus the gap, so the buttons touched whatever gap was set (James 19:25).
+  // slot plus the gap, so the buttons touched whatever gap was set (owner 19:25).
   let own = new inkCanvas();
   own.SetName(n"rn_hub_buttons");
   own.SetAnchor(inkEAnchor.TopLeft);
@@ -55,7 +55,7 @@ protected cb func OnInitialize() -> Bool {
   this.RNAddButton(own, root, journal, n"rn_gangs", "GANGS", n"ico_journal", n"OnRNGangsClick");
   this.RNAddButton(own, root, journal, n"rn_world", "WORLD", n"ico_map", n"OnRNWorldClick");
   this.RNAddButton(own, root, journal, n"rn_contacts", "CONTACTS", n"ico_journal", n"OnRNContactsClick");
-  // SETTINGS: below the row of three, the same size, centred under the middle one (James 22:32).
+  // SETTINGS: below the row of three, the same size, centred under the middle one (owner 22:32).
   this.RNAddButton(own, root, journal, n"rn_settings", "SETTINGS", n"ico_journal", n"OnRNSettingsClick", 1, true);
   RNLog("hub menu: GANGS / WORLD / CONTACTS in their own row at " + FloatToStringPrec(RNHub.Left(), 0) + "," + FloatToStringPrec(RNHub.Top(), 0)
     + "; game row untouched (" + (IsDefined(row) ? ToString(row.GetNumChildren()) : "?") + " buttons)");
@@ -91,9 +91,9 @@ private func RNAddButton(row: ref<inkCompoundWidget>, root: ref<inkCompoundWidge
   RNLog("hub menu: " + text + " copies Journal: focus " + ToString(like.CanSupportFocus()) + ", controllers " + names);
 }
 
-// 19:51 James screenshot (2560x1440): the art draws ~495 wide whatever size is set, ~200 left and ~75 above its margin, so pitch 600 and
+// 19:51 the owner screenshot (2560x1440): the art draws ~495 wide whatever size is set, ~200 left and ~75 above its margin, so pitch 600 and
 // the row sits in the empty band between the game's button row and SKIP TIME, centred. Older note: where the mod's three hub buttons go, in the hub's 3840x2160 space: the empty stretch at the bottom between SKIP TIME
-// (ends near x 1360) and DATABASE (starts near x 2870): three buttons of 410 and two gaps of 45 (the button art overhangs its width by about 30) sit centred in that gap with room either side (James 18:53: they touched each other and DATABASE at 440/30); y level with them.
+// (ends near x 1360) and DATABASE (starts near x 2870): three buttons of 410 and two gaps of 45 (the button art overhangs its width by about 30) sit centred in that gap with room either side (owner 18:53: they touched each other and DATABASE at 440/30); y level with them.
 public abstract class RNHub {
   public static func Left() -> Float { return 1272.0; }
   public static func Top() -> Float { return 1450.0; }

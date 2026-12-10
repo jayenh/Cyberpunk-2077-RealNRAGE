@@ -1,6 +1,6 @@
 module RealNRAGE.Core
 
-// The fair warning a rank 3+ hunter texts V before the squad comes (Living City LC1c). James 2026-12-08: 20 lines per
+// The fair warning a rank 3+ hunter texts V before the squad comes (Living City LC1c). The owner 2026-12-08: 20 lines per
 // gang in the gang's own voice, picked at random, never one of the last few that gang sent. Written fresh for this
 // mod, name-free (the text is already signed by the hunter). A text saves only the gang and the line's index, so
 // lines may be reworded but new ones go at the END of a pool (old saves keep pointing at the same index).
@@ -381,7 +381,7 @@ public abstract class RNHuntTexts {
   }
 }
 
-// A gang member's personality as their texts show it (James 2026-12-09), from the three Phase 3 traits (temper,
+// A gang member's personality as their texts show it (owner 2026-12-09), from the three Phase 3 traits (temper,
 // loyalty, ambition, 0..100, RNMind; the same 70/30 lines as the GANGS screen's labels). In order: hot-headed and
 // ambitious is a savage; hot-headed a hothead; ambitious (and not cold, or cold and disloyal) a climber; cold a cold
 // one; disloyal a snake; content (no ambition) a coward; anyone else a steady loyalist. Before any shifts, the three
@@ -435,7 +435,7 @@ public abstract class RNPersona {
   }
 }
 
-// The three personal texts (James 2026-12-09): "I'm back" when a survivor takes their seat back but does not (or
+// The three personal texts (owner 2026-12-09): "I'm back" when a survivor takes their seat back but does not (or
 // cannot) hunt; "I'm coming" before a hunt (the fair warning, one per hunt); "I'm back and I'm coming" when a survivor
 // returns and hunts at once, sent instead of the other two.
 public abstract class RNGangTextType {
@@ -493,7 +493,7 @@ public abstract class RNPersonalTexts {
   // Every nemesis faction has all 21 pools (7 personalities x 3 types), each at least PoolSize lines, none empty or
   // repeated within the gang; personalities come out of the traits as designed. Logs and returns the failures.
   public static func PoolSize() -> Int32 { return 12; }
-  // How many of the last texts of the same kind, gang and personality a new pick avoids (half a pool, James
+  // How many of the last texts of the same kind, gang and personality a new pick avoids (half a pool, the owner
   // 2026-12-09: as little repetition as possible).
   public static func Recent() -> Int32 { return 6; }
 

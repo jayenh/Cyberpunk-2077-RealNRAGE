@@ -10,13 +10,13 @@ import RealNRAGE.Core.*
 // Pure rules live in Core/Turf.reds (RNTurfRules) and Core/Records.reds (RNMind, RNTie).
 public abstract class RNWorldSim {
   public static func BetrayalPercent() -> Int32 { return 4; }
-  // Chance per world turn that two members of a rank fall out: the lower the rank, the likelier (James 19:34).
+  // Chance per world turn that two members of a rank fall out: the lower the rank, the likelier (owner 19:34).
   public static func InfightPercent(rank: Int32) -> Int32 { return rank <= 1 ? 12 : (rank == 2 ? 8 : (rank == 3 ? 4 : 2)); }
   public static func DefectionPercent() -> Int32 { return 3; }
   public static func TiesPerTurn() -> Int32 { return 3; }
 
   // slow: the once-per-SlowHours part (relations drift, resettling, ties). slices: how many ticks one "old" tick is spread over,
-  // dividing every chance of something happening (James 20:40).
+  // dividing every chance of something happening (owner 20:40).
   public static func Turn(director: ref<NemesisDirector>, core: ref<RealNRAGESystem>, game: GameInstance, slow: Bool, slices: Int32) -> Void {
     let turf = RNTurfSystem.Get(game);
     if !IsDefined(turf) {
@@ -397,7 +397,7 @@ public abstract class RNWorldSim {
       loser.tieKind = RNTie.Rival();
       loser.tieId = winner.id;
     }
-    // Winning feeds ambition; losing humbles, more so when it costs a rank, and breeds resentment (James 19:37).
+    // Winning feeds ambition; losing humbles, more so when it costs a rank, and breeds resentment (owner 19:37).
     winner.Nudge(3, 0, 5);
     loser.Nudge(-4, -6, dropped ? -8 : -4);
     if dropped {

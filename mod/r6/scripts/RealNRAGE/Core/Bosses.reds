@@ -1,6 +1,6 @@
 module RealNRAGE.Core
 
-// Gang heads (rank 5 only) fight as bosses of their own (James 2026-12-08: bosses must not recycle the game's story
+// Gang heads (rank 5 only) fight as bosses of their own (owner 2026-12-08: bosses must not recycle the game's story
 // bosses). Until Build 35 a head was spawned as a copy of Royce, Sasquatch, Oda and so on. Now every faction has its
 // own boss identity, for both sexes, made by TweakXL at start-up (Core/OwnRecords.reds, RNOwnRecordsTweak):
 //

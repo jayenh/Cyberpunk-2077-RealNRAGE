@@ -2,7 +2,7 @@ module RealNRAGE.Nemesis
 
 import RealNRAGE.Core.*
 
-// Phase 5 vehicles (James 14:46): a car or bike that brings people. State only; the logic is NemesisDirector.TickArrivals.
+// Phase 5 vehicles (owner 14:46): a car or bike that brings people. State only; the logic is NemesisDirector.TickArrivals.
 //   mode 0: carries hunters to V and drops them near V; 1: carries a rival group to a place (a street clash);
 //   mode 2: gang traffic, driving the road with gangers aboard until it is far from V; 3: a civilian on a bike, the same.
 // stage 0 waiting for the vehicle and the riders to mount; 1 driving; 2 riders getting out; 3 vehicle left to be cleaned up.
@@ -39,7 +39,7 @@ public class RNArrival extends IScriptable {
   public let walkTo: Vector4;
 }
 
-// Civilian bikes in the game's traffic (James 22:09): the game's own traffic mix can't be edited (it lives in world
+// Civilian bikes in the game's traffic (owner 22:09): the game's own traffic mix can't be edited (it lives in world
 // data), so now and then the mod puts a plain bike with a civilian rider on a lane out of sight and hands it to the
 // game's traffic, like gang traffic. rules.yaml Traffic.CivBike*.
 public abstract class RNCivBikeRules {
@@ -76,7 +76,7 @@ public abstract class RNCivBikeRules {
   }
 }
 
-// Gang traffic (James 22:04): how near it may start, and the ramming rule.
+// Gang traffic (owner 22:04): how near it may start, and the ramming rule.
 public abstract class RNGangTrafficRules {
   public static func MinDistance() -> Float { return Cast<Float>(Max(25, RNData.Int("Street.TrafficMinDistance", 40))); }
   public static func RamBumps() -> Int32 { return Max(1, RNData.Int("Street.TrafficRamBumps", 2)); }

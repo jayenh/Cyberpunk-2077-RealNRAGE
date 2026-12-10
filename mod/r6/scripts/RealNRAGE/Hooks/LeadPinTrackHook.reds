@@ -2,7 +2,7 @@ import RealNRAGE.Core.*
 import RealNRAGE.Nemesis.*
 
 // Selecting the tracked lead's pin on the world map tracks it as the player's own waypoint (GPS route, minimap marker),
-// so V doesn't have to press Track Waypoint as well (James 16:30). The lead pin only exists while the lead is tracked.
+// so V doesn't have to press Track Waypoint as well (owner 16:30). The lead pin only exists while the lead is tracked.
 // One hook per file: if the signature breaks in a game update, delete this file alone (Track Waypoint still works).
 @wrapMethod(WorldMapMenuGameController)
 protected cb func OnSelectedMappinChanged(oldController: ref<BaseWorldMapMappinController>, newController: ref<BaseWorldMapMappinController>) -> Bool {
@@ -19,7 +19,7 @@ protected cb func OnSelectedMappinChanged(oldController: ref<BaseWorldMapMappinC
   return r;
 }
 
-// Opening the map tracks the lead's pin once (James 17:02: the route only appeared after hovering over the pin). The
+// Opening the map tracks the lead's pin once (owner 17:02: the route only appeared after hovering over the pin). The
 // map's pin widgets spawn a moment after it opens, so it tries a few times.
 public class RNAutoTrackLead extends DelayCallback {
   public let map: wref<WorldMapMenuGameController>;

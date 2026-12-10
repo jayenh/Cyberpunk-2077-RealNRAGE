@@ -1,4 +1,4 @@
-// Names for the vendors V deals with, so two "Food Vendors" are two people (James 19:27). A person's name comes only from
+// Names for the vendors V deals with, so two "Food Vendors" are two people (owner 19:27). A person's name comes only from
 // their id, so nothing is saved and every save, old or new, gets the same names. Never reorder or resize these lists:
 // the name is picked by index from the id, so any change renames everyone. For more names make a new pair of lists.
 public abstract class RNVendorNames {

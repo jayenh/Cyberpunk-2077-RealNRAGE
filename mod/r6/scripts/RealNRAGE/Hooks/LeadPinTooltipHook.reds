@@ -2,7 +2,7 @@ import RealNRAGE.Core.*
 import RealNRAGE.Nemesis.*
 
 // The lead pin borrows the game's bounty-hunt pin, whose tooltip says "Gun for hire / Neutralize the target". On the
-// world map ours reads "Lead: <name>" and the rank and faction instead (James 16:42).
+// world map ours reads "Lead: <name>" and the rank and faction instead (owner 16:42).
 // One hook per file: if the signature breaks in a game update, delete this file alone (the tooltip reverts).
 @wrapMethod(WorldMapTooltipController)
 public func SetData(const data: script_ref<WorldMapTooltipData>, menu: ref<WorldMapMenuGameController>) -> Void {

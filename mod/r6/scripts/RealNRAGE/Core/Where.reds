@@ -1,4 +1,4 @@
-// Distance and compass direction from V, for lead texts (James 14:38: "Night City" alone told him nothing).
+// Distance and compass direction from V, for lead texts (owner 14:38: "Night City" alone told him nothing).
 // World X is east, Y is north.
 public abstract class RNWhere {
   public static func FromV(v: Vector4, at: Vector4) -> String {

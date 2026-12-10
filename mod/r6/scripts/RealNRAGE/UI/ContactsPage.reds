@@ -13,7 +13,7 @@ import RealNRAGE.Nemesis.*
 public class RNContactsPage extends IScriptable {
   private let m_game: GameInstance;
   private let m_root: ref<inkCanvas>;
-  // Five boxes (James 14:19): 0 CREW and 1 PEOPLE YOU KNOW on the left, 2 LEADS in the middle, 3 DEALS and 4 MESSAGES
+  // Five boxes (owner 14:19): 0 CREW and 1 PEOPLE YOU KNOW on the left, 2 LEADS in the middle, 3 DEALS and 4 MESSAGES
   // on the right. Each has its own page, like the WORLD feed.
   private let m_cols: array<ref<inkVerticalPanel>>;
   private let m_pageOf: array<Int32>;
@@ -42,9 +42,9 @@ public class RNContactsPage extends IScriptable {
   private let m_pressedRow: Int32;
   // Rows are being moved through with the d-pad / arrow keys (not the pointer). Only then does the game's "select"
   // action use a row from the global input handler: "select" is also the left mouse button (inputUserMappings.xml),
-  // so a mouse click anywhere used to pay the selected deal (James, 22:55). Mouse clicks only count on a row itself.
+  // so a mouse click anywhere used to pay the selected deal (owner, 22:55). Mouse clicks only count on a row itself.
   private let m_padMode: Bool;
-  // The payment confirmation (James, 22:55: "a confirmation before any kind of payment is made").
+  // The payment confirmation (owner, 22:55: "a confirmation before any kind of payment is made").
   private let m_confirm: ref<inkCanvas>;
   private let m_confirmText: ref<inkText>;
   private let m_confirmSub: ref<inkText>;
@@ -225,7 +225,7 @@ public class RNContactsPage extends IScriptable {
     c.SetVisible(false);
     c.Reparent(root);
     this.m_confirm = c;
-    // Nearly opaque, with a solid box: see-through, the page behind made it hard to read (James 13:01).
+    // Nearly opaque, with a solid box: see-through, the page behind made it hard to read (owner 13:01).
     RNUi.Rect(c, RNUi.Dark(), 0.92);
     let solid = new inkCanvas();
     solid.SetAnchor(inkEAnchor.TopLeft);
@@ -634,7 +634,7 @@ public class RNContactsPage extends IScriptable {
         let sub = RNStreetSystem.DistrictName(p.district) + "  ·  met " + ToString(p.met) + "x  ·  like " + ToString(p.like)
           + (p.fear > 0 ? "  ·  fear " + ToString(p.fear) : "");
         if p.informant {
-          // Leads are bought face to face now (Nemesis/Talk.reds, James 12:35), so this row is just who they are.
+          // Leads are bought face to face now (Nemesis/Talk.reds, the owner 12:35), so this row is just who they are.
           this.Plain(col, "Informant " + p.Label(), sub, RNUi.Rgb(255, 220, 90));
         } else {
           this.Plain(col, p.Label(), sub, RNUi.White());
@@ -658,7 +658,7 @@ public class RNContactsPage extends IScriptable {
     let col = this.m_cols[2];
     let n = 0;
     let director = NemesisDirector.Get(this.m_game);
-    // Tidying up (James 19:31): drop mode, and drop everything not tracked. Shown once there is anything to drop.
+    // Tidying up (owner 19:31): drop mode, and drop everything not tracked. Shown once there is anything to drop.
     let any = false;
     for r0 in core.Records() {
       if r0.Active() && r0.exposed && !r0.crew {
@@ -687,7 +687,7 @@ public class RNContactsPage extends IScriptable {
           n += 1;
           if this.Take(2) {
           let place = director.HideoutText(r);
-          // Say plainly where they are and what selecting does (James 14:38: "a hideout in Night City" confused).
+          // Say plainly where they are and what selecting does (owner 14:38: "a hideout in Night City" confused).
           let sub: String;
           if r.tracked && NotEquals(place, "") {
             sub = "At " + place + ". Cyan marker on your map; open the map and the route starts. Select here to stop tracking.";

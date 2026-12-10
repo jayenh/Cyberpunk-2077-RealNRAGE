@@ -1,7 +1,7 @@
 module RealNRAGE.Nemesis
 import RealNRAGE.Core.*
 
-// The panel shown while V has a downed ganger in reach (James 14:01): name, a fear meter, one word for how likely
+// The panel shown while V has a downed ganger in reach (owner 14:01): name, a fear meter, one word for how likely
 // they are to talk, and what V can do. Drawn on the HUD layer in the game's own colours, bottom left above V's
 // quick-slot icons, found again by name like the vendor subtitle.
 public class RNFearPanel extends inkLogicController {

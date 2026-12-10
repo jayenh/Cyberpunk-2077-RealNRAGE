@@ -95,7 +95,7 @@ public abstract class RNUi {
 
 // The heat meter for one faction (RNStreetRules stages): one segment per stage, from its threshold to the next,
 // each in the rank colour of the rank that stage lets out into the world (grey recruits, then green, blue, purple,
-// gold for the head; the nameplate frame colours, James 23:47). Reached segments are filled bright, the rest dim.
+// gold for the head; the nameplate frame colours, the owner 23:47). Reached segments are filled bright, the rest dim.
 public abstract class RNMeter {
   public static func StageColor(stage: Int32) -> Color {
     return RNRules.RankColor(stage);

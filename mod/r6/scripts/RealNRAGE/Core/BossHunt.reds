@@ -1,12 +1,12 @@
 module RealNRAGE.Core
 
-// The boss hunt (James 2026-12-08): a gang's head (rank 5) comes for V himself once
+// The boss hunt (owner 2026-12-08): a gang's head (rank 5) comes for V himself once
 //   1. the gang's city-wide heat is at the contract mark, 90% or more (the point where they put a contract and
 //      bounties on V), and
 //   2. the gang is worn down: every rank under the head is missing at least its share of members (purple rank 4 at
 //      least 1 of 2, blue rank 3 at least 2 of 3, green rank 2 at least 3 of 5, grey recruits at least 4 of 8). Worse
 //      than that at any rank still counts; every one of the four must meet its minimum, and
-//   3. the gang's boss-hunt cooldown is over. It starts when the boss sets out and lasts 48 game hours (James
+//   3. the gang's boss-hunt cooldown is over. It starts when the boss sets out and lasts 48 game hours (owner
 //      2026-12-09; rules.yaml Boss.CooldownGameHours). It is its own setting, longer than the 12 game hours an empty
 //      seat is held before the ladder refills it (RNStoryRules.VacancyHours, unchanged), so by the time the boss could
 //      come again the roster has refilled and V has to wear the gang down again. The cooldown belongs to the gang,
@@ -40,7 +40,7 @@ public abstract class RNBossHuntRules {
     return RNHeatRules.ContractAt();
   }
 
-  // Game hours between boss hunts for one gang (James 2026-12-09: 48, was the 12 h seat refill). Never shorter than
+  // Game hours between boss hunts for one gang (owner 2026-12-09: 48, was the 12 h seat refill). Never shorter than
   // the seat refill, so the roster is always whole again before the boss can come back.
   public static func CooldownHours() -> Float {
     return MaxF(RNStoryRules.VacancyHours(), RNData.Float("Boss.CooldownGameHours", 48.0));

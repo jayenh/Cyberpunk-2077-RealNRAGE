@@ -25,14 +25,14 @@ RealNRAGE.Street.TrafficGapSeconds: 90
 RealNRAGE.Street.TrafficBikePercent: 40
 # 1 = gang traffic joins the game's own traffic lanes; 0 = it drives towards a point near V (cut corners on bikes).
 RealNRAGE.Street.TrafficJoinLanes: 1
-# Gang traffic starts on a lane out of V's sight at least this many metres away (was 70; James 22:04: closer).
+# Gang traffic starts on a lane out of V's sight at least this many metres away (was 70; the owner 22:04: closer).
 RealNRAGE.Street.TrafficMinDistance: 40
 # Every vehicle the mod puts on a road (traffic, clashes, hunts, patrols, backup) appears at least this far from V.
 RealNRAGE.Spawn.CarMinDistanceFromV: 80
 # Ramming: this many bumps from V's vehicle within this many seconds turn a gang car's riders on V.
 RealNRAGE.Street.TrafficRamBumps: 2
 RealNRAGE.Street.TrafficRamSeconds: 15
-# Civilian bikes in the game's traffic (James 22:09): 1 on, 0 off. A roll every CivBikeGapSeconds (real) at CivBikePercent;
+# Civilian bikes in the game's traffic (owner 22:09): 1 on, 0 off. A roll every CivBikeGapSeconds (real) at CivBikePercent;
 # at most CivBikeMax near V; a plain bike (Kusanagi, Arch, Apollo) with a civilian rider starts on a lane out of sight at
 # least CivBikeMinDistance m away and joins the game's own traffic. None in safe places, combat or story scenes.
 RealNRAGE.Traffic.CivBikes: 1
@@ -65,7 +65,7 @@ RealNRAGE.Cars.VoodooBoys: [ t"Vehicle.v_standard25_mahir_supron", t"Vehicle.v_s
 RealNRAGE.Cars.Scavengers: [ t"Vehicle.v_standard2_thorton_colby", t"Vehicle.v_standard2_villefort_cortes" ]
 RealNRAGE.Cars.Wraiths: [ t"Vehicle.v_standard2_archer_quartz", t"Vehicle.v_sport2_quadra_type66" ]
 RealNRAGE.Cars.Arasaka: [ t"Vehicle.v_standard25_villefort_columbus_arasaka", t"Vehicle.v_standard2_villefort_cortes_arasaka" ]
-# Barghest has no verified livery record yet (James 19:54): plain cars until the census shows the real names.
+# Barghest has no verified livery record yet (owner 19:54): plain cars until the census shows the real names.
 RealNRAGE.Cars.Barghest: [ t"Vehicle.v_standard2_thorton_colby", t"Vehicle.v_standard25_mahir_supron", t"Vehicle.v_standard2_archer_quartz" ]
 RealNRAGE.Cars.Militech: [ t"Vehicle.v_utility4_militech_behemoth" ]
 RealNRAGE.Cars.Mox: [ t"Vehicle.v_standard25_mahir_mox" ]
@@ -75,7 +75,7 @@ RealNRAGE.Cars.NCPD: [ t"Vehicle.v_standard3_chevalier_emperor_police", t"Vehicl
 # versions, so civilian traffic never drives gang cars and bikes. 0 switches it off (restart the game).
 RealNRAGE.Traffic.CleanGangLivery: 1
 
-# Hunts (James 17:06, 17:09, 2026-12-06): after a hunt starts there is a cooldown in game minutes; when it ends the next
+# Hunts (owner 17:06, 17:09, 2026-12-06): after a hunt starts there is a cooldown in game minutes; when it ends the next
 # hunt starts at a random moment within the next window of real minutes. Both use the Settings > Hunt frequency number
 # below (5, 10 or 20). Each gang lets PoolPerGang members hunt at once; the rest queue.
 RealNRAGE.Hunts.MinutesFrequent: 5
@@ -103,30 +103,30 @@ RealNRAGE.Heat.CoolNormal: 5
 RealNRAGE.Heat.CoolSlow: 3
 # Laying low: points of cooling per 6-game-hour turn once V has left a gang alone for 12 game hours (sleeping and
 # skipped time count), on their turf / elsewhere. At normal (5 units a point) 1% / 2% a turn; fast 2% / 4%, slow
-# 0.6% / 1.2%. Doubled from 1 / 2 (James 23:14).
+# 0.6% / 1.2%. Doubled from 1 / 2 (owner 23:14).
 RealNRAGE.Heat.LayLowOnTurf: 2
 RealNRAGE.Heat.LayLowOffTurf: 4
 # Once V has left a gang alone for those 12 game hours, the gang sends no new hunts until V hurts one of theirs again
-# (James 23:16). 0 switches this off.
+# (owner 23:16). 0 switches this off.
 RealNRAGE.Hunt.QuietAfterLayLow: 1
 # Fighting off what a gang sends (a hunt and everyone with it, contract hit squads, bounty hunters, gang traffic that
-# attacked on sight) still adds heat but does not restart that 12-hour wait: it was the gang's move (James 23:24).
+# attacked on sight) still adds heat but does not restart that 12-hour wait: it was the gang's move (owner 23:24).
 # Camps V tracks, rescues, street groups, clashes and anything V starts do restart it. 0 switches this off.
 RealNRAGE.Heat.HuntFightsKeepTimer: 1
 # An ordinary ganger V kills: this many old-scale points for their gang (+1 rare or officer, +2 elite), at most
 # OrdinaryKillCapPerMinute points per gang per real minute. Already after the halving every gain gets, then scaled by
 # Heat speed: one kill is 1% at fast, 0.2% at normal, 0.1% at slow (rare 2x, elite 3x). 0 = off.
 RealNRAGE.Heat.OrdinaryKill: 1
-# Cap 5 points = 1% a minute at normal, 5% fast, 0.5% slow (James 22:14; was 4 = 0.8%).
+# Cap 5 points = 1% a minute at normal, 5% fast, 0.5% slow (owner 22:14; was 4 = 0.8%).
 RealNRAGE.Heat.OrdinaryKillCapPerMinute: 5
-# V downs a member of a gang: every gang at war with them cools by this many cooling points (James 22:09; was 4 for a
+# V downs a member of a gang: every gang at war with them cools by this many cooling points (owner 22:09; was 4 for a
 # kill, 3 for a down). One point is 0.5% of the bar at normal, 1% at fast, 0.3% at slow. Named member killed,
 # ordinary ganger killed, anyone only downed; at most EnemyCoolCapPerMinute points per gang per real minute.
 RealNRAGE.Heat.EnemyCoolNamed: 2
 RealNRAGE.Heat.EnemyCoolOrdinary: 1
 RealNRAGE.Heat.EnemyCoolDowned: 1
 RealNRAGE.Heat.EnemyCoolCapPerMinute: 2
-# Fixer texts when a gang's heat moves to another stage (James 23:03): 1 on, 0 off. A change waits a few game minutes
+# Fixer texts when a gang's heat moves to another stage (owner 23:03): 1 on, 0 off. A change waits a few game minutes
 # so a run of kills sends one text, and each gang gets at most one stage text per game hour.
 RealNRAGE.Heat.FixerTexts: 1
 RealNRAGE.Heat.FixerTextSettleMinutes: 3.0
@@ -142,13 +142,13 @@ RealNRAGE.Hunts.FairWarningHoldMinutes: 10.0
 # sight, like a lead's camp. With no such spot the hunt waits and tries again, never closer. Metres.
 RealNRAGE.Spawn.HuntMinDistance: 60.0
 RealNRAGE.Spawn.HuntMaxDistance: 90.0
-# Boss hunt (James 2026-12-08): a gang's head comes for V once its heat is at 90%+ and every rank under the head is
+# Boss hunt (owner 2026-12-08): a gang's head comes for V once its heat is at 90%+ and every rank under the head is
 # missing at least this many members (purple 2 seats, blue 3, green 5, grey 8 recruits). Worse counts too.
 RealNRAGE.Boss.MissingPurple: 1
 RealNRAGE.Boss.MissingBlue: 2
 RealNRAGE.Boss.MissingGreen: 3
 RealNRAGE.Boss.MissingGrey: 4
-# After a boss hunt starts, game hours before that gang's head can come again (James 2026-12-09: 48, was 12). Never
+# After a boss hunt starts, game hours before that gang's head can come again (owner 2026-12-09: 48, was 12). Never
 # shorter than the 12 game hours an empty seat takes to refill, which is a separate timer and stays as it is.
 RealNRAGE.Boss.CooldownGameHours: 48.0
 # Once a gang's heat is gold (70%+), chance in percent that a questioned or jacked purple / blue names the head.
@@ -159,14 +159,14 @@ RealNRAGE.Boss.LeadPercentBlue: 25
 # opening a vendor's inventory right after buying info).
 RealNRAGE.Talk.RefreshChoices: 0
 # Hide the loot prompt on a downed ganger until V has interrogated, jacked in or been refused (1), or show it at once
-# (0, default since questioning moved to C: F loots, C interrogates; James 21:02).
+# (0, default since questioning moved to C: F loots, C interrogates; the owner 21:02).
 RealNRAGE.Talk.HoldLoot: 0
 
 # Leads V holds: most at once (the oldest cold one drops), and game hours before an unfollowed lead goes cold.
 RealNRAGE.Leads.Max: 8
 RealNRAGE.Leads.ExpireGameHours: 24
 
-# Fixer job offers (game time; James 20:51): fixer jobs V may hold at once (offered and unanswered, or taken and not
+# Fixer job offers (game time; the owner 20:51): fixer jobs V may hold at once (offered and unanswered, or taken and not
 # done), game minutes before an unanswered offer lapses (as if V passed, no penalty), game hours a fixer rests after
 # a job ends or is passed, game minutes between any two offers, and offers per game day. Same defaults in code.
 RealNRAGE.Jobs.MaxOpen: 1

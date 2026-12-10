@@ -39,7 +39,7 @@ again. (The save loaded was from before Kickstand, so he wasn't in it.) Hunt cal
 
 Looking at a nemesis shows `"NICK" FAMILY | RANK | scarred xN` on his nameplate (`Hooks/NameplateHook.reds`).
 
-## Slice 3: new chrome per rank (2026-12-04, James's pick)
+## Slice 3: new chrome per rank (2026-12-04, the owner's pick)
 
 On promotion a nemesis moves to a tougher Tyger Claws record for his rank, same body type (`RNRules.ChromeForRank`):
 rank 2 gangster2/biker2 (Sidewinder, Copperhead, Shingen), rank 3 gangster3 / katana martial / tactician shotgun,
@@ -56,7 +56,7 @@ Fixed after: nameplate name didn't show (Claws' nameplates only show the name af
 now forces it for nemeses); "hunter attached" ran 27 times in one hunt as he streamed in and out, stacking his stat
 buffs (now once per entity); `]` during a hunt now says the next one waits for this hunt to end.
 
-## Names (2026-12-04, James: "about 100 per faction, combinations to avoid repetition")
+## Names (2026-12-04, the owner: "about 100 per faction, combinations to avoid repetition")
 
 `Core/Names.reds` has lists for 13 factions (Tyger Claws, Maelstrom, Valentinos, 6th Street, Animals, Voodoo Boys,
 Scavengers, Mox, Wraiths, Barghest, Arasaka, Militech, NCPD): 25 male and 25 female given names, 25+ family names and
@@ -70,7 +70,7 @@ has had. Lists are append-only (saves store indices); the self-test checks a leg
 - All ten gangs in `RNRules.NemesisFactions()` run the nemesis loop, each with its own titles and chrome tiers.
 - Every gang gets a full hierarchy on the first tick of a save: 1 head, 2, 3, 5 seats, plus at least 8 named rank 1
   recruits (19 members). Generated members have hate 0 and never hunt V until V crosses them.
-- Pyramid rule (James): nobody climbs a rank unless a seat above is empty. Surviving V only earns a step up if there is
+- Pyramid rule (owner): nobody climbs a rank unless a seat above is empty. Surviving V only earns a step up if there is
   room. When a ranked member dies, the member of the rank below who hates V most (then the longest-serving) steps up,
   and so on down the ladder; rank 1 is topped up with a new recruit.
 - Seats open off-screen too: once a game day each gang has a 25% chance of losing a ranked member with no grudge
@@ -105,8 +105,8 @@ has had. Lists are append-only (saves store indices); the self-test checks a leg
 
 ## GANGS redesign and the WORLD feed (2026-12-04, 22:00, not yet tested in game)
 
-James's play test: the gang screen ran off screen (Tyger Claws with fallen, long recruit rows) and looked plain black,
-not like the game's menus; the news panel on it didn't work for him and he asked for a WORLD menu item like the RDR2
+The owner's play test: the gang screen ran off screen (Tyger Claws with fallen, long recruit rows) and looked plain black,
+not like the game's menus; the news panel on it didn't work for them and they asked for a WORLD menu item like the RDR2
 mod's, with gang filters.
 
 - **One menu section, two pages.** `UI/MenuScreen.reds` is the shell: GANGS / WORLD tabs at the top (red, cyan with an
@@ -123,10 +123,10 @@ mod's, with gang filters.
 - **WORLD.** Filters: ALL or one faction. V's kills and nemeses cheating death are now events too
   (`RNEventKind.KilledByV` 7, `CheatedDeath` 8).
 
-### Fixed GANGS layout (22:10, James: "the scaling is changing between tabs. This should never happen")
+### Fixed GANGS layout (22:10, the owner: "the scaling is changing between tabs. This should never happen")
 
 The 22:05 build sized each card by its content (one or two lines) and scaled the pyramid to fit, so tabs looked
-different. Now every card is the same size (the two-line size James liked on Tyger Claws), nothing is scaled, and the
+different. Now every card is the same size (the two-line size the owner liked on Tyger Claws), nothing is scaled, and the
 content is capped so the worst case fits at full size: the bottom rank shows at most 2 rows (16, "+N more" beyond),
 the fallen 1 row (newest 8). Worst case is about 1300 of the panel's 1600 units.
 
@@ -136,7 +136,7 @@ Scaling the hub's button row to 0.76 moved the buttons on screen only; the game 
 (Backpack / Crafting, Gallery / Shards / Tarot) where the full-size buttons would be. Now the row isn't scaled:
 every button in it is narrowed to 3000 / 7 (about 430) units, so the layout and the pop-outs agree.
 
-### Controller support (22:15, James: "I want a unified experience")
+### Controller support (22:15, the owner: "I want a unified experience")
 
 Read from the game's own hub scripts (decompiled locally with `redscript-cli decompile`, for reference only, not copied):
 the hub's input goes through `MenuHubGameController.OnButtonRelease` (global), its hint bar is a `ButtonHints`
@@ -149,7 +149,7 @@ the hub's input goes through `MenuHubGameController.OnButtonRelease` (global), i
 - On the hub itself, LT opens GANGS and RT opens WORLD, with hints. Our hub buttons copy Journal's focus setting, and
   the log lists Journal's controllers, in case the pad cursor needs a native navigation controller on them too.
 
-## Boss-fight heads (22:25, James: "the nemesis to feel like a boss fight, especially if they are at the top of the ladder";
+## Boss-fight heads (22:25, the owner: "the nemesis to feel like a boss fight, especially if they are at the top of the ladder";
 ## 22:26: "only the top characters should have the boss type models/mechanics")
 
 - Health scales by rank: x1.0, x1.25, x1.6, x2.5, x4.0 (`RNRules.HealthMultiplier`). Level bonus unchanged.
@@ -160,7 +160,7 @@ the hub's input goes through `MenuHubGameController.OnButtonRelease` (global), i
   and its Affiliation is his gang) and the first fight logs every rejection. The pick is fixed per head (by id) and is
   not saved: his own elite record stays his. A boss body gets x1.5 health (its record is already a boss); a head
   with no boss body keeps his record with x4.0.
-- Heads always have a chance to survive (James 22:31): at least 25% to cheat death, whoever killed them, and the same roll when a feud would kill them.
+- Heads always have a chance to survive (owner 22:31): at least 25% to cheat death, whoever killed them, and the same roll when a feud would kill them.
 - Dev key `.`: the next faction's head comes after V now (one faction per press), to try every boss.
 - Not yet checked in game: whether quest bosses (Royce, Sasquatch, Oda) behave outside their quests, and which
   outpost minibosses belong to which gang. The log says which records were used or skipped.
