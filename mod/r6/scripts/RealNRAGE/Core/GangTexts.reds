@@ -102,7 +102,7 @@ public abstract class RNGangTexts {
           "Crush you, then take the crown. Coming.",
           "Crush you, lead the pack. Coming.",
           "Your snapped spine is my coronation. On my way.",
-          "Strongest Animal leads. Tonight that's me.",
+          "Strongest Animal leads. Tonight I prove it on you, V. I'm coming.",
           "I'm coming to drag your body to the alpha. Then I take the alpha's place.",
           "Nobody's pinned you yet. I'm coming to be the first.",
           "My climb starts on top of you. I'm on my way."
@@ -191,7 +191,7 @@ public abstract class RNGangTexts {
           "Loyal to the pack, lethal to you. Inbound.",
           "The pack never forgets. Neither do I. I'm coming for you.",
           "The pack wants you crushed. Coming.",
-          "Every Animal you broke is lifting with me tonight.",
+          "Every Animal you broke is lifting with me tonight, V. We're coming for you.",
           "The alpha's word is law, and the word is you. I'm coming.",
           "We hunt as one. Here we come.",
           "The pack breathes as one. Tonight it breathes down your neck.",
@@ -238,7 +238,7 @@ public abstract class RNGangTexts {
           "I know your schedule. Coming.",
           "I'm coming. Slow and crushing, like a hydraulic press.",
           "No yelling. Just weight, coming your way.",
-          "I'll pin you until you stop moving.",
+          "I'm coming to pin you until you stop moving, V.",
           "On my way. Calm as a resting heart.",
           "Every rep was for this moment. I'm coming for you."
         ];
@@ -323,7 +323,7 @@ public abstract class RNGangTexts {
           "I'm coming, and I'm bringing the whole pack. Not doing this solo.",
           "Nothing personal, V. Pack rules. I'm on my way.",
           "Juiced up so I stop shaking. On my way.",
-          "If I don't come, the pack eats me.",
+          "If I don't come for you, V, the pack eats me. So I'm coming.",
           "I'm coming for you. Please just run. Easier for both of us.",
           "The alpha said go. I'm going.",
           "I'm coming with the whole pack. Please.",
@@ -509,7 +509,7 @@ public abstract class RNGangTexts {
           "The company has authorised your termination. I am honoured to come and carry it out.",
           "For Arasaka. Coming.",
           "You insulted the family. The family has sent me. Inbound.",
-          "Every agent you killed served loyally. I serve them now.",
+          "Every agent you killed served loyally. I serve them now, V, by coming for you.",
           "Orders received. Executing with pride. On my way.",
           "Arasaka's patience is long. It has ended. I'm coming for you.",
           "The family's honour has been stained. I'm coming to clean it.",
@@ -642,7 +642,7 @@ public abstract class RNGangTexts {
       case 19: // coward coming
         return [
           "Orders came from above. I can't refuse. Coming.",
-          "I've requested every available unit to come with me. Every one.",
+          "I'm coming for you, V, with every available unit I could request. Every one.",
           "Nothing personal, V. Corporate policy. I'm coming.",
           "I'm shaking. The squad isn't. On my way.",
           "If I refuse, they'll terminate me instead. So I'm coming for you.",
@@ -747,7 +747,7 @@ public abstract class RNGangTexts {
           "Sector chiefs get the good tents and the good guns. Your corpse gets me both. I'm coming.",
           "One clean op and I've got my own checkpoint. I'm on my way.",
           "Every soldier who missed you is a rank I'm skipping. I'm coming.",
-          "The airdrop crates go to officers. I'm becoming one tonight.",
+          "The airdrop crates go to officers. I'm coming for you, V, and making officer tonight.",
           "Bring you in and I'm off wall duty for good. I'm coming for you.",
           "Your file closes, my command opens. Inbound."
         ];
@@ -794,7 +794,7 @@ public abstract class RNGangTexts {
           "I'm coming. Dogtown will watch you fall from the stadium roof.",
           "Your corpse on the wall is my promotion ceremony. I'm coming.",
           "I'm coming to make your death a training film.",
-          "The other sector chiefs will learn my name tonight, from your obituary."
+          "I'm coming for you, V. The other sector chiefs will learn my name tonight, from your obituary."
         ];
       case 8: // savage both
         return [
@@ -808,7 +808,7 @@ public abstract class RNGangTexts {
           "The infirmary sent back a warlord in the making. Coming for you.",
           "I knocked the sergeant out of my chair. You're the next obstacle. I'm coming.",
           "Back with a bigger gun than my rank allows. Not for long. I'm hunting you.",
-          "Dogtown's going to have a new name on the wall. Yours, in red.",
+          "Back, and coming for you, V. Dogtown's going to have a new name on the wall. Yours, in red.",
           "The rubble made me hungry. The platoon's following my appetite to you."
         ];
       case 9: // loyalist back
@@ -833,7 +833,7 @@ public abstract class RNGangTexts {
           "Barghest protects Dogtown. Tonight that means ending you.",
           "I'm coming, and the squad's with me. Every rifle.",
           "You crossed the Colonel. Dogtown answers. On my way.",
-          "Orders from the stadium. I'm proud to come and carry them out.",
+          "Orders from the stadium: end V. I'm proud to come for you and carry them out.",
           "The Colonel's order came down. I'm carrying it out. Coming.",
           "I knew the names of every soldier you dropped. I'm reading them on the way.",
           "Barghest keeps Dogtown safe. Tonight that means you're done.",
@@ -890,7 +890,7 @@ public abstract class RNGangTexts {
         return [
           "Back, and the op was drawn up before I could stand. Moving out.",
           "Patched in the stadium, rearmed at the market. Target: you. I'm coming.",
-          "Left the stadium by the service tunnel. Nobody saw me go. Nobody will see me come.",
+          "Back, and out of the stadium by the service tunnel. Nobody saw me go. You won't see me coming, V.",
           "Intelligence briefed me under the bleachers. Coming for you.",
           "Took my post back. Taking you next. Inbound.",
           "I healed with your file on my chest. Time. I'm coming.",
@@ -964,7 +964,7 @@ public abstract class RNGangTexts {
       case 19: // coward coming
         return [
           "The Colonel ordered it. Nobody says no to the Colonel. Coming.",
-          "I've got a full squad. Not going alone.",
+          "I'm coming for you, V, with a full squad. Not going alone.",
           "Nothing personal, V. Dogtown rules. I'm coming.",
           "My helmet's on backwards. Fixing it on the way to you.",
           "If I refuse, they'll put me against the wall instead. So I'm coming.",
@@ -1025,7 +1025,7 @@ public abstract class RNGangTexts {
           "No more waiting for the boss's signal. Rolling NOW.",
           "My chrome's overheating. Only your blood can cool it. I'm coming.",
           "I just put my fist through a van door. Coming for you next.",
-          "The voices are loud tonight and they all say go. Going.",
+          "The voices are loud tonight and they all say go get V. Coming for you.",
           "Static, rage, gunfire. That's the playlist on my way to you."
         ];
       case 2: // hothead both
@@ -1062,7 +1062,7 @@ public abstract class RNGangTexts {
         return [
           "Your chrome on my body is my promotion. Coming to take it.",
           "Brain wants your head on the boss's desk. Mine on the throne after. I'm coming.",
-          "The gang rewards a good kill. Yours is the best one going.",
+          "The gang rewards a good kill. Yours is the best one going, V, and I'm coming for it.",
           "I'll wear your optics to my coronation. On my way.",
           "Nobody's touched you. I'm coming to. Then they'll all bow to me.",
           "Strip you, wear you, run Maelstrom. I'm coming to start.",
@@ -1213,7 +1213,7 @@ public abstract class RNGangTexts {
           "Rebooted with one task loaded: you. Executing now.",
           "Back online and already tracking you. Coming.",
           "Recovery complete. Seat retaken. Hunt for V initiated. Coming.",
-          "I analysed our fight while they rebuilt me. Rematch, now.",
+          "Back. I analysed our fight while they rebuilt me. Coming for the rematch, V.",
           "Back from the dark with better sensors. I see you. Coming.",
           "Reboot finished. Target V. Coming to engage.",
           "Back, and my targeting algorithm is already running. Coming.",
@@ -1265,7 +1265,7 @@ public abstract class RNGangTexts {
           "Rebooted with a business plan. You. I'm coming.",
           "The nest gives me guns. You give me a payday. On my way.",
           "Back from the dead, owed, and coming to collect.",
-          "I'm wearing the gang's colours tonight. The bounty's all mine.",
+          "Back in the gang's colours, and coming for you, V. The bounty's all mine.",
           "Back in business. Your parts are my business. I'm coming for them."
         ];
       case 18: // coward back
@@ -1295,7 +1295,7 @@ public abstract class RNGangTexts {
           "I'm coming with the whole gang behind me. I hope.",
           "I'm coming, but don't scrap me, V. It's orders.",
           "My optics are glitching from fear. Still coming.",
-          "If I don't come, the boss scraps me.",
+          "If I don't come for you, V, the boss scraps me. So I'm coming.",
           "I'm coming, and I'm bringing everyone. Everyone."
         ];
       case 20: // coward both
@@ -1341,7 +1341,7 @@ public abstract class RNGangTexts {
           "Signed out a Basilisk without the paperwork. Inbound.",
           "Mission brief can go in the shredder. I'm coming to end you.",
           "Overwatch says hold. I'm not holding. On my way.",
-          "I've had enough of the extraction window. Moving now.",
+          "I've had enough of the extraction window. Moving on you now, V.",
           "Rounds chambered, safety off, temper off. Here I come.",
           "I'm loading the launcher myself because the loader's too slow. Then I'm coming for you.",
           "Overwatch can scream at me all they want. Weapons hot. Coming.",
@@ -1521,27 +1521,27 @@ public abstract class RNGangTexts {
           "Your movement pattern is mapped. Intercept plotted. Inbound.",
           "No hate. Contract fulfilment. I'm coming.",
           "Drone's on station above you. On my way.",
-          "One clean op. Exfil in under four minutes.",
+          "One clean op on you, V. I'm coming in, and out in under four minutes.",
           "Thermal says you're alone. You won't be for long. I'm coming.",
-          "Intercept calculated. Window opens soon.",
+          "Intercept on you calculated, V. I'm coming when the window opens.",
           "I'm coming with a sniper team. You won't hear the shot.",
           "No grudge, V. Just quarterly targets. I'm coming.",
-          "The drone is quiet tonight. So am I.",
+          "The drone is quiet tonight. So am I, coming for you, V.",
           "I've war-gamed this op seventeen times. You lose every time. I'm coming.",
-          "Moving to contact, unhurried."
+          "Moving to contact with you, V. Unhurried. I'm coming."
         ];
       case 14: // cold both
         return [
           "Reinstated, and the op was drafted while I was in the pod. Moving out.",
           "Patched, re-armed, re-tasked. Target designation: V. I'm coming.",
-          "Back on station quietly. Intercepting quietly.",
+          "Back on station quietly. Coming to intercept you quietly, V.",
           "The op order has twelve phases. Phase one: leave base. Inbound.",
           "Took my slot back. Coming to take you next.",
           "Recovery period concluded. Contract resumes. I'm coming for you.",
           "Reinstated, briefed, and moving on you. Coming.",
           "The pod gave me hours to plan. I used them all. I'm coming.",
           "Back without a word. Coming for you without hesitation.",
-          "Recovered, re-tasked, intercepting.",
+          "Recovered, re-tasked, and coming to intercept you, V.",
           "I returned with an op order already written. I'm coming to carry it out.",
           "Back, precise, and closing on you."
         ];
@@ -1568,7 +1568,7 @@ public abstract class RNGangTexts {
           "Your implants sell well on the grey market. I'm coming for them.",
           "Nobody ordered this. That's the beauty of it. I'm coming.",
           "Private contract, V. Very private. I'm coming.",
-          "An Arasaka middleman offered more than my annual pay for you.",
+          "An Arasaka middleman offered more than my annual pay for you, V. I'm coming to collect.",
           "This op isn't on any Militech board. I'm coming for you anyway.",
           "I'll log it as a training accident. Coming.",
           "Your chrome goes to my buyer, not the company. I'm coming for it.",
@@ -1585,7 +1585,7 @@ public abstract class RNGangTexts {
           "Your implants clear my debts with interest. On my way.",
           "Signed back on with Militech, signed a side deal for you. Coming.",
           "I came back for the hardware. I'm using it on you.",
-          "Back on base, moonlighting tonight.",
+          "Back on base, and moonlighting tonight. The job is you, V. I'm coming.",
           "The company gave me a rifle. A broker gave me your price. I'm coming.",
           "Climbed out of the pod with a debt to a Kang Tao broker. You're the payment. I'm coming.",
           "Militech's grey is my disguise. You're my payday. I'm coming for you."
@@ -1616,7 +1616,7 @@ public abstract class RNGangTexts {
           "The order came down and my name was on it. Coming.",
           "I'm coming with two drones and a mech in front of me. Good.",
           "I'm coming, V. Please, I'm just a contractor.",
-          "I'm riding in the back of the convoy.",
+          "The convoy's coming for you, V. I'm riding in the back of it.",
           "If I refuse, I lose my healthcare. That's worse. So I'm coming.",
           "I've filed my last will with HR. On my way."
         ];
@@ -1627,8 +1627,8 @@ public abstract class RNGangTexts {
           "Back from the pod and ordered straight after you. Not my call.",
           "Somebody updated the roster. I'm point man coming for you. Wonderful.",
           "Coming, V. With drones, a mech and everyone available.",
-          "Command logged my survival as a performance metric. Now they want a repeat.",
-          "Reinstated yesterday and deployed today. This is a nightmare.",
+          "Back, and command logged my survival as a performance metric. Now they want a repeat, so I'm coming for you, V.",
+          "Reinstated yesterday and deployed against you today, V. I'm coming. This is a nightmare.",
           "I asked for the supply depot. They sent me to you.",
           "Out of the pod and sent after you. Help.",
           "Back with the team and somehow I'm on point, coming for you.",
@@ -1665,10 +1665,10 @@ public abstract class RNGangTexts {
           "Just resist, V. Please resist. Inbound.",
           "Badge on, gloves off. Here I come.",
           "Code 3. Code personal. I'm coming for you.",
-          "I'm driving with the lights on and my foot through the floor.",
+          "I'm coming for you, V, lights on and my foot through the floor.",
           "Dispatch is yelling at me to wait for backup. I'm not listening. I'm coming.",
           "Every red light between us is getting ignored. Coming.",
-          "I'm skipping the warrant and going straight for the door.",
+          "I'm skipping the warrant and coming straight for your door, V.",
           "Gloves off, cuffs optional. Here I come.",
           "I've got a riot shotgun and a grudge. On my way."
         ];
@@ -1842,14 +1842,14 @@ public abstract class RNGangTexts {
           "Warrant's signed. Coming.",
           "Traffic cams have you. So do I. Inbound.",
           "No hate. Just procedure. On my way.",
-          "Suspect located. Moving to apprehend.",
+          "Suspect V located. I'm coming to apprehend you.",
           "I'm coming in an unmarked car. You won't see it.",
-          "Every camera in the district is working for me tonight.",
+          "Every camera in the district is working for me tonight. I'm coming for you, V.",
           "Warrant signed. Tail assigned. Coming.",
           "Traffic cameras flagged you an hour ago. I'm coming.",
           "No anger. Just procedure. I'm coming for you.",
-          "Unmarked car, quiet approach.",
-          "I've built the case brick by brick. Tonight I close it.",
+          "Unmarked car, quiet approach. I'm coming for you, V.",
+          "I've built the case on you brick by brick, V. I'm coming tonight to close it.",
           "A patrol car is parked across the street from you. That's not me. I'm coming, and I'm closer."
         ];
       case 14: // cold both
@@ -1861,7 +1861,7 @@ public abstract class RNGangTexts {
           "Got my badge back. Getting you next. Inbound.",
           "Medical leave's over. Your case resumes. I'm coming.",
           "My first act back on duty was signing your arrest order. Coming.",
-          "Medical leave gave me time to plan. Executing now.",
+          "Back. Medical leave gave me time to plan, V. I'm coming for you now.",
           "Returned without a word. Coming to arrest you without a sound.",
           "Back, methodical, closing in.",
           "I healed with your file on my nightstand. Now I'm coming for you.",
@@ -1930,7 +1930,7 @@ public abstract class RNGangTexts {
       case 19: // coward coming
         return [
           "Captain ordered it. Coming.",
-          "I've called every unit in the district to come with me.",
+          "I'm coming for you, V, with every unit in the district I could call.",
           "Nothing personal, V. Department policy. I'm coming.",
           "Scared but armed. On my way.",
           "If I refuse, they'll take my badge. So I'm coming.",
@@ -2122,7 +2122,7 @@ public abstract class RNGangTexts {
           "The boss gave me the job. I don't let the boss down. I'm coming for you.",
           "We work together, we harvest together. Coming.",
           "Crew orders, V. Nothing personal. Everything professional. I'm coming.",
-          "The boss signed the order personally. I'm honoured to come and deliver.",
+          "The boss signed your order personally, V. I'm honoured to come for you and deliver.",
           "You cost the crew three shipments and two cutters. I'm the invoice, and I'm coming.",
           "Every Scav in the warehouse put an eddie on me coming back with you.",
           "Crew sticks together, V. We're all coming.",
@@ -2261,7 +2261,7 @@ public abstract class RNGangTexts {
           "The boss watched me load the rifle. I had to. I'm coming.",
           "I'm coming with four cutters. I'm staying behind them.",
           "We're coming for you. Don't take it personally. I'm just the driver. Mostly.",
-          "If I come back empty again, I'm the next shipment.",
+          "If I come back without you again, V, I'm the next shipment. So I'm coming.",
           "They handed me the anaesthetic and your address. I'm coming. I'm sorry."
         ];
       case 20: // coward both
@@ -2349,7 +2349,7 @@ public abstract class RNGangTexts {
       case 4: // climber coming
         return [
           "Your takedown is my promotion. Moving out.",
-          "Officers get made in the field. Tonight's my field.",
+          "Officers get made in the field. Tonight you're my field, V. I'm coming.",
           "I'll put your dog tags on the CO's desk. Inbound.",
           "Nobody's brought you in. I'm coming to, and I'll get the stripes.",
           "One clean op and I'm running this chapter. On my way.",
@@ -2486,7 +2486,7 @@ public abstract class RNGangTexts {
           "I've mapped your routes. Engagement window opens soon.",
           "Overwatch is set. You won't see it coming.",
           "No hate, V. Just procedure. I'm coming.",
-          "Target acquired. Moving to contact.",
+          "Target acquired: V. Moving to contact. I'm coming.",
           "Range, wind, timing. All calculated. On my way.",
           "One shot. That's all this takes. I'm coming.",
           "Firing position chosen. I'm coming. Engagement imminent.",
@@ -2671,7 +2671,7 @@ public abstract class RNGangTexts {
       case 4: // climber coming
         return [
           "Handle you and I'm running Lizzie's. Coming.",
-          "Every doll in Kabuki will drink to my name tonight.",
+          "Every doll in Kabuki will drink to my name tonight, once I've come for you, V.",
           "The Mox needs a leader who takes care of problems. You're a problem. On my way.",
           "Nobody else could put you down. That's why I'm coming.",
           "Your scalp hangs over the bar, my name goes above the door. I'm coming.",
@@ -2680,7 +2680,7 @@ public abstract class RNGangTexts {
           "Take you down, and I'm running Kabuki's door policy. Coming.",
           "Every Mox who didn't catch you made room for me. I'm coming.",
           "Big things start with one big swing. You're it, and I'm coming.",
-          "After tonight they'll name a cocktail after me.",
+          "I'm coming for you, V. After tonight they'll name a cocktail after me.",
           "This is my audition, V. I'm coming. Break a leg. Yours."
         ];
       case 5: // climber both
@@ -2689,7 +2689,7 @@ public abstract class RNGangTexts {
           "Took my spot back. Next is the corner booth, and I'm coming through you to get it.",
           "Back, ambitious, bat in hand. On my way.",
           "Came home with plans for the Mox. You're step one. I'm hunting you.",
-          "Kabuki's going to know my name. Tonight's when.",
+          "Back, and Kabuki's going to know my name. I'm coming for you tonight, V.",
           "Back in town and coming to climb over you.",
           "Back from the clinic with my eye on the office. You're the key. Coming.",
           "Came home with plans for Lizzie's. Step one has your face on it. I'm coming.",
@@ -2716,7 +2716,7 @@ public abstract class RNGangTexts {
       case 7: // savage coming
         return [
           "I'll break you on Jig-Jig Street and take Lizzie's by morning. Coming.",
-          "Bat, crew, crowd. Kabuki's watching me tonight.",
+          "Bat, crew, crowd. Kabuki's watching me come for you tonight, V.",
           "Your blood on the neon is my coronation. On my way.",
           "I want the whole bar to see what happens to you.",
           "Glitter and broken teeth, V. My favourite look. I'm coming to give it to you.",
@@ -2735,9 +2735,9 @@ public abstract class RNGangTexts {
           "I dragged the doll out of my booth by their extensions. You're next. On my way.",
           "Back, savage, glittering. Here I come.",
           "I came back wanting the whole neon strip. I'm coming to hang your face as its first sign.",
-          "They thought I'd come back soft. I came back with a crowbar.",
+          "They thought I'd come back soft. I came back with a crowbar, and I'm coming for you, V.",
           "Back from the dead to run Lizzie's. Your face is the down payment. Coming.",
-          "They hoped I'd come back sweet. I came back with spikes.",
+          "They hoped I'd come back sweet. I came back with spikes, and I'm coming for you, V.",
           "Spot taken by force, club next, you first. I'm hunting you.",
           "I came home starving for the crown. You're dinner. I'm coming.",
           "Back on Jig-Jig Street with a crowbar and a coronation in mind. I'm coming for you.",
@@ -2769,7 +2769,7 @@ public abstract class RNGangTexts {
           "Somebody has to stand up for the girls. That's me. Coming.",
           "The Mox voted. It was unanimous. You. I'm coming.",
           "For every doll who ever cried in Lizzie's bathroom. On my way.",
-          "My sisters are marching with me.",
+          "I'm coming for you, V, and my sisters are marching with me.",
           "We protect our own, V. You're the threat tonight.",
           "The Mox doesn't forget, and it doesn't forgive. I'm coming for you."
         ];
@@ -2785,7 +2785,7 @@ public abstract class RNGangTexts {
           "The girls carried me home. I'm coming to carry out their verdict.",
           "Back at Lizzie's. Our first order of business: your face. I'm coming.",
           "Alive for the Mox, and hunting for them. On my way.",
-          "They nursed me back. Now I hunt for them.",
+          "They nursed me back. Now I hunt you for them, V. I'm coming.",
           "My sisters kept my locker. I'll keep my promise. Coming."
         ];
       case 12: // cold back
@@ -2827,7 +2827,7 @@ public abstract class RNGangTexts {
           "Back on Jig-Jig Street, calm and sure. On my way.",
           "I healed. I listened. I know where you are, and I'm coming.",
           "Back, and I've already chosen the alley. Coming.",
-          "I healed slowly and listened carefully. Now I move.",
+          "Back. I healed slowly and listened carefully. Now I'm coming for you, V.",
           "Back at Lizzie's calm. I'm coming to finish you calm.",
           "Back with a plan written in eyeliner on the mirror. I'm coming.",
           "No noise when I left the clinic. No noise when I find you.",
@@ -2867,7 +2867,7 @@ public abstract class RNGangTexts {
         return [
           "Back from the clinic with my own agenda. You. Coming.",
           "Returned to Lizzie's for cover. Hunting you for the cash.",
-          "Back, owed, and nobody at the bar knows why I'm out tonight.",
+          "Back, owed, and nobody at the bar knows I'm out tonight coming for you, V.",
           "Took my spot, lifted the tip jar, now you. On my way.",
           "I came back for money and payback. You're carrying both. I'm coming.",
           "Back in Kabuki, working for myself. You're the job. I'm coming.",
@@ -2896,15 +2896,15 @@ public abstract class RNGangTexts {
       case 19: // coward coming
         return [
           "The girls voted. I lost. Coming.",
-          "I'm bringing every Mox who'll come. All of them.",
+          "I'm coming for you, V, and bringing every Mox who'll come. All of them.",
           "Nothing personal, V. Really. They made me. I'm coming.",
           "I'm only holding the bat because they handed it to me. On my way.",
-          "If I don't come, I lose my spot at Lizzie's.",
+          "If I don't come for you, V, I lose my spot at Lizzie's. So I'm coming.",
           "I'm coming for you. Please run. Please.",
           "The Mox voted and I was outvoted. Coming.",
-          "I'm bringing every girl who'll come, and some who won't.",
+          "I'm coming for you, V, with every girl who'll come, and some who won't.",
           "I don't even like bats. They handed me one and sent me after you.",
-          "Please, V, just stay away from Kabuki tonight.",
+          "Please, V, stay away from Kabuki tonight. They're sending me to come for you.",
           "If I don't go, they'll think I'm a traitor. So I'm coming.",
           "I'm walking slowly. Very slowly. On my way."
         ];
@@ -2947,7 +2947,7 @@ public abstract class RNGangTexts {
         ];
       case 1: // hothead coming
         return [
-          "Revving the bike now. I'm not waiting for anyone's blessing.",
+          "Revving the bike now, V. I'm coming for you without anyone's blessing.",
           "No more honour talk. I'm coming to cut you down.",
           "Throttle open, blade out. You've got minutes.",
           "I smashed my tea cup thinking about you. Coming to smash you next.",
@@ -2955,7 +2955,7 @@ public abstract class RNGangTexts {
           "The elders told me to wait. I'm done waiting. See you soon.",
           "Katana's out of the sheath and I'm coming for you. It goes back when it's red.",
           "I flipped the table at the tea house. Now I'm coming to flip you.",
-          "The clan can say what it wants about discipline. I'm already on the road.",
+          "The clan can say what it wants about discipline. I'm already on the road to you, V.",
           "My blood's screaming louder than the bike. Here I come.",
           "No bowing, no warnings after this one. Coming.",
           "I'll cut through the neon to reach you. Coming now."
@@ -3063,7 +3063,7 @@ public abstract class RNGangTexts {
           "My seat was just the start. Your head is the next course. I'm hunting you.",
           "I came home a beast. Beasts hunt. Here I come.",
           "Back in Japantown and already bloodying the road to you.",
-          "The clan whispers my name in fear. Tonight you will too."
+          "Back, and the clan whispers my name in fear. I'm coming for you tonight, V. You will too."
         ];
       case 9: // loyalist back
         return [
@@ -3108,7 +3108,7 @@ public abstract class RNGangTexts {
           "I came home to serve. The clan's service needs your blood. On my way.",
           "My brothers waited for me. Now they wait for your end. Hunting.",
           "I returned for Japantown. Japantown wants you gone. Coming.",
-          "Alive by the clan's grace, and riding out for the clan's honour."
+          "Alive by the clan's grace, and coming for you, V, for the clan's honour."
         ];
       case 12: // cold back
         return [
@@ -3127,17 +3127,17 @@ public abstract class RNGangTexts {
         ];
       case 13: // cold coming
         return [
-          "I've watched your routes for days. Tonight one of them ends.",
+          "I've watched your routes for days, V. Tonight I come for you on one of them.",
           "Breathe slowly, V. I'm coming, and I'm already closer than you think.",
           "No anger. Just a clean cut. I'm coming.",
           "I know the doors you use and the noodle stall you like. I'm coming. Expect me.",
           "A Claw strikes once. I've chosen the moment, and I'm on my way to it.",
-          "I folded a paper crane for you. It's the last thing you'll get from me.",
-          "I've drawn my blade only once tonight. It will be enough.",
+          "I folded a paper crane for you, V. I'm coming to deliver it. It's the last thing you'll get from me.",
+          "I'm coming for you, V. I'll draw my blade only once tonight. It will be enough.",
           "I'm coming for you. You'll hear nothing before the cut.",
           "I know your schedule like a prayer. Coming.",
           "The moon is full over Japantown. A fitting night to come for you.",
-          "Every step you take tonight is one I planned.",
+          "Every step you take tonight is one I planned, V. I'm coming for you at the end of them.",
           "I'm coming, V. I'm close. I've always been close."
         ];
       case 14: // cold both
@@ -3151,7 +3151,7 @@ public abstract class RNGangTexts {
           "I came back with a plan. It ends with you. Coming.",
           "Recovered in silence. Now I'm hunting you in silence.",
           "Every stitch was a minute spent planning your death. On my way.",
-          "Back in Japantown, calm and certain. Tonight.",
+          "Back in Japantown, calm and certain. I'm coming for you tonight, V.",
           "Seat reclaimed quietly. Blade drawn quietly. Coming for you quietly.",
           "I returned without a word. I'm coming to finish you the same way."
         ];
@@ -3220,7 +3220,7 @@ public abstract class RNGangTexts {
           "The clan sent me after you. I didn't volunteer. Just so you know, I'm coming.",
           "They said bring your head or don't come home. So I'm coming.",
           "I'm not scared of you. Much. On my way.",
-          "I've got a whole crew with me. I'm not stupid enough to come alone.",
+          "I'm coming for you, V, with a whole crew. I'm not stupid enough to come alone.",
           "Don't take it personally, V. The oyabun's orders. I'm on my way.",
           "I lit incense for both of us. Coming anyway.",
           "The oyabun says go. I'm going. Please run.",
@@ -3316,11 +3316,11 @@ public abstract class RNGangTexts {
         return [
           "Your head on the jefe's table makes me a capitán. Coming.",
           "The familia rewards loyalty. It rewards results more. On my way.",
-          "I'm buying a bigger chain with what they'll pay for you.",
+          "I'm coming for you, V. I'm buying a bigger chain with what they'll pay for you.",
           "Nobody else brought you down. I'm coming to. Then they'll kiss my ring.",
           "One night's work and my name goes up on the wall. You're the work. I'm coming.",
           "Heywood will paint a mural of me after tonight. Coming.",
-          "My name will be painted on a wall in Heywood after tonight.",
+          "I'm coming for you, V. My name will be painted on a wall in Heywood after tonight.",
           "Bring the jefe your rosary and I get the corner booth at El Coyote. Coming.",
           "One more favour for the familia and I'm a capitán. I'm coming for you.",
           "Every Valentino who failed made room for me. I won't fail. I'm coming.",
@@ -3451,11 +3451,11 @@ public abstract class RNGangTexts {
         return [
           "I know which taco stand you like. I'm coming, and I'll be there first.",
           "No hurry, no noise. Coming.",
-          "I've counted your exits. Tonight I close them.",
+          "I've counted your exits, V. Tonight I'm coming to close them.",
           "Say your prayers slowly, V. I'm patient, and I'm coming.",
           "I don't need anger to do this. Just aim. I'm coming.",
-          "Your name's written in my little book. Tonight I cross it out.",
-          "I've studied your path through Heywood. Tonight it ends.",
+          "Your name's written in my little book, V. Tonight I'm coming to cross it out.",
+          "I've studied your path through Heywood, V. Tonight I'm coming to end it.",
           "No anger. Just aim. I'm on my way.",
           "I'm coming. I'll be the shadow by the taquería.",
           "Patient as a saint. Deadly as a sinner. Coming.",
@@ -3469,7 +3469,7 @@ public abstract class RNGangTexts {
           "Healed slowly. Planned carefully. Hunting now.",
           "Seat taken back, quiet. I'm coming, and you'll go quietly too.",
           "Back from the grave without a single wasted word. Coming.",
-          "I've had weeks to decide how. Now it's when. Tonight.",
+          "Back. I've had weeks to decide how, V. Now it's when: tonight. I'm coming.",
           "Back, and I've planned your funeral already. Coming.",
           "Returned to Heywood quietly. I'll hunt you quietly.",
           "Healed, planned, moving. On my way.",
@@ -3700,7 +3700,7 @@ public abstract class RNGangTexts {
           "Back to rule the church. First I burn V. I'm hunting you.",
           "I crawled back through the Blackwall's shadow. Now coming for you.",
           "Seat taken, rivals fried, you're next. On my way.",
-          "Back, dangerous, ambitious, breaching now.",
+          "Back, dangerous, ambitious, and breaching toward you now, V. I'm coming.",
           "Came back to take the Net. You first. I'm coming.",
           "Back from the dark with fangs, and they're aimed at you. Coming.",
           "Back to take the church. Your brain is the toll. I'm coming for it.",
@@ -3774,13 +3774,13 @@ public abstract class RNGangTexts {
           "I'm already in your agent. Coming.",
           "Your ping is visible to me everywhere. On my way.",
           "No anger. Just code, coming for you.",
-          "I've written the exploit. Tonight I run it.",
+          "I've written the exploit, V. Tonight I come and run it on you.",
           "Breach in progress. I'm coming. You won't feel it until it's too late.",
           "I watched your camera feeds for hours. I know your habits. I'm coming.",
           "Your agent's been whispering to me all night. It told me where you are. I'm coming.",
           "Your ping lights up my screen wherever you go. I'm coming.",
           "No anger. Only code, executing. I'm coming.",
-          "The exploit is compiled. Tonight it runs.",
+          "The exploit is compiled. Tonight it runs on you, V. I'm coming.",
           "I'm coming. You won't feel the breach until it's finished.",
           "I've been watching you through cameras for hours. Now I'm coming."
         ];
@@ -3914,7 +3914,7 @@ public abstract class RNGangTexts {
       case 1: // hothead coming
         return [
           "Throttle wide open. Dust cloud's coming your way.",
-          "No more waiting by the fire. Riding now.",
+          "No more waiting by the fire. Riding for you now, V.",
           "Engine's hot, shotgun's loaded. Here I come.",
           "I'll run you down in the dirt. On my way.",
           "Too angry to wait for night. Coming now.",
@@ -4004,7 +4004,7 @@ public abstract class RNGangTexts {
       case 7: // savage coming
         return [
           "I'll drag you behind my bike and then run this pack. Coming.",
-          "Dust, blood, and a crown. Tonight.",
+          "Dust, blood, and a crown. I'm coming for you tonight, V.",
           "I'm coming, and I'm bringing the whole pack to see me end you.",
           "Your bones bleaching in the sun means I'm warlord. On my way.",
           "Fear me in the mirror. I'm closing on you.",
@@ -4072,7 +4072,7 @@ public abstract class RNGangTexts {
           "Back at camp and riding out under the warlord's orders. Coming.",
           "The warlord fed me water from their own canteen. I'm repaying it with you. Coming.",
           "Back at the fire and given your name before I sat down. I'm coming.",
-          "Back for my riders, riding for my riders.",
+          "Back for my riders, and riding at you for my riders, V. I'm coming.",
           "Alive because of the pack. Hunting for it now.",
           "They kept my seat by the fire. I'll keep the pack's grudge. On my way."
         ];
@@ -4104,13 +4104,13 @@ public abstract class RNGangTexts {
           "Heat shimmer hides a lot. It hides me coming for you.",
           "I'm coming. I'll be the shape on the ridge you dismiss.",
           "Scope's clean, wind's calm. On my way.",
-          "Out here, everything comes to whoever waits longest."
+          "Out here, everything comes to whoever waits longest. I've waited. Now I'm coming for you, V."
         ];
       case 14: // cold both
         return [
           "Back, and I've mapped every road you use. Coming.",
           "Rolled into camp with the engine off. Rolling out the same way.",
-          "Recovered in the shade, planning. Riding now.",
+          "Recovered in the shade, planning. Riding for you now, V.",
           "Back from the dunes with a cold head. On my way.",
           "Sat back down at the fire. Stood up already knowing where you'd be. I'm coming.",
           "Back like a sandstorm. Slow, then everywhere. I'm coming for you.",
@@ -4189,7 +4189,7 @@ public abstract class RNGangTexts {
           "Hands shaking on the bars. Still coming.",
           "If I don't go, they'll leave me in the sand. So I'm coming.",
           "Please, just let this be quick. On my way.",
-          "The warlord said ride. I'm riding. Slowly.",
+          "The warlord said ride for V. I'm coming. Slowly.",
           "I'm coming with twenty bikes around me. Please let that be enough.",
           "This wasn't my idea, V. But I'm coming.",
           "My hands are slick on the grips. Still coming.",

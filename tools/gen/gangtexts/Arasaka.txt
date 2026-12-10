@@ -132,7 +132,7 @@ Restored to service. My life belongs to Arasaka.
 The company has authorised your termination. I am honoured to come and carry it out.
 For Arasaka. Coming.
 You insulted the family. The family has sent me. Inbound.
-Every agent you killed served loyally. I serve them now.
+Every agent you killed served loyally. I serve them now, V, by coming for you.
 Orders received. Executing with pride. On my way.
 Arasaka's patience is long. It has ended. I'm coming for you.
 The family's honour has been stained. I'm coming to clean it.
@@ -247,7 +247,7 @@ I survived you, V. Once is enough. My counsellor says I'm doing well. I'm hiding
 Back on the fortieth floor. You'd need a very long ladder.
 # coward coming
 Orders came from above. I can't refuse. Coming.
-I've requested every available unit to come with me. Every one.
+I'm coming for you, V, with every available unit I could request. Every one.
 Nothing personal, V. Corporate policy. I'm coming.
 I'm shaking. The squad isn't. On my way.
 If I refuse, they'll terminate me instead. So I'm coming for you.

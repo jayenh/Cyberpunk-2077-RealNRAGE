@@ -135,7 +135,7 @@ For every crew member you dropped. On my way.
 The boss gave me the job. I don't let the boss down. I'm coming for you.
 We work together, we harvest together. Coming.
 Crew orders, V. Nothing personal. Everything professional. I'm coming.
-The boss signed the order personally. I'm honoured to come and deliver.
+The boss signed your order personally, V. I'm honoured to come for you and deliver.
 You cost the crew three shipments and two cutters. I'm the invoice, and I'm coming.
 Every Scav in the warehouse put an eddie on me coming back with you.
 Crew sticks together, V. We're all coming.
@@ -256,7 +256,7 @@ I'm in the van coming for you. I didn't choose the van.
 The boss watched me load the rifle. I had to. I'm coming.
 I'm coming with four cutters. I'm staying behind them.
 We're coming for you. Don't take it personally. I'm just the driver. Mostly.
-If I come back empty again, I'm the next shipment.
+If I come back without you again, V, I'm the next shipment. So I'm coming.
 They handed me the anaesthetic and your address. I'm coming. I'm sorry.
 # coward both
 They hadn't even scrubbed my blood off the table before they sent me after you.

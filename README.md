@@ -34,6 +34,15 @@ See [docs/PLAN.md](docs/PLAN.md).
 
 The last five builds on GitHub, newest first. **State**: **Working** means seen working in a play test; **Needs testing** means built and checked by the compiler but not yet confirmed in game; **Replaced in Build N** means changed later. Every earlier build is in **[CHANGELOG.md](CHANGELOG.md)**.
 
+### Build 36 (2026-12-10): say it plainly
+
+| Feature | State |
+| --- | --- |
+| **Warning texts say it outright**: every "I'm coming" and "I'm back and coming" text now says plainly that the sender is coming for V (about 1,000 lines reworded across all 13 gangs), every "I'm back" text says the sender survived (136 reworded), and four contact texts that read vaguely now name the gang. Line order is unchanged, so old saves keep their texts | Needs testing (runner test 2026-12-10: right gang and personality, no repeats) |
+| **N54 NEWS headlines in the WORLD feed**: each headline is added to WORLD word for word, labelled N54 NEWS, and the pop-up is built from that same entry, so the two always match | Needs testing (runner test 2026-12-10: three headlines in WORLD word for word) |
+| **Rank 1 never holds more than 8**: every rank's count is checked on load and every tick; extra recruits wait quietly off the ladder and take the next free grey seat, keeping anyone with a history with V or a tracked lead. Empty seats above are still held 12 game hours before they refill | Needs testing (runner test 2026-12-10: a save with 17 Tyger Claws greys went to 8 on the first tick) |
+| **Notices stay up for their full time**: a new notice waits for the one on screen instead of replacing it (up to 8 queued), and they stay up longer: at least 10 s, texts up to 24 s, leads and rewards 20 to 28 s. The game's message widget no longer fades them out early; the game's own messages work as before | Needs testing (runner test 2026-12-10 measured the text fully visible for 24, 20 and 24 s) |
+
 ### Build 35 (2026-12-09): the heads come in person
 
 | Feature | State |
@@ -116,29 +125,6 @@ The last five builds on GitHub, newest first. **State**: **Working** means seen 
 
 Test plan: [docs/TEST_PLAN_BUILD32.md](docs/TEST_PLAN_BUILD32.md). Languages: [docs/LOCALIZATION.md](docs/LOCALIZATION.md). Details: [docs/PHASE5.md](docs/PHASE5.md).
 
-### Build 31 (2026-12-07): Living City, the city reacts
-
-| Feature | State |
-| --- | --- |
-| **News headlines** for big gang events, mentioned by vendors | Needs testing |
-| **District reputation**: shops charge more or less by what V did there; one line on WORLD | Needs testing |
-| **Street Cred presence and backup radio**: weak gangers flee a famous V, callers radio for backup, a boss texts a warning before a hunt | Needs testing |
-| **Turf, night shift, wakes and aftermath scenes**: the district's holder is who V meets, more gang life at night, mourners at a lieutenant's wake, scenes of off-screen killings and raids | Needs testing |
-| **Recognition**: harm nobody saw leaves no heat; seen harm does | Needs testing |
-| **Adaptive survivors** (speed, range, resistances, a netrunner escort) | Needs testing |
-| **Private contracts and debts**: an ambitious lieutenant offers a job on the seat above; unseen kills earn a debtor | Needs testing |
-| **Jack-in odds** follow V's Intelligence and cyberdeck | Working (runner test 2026-12-08) |
-| **NCPD that picks sides**: raids on gangs that do not pay, and a paid tip-off in CONTACTS | Working (runner test 2026-12-08: a raid and the paid tip-off) |
-| **Corp crackdowns** on gangs at war with Arasaka or Militech | Needs testing |
-| **Quest-aware spawns**: hunts, lead camps and street groups wait while you are actively on a main or side quest objective; a quest that is only tracked as "go here to start" does not hold anything back | Needs testing |
-| **Crew arrive on a call**: in about 6 of 10 hunts a crew member texts "I'm on my way" in their gang's voice, then turns up about 10 seconds later | Needs testing |
-| **Escapes always survive**: a cloaked ganger who gets away lives, hardened and adapted to what hurt them | Needs testing |
-| **Vendors greet you**: step up to a vendor and they may say something first (what they remember of you, the district's mood or the latest news) | Needs testing |
-| **Respec uses the game's own reset**, so perks refund properly and looted cyberware capacity is kept | Needs testing |
-| **Fixes**: a fixer lead is never the person you just beat (it paid out at once), interrogation hints wrap, no hunts or prompts while you play Johnny, news no longer reports promotions, settings pages have a page bar | Needs testing |
-
-Details and decisions: [docs/LIVING_CITY.md](docs/LIVING_CITY.md). Every part has a switch in CONTACTS > Settings > Living City switches.
-
 ## Features
 
 What the mod does in the newest build. This section is updated with every build, like Latest changes. **Working** means
@@ -166,12 +152,12 @@ confirmed in game; **Needs testing** means built but not yet confirmed.
 | Feature | What it does | State |
 | --- | --- | --- |
 | 13 factions | Tyger Claws, Maelstrom, Valentinos, 6th Street, Animals, Voodoo Boys, Scavengers, Mox, Wraiths, Barghest, Arasaka, Militech and NCPD, each with its own rank titles, names and chrome. | Working |
-| Pyramids | Each faction has 1 head, 2, 3 and 5 ranked seats and at least 8 named recruits. Nobody climbs without an empty seat above. When a member dies, the best of the rank below steps up. | Working |
+| Pyramids | Each faction has 1 head, 2, 3 and 5 ranked seats and 8 named recruits; any extra recruits wait off the ladder for a free seat, and every rank count is checked on load. Nobody climbs without an empty seat above. When a member dies, the best of the rank below steps up. | Working |
 | Heads are boss fights | Every faction's head is the mod's own boss, male or female (13 identities, no borrowed game bosses), with the boss bar, their title and name, 10x health and three phases; at 66% and 33% they take no damage for 3 seconds, then call backup, raise a crew shield, enrage or heal once. Heads always have at least a 25% chance to survive and stay out of sight until V has earned them. | Working (own bosses: Needs testing) |
 | Boss hunts | At 90% heat, once every rank under the head is worn down, the head comes for V in person (with a fair warning and a squad; by car only as a passenger and only if the body fits). Then 48 game hours before that gang's head can come again. At gold heat, purples and blues may give up where the head is. | Working (runner test 2026-12-09) |
 | Characters | Temper, loyalty and ambition shift with beatings, escapes, infights, feuds and grief. Members have ties (kin, friends, rivals): kill someone's kin and they swear revenge. Ambitious, disloyal members betray the one above them or defect. | Needs testing |
 | Infighting | Off-screen only: the loser drops a rank, nobody dies, heads are never touched. | Needs testing |
-| Notices | Every notice about a gang starts with the gang's name as a header line. | Needs testing |
+| Notices | Every notice about a gang starts with the gang's name as a header line. Notices take turns and stay up for their full time (10 to 28 s by length and kind). | Needs testing |
 
 ### Heat and the street
 
@@ -220,7 +206,7 @@ confirmed in game; **Needs testing** means built but not yet confirmed.
 | Feature | What it does | State |
 | --- | --- | --- |
 | GANGS | Every faction's pyramid, each member a card framed in their rank colour, a dossier on the member under the mouse, the latest fallen. | Working |
-| WORLD | A paged feed of everything that happened, filtered by faction, and a standings list. | Working |
+| WORLD | A paged feed of everything that happened, N54 NEWS headlines in full included, filtered by faction, and a standings list. | Working |
 | CONTACTS | Five paged boxes: crew and people V knows (left), leads (middle), deals and messages (right). | Working |
 | SETTINGS | Event density (normal / low / high), Hunt frequency (frequent / normal / infrequent), Heat speed (fast / normal / slow), Fondness, Text pop-ups, Gang vehicles, and **Respec V** (refunds every attribute point and perk; asks first). | Working |
 | Pad support | LB / RB switch screens, LT / RT factions, d-pad to move, A to act, B back. Esc returns to the hub. | Working |

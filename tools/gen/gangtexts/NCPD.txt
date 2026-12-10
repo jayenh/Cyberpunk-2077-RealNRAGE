@@ -18,10 +18,10 @@ Dispatch can catch up. I'm already doing ninety toward you.
 Just resist, V. Please resist. Inbound.
 Badge on, gloves off. Here I come.
 Code 3. Code personal. I'm coming for you.
-I'm driving with the lights on and my foot through the floor.
+I'm coming for you, V, lights on and my foot through the floor.
 Dispatch is yelling at me to wait for backup. I'm not listening. I'm coming.
 Every red light between us is getting ignored. Coming.
-I'm skipping the warrant and going straight for the door.
+I'm skipping the warrant and coming straight for your door, V.
 Gloves off, cuffs optional. Here I come.
 I've got a riot shotgun and a grudge. On my way.
 # hothead both
@@ -171,14 +171,14 @@ Detectives call your file the V wall. I built it.
 Warrant's signed. Coming.
 Traffic cams have you. So do I. Inbound.
 No hate. Just procedure. On my way.
-Suspect located. Moving to apprehend.
+Suspect V located. I'm coming to apprehend you.
 I'm coming in an unmarked car. You won't see it.
-Every camera in the district is working for me tonight.
+Every camera in the district is working for me tonight. I'm coming for you, V.
 Warrant signed. Tail assigned. Coming.
 Traffic cameras flagged you an hour ago. I'm coming.
 No anger. Just procedure. I'm coming for you.
-Unmarked car, quiet approach.
-I've built the case brick by brick. Tonight I close it.
+Unmarked car, quiet approach. I'm coming for you, V.
+I've built the case on you brick by brick, V. I'm coming tonight to close it.
 A patrol car is parked across the street from you. That's not me. I'm coming, and I'm closer.
 # cold both
 Back, and your case was ready before I could walk. Coming.
@@ -188,7 +188,7 @@ Back with a plan from the detectives. Coming for you.
 Got my badge back. Getting you next. Inbound.
 Medical leave's over. Your case resumes. I'm coming.
 My first act back on duty was signing your arrest order. Coming.
-Medical leave gave me time to plan. Executing now.
+Back. Medical leave gave me time to plan, V. I'm coming for you now.
 Returned without a word. Coming to arrest you without a sound.
 Back, methodical, closing in.
 I healed with your file on my nightstand. Now I'm coming for you.
@@ -247,7 +247,7 @@ I'm alive, V. Please leave it there. I sleep in my vest now.
 Back on duty, nowhere near you, I hope.
 # coward coming
 Captain ordered it. Coming.
-I've called every unit in the district to come with me.
+I'm coming for you, V, with every unit in the district I could call.
 Nothing personal, V. Department policy. I'm coming.
 Scared but armed. On my way.
 If I refuse, they'll take my badge. So I'm coming.

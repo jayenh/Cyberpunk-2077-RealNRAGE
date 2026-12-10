@@ -60,7 +60,7 @@ You're my ticket off wall duty. Inbound.
 Sector chiefs get the good tents and the good guns. Your corpse gets me both. I'm coming.
 One clean op and I've got my own checkpoint. I'm on my way.
 Every soldier who missed you is a rank I'm skipping. I'm coming.
-The airdrop crates go to officers. I'm becoming one tonight.
+The airdrop crates go to officers. I'm coming for you, V, and making officer tonight.
 Bring you in and I'm off wall duty for good. I'm coming for you.
 Your file closes, my command opens. Inbound.
 # climber both
@@ -101,7 +101,7 @@ Mech support, full squad, no mercy. Inbound.
 I'm coming. Dogtown will watch you fall from the stadium roof.
 Your corpse on the wall is my promotion ceremony. I'm coming.
 I'm coming to make your death a training film.
-The other sector chiefs will learn my name tonight, from your obituary.
+I'm coming for you, V. The other sector chiefs will learn my name tonight, from your obituary.
 # savage both
 Back from the rubble as a sector boss in waiting. You first. Coming.
 Returned to Dogtown hungry for command and your blood. Inbound.
@@ -113,7 +113,7 @@ Back as a sector boss in waiting, and you're the final exam. Coming.
 The infirmary sent back a warlord in the making. Coming for you.
 I knocked the sergeant out of my chair. You're the next obstacle. I'm coming.
 Back with a bigger gun than my rank allows. Not for long. I'm hunting you.
-Dogtown's going to have a new name on the wall. Yours, in red.
+Back, and coming for you, V. Dogtown's going to have a new name on the wall. Yours, in red.
 The rubble made me hungry. The platoon's following my appetite to you.
 # loyalist back
 Back inside the wall. Barghest digs out its own.
@@ -134,7 +134,7 @@ For every soldier you dropped in Dogtown. Inbound.
 Barghest protects Dogtown. Tonight that means ending you.
 I'm coming, and the squad's with me. Every rifle.
 You crossed the Colonel. Dogtown answers. On my way.
-Orders from the stadium. I'm proud to come and carry them out.
+Orders from the stadium: end V. I'm proud to come for you and carry them out.
 The Colonel's order came down. I'm carrying it out. Coming.
 I knew the names of every soldier you dropped. I'm reading them on the way.
 Barghest keeps Dogtown safe. Tonight that means you're done.
@@ -183,7 +183,7 @@ You'll be a line in tomorrow's sitrep. Moving.
 # cold both
 Back, and the op was drawn up before I could stand. Moving out.
 Patched in the stadium, rearmed at the market. Target: you. I'm coming.
-Left the stadium by the service tunnel. Nobody saw me go. Nobody will see me come.
+Back, and out of the stadium by the service tunnel. Nobody saw me go. You won't see me coming, V.
 Intelligence briefed me under the bleachers. Coming for you.
 Took my post back. Taking you next. Inbound.
 I healed with your file on my chest. Time. I'm coming.
@@ -247,7 +247,7 @@ Every time a drone flies over, I think it's you.
 Back with my platoon, at the very back of the line.
 # coward coming
 The Colonel ordered it. Nobody says no to the Colonel. Coming.
-I've got a full squad. Not going alone.
+I'm coming for you, V, with a full squad. Not going alone.
 Nothing personal, V. Dogtown rules. I'm coming.
 My helmet's on backwards. Fixing it on the way to you.
 If I refuse, they'll put me against the wall instead. So I'm coming.

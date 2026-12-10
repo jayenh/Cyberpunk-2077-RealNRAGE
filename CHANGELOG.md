@@ -7,6 +7,15 @@ How each system works is in `docs/` (PLAN, PHASE1 to PHASE5, LIVING_CITY).
 **State**: **Working**: seen working in a play test. **Needs testing**: built and checked by the compiler, not yet
 confirmed in game. **Replaced in Build N**: changed later, see that build. **Removed**: taken out.
 
+### Build 36 (2026-12-10): say it plainly
+
+| Feature | State |
+| --- | --- |
+| **Warning texts say it outright**: every "I'm coming" and "I'm back and coming" text now says plainly that the sender is coming for V (about 1,000 lines reworded across all 13 gangs), every "I'm back" text says the sender survived (136 reworded), and four contact texts that read vaguely now name the gang. Line order is unchanged, so old saves keep their texts | Needs testing (runner test 2026-12-10: right gang and personality, no repeats) |
+| **N54 NEWS headlines in the WORLD feed**: each headline is added to WORLD word for word, labelled N54 NEWS, and the pop-up is built from that same entry, so the two always match | Needs testing (runner test 2026-12-10: three headlines in WORLD word for word) |
+| **Rank 1 never holds more than 8**: every rank's count is checked on load and every tick; extra recruits wait quietly off the ladder and take the next free grey seat, keeping anyone with a history with V or a tracked lead. Empty seats above are still held 12 game hours before they refill | Needs testing (runner test 2026-12-10: a save with 17 Tyger Claws greys went to 8 on the first tick) |
+| **Notices stay up for their full time**: a new notice waits for the one on screen instead of replacing it (up to 8 queued), and they stay up longer: at least 10 s, texts up to 24 s, leads and rewards 20 to 28 s. The game's message widget no longer fades them out early; the game's own messages work as before | Needs testing (runner test 2026-12-10 measured the text fully visible for 24, 20 and 24 s) |
+
 ### Build 35 (2026-12-09): the heads come in person
 
 | Feature | State |

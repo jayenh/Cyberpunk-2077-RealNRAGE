@@ -77,6 +77,82 @@ public class RealNRAGESystem extends ScriptableSystem {
   // Messages waiting for V to leave the menus (RNNotify). Not saved.
   private let m_notices: array<String>;
   private let m_noticePending: Bool;
+  // Sim time (s) until the notice on screen has had its full time (James 2026-12-10: a new notice used to replace the
+  // one showing at once, so they never stayed up long enough). Sim time stops in menus, so the rest waits too.
+  private let m_noticeUntil: Float;
+
+  public func NoticeBusy() -> Bool {
+    return this.NoticeLeft() > 0.0;
+  }
+
+  public func NoticeLeft() -> Float {
+    return this.m_noticeUntil - EngineTime.ToFloat(GameInstance.GetSimTime(this.GetGameInstance()));
+  }
+
+  public func NoticeShown(seconds: Float, text: String) -> Void {
+    this.m_noticeUntil = EngineTime.ToFloat(GameInstance.GetSimTime(this.GetGameInstance())) + seconds;
+    this.m_noticeText = text;
+    this.m_noticeSeq += 1;
+    let cb = new RNNoticeFade();
+    cb.core = this;
+    cb.seq = this.m_noticeSeq;
+    GameInstance.GetDelaySystem(this.GetGameInstance()).DelayCallback(cb, seconds, false);
+    this.KeepNotice();
+  }
+
+  // While our notice has time left, the widget's own fade (on the title canvases, a few seconds in) is undone every
+  // RNNoticeKeep.Seconds() (Hooks/NoticeHoldHook.reds RNHold).
+  private let m_keepPending: Bool;
+
+  public func KeepNotice() -> Void {
+    if this.m_keepPending {
+      return;
+    }
+    this.m_keepPending = true;
+    let k = new RNNoticeKeep();
+    k.core = this;
+    GameInstance.GetDelaySystem(this.GetGameInstance()).DelayCallback(k, RNNoticeKeep.Seconds(), false);
+  }
+
+  public func KeepTick() -> Void {
+    this.m_keepPending = false;
+    let held = this.HeldNotice();
+    if StrLen(held) == 0 || this.NoticeLeft() < 0.4 {
+      return;
+    }
+    let c = this.m_noticeCtrl;
+    if IsDefined(c) && !RNInMenu(this.GetGameInstance()) {
+      c.RNHold(held);
+    }
+    this.KeepNotice();
+  }
+
+  // The game's own message widget fades out on its own short timer and ignores the time a message asks for (James
+  // 2026-12-10: notices still vanished quickly). Hooks/NoticeHoldHook.reds keeps ours up; this is what it holds to.
+  private let m_noticeText: String;
+  private let m_noticeSeq: Int32;
+  private let m_noticeCtrl: wref<OnscreenMessageGameController>;
+
+  public func SetNoticeController(c: ref<OnscreenMessageGameController>) -> Void {
+    this.m_noticeCtrl = c;
+  }
+
+  public func NoticeController() -> ref<OnscreenMessageGameController> {
+    return this.m_noticeCtrl;
+  }
+
+  // Our notice is on screen and still has time left: the text it shows.
+  public func HeldNotice() -> String {
+    return this.NoticeBusy() ? this.m_noticeText : "";
+  }
+
+  public func NoticeText() -> String {
+    return this.m_noticeText;
+  }
+
+  public func NoticeSeq() -> Int32 {
+    return this.m_noticeSeq;
+  }
 
   public func HasQueuedNotices() -> Bool {
     return ArraySize(this.m_notices) > 0;
@@ -107,6 +183,11 @@ public class RealNRAGESystem extends ScriptableSystem {
     }
     if RNInMenu(this.GetGameInstance()) {
       this.ScheduleNotices(RNNoticeQueue.PollSeconds());
+      return;
+    }
+    // The one on screen gets its full time first.
+    if this.NoticeBusy() {
+      this.ScheduleNotices(this.NoticeLeft() + 0.5);
       return;
     }
     let shown = RNNoticeQueue.SecondsFor(this.m_notices[0]);
@@ -623,7 +704,7 @@ public func RNNotify(game: GameInstance, msg: String) -> Void {
   if IsDefined(core) && core.PopupsOff() && RNIsText(msg) {
     return;
   }
-  if IsDefined(core) && (RNInMenu(game) || core.HasQueuedNotices()) {
+  if IsDefined(core) && (RNInMenu(game) || core.HasQueuedNotices() || core.NoticeBusy()) {
     core.QueueNotice(msg);
     return;
   }
@@ -664,6 +745,10 @@ public func RNShowNotice(game: GameInstance, msg: String) -> Void {
   m.isInstant = true;
   m.duration = RNNoticeQueue.SecondsFor(msg);
   m.message = RNWrap(msg);
+  let core = RealNRAGESystem.Get(game);
+  if IsDefined(core) {
+    core.NoticeShown(m.duration, m.message);
+  }
   // A text message from someone (James 20:20): the phone's message sound.
   if RNIsText(msg) {
     GameInstance.GetAudioSystem(game).Play(n"ui_phone_sms");
@@ -674,6 +759,48 @@ public func RNShowNotice(game: GameInstance, msg: String) -> Void {
     .SetVariant(GetAllBlackboardDefs().UI_Notifications.OnscreenMessage, ToVariant(m), true);
 }
 
+// The end of our notice's time: fade the game's message widget out (unless a newer notice took over).
+public class RNNoticeFade extends DelayCallback {
+  public let core: wref<RealNRAGESystem>;
+  public let seq: Int32;
+
+  public func Call() -> Void {
+    if !IsDefined(this.core) || this.core.NoticeSeq() != this.seq {
+      return;
+    }
+    let c = this.core.NoticeController();
+    if IsDefined(c) {
+      c.RNFadeOut(this.core.NoticeText());
+    }
+  }
+
+  public static func FadeOut(root: ref<inkWidget>) -> Void {
+    if !IsDefined(root) {
+      return;
+    }
+    root.StopAllAnimations();
+    let anim = new inkAnimDef();
+    let fade = new inkAnimTransparency();
+    fade.SetStartTransparency(root.GetOpacity());
+    fade.SetEndTransparency(0.0);
+    fade.SetDuration(0.6);
+    anim.AddInterpolator(fade);
+    root.PlayAnimation(anim);
+  }
+}
+
+public class RNNoticeKeep extends DelayCallback {
+  public let core: wref<RealNRAGESystem>;
+
+  public static func Seconds() -> Float { return 0.25; }
+
+  public func Call() -> Void {
+    if IsDefined(this.core) {
+      this.core.KeepTick();
+    }
+  }
+}
+
 // Polls until no menu is open, then shows the queued messages one after another.
 public class RNNoticeQueue extends DelayCallback {
   public let core: wref<RealNRAGESystem>;
@@ -681,16 +808,17 @@ public class RNNoticeQueue extends DelayCallback {
   // Long enough to read: 7 s for a short notice, more for a long one (text messages up to 16 s). James 20:20; two
   // more seconds for the long lead texts (James 16:54, 2026-12-06).
   public static func SecondsFor(msg: String) -> Float {
-    let s = 6.0 + Cast<Float>(StrLen(msg)) / 11.0;
+    // James 2026-12-10: still too short, about half as long again (a reading pace of ~8 characters a second).
+    let s = 8.0 + Cast<Float>(StrLen(msg)) / 8.0;
     if RNIsText(msg) {
-      s += 3.0;
+      s += 4.0;
     }
     // Lead and reward notices carry the facts V has to act on, and a fight can bury them (James 20:19): longer.
     if StrContains(msg, "holes up") || StrContains(msg, "Track them") || StrContains(msg, "lead") || StrContains(msg, "reward") {
-      s = MaxF(s, 14.0);
-      return ClampF(s, 14.0, 20.0);
+      s = MaxF(s, 20.0);
+      return ClampF(s, 20.0, 28.0);
     }
-    return ClampF(s, 7.0, 16.0);
+    return ClampF(s, 10.0, 24.0);
   }
   public static func PollSeconds() -> Float { return 0.5; }
   public static func MaxQueued() -> Int32 { return 8; }

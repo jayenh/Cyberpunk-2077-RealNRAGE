@@ -22,7 +22,7 @@ Screaming down the Northside highway toward you. Can you hear it?
 No more waiting for the boss's signal. Rolling NOW.
 My chrome's overheating. Only your blood can cool it. I'm coming.
 I just put my fist through a van door. Coming for you next.
-The voices are loud tonight and they all say go. Going.
+The voices are loud tonight and they all say go get V. Coming for you.
 Static, rage, gunfire. That's the playlist on my way to you.
 # hothead both
 Back from the scrap pile and straight onto the road for you. HERE I COME.
@@ -53,7 +53,7 @@ Surviving you was the best career move I ever made.
 # climber coming
 Your chrome on my body is my promotion. Coming to take it.
 Brain wants your head on the boss's desk. Mine on the throne after. I'm coming.
-The gang rewards a good kill. Yours is the best one going.
+The gang rewards a good kill. Yours is the best one going, V, and I'm coming for it.
 I'll wear your optics to my coronation. On my way.
 Nobody's touched you. I'm coming to. Then they'll all bow to me.
 Strip you, wear you, run Maelstrom. I'm coming to start.
@@ -184,7 +184,7 @@ Approaching silently. You won't hear me boot up.
 Rebooted with one task loaded: you. Executing now.
 Back online and already tracking you. Coming.
 Recovery complete. Seat retaken. Hunt for V initiated. Coming.
-I analysed our fight while they rebuilt me. Rematch, now.
+Back. I analysed our fight while they rebuilt me. Coming for the rematch, V.
 Back from the dark with better sensors. I see you. Coming.
 Reboot finished. Target V. Coming to engage.
 Back, and my targeting algorithm is already running. Coming.
@@ -230,7 +230,7 @@ Back, and your chrome's already sold. Coming to deliver.
 Rebooted with a business plan. You. I'm coming.
 The nest gives me guns. You give me a payday. On my way.
 Back from the dead, owed, and coming to collect.
-I'm wearing the gang's colours tonight. The bounty's all mine.
+Back in the gang's colours, and coming for you, V. The bounty's all mine.
 Back in business. Your parts are my business. I'm coming for them.
 # coward back
 Back in the nest. Just stay away from Northside, please.
@@ -256,7 +256,7 @@ The boss says go. I go. Coming.
 I'm coming with the whole gang behind me. I hope.
 I'm coming, but don't scrap me, V. It's orders.
 My optics are glitching from fear. Still coming.
-If I don't come, the boss scraps me.
+If I don't come for you, V, the boss scraps me. So I'm coming.
 I'm coming, and I'm bringing everyone. Everyone.
 # coward both
 Back an hour and the boss sent me after you. Not fair. Coming.
