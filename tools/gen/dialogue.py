@@ -1,4 +1,4 @@
-# Vendor talk lines (James, 12:35 2026-12-05). Read by gendialogue.py, which writes Core/Dialogue.reds.
+# Vendor talk lines (owner, 12:35 2026-12-05). Read by gendialogue.py, which writes Core/Dialogue.reds.
 #
 # Original writing for RealNRAGE. Placeholders, filled in at run time:
 #   {gang} faction name, {other} a second faction, {name} full name, {nick} nickname, {title} rank title,
@@ -858,7 +858,7 @@ D["MemFond"] = [
     "Stay a moment longer if you can. Then ask.",
 ]
 
-# ---- named shop owners (James 20:33: Viktor said the same stranger lines as a street vendor) ----
+# ---- named shop owners (owner 20:33: Viktor said the same stranger lines as a street vendor) ----
 # Lines for the first meeting and for a refusal, in the voice of the people V actually knows. Added at the end so the
 # generic pools are untouched. {gang} is the hottest faction around.
 
@@ -928,7 +928,7 @@ D["RefuseHeatYoko"] = [
 ]
 
 
-# ---- named shop owners: every reply, in their own voice (James 20:37) ----
+# ---- named shop owners: every reply, in their own voice (owner 20:37) ----
 # Naming: <generic category><Who>. Used ONLY when talking to that person (Talk.reds Named); gendialogue.py builds
 # RNLines.Voice(who, genericCat) from these names. Viktor: weary, warm, dry-humoured doctor who keeps the clinic neutral.
 # Claire: blunt, brisk Afterlife boss behind the bar. Misty: gentle, mystic, "honey", cards and incense.
@@ -1339,7 +1339,7 @@ D["RumourVYoko"] = [
     "Rumour logged: V hit the {gang}.",
 ]
 
-# ---- fixers (James 20:55): when V hurts a gang's enemy, the gang goes to the fixer of V's district and the fixer texts the lead ----
+# ---- fixers (owner 20:55): when V hurts a gang's enemy, the gang goes to the fixer of V's district and the fixer texts the lead ----
 # {gang} the faction that wants the job done, {other} the faction the target belongs to, {title} {nick} {name} the target,
 # {cost} the reward for taking them down. The lead itself is always in V's Leads (CONTACTS). One pool per fixer; the fixer is
 # picked from the district V is in (Core/Street.reds RNFixer): Regina Watson, Wakako Westbrook, Padre Heywood, Dino City
@@ -1425,7 +1425,7 @@ D["FixerRogue"] = [
     "A client, a target, a price: {gang}, {nick} of the {other}, {cost} eddies. Check your Leads and keep your mouth shut.",
 ]
 
-# ---- fixers on heat stages (James 23:03): when a gang's heat moves to another stage (grey, green, blue, purple, gold),
+# ---- fixers on heat stages (owner 23:03): when a gang's heat moves to another stage (grey, green, blue, purple, gold),
 # the fixer who knows that gang texts V. HeatUp<n> is the pool for rising into stage n (1 green .. 4 gold), HeatDown<n>
 # for cooling into stage n (3 purple .. 0 grey). Urgency rises with the stage. {gang} is the faction.
 # Keep the pools in this order (fixer by fixer, Up1..Up4 then Down0..Down3): gendialogue.py checks it.
@@ -1877,7 +1877,7 @@ for _who in ["Regina", "Wakako", "Padre", "Dino", "Capitan", "Hands", "Dakota", 
     for _k in ["Up1", "Up2", "Up3", "Up4", "Down0", "Down1", "Down2", "Down3"]:
         D["Heat" + _k + _who] = HEAT[_who][_k]
 
-# ---- Living City LC1a: N54 news headlines (James 22:44, 2026-12-06) ----
+# ---- Living City LC1a: N54 news headlines (owner 22:44, 2026-12-06) ----
 # Shown under an "N54 NEWS" header. {merc} is "a merc called V" or "an unidentified merc" (filled in News.reds).
 
 # A senior member died (no killer known).

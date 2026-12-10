@@ -61,7 +61,7 @@ public abstract class RNJobRules {
     return RNJobRules.Entry(fixer, slot, "reply") + "/s" + ToString(slot) + (yes ? "_yes" : "_no");
   }
 
-  // What an open job does when its person changed outside it (James 20:43: no time limit, but the target may be dealt
+  // What an open job does when its person changed outside it (owner 20:43: no time limit, but the target may be dealt
   // with by someone else). 0 keep, 1 done, 2 failed.
   //   bounty, lead, contract: still free and alive -> keep (promoted, demoted, moved hideout: the pin follows);
   //     joined V's crew, or killed by V some other way (another hunt, a street fight) -> done;
@@ -89,7 +89,7 @@ public abstract class RNJobRules {
     return "Word is someone beat you to it. Forget that one.";
   }
 
-  // Fixer offers are capped (James 20:51: a second job came from the same fixer before the first was done; the mod
+  // Fixer offers are capped (owner 20:51: a second job came from the same fixer before the first was done; the mod
   // already has plenty going on). rules.yaml Jobs.*, same defaults here. Times are game time.
   public static func MaxOpen() -> Int32 { return Max(1, RNData.Int("Jobs.MaxOpen", 1)); }
   public static func OfferExpireMinutes() -> Int32 { return Max(1, RNData.Int("Jobs.OfferExpireMinutes", 240)); }

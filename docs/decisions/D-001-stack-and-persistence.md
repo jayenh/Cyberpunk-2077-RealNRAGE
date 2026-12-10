@@ -1,6 +1,6 @@
 # D-001: stack, persistence and how we work
 
-Date: 2026-12-04. Decided by James, from the plan doc's open questions.
+Date: 2026-12-04. Decided by the owner, from the plan doc's open questions.
 
 ## Stack
 
@@ -30,7 +30,7 @@ Date: 2026-12-04. Decided by James, from the plan doc's open questions.
 
 ## How we work
 
-- Code is written and reviewed in the cloud and on GitHub, through pull requests. The game only runs on James's PC,
+- Code is written and reviewed in the cloud and on GitHub, through pull requests. The game only runs on the dev PC,
   for in-game tests (`tools/deploy.ps1`).
 - Rules (hate, fear, opinion, odds) are pure functions with no game calls, so they can be checked without the game.
 - Every feature switch is a runtime setting, never a constant.

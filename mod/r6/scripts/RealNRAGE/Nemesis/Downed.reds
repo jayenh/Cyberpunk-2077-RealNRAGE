@@ -1,7 +1,7 @@
 module RealNRAGE.Nemesis
 import RealNRAGE.Core.*
 
-// Ways to get intel out of a ganger (James, 12:23).
+// Ways to get intel out of a ganger (owner, 12:23).
 public abstract class RNIntelMode {
   // Grabbed and held a few seconds (Hooks/GrabHook.reds).
   public static func Grab() -> Int32 { return 0; }
@@ -20,7 +20,7 @@ public abstract class RNIntelMode {
     return RNRules.Clamp(25 + 5 * rank, 25, 50);
   }
 
-  // Chance a jack-in that does not burn them out still yields intel: the higher they stand, the less (James 16:41).
+  // Chance a jack-in that does not burn them out still yields intel: the higher they stand, the less (owner 16:41).
   public static func JackInIntelPercent(rank: Int32) -> Int32 {
     return RNRules.Clamp(55 - 8 * rank, 15, 55);
   }
@@ -47,9 +47,9 @@ public abstract class RNIntelMode {
 }
 
 // The prompts shown when V looks at a ganger who is down but alive: [5] Interrogate, [Hold 5] Jack in, [1] Recruit, in
-// the game's own control hints on the right (James 12:59; a first try in the choice widget on R fought the game's
+// the game's own control hints on the right (owner 12:59; a first try in the choice widget on R fought the game's
 // [R] Pick Up Body prompt and flickered). Checked four times a second; out of combat, on foot, no menu open.
-// The key is 5 (James 22:00; it was C, the crouch toggle, from 21:00): the game's Keyboard_5 action, live on foot in
+// The key is 5 (owner 22:00; it was C, the crouch toggle, from 21:00): the game's Keyboard_5 action, live on foot in
 // the Exploration context and used by nothing else there (1-4 are weapon slots, F loot, T the phone, Q melee, E
 // cyberware). It can't be rebound and has no controller button. Listened to only while these prompts are up.
 public class RNDownedPrompt extends IScriptable {
@@ -63,11 +63,11 @@ public class RNDownedPrompt extends IScriptable {
   private let m_pressId: Int32;
   private let m_held: Bool;
   private let m_running: Bool;
-  // Whether [5] Interrogate is offered: not after a refusal, when only [Hold 5] Jack in is left (James 14:36).
+  // Whether [5] Interrogate is offered: not after a refusal, when only [Hold 5] Jack in is left (owner 14:36).
   private let m_canAsk: Bool;
-  // Whether [1] Recruit is offered (James 20:19): one offer per ganger, crew not full.
+  // Whether [1] Recruit is offered (owner 20:19): one offer per ganger, crew not full.
   private let m_canRecruit: Bool;
-  // The fear panel (James 14:01, 15:43): fear of the ganger V is looking at, the word for how likely they are to talk,
+  // The fear panel (owner 14:01, 15:43): fear of the ganger V is looking at, the word for how likely they are to talk,
   // and what scares them (aiming at them, chrome out, a hit). The game's own hints are the fallback if the panel
   // can't be drawn.
   private let m_state: ref<RNFearState>;
@@ -111,7 +111,7 @@ public class RNDownedPrompt extends IScriptable {
       return;
     }
     // What V does adds a random amount, scaled by how this person takes it, until that kind of threat has done all it
-    // can to them (James 16:04). Fear otherwise cools back toward where it started.
+    // can to them (owner 16:04). Fear otherwise cools back toward where it started.
     let st = this.m_state;
     let p = this.m_info.profile;
     let f = st.fear - RNFearRules.DecayPerSecond() * dt;
@@ -129,7 +129,7 @@ public class RNDownedPrompt extends IScriptable {
         f += g;
       }
     }
-    // Hits no longer scare them (James 20:33: a downed ganger has next to no health, so a fist, a bat or one bullet
+    // Hits no longer scare them (owner 20:33: a downed ganger has next to no health, so a fist, a bat or one bullet
     // ended the talk): the count is cleared and nothing is added. Aiming and chrome do the scaring.
     this.m_director.TakeHurt(EntityID.GetHash(npc.GetEntityID()));
     st.fear = MaxF(RNFearRules.Start(this.m_info.factionFear, this.m_info.beaten), ClampF(f, 0.0, 100.0));
@@ -227,7 +227,7 @@ public class RNDownedPrompt extends IScriptable {
     this.m_canAsk = this.m_director.CanAsk(npc, this.m_state.fear);
     this.m_canRecruit = this.m_director.CanRecruit(npc);
     this.m_director.SetCaptive(EntityID.GetHash(npc.GetEntityID()));
-    // 5 asks, holding 5 jacks in (James 22:00): the fear panel says so, or the game's own hints if it can't be drawn.
+    // 5 asks, holding 5 jacks in (owner 22:00): the fear panel says so, or the game's own hints if it can't be drawn.
     this.m_showing = true;
     if !this.m_listening {
       this.m_pressed = false;

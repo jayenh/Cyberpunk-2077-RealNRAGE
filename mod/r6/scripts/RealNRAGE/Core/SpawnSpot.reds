@@ -1,6 +1,6 @@
 module RealNRAGE.Core
 
-// Where hunters, street groups and rivals may turn up (James 17:45: a hunter spawned in a building and was moved out
+// Where hunters, street groups and rivals may turn up (owner 17:45: a hunter spawned in a building and was moved out
 // into the air; things must never appear in plain sight). A spot is only used if it is on V's level, under the same
 // kind of cover as V (open sky or a roof), and V cannot see it appear: a wall or building is in the way, or it is
 // behind V, out of the camera's view; and V can be reached on foot without a long detour.
@@ -17,7 +17,7 @@ public abstract class RNSpawnSpot {
   // V is somewhere safe: in a zone the game calls safe (Lizzie's Bar, the Afterlife, clinics...: PSM zone 2), or in a
   // small area the game names as a home or a refuge. Log 23:06: V's default apartment reports zone 1 (public), so the
   // area's own name is checked too (the game's District records go down to places like LittleChina_VApartment).
-  // An indoors check was tried and dropped (James 13:15: covered walkways counted).
+  // An indoors check was tried and dropped (owner 13:15: covered walkways counted).
   public static func SafeHere(game: GameInstance, player: ref<PlayerPuppet>) -> Bool {
     let bb = GameInstance.GetBlackboardSystem(game).GetLocalInstanced(player.GetEntityID(), GetAllBlackboardDefs().PlayerStateMachine);
     if IsDefined(bb) && bb.GetInt(GetAllBlackboardDefs().PlayerStateMachine.Zones) == EnumInt(gamePSMZones.Safe) {
@@ -27,14 +27,14 @@ public abstract class RNSpawnSpot {
   }
 
   // V is inside a tower (a megablock reached by elevator, an office block): in the game's interior area AND far above
-  // the last place V stood outdoors (James 13:27: Maelstrom spawned in the Megabuilding H10 gym). Covered walkways and
+  // the last place V stood outdoors (owner 13:27: Maelstrom spawned in the Megabuilding H10 gym). Covered walkways and
   // ground-floor shops are interiors too but not high, so they do not count (the dropped indoors check did). When no
   // outdoor spot is known yet (a load inside the tower) the nearest road's height stands in for it.
   public static func TowerHeight() -> Float { return 8.0; }
-  // A vehicle the mod puts on a road appears at least this far from V, in view or not (James 13:59: a Maelstrom car
+  // A vehicle the mod puts on a road appears at least this far from V, in view or not (owner 13:59: a Maelstrom car
   // appeared close when V looked away).
   // Hunts on foot (the hunter, backup, squad mate, specialists, escort; boss hunts too) never appear closer to V than
-  // this, out of sight, the same as a lead's camp (James' standing goal 2026-12-08: hidden and at a distance, not just
+  // this, out of sight, the same as a lead's camp (owner' standing goal 2026-12-08: hidden and at a distance, not just
   // "out of sight because V's back was turned"). No spot that far: the hunt waits and tries again, never closer.
   public static func HuntMinDistance() -> Float { return MaxF(20.0, RNData.Float("Spawn.HuntMinDistance", 60.0)); }
   public static func HuntMaxDistance() -> Float { return MaxF(RNSpawnSpot.HuntMinDistance() + 15.0, RNData.Float("Spawn.HuntMaxDistance", 90.0)); }
@@ -61,7 +61,7 @@ public abstract class RNSpawnSpot {
   }
 
   // The game's own "safe interior area": the check its crowd AI uses to leave NPCs alone indoors (apartments, bars and
-  // the like). Log 17:27 (James): V's default apartment in the Megabuilding H10 reported zone 1 and the plain area
+  // the like). Log 17:27 (owner): V's default apartment in the Megabuilding H10 reported zone 1 and the plain area
   // "LittleChina", so a hunt spawned outside the door and walked in; this is the check that should catch it.
   public static func InSafeInterior(game: GameInstance, player: ref<PlayerPuppet>) -> Bool {
     return GameInstance.GetSafeAreaManager(game).IsPointInSafeArea(player.GetWorldPosition()) && IsEntityInInteriorArea(player);
@@ -86,7 +86,7 @@ public abstract class RNSpawnSpot {
       || StrContains(name, "Lizzie") || StrContains(name, "Hideout") || StrContains(name, "Motel");
   }
 
-  // Shops and the like: a named area with a counter, where a hunt must not come (James 20:33: a hunter spawned in
+  // Shops and the like: a named area with a counter, where a hunt must not come (owner 20:33: a hunter spawned in
   // Misty's shop during a tarot reading, and the crew who came to help got stuck inside). Pure, so it can be self-tested.
   public static func ShopPlace(name: String) -> Bool {
     return StrContains(name, "Shop") || StrContains(name, "Store") || StrContains(name, "Clinic") || StrContains(name, "Vendor");
@@ -109,7 +109,7 @@ public abstract class RNSpawnSpot {
     return GameInstance.GetSpatialQueriesSystem(game).SyncRaycastByCollisionGroup(from, to, n"Static", hit, true, false);
   }
 
-  // On a road (James 23:58: people were spawning on roads and just standing there): a short path through the point
+  // On a road (owner 23:58: people were spawning on roads and just standing there): a short path through the point
   // meets one of the game's traffic lanes, the same probe Director.RoadNear uses to find lanes. Unverified in game:
   // spawn and arrival logs say how many spots were turned down.
   public static func OnRoad(game: GameInstance, p: Vector4) -> Bool {
@@ -199,7 +199,7 @@ public abstract class RNSpawnSpot {
     return RNSpawnSpot.Behind(player, p) ? "behind V" : "IN VIEW";
   }
 
-  // A walkable way from the spot to V that is not much longer than the straight line (James 17:47: a hunter ended up
+  // A walkable way from the spot to V that is not much longer than the straight line (owner 17:47: a hunter ended up
   // on a container in a yard of containers, facing a wall, with no way to V).
   public static func Reachable(game: GameInstance, player: ref<PlayerPuppet>, p: Vector4) -> Bool {
     let v = player.GetWorldPosition();

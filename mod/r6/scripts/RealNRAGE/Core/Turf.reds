@@ -3,7 +3,7 @@ module RealNRAGE.Core
 // Phase 3 groundwork: where the factions are (hideouts) and how they stand with each other (relations, wars).
 //
 // Hideouts are learned, not hand-placed: wherever the game itself puts a faction's gangers (their turf), the spot is
-// remembered as one of that faction's hideouts. Tracked leads hole up at a hideout and wait there (James, 00:16: a
+// remembered as one of that faction's hideouts. Tracked leads hole up at a hideout and wait there (owner, 00:16: a
 // location like the RDR2 camps, not a spawn on V); rivals at war raid each other's hideouts and they change hands;
 // V can clear one by beating the member who holds it.
 

@@ -1261,7 +1261,7 @@ public class RNLivingCity extends ScriptableSystem {
     }
   }
 
-  // Q9 (James 10:10): no hostile spawns, hunts or mod events while V is actually on a main-story or side-quest
+  // Q9 (owner 10:10): no hostile spawns, hunts or mod events while V is actually on a main-story or side-quest
   // objective (gigs, street stories and NCPD jobs are fine). A quest that is only tracked as "go here to start the next
   // mission" does not count: the tracked objective's nearest marker is far away (RNStoryGate.StartFarMetres), or the
   // quest is not active yet. Spike S8: the tracked quest's type can be read. Unverified in game.
@@ -1502,7 +1502,7 @@ public class RNLivingCity extends ScriptableSystem {
     if idx < 0 {
       return;
     }
-    // The headline goes into the WORLD feed in full (James 2026-12-10), and the pop-up is built from that same entry,
+    // The headline goes into the WORLD feed in full (owner 2026-12-10), and the pop-up is built from that same entry,
     // so the two always read the same.
     core.AddEvent(RNEventKind.Headline(), h.gang, h.other, h.who, street.FactionStage(h.gang) >= 3 ? 1 : 0, h.rank,
       h.cat * 1000 + idx);
@@ -1792,7 +1792,7 @@ public abstract class RNNews {
       case 2: return rank >= RNLCRules.NewsMinRank() ? RNLines.HeadFeudKill() : 0;
       case 7: return rank >= RNLCRules.NewsMinRank() ? RNLines.HeadDied() : 0;
       case 43: return rank >= RNLCRules.NewsMinRank() ? RNLines.HeadBuried() : 0;
-      // Step-ups (a new lieutenant, a new head) are not news (James 09:37): the WORLD feed tells them, the news does not.
+      // Step-ups (a new lieutenant, a new head) are not news (owner 09:37): the WORLD feed tells them, the news does not.
       case 23: return RNLines.HeadWar();
       case 24: return RNLines.HeadPeace();
       case 25: return RNLines.HeadHideout();

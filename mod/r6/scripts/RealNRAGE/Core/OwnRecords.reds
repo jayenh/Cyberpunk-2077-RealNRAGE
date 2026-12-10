@@ -10,7 +10,7 @@ module RealNRAGE.Core
 //   Weighed against script: handing an NPC a weapon at run time was unreliable (spike S7), and records are what the
 //   engine uses to equip NPCs anyway. Stat changes (armour, aim, resistances) stay in script: they are per person,
 //   combine freely and never show.
-// - Bosses (Build 35, James 2026-12-08: no recycled game bosses). Each faction's own boss for both sexes,
+// - Bosses (Build 35, the owner 2026-12-08: no recycled game bosses). Each faction's own boss for both sexes,
 //   RealNRAGE.Boss.<Gang>.M0 / .F0, built from the gang's own fighter for the boss identity (Core/Bosses.reds).
 //
 // Clones are not hostile on their own: the spawn code sets attitude exactly as it does for the game's records.

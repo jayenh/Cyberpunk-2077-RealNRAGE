@@ -190,7 +190,7 @@ game folder. The previous install is in `_RealNRAGE_old\`.
    - **In the log:** `job watch: bounty job on NAME failed (killed in a feud)` or `... done (...)`.
 5. Notification key: Settings > Controls shows Open notification = T and Pocket radio = Z. Accept a fixer's job:
    T on the new-mission pop-up tracks it and Z no longer clashes.
-6. Questioning on 5 (James 22:00): look at a downed ganger. The panel at the bottom left says
+6. Questioning on 5 (owner 22:00): look at a downed ganger. The panel at the bottom left says
    `[5] Interrogate     [Hold 5] Jack in` (no more "Ask"), and the hints on the right show 5. Tap 5: V asks. Hold 5
    (under half a second): V jacks in. C only crouches again. After a refusal the second line says "scare them more to interrogate again". The game's loot
    prompt shows at once next to it: F loots, 5 still interrogates (`Talk.HoldLoot: 0`; no `loot: withheld` in the log).
@@ -205,10 +205,10 @@ game folder. The previous install is in `_RealNRAGE_old\`.
    hostile`). Gang traffic now comes about every 1.5 to 2 minutes when it rolls (60% every 90 s) and may start 40 m away.
    Ramming: in your car, bump a gang car once (log `V's vehicle bumped the ... (1)`): nothing; bump it again within 15 s
    (`(2)`): its riders turn on V. Start-up log: `gang traffic self-test passed`.
-9. Enemy cooling (James 22:09): with a gang at some heat (say Maelstrom), kill several of its enemies (Tyger Claws) inside
+9. Enemy cooling (owner 22:09): with a gang at some heat (say Maelstrom), kill several of its enemies (Tyger Claws) inside
    a minute. Maelstrom drops 1% for a named member or 0.5% for an ordinary one at Normal, and no more than 1% in that
    minute; the rest logs `heat: Maelstrom enemy cooling capped this minute (...)`.
-10. Civilian bikes (James 22:09): drive or walk around a city district for a few minutes. Start-up log: `civilian bikes
+10. Civilian bikes (owner 22:09): drive or walk around a city district for a few minutes. Start-up log: `civilian bikes
    self-test passed`; first roll: `civilian bikes: N civilian driver records, ...`. About every two minutes
    `civilian bikes: spawned at N m`, then `vehicle: driver is in after N s, joining traffic`: a plain bike with a civilian
    rider rides with the other traffic (lanes, lights, no shortcuts), never in gang colours. Shoot near it: the rider
@@ -217,7 +217,7 @@ game folder. The previous install is in `_RealNRAGE_old\`.
    Paco and Babs tomorrow evening). Log: `story gate: tracked <quest>, marker 2200 m` (or `unknown`) `... nothing held
    back`, and hunts, camps and civilian bikes carry on. Walk within 300 m of an active objective's marker: `V is on it`,
    and they wait. Start-up log: `story gate self-test passed` and `civilian bikes self-test passed` (no SELFTEST FAIL).
-12. Fixer heat texts (James 23:03): start-up log `heat texts self-test passed`. Push a gang's heat over a stage line
+12. Fixer heat texts (owner 23:03): start-up log `heat texts self-test passed`. Push a gang's heat over a stage line
    (kill a few of its gangers, or `rn_dev_standing`). About 3 game minutes later the fixer who knows that gang texts:
    log `heat text: Wakako Okada on the Tyger Claws, stage 2 -> 3, line N`, and a `Text from Wakako Okada` pop-up that
    names the gang. The wording gets more urgent at purple and gold. Let it cool a stage (lay low): a calmer text. A
@@ -225,14 +225,14 @@ game folder. The previous install is in `_RealNRAGE_old\`.
    key `rn_dev_heat_text` (unbound; bind it in the CET overlay) sends one now for the angriest faction.
    Regina stands in for any fixer not yet in V's phone: the log says `(standing in for Padre)` and some of her
    lines say so ("not my usual crowd"). Several stand-in texts in a row never repeat one of her last 3 lines.
-13. Laying low (James 23:14): leave a gang with some heat alone for 12 game hours, then sleep or skip 12 hours more.
+13. Laying low (owner 23:14): leave a gang with some heat alone for 12 game hours, then sleep or skip 12 hours more.
    Log: `heat: <gang> X% -> Y% (laying low)` lines only at stage changes, so check GANGS: at Normal it drops 1% every
    6 game hours on their turf and 2% elsewhere. Start-up log `Normal 500: ... 10% to 0 laying low in 30 game hours`.
-14. Quiet gangs stop hunting (James 23:16): with a nemesis waiting in some gang, leave that gang alone for 12 game hours
+14. Quiet gangs stop hunting (owner 23:16): with a nemesis waiting in some gang, leave that gang alone for 12 game hours
    (sleep). Log: `hunts: the <gang> have gone quiet ...`; no hunt from them after that (if nobody else is due, the
    `hunt: skipped because` line counts them as `in gangs V has left alone`). Hurt one of theirs (a street ganger is
    enough, if seen): `hunts: V hurt the <gang> again`, and their hunts can come again.
-15. Hunt fights keep the timer (James 23:24): when a hunter and backup come for V, kill or down them. Log: their
+15. Hunt fights keep the timer (owner 23:24): when a hunter and backup come for V, kill or down them. Log: their
    `heat:` lines end `(hunt fight, timer kept)`, and 12 game hours after V's last own fight that gang still goes
    quiet. Fight a street group or go to a tracked camp instead: no `timer kept`, and the 12 hours start again.
 

@@ -20,9 +20,9 @@ public class RealNRAGESystem extends ScriptableSystem {
   private persistent let m_lastLossRoll: Float;
   // Settings (Phase 4b, CONTACTS page): density 0 normal, 1 low, 2 high; popups off hides text popups (texts stay in CONTACTS).
   private persistent let m_density: Int32;
-  // Hunt frequency (James 17:09, 2026-12-06): 0 normal (10 min), 1 frequent (5), 2 infrequent (20).
+  // Hunt frequency (owner 17:09, 2026-12-06): 0 normal (10 min), 1 frequent (5), 2 infrequent (20).
   private persistent let m_huntFreq: Int32;
-  // Heat speed (James 20:52): 0 normal (bar of 500 points), 1 fast (100), 2 slow (1000).
+  // Heat speed (owner 20:52): 0 normal (bar of 500 points), 1 fast (100), 2 slow (1000).
   private persistent let m_heatPace: Int32;
   private persistent let m_popupsOff: Bool;
   private persistent let m_romanceOff: Bool;
@@ -77,7 +77,7 @@ public class RealNRAGESystem extends ScriptableSystem {
   // Messages waiting for V to leave the menus (RNNotify). Not saved.
   private let m_notices: array<String>;
   private let m_noticePending: Bool;
-  // Sim time (s) until the notice on screen has had its full time (James 2026-12-10: a new notice used to replace the
+  // Sim time (s) until the notice on screen has had its full time (owner 2026-12-10: a new notice used to replace the
   // one showing at once, so they never stayed up long enough). Sim time stops in menus, so the rest waits too.
   private let m_noticeUntil: Float;
 
@@ -127,7 +127,7 @@ public class RealNRAGESystem extends ScriptableSystem {
     this.KeepNotice();
   }
 
-  // The game's own message widget fades out on its own short timer and ignores the time a message asks for (James
+  // The game's own message widget fades out on its own short timer and ignores the time a message asks for (owner
   // 2026-12-10: notices still vanished quickly). Hooks/NoticeHoldHook.reds keeps ours up; this is what it holds to.
   private let m_noticeText: String;
   private let m_noticeSeq: Int32;
@@ -693,7 +693,7 @@ public func RNIsText(msg: String) -> Bool {
   return StrBeginsWith(msg, "Text from ") || StrContains(msg, ":\nText from ") || StrContains(msg, ":\nText: ");
 }
 
-// A notice that starts with the gang it is about as a header line (James 13:58): "Tyger Claws:" then the news.
+// A notice that starts with the gang it is about as a header line (owner 13:58): "Tyger Claws:" then the news.
 public func RNNotifyGang(game: GameInstance, gang: CName, msg: String) -> Void {
   RNNotify(game, RNRules.FactionName(gang) + ":\n" + msg);
 }
@@ -717,7 +717,7 @@ public func RNInMenu(game: GameInstance) -> Bool {
 }
 
 // Breaks a long notice into lines of about 52 characters (at spaces), so it stays a narrow block and never spreads across
-// the screen (James 20:24). Existing line breaks are kept.
+// the screen (owner 20:24). Existing line breaks are kept.
 public func RNWrap(msg: String) -> String {
   let out = "";
   let rest = msg;
@@ -749,7 +749,7 @@ public func RNShowNotice(game: GameInstance, msg: String) -> Void {
   if IsDefined(core) {
     core.NoticeShown(m.duration, m.message);
   }
-  // A text message from someone (James 20:20): the phone's message sound.
+  // A text message from someone (owner 20:20): the phone's message sound.
   if RNIsText(msg) {
     GameInstance.GetAudioSystem(game).Play(n"ui_phone_sms");
   }
@@ -805,15 +805,15 @@ public class RNNoticeKeep extends DelayCallback {
 public class RNNoticeQueue extends DelayCallback {
   public let core: wref<RealNRAGESystem>;
 
-  // Long enough to read: 7 s for a short notice, more for a long one (text messages up to 16 s). James 20:20; two
-  // more seconds for the long lead texts (James 16:54, 2026-12-06).
+  // Long enough to read: 7 s for a short notice, more for a long one (text messages up to 16 s). The owner 20:20; two
+  // more seconds for the long lead texts (owner 16:54, 2026-12-06).
   public static func SecondsFor(msg: String) -> Float {
-    // James 2026-12-10: still too short, about half as long again (a reading pace of ~8 characters a second).
+    // The owner 2026-12-10: still too short, about half as long again (a reading pace of ~8 characters a second).
     let s = 8.0 + Cast<Float>(StrLen(msg)) / 8.0;
     if RNIsText(msg) {
       s += 4.0;
     }
-    // Lead and reward notices carry the facts V has to act on, and a fight can bury them (James 20:19): longer.
+    // Lead and reward notices carry the facts V has to act on, and a fight can bury them (owner 20:19): longer.
     if StrContains(msg, "holes up") || StrContains(msg, "Track them") || StrContains(msg, "lead") || StrContains(msg, "reward") {
       s = MaxF(s, 20.0);
       return ClampF(s, 20.0, 28.0);

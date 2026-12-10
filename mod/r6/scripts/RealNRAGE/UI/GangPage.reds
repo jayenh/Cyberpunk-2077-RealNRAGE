@@ -4,7 +4,7 @@ import RealNRAGE.Nemesis.*
 
 // GANGS page: the selected faction's pyramid (head at the top, a card per member framed in his rank colour, the
 // same colours as the nameplates) in the left panel, and a dossier on the right for the card under the mouse
-// (the faction's summary when no card is). The layout is fixed, the same on every tab (James, 2026-12-04: scaling
+// (the faction's summary when no card is). The layout is fixed, the same on every tab (owner, 2026-12-04: scaling
 // must never change between tabs): every card is the same size, rows wrap at PerRow(), the bottom rank shows at most
 // MaxRecruitRows() rows and the fallen one row, so the worst case still fits the panel at full size.
 public class RNGangPage extends IScriptable {
@@ -102,7 +102,7 @@ public class RNGangPage extends IScriptable {
       let seats = RNRules.Seats(rank);
       let count = ArraySize(members);
       living += count;
-      // Seats kept empty for a while after a death or a presumed death (James, 05:39): shown as VACANT.
+      // Seats kept empty for a while after a death or a presumed death (owner, 05:39): shown as VACANT.
       let vacant = rank > 1 ? Max(0, core.CountAt(gang, rank) - count) : 0;
       let label = StrUpper(RNRules.Title(gang, rank));
       if rank > 1 {
@@ -466,7 +466,7 @@ public class RNGangPage extends IScriptable {
         this.Line("HEIR TO " + StrUpper(dead.Name()), 26, n"Medium", RNUi.Rgb(255, 160, 70));
       }
     }
-    // Their story with V (James, 05:01): how and where, newest first. A hidden survival only shows once they're back.
+    // Their story with V (owner, 05:01): how and where, newest first. A hidden survival only shows once they're back.
     let history = RNStoryText.Newest(core, r, RNGangPage.MaxHistory());
     if ArraySize(history) > 0 {
       this.Line("HISTORY WITH V", 26, n"Medium", RNUi.Red());

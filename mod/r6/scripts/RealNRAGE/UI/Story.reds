@@ -1,7 +1,7 @@
 module RealNRAGE.UI
 import RealNRAGE.Core.*
 
-// Story lines for the GANGS dossier (HISTORY) and the WORLD page's FALLEN list (James, 05:01: the player can follow
+// Story lines for the GANGS dossier (HISTORY) and the WORLD page's FALLEN list (owner, 05:01: the player can follow
 // each character's history with V). Only revealed entries are shown: a survival stays hidden until he turns up.
 public abstract class RNStoryText {
   public static func Where(s: ref<RNStory>) -> String {

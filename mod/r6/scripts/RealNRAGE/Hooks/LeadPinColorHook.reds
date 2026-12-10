@@ -2,7 +2,7 @@ import RealNRAGE.Core.*
 import RealNRAGE.Nemesis.*
 
 // The tracked lead's pin is the game's yellow gig circle with the exclamation mark, drawn cyan so it stands out from
-// the game's own gigs and matches the lead's colour on CONTACTS (James, 13:25). The icon's colour comes from a style
+// the game's own gigs and matches the lead's colour on CONTACTS (owner, 13:25). The icon's colour comes from a style
 // binding; ours drops that binding and sets cyan. World map, minimap and the in-world marker each have their own
 // controller. One file: delete it alone if a signature is wrong (the pin then stays yellow).
 @addMethod(BaseMappinBaseController)

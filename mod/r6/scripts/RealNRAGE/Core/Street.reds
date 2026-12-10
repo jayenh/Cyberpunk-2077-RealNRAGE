@@ -165,16 +165,16 @@ public abstract class RNTextKind {
   // Light romance: a fond person's warm text, and one when V has stayed away for days.
   public static func Fond() -> Int32 { return 21; }
   public static func Miss() -> Int32 { return 22; }
-  // A district fixer passes on a gang's job: the gang wants a rival of theirs gone (James 20:55). The variant holds
+  // A district fixer passes on a gang's job: the gang wants a rival of theirs gone (owner 20:55). The variant holds
   // the fixer (1000s) and the wording (below 1000); see RNFixer.
   public static func FixerJob() -> Int32 { return 23; }
-  // The fixer who knows a gang tells V its heat moved to another stage (James 23:03). The variant holds the fixer,
+  // The fixer who knows a gang tells V its heat moved to another stage (owner 23:03). The variant holds the fixer,
   // the stages and the wording (RNHeatTextRules.Encode).
   public static func FixerHeat() -> Int32 { return 24; }
-  // A rank 3+ hunter's fair warning before the squad comes (James 2026-12-08). The variant is the line in the gang's
+  // A rank 3+ hunter's fair warning before the squad comes (owner 2026-12-08). The variant is the line in the gang's
   // pool (Core/HuntTexts.reds). Fair warnings sent by older builds were Taunt texts and stay so.
   public static func FairWarning() -> Int32 { return 25; }
-  // Personal texts (James 2026-12-09), in the sender's own voice by gang and personality (Core/HuntTexts.reds,
+  // Personal texts (owner 2026-12-09), in the sender's own voice by gang and personality (Core/HuntTexts.reds,
   // Core/GangTexts.reds); variant = persona * 100 + line. ImBack: a survivor took their seat back and isn't hunting
   // (replaces the old "X is alive, and back" notice). ImComing: the fair warning before a hunt (replaces
   // FairWarning for new texts). ImBackComing: back and hunting at once, sent instead of both.
@@ -193,7 +193,7 @@ public abstract class RNTextKind {
   }
 }
 
-// The fixers who pass on a gang's lead (James 20:55). One per district, as in the game's own gig lists: Regina Jones
+// The fixers who pass on a gang's lead (owner 20:55). One per district, as in the game's own gig lists: Regina Jones
 // Watson, Wakako Okada Westbrook, Padre Heywood, Dino Dinovic City Center, El Capitan Santo Domingo, Mr. Hands
 // Pacifica and Dogtown, Dakota Smith the Badlands; Rogue anywhere else (and in the Afterlife).
 public abstract class RNFixer {
@@ -248,7 +248,7 @@ public abstract class RNFixer {
   }
 }
 
-// Fixer texts when a gang's heat changes stage (James 23:03). A change waits a few game minutes so a run of kills
+// Fixer texts when a gang's heat changes stage (owner 23:03). A change waits a few game minutes so a run of kills
 // sends one text for where it ended, and a gang gets at most one such text per game hour; a change that ends back
 // where it started sends nothing. Stages are 1 grey .. 5 gold (RNStreetRules.Stage).
 public abstract class RNHeatTextRules {
@@ -379,7 +379,7 @@ public abstract class RNStreetRules {
 
   public static func MaxCrew() -> Int32 { return 4; }
 
-  // Chance (percent) a downed ganger agrees to ride with V when asked (James 20:19). Fear-based and very low even at
+  // Chance (percent) a downed ganger agrees to ride with V when asked (owner 20:19). Fear-based and very low even at
   // full fear, so it cannot be spammed to get exactly who V wants: at most 6, less for higher ranks, none for
   // faction heads or when hate outweighs fear.
   public static func RecruitPercent(rank: Int32, hate: Int32, fear: Int32) -> Int32 {
@@ -389,7 +389,7 @@ public abstract class RNStreetRules {
     return RNRules.Clamp((fear - hate) / 15 - rank, 0, 6);
   }
 
-  // Faction heads (James, 22:40): never join V's crew; never come out into the world (hunting V or as a tracked
+  // Faction heads (owner, 22:40): never join V's crew; never come out into the world (hunting V or as a tracked
   // lead) until V has a lead on them AND the faction takes V seriously city-wide (feared or an enemy at this level).
   // Only their rank-4 lieutenants know where they are, and even those very rarely give them up.
   public static func HeadRevealPercent() -> Int32 { return 4; }
@@ -399,11 +399,11 @@ public abstract class RNStreetRules {
     return Max(cityFear, -cityRespect);
   }
 
-  // The heat meter (James, 22:42 and 22:44): a faction's notoriety for V climbs through five stages. Each stage
+  // The heat meter (owner, 22:42 and 22:44): a faction's notoriety for V climbs through five stages. Each stage
   // puts a higher rank of its hierarchy out in the world (sightings, tracked leads) and makes its ordinary gangers
   // tougher. It never stops a member with a grudge from hunting V (except the head, who also needs a lead).
   //   stage 1 from 0: recruits; 2 from 10: rank 2; 3 from 25: rank 3; 4 from 45: rank 4; 5 from 70: the head.
-  // City-wide heat is stored on a fixed bar of 1000 units, whatever the Heat speed setting (James 21:04; see Heat.reds).
+  // City-wide heat is stored on a fixed bar of 1000 units, whatever the Heat speed setting (owner 21:04; see Heat.reds).
   // Stages sit at 10, 25, 45 and 70 percent of it (district standing stays 0 to 100).
   public static func HeatMax() -> Int32 { return 1000; }
 
@@ -452,7 +452,7 @@ public abstract class RNStreetRules {
     return 1.0 + 0.1 * Cast<Float>(RNRules.Clamp(stage, 1, 5) - 1);
   }
 
-  // ---- Who is about, and who can be revealed (James, 13:59) ----
+  // ---- Who is about, and who can be revealed (owner, 13:59) ----
   // The heat stage is a colour, the same as the rank frames: grey 1, green 2, blue 3, purple 4, gold 5.
 
   // Questioning someone of rank questioned (a plain ganger counts as 1) can only give up the next rank up if the
@@ -472,7 +472,7 @@ public abstract class RNStreetRules {
   public static func StreetGroupChance() -> Int32 { return 2200; }
   // Game hours before the next group after one is gone.
   public static func StreetGroupCooldownHours() -> Float { return 0.25; }
-  // A street group sometimes has rivals nearby, who start a fight with them (James 17:08): percent, how far off.
+  // A street group sometimes has rivals nearby, who start a fight with them (owner 17:08): percent, how far off.
   public static func ClashPercent() -> Int32 { return RNData.Int("Street.ClashPercent", 30); }
   public static func WarClashPercent() -> Int32 { return RNData.Int("Street.WarClashPercent", 65); }
   public static func WarBandPercent() -> Int32 { return RNData.Int("Street.WarBandPercent", 70); }
@@ -717,7 +717,7 @@ public class RNStreetSystem extends ScriptableSystem {
   private persistent let m_nextPersonId: Int32;
   // Saves from before Phase 2 get a starting standing from their history, once.
   private persistent let m_seeded: Bool;
-  // 1 once the city-wide heat is on the fixed bar of 1000 units (James 21:04); saves from before it hold 0 to 100.
+  // 1 once the city-wide heat is on the fixed bar of 1000 units (owner 21:04); saves from before it hold 0 to 100.
   private persistent let m_heatUnits: Int32;
   // Heat stage changes waiting for their fixer text (not saved: a change lost to a reload is only a text).
   private let m_hsGang: array<CName>;
@@ -844,7 +844,7 @@ public class RNStreetSystem extends ScriptableSystem {
 
   // Changes standing with a faction in the district V is in now, and city-wide (the faction's overall view of V).
   // gangStarted: the harm was done fighting off something the gang sent (a hunt, an on-sight attack): the heat counts,
-  // but the lay-low wait is not restarted (James 23:24).
+  // but the lay-low wait is not restarted (owner 23:24).
   public func Shift(gang: CName, dFear: Int32, dRespect: Int32, opt gangStarted: Bool) -> Void {
     if !RNRules.IsNemesisFaction(gang) {
       return;
@@ -858,7 +858,7 @@ public class RNStreetSystem extends ScriptableSystem {
       fearIn = harm.fear;
       respIn = harm.respect;
     }
-    // Heat builds at half speed (James 16:26): fear gained and respect lost are halved (rounded up, never to zero).
+    // Heat builds at half speed (owner 16:26): fear gained and respect lost are halved (rounded up, never to zero).
     let df = RNHeatRules.Slow(fearIn);
     let dr = respIn < 0 ? -RNHeatRules.Slow(-respIn) : respIn;
     let here = this.StandingAt(gang, this.CurrentDistrict());
@@ -1319,7 +1319,7 @@ public class RNStreetSystem extends ScriptableSystem {
     }
   }
 
-  // ---- fixer texts on heat stages (James 23:03) ----
+  // ---- fixer texts on heat stages (owner 23:03) ----
 
   private func NoteStage(gang: CName, from: Int32, to: Int32) -> Void {
     let i = ArrayFindFirst(this.m_hsGang, gang);

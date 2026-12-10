@@ -85,7 +85,7 @@ public class RNWorldPage extends IScriptable {
     this.FillStandings();
   }
 
-  // The FALLEN tab (James, 05:01): everyone V has put down for good, or thinks so, with how it went.
+  // The FALLEN tab (owner, 05:01): everyone V has put down for good, or thinks so, with how it went.
   public func FillFallen() -> Void {
     if !this.m_fallen {
       this.m_pageIndex = 0;

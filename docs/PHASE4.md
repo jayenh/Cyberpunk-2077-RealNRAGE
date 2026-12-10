@@ -1,6 +1,6 @@
 # Phase 4: NPC consistency
 
-Plan: https://claude.ai/artifact/2Ed8aC8aWf9kDAPcppMiuD. Decisions (James 19:59): follow the plan's recommendations; named
+Plan: https://claude.ai/artifact/2Ed8aC8aWf9kDAPcppMiuD. Decisions (owner 19:59): follow the plan's recommendations; named
 characters (Claire at the Afterlife...) are never renamed by the mod.
 
 ## Step 1: people registry
@@ -27,20 +27,20 @@ characters (Claire at the Afterlife...) are never renamed by the mod.
 - Named characters are never renamed (step 1).
 - Not done: romance (last, optional), settings screen, release polish.
 
-## Safe areas (James 20:11)
+## Safe areas (owner 20:11)
 
 Nothing spawns while V is in a zone the game marks safe (PSM zone Safe: apartments, Lizzie's Bar, the Afterlife and similar):
 `RNSpawnSpot.SafeHere`. `Director.TickHunt` returns early (no hunts, camps, rescues, street groups) and `RNSpawnSpot.Find` refuses.
 Before this there was no such check. Unverified in game: the log does not say when it skips; a place the game does not
 flag as safe will still spawn people.
 
-## Controlled events after a safe place (James 20:15)
+## Controlled events after a safe place (owner 20:15)
 
 Leaving a safe zone starts a random 15-75 s calm. Any hunt, camp, rescue or street group that starts holds every other new
 event for 180 s (`m_nextEventAt`), so a long stay in an apartment never ends in several events at once. One ambush on leaving is
 still possible once the calm is over. Active hunts are not affected.
 
-## Hourly world, same average (James 20:40)
+## Hourly world, same average (owner 20:40)
 
 The off-screen world now ticks every game hour (`RNRules.WorldTickHours` 1.0) instead of every 6. Every chance of something happening
 (feuds, arrests, deaths, raids, betrayal, infighting, defection) is rolled out of 100 x 6 (`EventSlices`), so over six hours
@@ -59,20 +59,20 @@ in an hour can still happen.
   shopkeeper, ripperdoc) never count as names.
 - A calm street group leaves after 8 minutes (log: one stayed 17 minutes and held every hunt back).
 
-## One hunt per 5 minutes (James 20:54)
+## One hunt per 5 minutes (owner 20:54)
 
 A hunt that starts holds the next hunt back for 5 minutes (`m_nextHuntAt`), however many are waiting; camps and rescues are
 location-based and are not held by it. The dev key `]` clears the wait. The earlier 3-minute event gap was only set by street
 groups (the line that should have covered hunts sat in the wrong function): fixed, hunts set it too.
 
-## Load wait, and real-time gaps (James 20:56)
+## Load wait, and real-time gaps (owner 20:56)
 
 After a load the director waits (its first tick, plus a 2 s calm) before it may spawn anything; the safe-zone check comes first after that.
 All the pacing gaps added today (15-75 s calm, 180 s event gap, 300 s hunt gap, 8 min street group life) now use the engine's real clock
 (`RealNow`), not `core.Now()`: game time runs about 2.7x faster than real time (log: 80 game seconds between hunts 30 s apart), so those gaps were
 much shorter than meant.
 
-## Floating spawns, second cause (James 20:57)
+## Floating spawns, second cause (owner 20:57)
 
 Backup, contract squad, specialists, rescue captives and the extra street-group places were put 1-10 m off a spawn point
 without checking the navmesh, so some hung in the air. `NemesisDirector.Snap` now moves each onto the walkable mesh (within 6 m and 3 m of the
@@ -95,6 +95,6 @@ A SETTINGS hub button (below the GANGS / WORLD / CONTACTS row, same size, centre
 
 A vendor V gets close to (like 70+, 6+ visits) becomes **fond** (`RNPerson.fond`). Fond people: send a warm text about every 2 days at most (25% each 6-hour turn), send a "miss you" text after 5 days without a visit, and greet V warmly at the counter (22 lines). It is only texts and greetings, never forced, and it fades if like drops under 30. Settings > Fondness ON/OFF (default ON) switches it off and drops existing fondness. 60 new lines (TextFond 22, TextMiss 16, MemFond 22). Decision: no scenes, no quests; the plan's fuller romance can be built on `fond` later.
 
-## Homes and refuges count as safe (log 23:06, James 13:15)
+## Homes and refuges count as safe (log 23:06, the owner 13:15)
 
 The default apartment (Megabuilding H10) reports PSM zone 1 (public), so a hunt started there. An indoors (ceiling) check was tried and dropped: covered walkways counted as safe. Now `RNSpawnSpot.SafeHere` is zone 2 **or** the game's own smallest area name for V (District record `EnumName`, e.g. `LittleChina_VApartment`) contains Apartment, Afterlife, Clinic, Lizzie, Hideout or Motel. The log writes `area: <name>` whenever it changes and `safe place: spawns held (zone, area)` while held, so any home the game names differently shows up there and the list can be extended.

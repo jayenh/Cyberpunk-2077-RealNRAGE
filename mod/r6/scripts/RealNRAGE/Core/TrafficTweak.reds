@@ -1,6 +1,6 @@
 module RealNRAGE.Core
 
-// Civilians never drive gang-liveried vehicles (James 14:46, 2026-12-06). The game's civilian traffic mix lives in world
+// Civilians never drive gang-liveried vehicles (owner 14:46, 2026-12-06). The game's civilian traffic mix lives in world
 // data the mod cannot edit, and its vehicle records are shared with gang NPCs, so the livery itself is changed: at
 // start-up (TweakXL runs this when it applies its tweaks) every vehicle record named like a gang livery of a plain one
 // ("Vehicle.v_standard2_archer_quartz_tyger" next to "Vehicle.v_standard2_archer_quartz") takes the plain record's
@@ -44,7 +44,7 @@ public abstract class RNTrafficRules {
   // The plain record a liveried one is a copy of ("Vehicle.v_sportbike2_arch_tyger" -> "Vehicle.v_sportbike2_arch"), or ""
   // if the name is not a livery. The gang word may be followed by a variant tail, which goes too
   // ("..._shion_tyger_courier" -> "..._shion"); the standard "v_", the "hackable_" and the "cs_savable_" records
-  // count (James 13:17, 2026-12-08: courier cars and bikes slipped through). Quest ("q...") and named vans have no
+  // count (owner 13:17, 2026-12-08: courier cars and bikes slipped through). Quest ("q...") and named vans have no
   // plain twin and are left alone; the caller checks the plain record exists. Pure, so it can be self-tested.
   public static func PlainName(name: String) -> String {
     let prefixes = [ "Vehicle.v_", "Vehicle.hackable_", "Vehicle.cs_savable_" ];

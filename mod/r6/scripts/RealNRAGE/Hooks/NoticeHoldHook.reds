@@ -1,6 +1,6 @@
 import RealNRAGE.Core.*
 
-// Our notices stay on screen for their full time (James 2026-12-10). The game's message widget fades its title
+// Our notices stay on screen for their full time (owner 2026-12-10). The game's message widget fades its title
 // canvases out on its own timer a few seconds in and ignores SimpleScreenMessage.duration. While one of our notices
 // has time left, RealNRAGESystem.KeepTick calls RNHold every 0.25 s to keep the text and every widget above it fully
 // shown; RNNoticeFade fades it out when the time is up. Messages that are not ours run exactly as before. If this

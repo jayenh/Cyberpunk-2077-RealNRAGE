@@ -41,11 +41,11 @@ public class NemesisRecord {
   // Game time (seconds) when he may come after V again.
   public persistent let returnAt: Float;
   // Game time this one became due to hunt V and joined its gang's queue (0 = not queued). Older first; at most two per
-  // gang hunt at once (James 17:06, 2026-12-06).
+  // gang hunt at once (owner 17:06, 2026-12-06).
   public persistent let queuedAt: Float;
-  // Game time he became a lead V knows about (0 = not a lead); leads that are never followed up expire (James 20:33).
+  // Game time he became a lead V knows about (0 = not a lead); leads that are never followed up expire (owner 20:33).
   public persistent let leadAt: Float;
-  // Game time this one's last hunt started (0 = never): the same member does not loop (James 17:09).
+  // Game time this one's last hunt started (0 = never): the same member does not loop (owner 17:09).
   public persistent let huntedAt: Float;
   public persistent let createdAt: Float;
 
@@ -58,7 +58,7 @@ public class NemesisRecord {
   public persistent let fear: Int32;
   // V has a lead on him (from an interrogation or an informant): his dossier says where he is, and V can track him.
   public persistent let exposed: Bool;
-  // A faction sent V this lead (a job, James 13:58) and pays `bounty` eddies when V takes him down.
+  // A faction sent V this lead (a job, the owner 13:58) and pays `bounty` eddies when V takes him down.
   public persistent let sentBy: CName;
   public persistent let bounty: Int32;
   // V chose to track him: he waits at a pinned spot for V to come and get him.
@@ -82,7 +82,7 @@ public class NemesisRecord {
   public persistent let hostageOf: CName;
   public persistent let hostageUntil: Float;
   public persistent let captorId: Int32;
-  // Stories (James, 05:01). What happened between him and V, newest last (RNStoryRules.MaxStory).
+  // Stories (owner, 05:01). What happened between him and V, newest last (RNStoryRules.MaxStory).
   public persistent let story: array<ref<RNStory>>;
   // An earned title (index + 1 into RNEpithets.All; 0 none).
   public persistent let epithet: Int32;
@@ -90,7 +90,7 @@ public class NemesisRecord {
   public persistent let adapted: Int32;
   // V "killed" him without making sure: off the ladder, his seat filled, until he turns up again (or forever).
   public persistent let presumedDead: Bool;
-  // Their last comeback was a hunt on V at once (James 2026-12-09): the next comeback is a quiet return to their seat,
+  // Their last comeback was a hunt on V at once (owner 2026-12-09): the next comeback is a quiet return to their seat,
   // so nobody loops die, come back hunting, die again. Cleared by that quiet return. Old saves load false.
   public persistent let returnHunted: Bool;
   // He took a dead nemesis's seat and wears their chrome (their record id; 0 if none).
@@ -98,7 +98,7 @@ public class NemesisRecord {
   // Why he hunts V if V never fought him (RNOrigin), so nobody hunts V without a reason.
   public persistent let origin: Int32;
   // His seat stays empty until then (game time) after he died or was presumed dead: no heir, no reshuffle, nothing
-  // given away (James, 05:39). 0: holds no seat.
+  // given away (owner, 05:39). 0: holds no seat.
   public persistent let seatHeldUntil: Float;
 
   // On the ladder: alive, and not one V thinks is dead (a presumed-dead survivor is out of sight until he returns).
@@ -111,10 +111,10 @@ public class NemesisRecord {
     return this.Active() && !this.IsSpike() && !this.crew && Equals(this.gang, gang);
   }
 
-  // Handed over to their old gang while its bottom rank was full (James 19:41): they wait in a queue, off the ladder, and
+  // Handed over to their old gang while its bottom rank was full (owner 19:41): they wait in a queue, off the ladder, and
   // take a bottom seat when one opens (NemesisDirector.TakeFromQueue). They still hate V and may hunt.
   public persistent let queued: Bool;
-  // Queued only because the bottom rank was already full (James 2026-12-10: never more than RNRules.BaseRecruits()
+  // Queued only because the bottom rank was already full (owner 2026-12-10: never more than RNRules.BaseRecruits()
   // at rank 1). Takes the next free bottom seat quietly, without the "has a place again" notice.
   public persistent let waitlisted: Bool;
 
@@ -217,7 +217,7 @@ public class NemesisRecord {
 
   // Phase 3 minds: temper, loyalty and ambition, 0..100, fixed per member and worked out from his id, so they cost
   // nothing in the save.
-  // Characters change (James 19:37): what happens to a member nudges the three traits away from where their id put them
+  // Characters change (owner 19:37): what happens to a member nudges the three traits away from where their id put them
   // (persistent shifts, at most +-40), e.g. a loss at the top takes the edge off someone ambitious.
   public persistent let temperShift: Int32;
   public persistent let loyaltyShift: Int32;
@@ -354,7 +354,7 @@ public abstract class RNCause {
   public static func Hack() -> Int32 { return 7; }
   public static func Explosion() -> Int32 { return 8; }
   public static func Headshot() -> Int32 { return 9; }
-  // A jack-in that burned the ganger's synapses out (James 16:10). Not a cause V hits with, so it has no titles of
+  // A jack-in that burned the ganger's synapses out (owner 16:10). Not a cause V hits with, so it has no titles of
   // its own (Count stays at the causes that do; TitleCause maps it to the quickhack's).
   public static func Burnout() -> Int32 { return 10; }
   public static func Count() -> Int32 { return 10; }
@@ -464,7 +464,7 @@ public abstract class RNMind {
     return Abs(h) % 101;
   }
 
-  // How likely someone back from the dead comes for V rather than quietly taking their seat back (James 19:30): hot
+  // How likely someone back from the dead comes for V rather than quietly taking their seat back (owner 19:30): hot
   // tempers and the disloyal hunt, the cold and the loyal go back to the ranks.
   public static func ReturnHuntPercent(temper: Int32, loyalty: Int32) -> Int32 {
     return (2 * temper + (100 - loyalty)) / 3;
@@ -593,7 +593,7 @@ public abstract class RNEventKind {
   public static func Tip() -> Int32 { return 13; }
   // V's crew member recId fought beside V against otherRecId.
   public static func CrewFought() -> Int32 { return 14; }
-  // Every on-screen message goes into the WORLD feed too (James, 00:08). Hidden survivals stay hidden.
+  // Every on-screen message goes into the WORLD feed too (owner, 00:08). Hidden survivals stay hidden.
   // recId (gang) survived V's first fight and holds a grudge.
   public static func Swore() -> Int32 { return 15; }
   // V beat recId (gang) and left him alive; detail 1 if he climbed a rank since.
@@ -657,10 +657,10 @@ public abstract class RNEventKind {
   public static func Resurfaced() -> Int32 { return 42; }
   // recId, presumed dead, never came back: the gang buried them and the seat is filled (V never made sure).
   public static func Buried() -> Int32 { return 43; }
-  // V saw gang beat other in the street (James 17:08); recId a member who led the winning side (0 if nobody known),
+  // V saw gang beat other in the street (owner 17:08); recId a member who led the winning side (0 if nobody known),
   // detail 1 if V got a lead out of it.
   public static func Brawl() -> Int32 { return 44; }
-  // Infighting inside a gang (James 19:34): recId the winner, otherRecId the loser, rank the rank they fought at,
+  // Infighting inside a gang (owner 19:34): recId the winner, otherRecId the loser, rank the rank they fought at,
   // detail 1 if the loser dropped a rank (0: rank 1, nowhere to drop).
   public static func Infight() -> Int32 { return 45; }
   // Living City (docs/LIVING_CITY.md). A crew held a wake for recId (gang); detail 0 it was held, 1 V broke it up.
@@ -678,7 +678,7 @@ public abstract class RNEventKind {
   public static func BackupCalled() -> Int32 { return 51; }
   // NCPD turned up at a street brawl V saw: gang the winner, other the loser, detail 1 if officers and gangers fought.
   public static func CopsBreakUp() -> Int32 { return 52; }
-  // An N54 NEWS headline V saw on screen (James 2026-12-10: the full headline goes into the WORLD feed too).
+  // An N54 NEWS headline V saw on screen (owner 2026-12-10: the full headline goes into the WORLD feed too).
   // gang/other as in the headline, recId who it is about (0 for none), rank the rank used for their title,
   // otherRecId 1 if the headline named V, detail the line: pool * 1000 + index, place the district named.
   public static func Headline() -> Int32 { return 53; }

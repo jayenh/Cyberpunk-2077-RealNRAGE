@@ -2,7 +2,7 @@ module RealNRAGE.Nemesis
 
 import RealNRAGE.Core.*
 
-// A gang head's boss fight (Build 35, James 2026-12-08: bosses unique, powerful, challenging, 90 s minimum).
+// A gang head's boss fight (Build 35, the owner 2026-12-08: bosses unique, powerful, challenging, 90 s minimum).
 // What the boss IS comes from his own record (Core/Bosses.reds, Core/OwnRecords.reds). How the fight changes is here:
 //   phase 1 (full health) -> phase 2 at Boss.PhaseTwoPercent -> phase 3 at Boss.PhaseThreePercent.
 // Each phase opens with a few seconds where he takes no damage (Hooks/HitHook.reds asks BossTakesNoDamage), a notice

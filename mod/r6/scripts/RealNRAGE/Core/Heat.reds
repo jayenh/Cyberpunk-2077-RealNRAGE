@@ -1,6 +1,6 @@
 module RealNRAGE.Core
 
-// A full heat meter and the ways back down (James, 04:29: every idea from the 04:23 list except changing V's face).
+// A full heat meter and the ways back down (owner, 04:29: every idea from the 04:23 list except changing V's face).
 //
 // When a faction's heat reaches ContractAt() it puts a contract on V, which holds until the heat falls below
 // ContractEndsAt() (the last stage). While it holds:
@@ -26,7 +26,7 @@ public abstract class RNHeatRules {
   }
 
   // Lay low: per 6-hour world turn with no harm done to them for 12 game hours, heat drains this many points (each
-  // CoolUnits of the bar), double away from their turf. Doubled from 1 / 2 (James 23:14).
+  // CoolUnits of the bar), double away from their turf. Doubled from 1 / 2 (owner 23:14).
   public static func CoolPerTurn(onTheirTurf: Bool) -> Int32 {
     return onTheirTurf ? Max(0, RNData.Int("Heat.LayLowOnTurf", 2)) : Max(0, RNData.Int("Heat.LayLowOffTurf", 4));
   }
@@ -36,7 +36,7 @@ public abstract class RNHeatRules {
   }
   // Harm in the last this many game hours stops the draining.
   public static func QuietHours() -> Float { return 12.0; }
-  // Once V has left a gang alone that long, the gang sends no new hunts until V hurts one of theirs again (James 23:16).
+  // Once V has left a gang alone that long, the gang sends no new hunts until V hurts one of theirs again (owner 23:16).
   public static func QuietStopsHunts() -> Bool { return RNData.Int("Hunt.QuietAfterLayLow", 1) != 0; }
   // Fighting off what a gang sent (hunts, their squads, traffic that attacked on sight) does not restart the wait.
   public static func HuntFightsKeepTimer() -> Bool { return RNData.Int("Heat.HuntFightsKeepTimer", 1) != 0; }
@@ -67,7 +67,7 @@ public abstract class RNHeatRules {
     return 6 * heat;
   }
 
-  // Working for them: V downs a member of a faction they are at war with. Smaller and capped since James 22:09 (one
+  // Working for them: V downs a member of a faction they are at war with. Smaller and capped since the owner 22:09 (one
   // Tyger Claw took 2% off Maelstrom, ten times a Maelstrom kill's gain): cooling-scale points, so at Normal 1 point is
   // 0.5% of the bar (Fast 1%, Slow 0.3%). Named member killed 2, ordinary killed 1, only downed 1; at most
   // EnemyCoolCapPerMinute points per gang per real minute. rules.yaml Heat.EnemyCool*.
@@ -92,7 +92,7 @@ public abstract class RNHeatRules {
 
   // Sending a defector home.
   public static func SendBackCool() -> Int32 { return 25; }
-  // Chance the gang kills the crew member V hands over. The kill is permanent: no survival roll, no return (James 19:41).
+  // Chance the gang kills the crew member V hands over. The kill is permanent: no survival roll, no return (owner 19:41).
   public static func SendBackKillPercent() -> Int32 { return 25; }
   public static func SendBackRespect() -> Int32 { return 15; }
 
@@ -127,7 +127,7 @@ public abstract class RNHeatRules {
   }
 
   // The Heat speed setting (0 normal, 1 fast, 2 slow) as a bar size on the old 1-100 scale: fast 100 is the old
-  // system, normal 500 five times slower, slow 1000 ten times slower (James 19:50, 2026-12-07).
+  // system, normal 500 five times slower, slow 1000 ten times slower (owner 19:50, 2026-12-07).
   public static func BarSize(pace: Int32) -> Int32 {
     if pace == 1 { return RNData.Int("Heat.BarFast", 100); }
     if pace == 2 { return RNData.Int("Heat.BarSlow", 1000); }
@@ -139,7 +139,7 @@ public abstract class RNHeatRules {
   public static func UnitsPerPoint(barSize: Int32) -> Int32 {
     return Max(1, 1000 / Max(barSize, 1));
   }
-  // Cooling has its own, softer scale (James 19:50: slow, but never frustrating): bar units per old-scale point of
+  // Cooling has its own, softer scale (owner 19:50: slow, but never frustrating): bar units per old-scale point of
   // cooling, fast 10 (the old system), normal 5 (2x slower), slow 3 (about 3.3x slower). Gains keep 10 / 2 / 1.
   public static func CoolUnits(pace: Int32) -> Int32 {
     if pace == 1 { return Max(1, RNData.Int("Heat.CoolFast", 10)); }
