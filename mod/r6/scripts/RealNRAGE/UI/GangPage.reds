@@ -546,6 +546,28 @@ public class RNGangPage extends IScriptable {
       let open = RNRules.Seats(r.rank + 1) - core.CountAt(r.gang, r.rank + 1);
       this.Line(open > 0 ? "A seat above is open." : "No seat above: waiting for one to open.", 26, n"Regular", RNUi.Grey());
     }
+    this.MoveLines(r);
     this.MindLines(r);
+  }
+
+  // A head's two signature moves (Core/Signature.reds): named with a short summary once V knows them (seen in a
+  // fight, or both from a lead), otherwise unknown.
+  private func MoveLines(r: ref<NemesisRecord>) -> Void {
+    if !r.Active() || !RNRules.IsBossRank(r.rank) {
+      return;
+    }
+    this.Line("SIGNATURE MOVES", 26, n"Medium", RNUi.Rgb(255, 220, 90));
+    let phase = 2;
+    while phase <= 3 {
+      let bit = phase == 2 ? 1 : 2;
+      let i = RNSignature.ForPhase(r.bossMoves, phase);
+      let when = phase == 2 ? "At 66%: " : "At 33%: ";
+      if i >= 0 && (r.bossMovesKnown / bit) % 2 == 1 {
+        this.Line(when + RNSignature.Name(r.gang, i) + ". " + RNSignature.Summary(r.gang, i), 26, n"Regular", RNUi.White());
+      } else {
+        this.Line(when + "unknown. Fight them or get a lead on them to find out.", 26, n"Regular", RNUi.Grey());
+      }
+      phase += 1;
+    }
   }
 }

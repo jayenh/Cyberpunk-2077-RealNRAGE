@@ -492,6 +492,7 @@ public class RNTalk extends IScriptable {
     p.lastSold = now;
     p.like = RNRules.Clamp(p.like + 2, -100, 100);
     lead.exposed = true;
+    RNSignature.LearnFromLead(lead);
     if !TDBID.IsValid(lead.district) {
       lead.district = p.district;
     }

@@ -178,6 +178,79 @@ public abstract class RNSignature {
     return true;
   }
 
+  // A lead on a head tells V both their moves (GANGS page). Rolls them first if need be.
+  public static func LearnFromLead(rec: ref<NemesisRecord>) -> Void {
+    if !IsDefined(rec) || !RNRules.IsBossRank(rec.rank) {
+      return;
+    }
+    RNSignature.Ensure(rec);
+    rec.bossMovesKnown = 3;
+  }
+
+  // V saw this phase's move in a fight.
+  public static func LearnPhase(rec: ref<NemesisRecord>, phase: Int32) -> Void {
+    if IsDefined(rec) && rec.bossMoves >= 11 && (phase == 2 || phase == 3) {
+      let bit = phase == 2 ? 1 : 2;
+      if (rec.bossMovesKnown / bit) % 2 == 0 {
+        rec.bossMovesKnown += bit;
+      }
+    }
+  }
+
+  // One short line on what a move does, built from what it really does (so it never drifts from the code).
+  public static func Summary(gang: CName, i: Int32) -> String {
+    let parts = RNSignature.Parts(gang, i);
+    let bits: array<String>;
+    if RNMovePart.Has(parts, RNMovePart.Shield()) { ArrayPush(bits, "hides behind a crew, no damage until they fall"); }
+    else if RNMovePart.Has(parts, RNMovePart.Backup()) { ArrayPush(bits, "calls in a crew"); }
+    if RNMovePart.Has(parts, RNMovePart.Berserk()) { ArrayPush(bits, "goes berserk"); }
+    if RNMovePart.Has(parts, RNMovePart.Heal()) { ArrayPush(bits, "heals a quarter of their health"); }
+    if RNMovePart.Has(parts, RNMovePart.Sande()) { ArrayPush(bits, "Sandevistan speed"); }
+    if RNMovePart.Has(parts, RNMovePart.Camo()) { ArrayPush(bits, "optical camo"); }
+    if RNMovePart.Has(parts, RNMovePart.Behind()) { ArrayPush(bits, "reappears behind V"); }
+    if RNMovePart.Has(parts, RNMovePart.Close()) { ArrayPush(bits, "lunges at V"); }
+    if RNMovePart.Has(parts, RNMovePart.Armour()) { ArrayPush(bits, "shrugs off most damage"); }
+    if RNMovePart.Has(parts, RNMovePart.Steady()) { ArrayPush(bits, "can't be staggered"); }
+    for id in RNSignature.OnV(gang, i) {
+      ArrayPush(bits, RNSignature.EffectWords(id));
+    }
+    let out = "";
+    for b in bits {
+      out += (StrLen(out) > 0 ? ", " : "") + b;
+    }
+    return StrLen(out) > 0 ? StrUpper(StrLeft(out, 1)) + StrMid(out, 1) + "." : "";
+  }
+
+  public static func EffectWords(id: TweakDBID) -> String {
+    if id == t"AIQuickHackStatusEffect.HackCyberware" { return "glitches V's cyberware"; }
+    if id == t"AIQuickHackStatusEffect.HackBlind" { return "blinds V"; }
+    if id == t"AIQuickHackStatusEffect.HackReveal" { return "reveals V's position"; }
+    if id == t"AIQuickHackStatusEffect.HackLocomotion" { return "slows V"; }
+    if id == t"AIQuickHackStatusEffect.HackOverheat" { return "overheats V"; }
+    if id == t"AIQuickHackStatusEffect.HackWeaponMalfunction" { return "jams V's weapon"; }
+    if id == t"BaseStatusEffect.PlayerExhausted" { return "drains V's stamina"; }
+    if id == t"BaseStatusEffect.PlayerBleeding" { return "makes V bleed"; }
+    if id == t"BaseStatusEffect.PlayerPoisoned" { return "poisons V"; }
+    if id == t"BaseStatusEffect.PlayerBurning" { return "sets V on fire"; }
+    if id == t"BaseStatusEffect.PlayerElectrocuted" { return "shocks V"; }
+    return "hits V";
+  }
+
+  // The boss's voice at a phase: a line from the game's own combat voice sets, matched to the move.
+  public static func Bark(gang: CName, i: Int32) -> CName {
+    let parts = RNSignature.Parts(gang, i);
+    if RNMovePart.Has(parts, RNMovePart.Backup()) || RNMovePart.Has(parts, RNMovePart.Shield()) {
+      return n"vo_enemy_group_call_for_help";
+    }
+    if RNMovePart.Has(parts, RNMovePart.Heal()) || RNMovePart.Has(parts, RNMovePart.Armour()) || RNMovePart.Has(parts, RNMovePart.Steady()) {
+      return n"battlecry_morale";
+    }
+    if RNMovePart.Has(parts, RNMovePart.Berserk()) {
+      return n"battlecry_curse";
+    }
+    return n"battlecry_single_enemy";
+  }
+
   public static func Describe(gang: CName, code: Int32) -> String {
     return RNSignature.Name(gang, RNSignature.ForPhase(code, 2)) + " / " + RNSignature.Name(gang, RNSignature.ForPhase(code, 3));
   }

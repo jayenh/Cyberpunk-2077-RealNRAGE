@@ -97,6 +97,8 @@ public class NemesisRecord {
   public persistent let heirOf: Int32;
   // A head's two signature moves for life (Core/Signature.reds): (phase-2 move + 1) * 10 + (phase-3 move + 1); 0 = none yet.
   public persistent let bossMoves: Int32;
+  // Which of them V knows (bit 1 the phase-2 move, bit 2 the phase-3 move): seen in a fight, or both from a lead.
+  public persistent let bossMovesKnown: Int32;
   // Why he hunts V if V never fought him (RNOrigin), so nobody hunts V without a reason.
   public persistent let origin: Int32;
   // His seat stays empty until then (game time) after he died or was presumed dead: no heir, no reshuffle, nothing

@@ -368,6 +368,7 @@ public class RNLivingCity extends ScriptableSystem {
       return false;
     }
     t.exposed = true;
+    RNSignature.LearnFromLead(t);
     director.AssignHideout(core, t, new Vector4(0.0, 0.0, 0.0, 1.0), false);
     this.m_conState = 2;
     core.AddEvent(RNEventKind.PrivateContract(), t.gang, n"", this.m_conFrom, t.id, 0, 1);

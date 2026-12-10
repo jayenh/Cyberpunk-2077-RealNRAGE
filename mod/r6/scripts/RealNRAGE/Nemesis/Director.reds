@@ -561,6 +561,7 @@ public class NemesisDirector extends ScriptableSystem {
     }
     if IsDefined(lead) {
       lead.exposed = true;
+      RNSignature.LearnFromLead(lead);
       if !TDBID.IsValid(lead.district) {
         lead.district = street.CurrentDistrict();
       }
@@ -3570,6 +3571,12 @@ public class NemesisDirector extends ScriptableSystem {
         }
       }
     }
+    // What V hears: the boss shouts it, in his own game voice.
+    GameObject.PlayVoiceOver(npc, RNSignature.Bark(f.gang, i), n"Scripts:RealNRAGE.BossPhase");
+    // V now knows this move (GANGS page), unless this fight uses dev-picked moves.
+    if IsDefined(rec) && this.m_bossTestMoves == 0 && f.moves == rec.bossMoves {
+      RNSignature.LearnPhase(rec, phase);
+    }
     // What V sees: the move by name in the notice, and on the boss bar with the phase (Hooks/BossBarNameHook.reds).
     RNNotify(game, who + ": " + moveName + ". " + RNSignature.Tell(f.gang, i));
     this.BossBarLabel();
@@ -5243,6 +5250,7 @@ public class NemesisDirector extends ScriptableSystem {
       return null;
     }
     lead.exposed = true;
+    RNSignature.LearnFromLead(lead);
     if !TDBID.IsValid(lead.district) {
       lead.district = street.CurrentDistrict();
     }
@@ -5520,6 +5528,7 @@ public class NemesisDirector extends ScriptableSystem {
         if IsDefined(lead) {
           p.lastTip = now;
           lead.exposed = true;
+          RNSignature.LearnFromLead(lead);
           if !TDBID.IsValid(lead.district) {
             lead.district = p.district;
           }
@@ -5560,6 +5569,7 @@ public class NemesisDirector extends ScriptableSystem {
     }
     p.lastTip = core.Now();
     lead.exposed = true;
+    RNSignature.LearnFromLead(lead);
     if !TDBID.IsValid(lead.district) {
       lead.district = p.district;
     }
@@ -5691,6 +5701,7 @@ public class NemesisDirector extends ScriptableSystem {
       let lead = this.InformantLead(core, downed);
       if IsDefined(lead) && !lead.tracked {
         lead.exposed = true;
+        RNSignature.LearnFromLead(lead);
         lead.sentBy = from;
         lead.bounty = 300 + 150 * lead.rank;
         this.AssignHideout(core, lead, new Vector4(0.0, 0.0, 0.0, 1.0), false);
@@ -7812,6 +7823,7 @@ public class NemesisDirector extends ScriptableSystem {
         // (session 3: "a lead for Katana Ken, paid 600 straight away, nothing in the menu").
         if IsDefined(lead) && lead.id != justDowned {
           lead.exposed = true;
+          RNSignature.LearnFromLead(lead);
           lead.sentBy = e;
           lead.bounty = 300 + 150 * lead.rank;
           this.AssignHideout(core, lead, new Vector4(0.0, 0.0, 0.0, 1.0), false);
