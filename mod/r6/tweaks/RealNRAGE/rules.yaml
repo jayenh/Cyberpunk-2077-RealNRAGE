@@ -236,5 +236,14 @@ RealNRAGE.Boss.ArmourPercent: 60.0
 RealNRAGE.Boss.ArmourPercentChrome: 70.0
 # Ghost Step, Ghost Protocol (behind V) and Mantis Lunge (in front): metres from V.
 RealNRAGE.Boss.BlinkDistance: 3.0
+# Boss rewards (owner 2026-12-10, Core/BossRewards.reds): 1 = a head V kills in a boss fight drops the gang's named
+# weapon (tweaks/RealNRAGE/bossweapons.yaml). The shard on the body: eddies and how many lieutenant leads.
+RealNRAGE.Boss.DropWeapon: 1
+RealNRAGE.Boss.ShardEddies: 5000
+RealNRAGE.Boss.ShardLeads: 2
+# Heat a gang loses when its head really dies after a boss fight (900 is the 90% mark).
+RealNRAGE.Boss.HeatDropOnDeath: 300
+# A head who survives a boss fight comes back with this much resistance to what hurt them most.
+RealNRAGE.Boss.CounterResistance: 50.0
 # Game hours from the end of a boss fight to its N54 news headline (owner 2026-12-10: about 30 game minutes).
 RealNRAGE.Boss.NewsDelayGameHours: 0.5

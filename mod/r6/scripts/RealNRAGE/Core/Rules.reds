@@ -285,6 +285,7 @@ public abstract class RNRules {
     failed += RNBossHuntRules.SelfTest();
     failed += RNBossNews.SelfTest();
     failed += RNSignature.SelfTest();
+    failed += RNBossRewards.SelfTest();
     failed += RNFearRules.SelfTest();
     // Stories (05:01): titles, adaptation bits, escapes.
     let titles = RNEpithets.All();

@@ -569,5 +569,9 @@ public class RNGangPage extends IScriptable {
       }
       phase += 1;
     }
+    if r.bossCounter > 0 && StrLen(RNBossRewards.CounterName(r.bossCounter)) > 0 {
+      this.Line("Ready for you: " + RNBossRewards.CounterName(r.bossCounter) + ". " + StrUpper(StrLeft(RNBossRewards.CounterSummary(r.bossCounter), 1))
+        + StrMid(RNBossRewards.CounterSummary(r.bossCounter), 1) + ".", 26, n"Regular", RNUi.Red());
+    }
   }
 }

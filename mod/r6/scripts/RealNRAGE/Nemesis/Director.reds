@@ -47,6 +47,11 @@ public class NemesisDirector extends ScriptableSystem {
   // The boss health bar on screen and its title-and-name text, so a phase can add its move (Hooks/BossBarNameHook.reds).
   private let m_bossBar: wref<BossHealthBarGameController>;
   private let m_bossBarBase: String;
+  // The shard on a dead boss's body (Core/BossRewards.reds), until V takes it or it is too late. Not saved.
+  private let m_shardRec: Int32;
+  private let m_shardGang: CName;
+  private let m_shardAt: Vector4;
+  private let m_shardUntil: Float;
   private let m_bossTick: Bool;
   // Phase 2. The hunt in progress is a tracked lead (V hunts him): no hostility until V starts it, a map pin.
   private let m_huntIsTarget: Bool;
@@ -3450,6 +3455,17 @@ public class NemesisDirector extends ScriptableSystem {
       f.moves = pairs[this.m_bossTestMoves];
     }
     f.move = -1;
+    // A head who lived through a boss fight comes back ready for what hurt them most.
+    let counter = rec.bossCounter;
+    if counter > 0 && NotEquals(RNBossRewards.CounterStat(counter), gamedataStatType.Invalid) {
+      let cstats = GameInstance.GetStatsSystem(npc.GetGame());
+      cstats.AddModifier(Cast<StatsObjectID>(npc.GetEntityID()), RPGManager.CreateStatModifier(RNBossRewards.CounterStat(counter), gameStatModifierType.Additive, RNBossRewards.CounterAmount()));
+      if counter == RNCause.Blade() || counter == RNCause.Blunt() {
+        StatusEffectHelper.ApplyStatusEffect(npc, t"BaseStatusEffect.PainInhibitors");
+      }
+      RNNotify(npc.GetGame(), f.title + " " + rec.Known() + " came back ready for you: " + RNBossRewards.CounterName(counter) + ". "
+        + StrUpper(StrLeft(RNBossRewards.CounterSummary(counter), 1)) + StrMid(RNBossRewards.CounterSummary(counter), 1) + ".");
+    }
     RNLog("boss fight: start, " + rec.Name() + " (" + f.title + ") as " + TDBID.ToStringDEBUG(npc.GetRecordID()) + ", moves "
       + RNSignature.Describe(rec.gang, f.moves));
     this.ScheduleBossTick();
@@ -3742,6 +3758,25 @@ public class NemesisDirector extends ScriptableSystem {
     }
     this.BossTimedEffects(f, now, true);
     f.armourUntil = 0.0;
+    if f.firstHitAt > 0.0 {
+      let rcore = RealNRAGESystem.Get(this.GetGameInstance());
+      let rrec = rcore.FindRecord(f.recId);
+      // What hurt them most this time: if they live, they come back ready for it (Core/BossRewards.reds).
+      let cause = rcore.HitCause(f.npcId);
+      if IsDefined(rrec) && cause > 0 {
+        rrec.bossCounter = cause;
+      }
+      if Equals(how, "dead") && IsDefined(npc) {
+        RNBossRewards.DropWeapon(npc, f.gang);
+        this.m_shardRec = f.recId;
+        this.m_shardGang = f.gang;
+        this.m_shardAt = npc.GetWorldPosition();
+        this.m_shardUntil = now + RNBossRewards.ShardWaitSeconds();
+        let cb = new RNShardTick();
+        cb.director = this;
+        GameInstance.GetDelaySystem(this.GetGameInstance()).DelayCallback(cb, 1.0, false);
+      }
+    }
     let from = f.firstHitAt > 0.0 ? f.firstHitAt : f.spawnedAt;
     RNLog("boss fight: over (" + how + ") after " + FloatToStringPrec(now - from, 0) + " s from V's first hit, phase " + ToString(f.phase)
       + ", shield " + FloatToStringPrec(f.shieldTotal, 0) + " s" + (f.enraged ? ", enraged" : "") + (f.healed ? ", healed" : ""));
@@ -3755,6 +3790,55 @@ public class NemesisDirector extends ScriptableSystem {
         lc.QueueBossNews(core, f.recId, f.gang, street.CurrentSubDistrict());
       }
     }
+  }
+
+  // The shard on a dead boss's body: eddies and leads on the gang's lieutenants, when V walks up to it.
+  public func TickShard() -> Void {
+    if this.m_shardRec == 0 {
+      return;
+    }
+    let game = this.GetGameInstance();
+    let player = GetPlayer(game);
+    if this.RealNow() > this.m_shardUntil {
+      RNLog("boss rewards: the shard was never taken");
+      this.m_shardRec = 0;
+      return;
+    }
+    if !IsDefined(player) || Vector4.Distance(player.GetWorldPosition(), this.m_shardAt) > RNBossRewards.ShardReach() {
+      let cb = new RNShardTick();
+      cb.director = this;
+      GameInstance.GetDelaySystem(game).DelayCallback(cb, 1.0, false);
+      return;
+    }
+    let core = RealNRAGESystem.Get(game);
+    let boss = core.FindRecord(this.m_shardRec);
+    let gang = this.m_shardGang;
+    this.m_shardRec = 0;
+    let eddies = RNBossRewards.ShardEddies();
+    if eddies > 0 {
+      GameInstance.GetTransactionSystem(game).GiveItem(player, MarketSystem.Money(), eddies);
+    }
+    // Leads: the highest-ranked members of the gang V doesn't know about yet.
+    let names = "";
+    let n = 0;
+    let rank = RNRules.MaxRank() - 1;
+    while rank >= 2 && n < RNBossRewards.ShardLeads() {
+      for m in core.Records() {
+        if n < RNBossRewards.ShardLeads() && m.Active() && m.ServesIn(gang) && m.rank == rank && !m.exposed {
+          m.exposed = true;
+          RNSignature.LearnFromLead(m);
+          this.HideoutNear(core, m, this.m_shardAt);
+          core.AddEvent(RNEventKind.Interrogated(), gang, n"", m.id, 0, m.rank);
+          names += (n > 0 ? " and " : "") + RNRules.Title(gang, m.rank) + " " + m.Name();
+          n += 1;
+        }
+      }
+      rank -= 1;
+    }
+    let who = IsDefined(boss) ? boss.Name() + "'s" : "The boss's";
+    RNNotify(game, who + " shard: " + (eddies > 0 ? ToString(eddies) + " eddies" : "no eddies")
+      + (n > 0 ? ", and where to find " + names + ". Track them from CONTACTS." : ". Nothing else worth reading."));
+    RNLog("boss rewards: shard taken, " + ToString(eddies) + " eddies, " + ToString(n) + " leads");
   }
 
   // Dev key: the fight in progress in one line ("" when none).

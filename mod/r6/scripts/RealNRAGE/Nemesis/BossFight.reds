@@ -56,3 +56,14 @@ public class RNBossTick extends DelayCallback {
     }
   }
 }
+
+// Once a second after a boss dies: V walking up to the body takes the shard (Core/BossRewards.reds).
+public class RNShardTick extends DelayCallback {
+  public let director: wref<NemesisDirector>;
+
+  public func Call() -> Void {
+    if IsDefined(this.director) {
+      this.director.TickShard();
+    }
+  }
+}

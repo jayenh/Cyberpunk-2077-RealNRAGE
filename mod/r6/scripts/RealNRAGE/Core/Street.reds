@@ -181,6 +181,9 @@ public abstract class RNTextKind {
   public static func ImBack() -> Int32 { return 26; }
   public static func ImComing() -> Int32 { return 27; }
   public static func ImBackComing() -> Int32 { return 28; }
+  // A new head's first text to V after their boss died in a boss fight (owner 2026-12-10). variant = the dead boss's
+  // record id * 1000 + the line in the gang's BossHeirText pool.
+  public static func HeirText() -> Int32 { return 29; }
 
   public static func Personal(kind: Int32) -> Bool {
     return kind == RNTextKind.ImBack() || kind == RNTextKind.ImComing() || kind == RNTextKind.ImBackComing();
@@ -1514,6 +1517,16 @@ public class RNStreetSystem extends ScriptableSystem {
     }
     if RNTextKind.Personal(t.kind) {
       return RNPersonalTexts.Line(t.gang, t.kind, t.variant);
+    }
+    if t.kind == RNTextKind.HeirText() {
+      let pool = RNDialogue.Lines(RNBossRewards.HeirTextCat(t.gang));
+      let dead = core.FindRecord(t.variant / 1000);
+      if ArraySize(pool) == 0 || !IsDefined(r) {
+        return "";
+      }
+      let l = pool[(t.variant % 1000) % ArraySize(pool)];
+      l = StrReplaceAll(l, "{name}", IsDefined(dead) ? dead.Name() : "your last boss");
+      return StrReplaceAll(l, "{boss}", RNBossNews.ShortTitle(t.gang, r.female));
     }
     if t.kind >= RNTextKind.Thanks() {
       let lines = RNDialogue.Lines(RNStreetRules.TextCategory(t.kind));

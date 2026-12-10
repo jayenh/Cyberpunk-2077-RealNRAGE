@@ -110,6 +110,8 @@ public class RNLivingCity extends ScriptableSystem {
   private persistent let m_bnPlace: array<TweakDBID>;
   private persistent let m_bnDue: array<Float>;
   private persistent let m_bnHeirGang: array<CName>;
+  // The dead boss for each of those gangs (record id), named in the heir's first text.
+  private persistent let m_bnHeirOld: array<Int32>;
 
   // LC1b: what each district thinks of V (shops, bars). Capped at 40 districts; the decay clock is saved.
   private persistent let m_repDistrict: array<TweakDBID>;
@@ -1580,8 +1582,8 @@ public class RNLivingCity extends ScriptableSystem {
         }
         if kind > 0 {
           this.PublishBossNews(core, kind, rec, this.m_bnGang[i], this.m_bnPlace[i]);
-          if kind == RNBossNews.Killed() && !ArrayContains(this.m_bnHeirGang, this.m_bnGang[i]) {
-            ArrayPush(this.m_bnHeirGang, this.m_bnGang[i]);
+          if kind == RNBossNews.Killed() {
+            this.OnBossDied(core, rec, this.m_bnGang[i]);
           }
           done = true;
         }
@@ -1596,6 +1598,23 @@ public class RNLivingCity extends ScriptableSystem {
     }
   }
 
+  // A head is really dead after a boss fight: the gang's heat drops (Core/BossRewards.reds), and the heir's news and
+  // first text are set up for when someone takes the seat.
+  private func OnBossDied(core: ref<RealNRAGESystem>, rec: ref<NemesisRecord>, gang: CName) -> Void {
+    let street = RNStreetSystem.Get(this.GetGameInstance());
+    if IsDefined(street) && RNBossRewards.HeatDropOnDeath() > 0 {
+      street.Cool(gang, RNBossRewards.HeatDropOnDeath(), 0);
+      RNLog("boss rewards: " + NameToString(gang) + " heat drops with its head's death, now " + ToString(street.Heat(gang)));
+    }
+    let at = ArrayFindFirst(this.m_bnHeirGang, gang);
+    if at >= 0 {
+      this.m_bnHeirOld[at] = rec.id;
+      return;
+    }
+    ArrayPush(this.m_bnHeirGang, gang);
+    ArrayPush(this.m_bnHeirOld, rec.id);
+  }
+
   // Someone took a head's seat: news only when the head before them died in a boss fight.
   private func OnNewHead(core: ref<RealNRAGESystem>, e: ref<RNEvent>) -> Void {
     if !ArrayContains(this.m_bnHeirGang, e.gang) {
@@ -1605,8 +1624,18 @@ public class RNLivingCity extends ScriptableSystem {
     if !IsDefined(heir) || !heir.alive {
       return;
     }
-    ArrayRemove(this.m_bnHeirGang, e.gang);
+    let at = ArrayFindFirst(this.m_bnHeirGang, e.gang);
+    let oldId = at < ArraySize(this.m_bnHeirOld) ? this.m_bnHeirOld[at] : 0;
+    ArrayErase(this.m_bnHeirGang, at);
+    if at < ArraySize(this.m_bnHeirOld) {
+      ArrayErase(this.m_bnHeirOld, at);
+    }
     this.PublishBossNews(core, RNBossNews.Heir(), heir, e.gang, RNNews.PlaceFor(RNTurfSystem.Get(this.GetGameInstance()), e, e.gang));
+    // The new head's first word to V names the boss V killed.
+    let street = RNStreetSystem.Get(this.GetGameInstance());
+    if IsDefined(street) && oldId > 0 {
+      street.SendVariant(RNTextKind.HeirText(), heir.id, 0, e.gang, oldId * 1000 + RandRange(0, 5));
+    }
   }
 
   // Shown at once, outside the usual pacing; with the News switch off it goes to the WORLD feed only.
