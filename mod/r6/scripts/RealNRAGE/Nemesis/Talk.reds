@@ -98,10 +98,20 @@ public class RNTalkText {
 
   // Remembered picks are stored as cat * 1000 + index.
   public func Pick(cat: Int32) -> String {
+    let idx = this.PickIndex(cat);
+    if idx < 0 {
+      return "";
+    }
+    let lines = RNDialogue.Lines(cat);
+    return lines[idx];
+  }
+
+  // As Pick, but the index of the line in its pool (-1 for an empty pool), so a caller can save which line it was.
+  public func PickIndex(cat: Int32) -> Int32 {
     let lines = RNDialogue.Lines(cat);
     let n = ArraySize(lines);
     if n == 0 {
-      return "";
+      return -1;
     }
     let keep = RNTalkRules.RecentCount(n);
     let fresh: array<Int32>;
@@ -130,7 +140,7 @@ public class RNTalkText {
         j += 1;
       }
     }
-    return lines[idx];
+    return idx;
   }
 
   public static func Fill(line: String, nick: String, name: String, title: String, gang: CName, other: CName, district: String, cost: Int32) -> String {

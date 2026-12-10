@@ -1497,14 +1497,24 @@ public class RNLivingCity extends ScriptableSystem {
       this.m_text = new RNTalkText();
     }
     let street = RNStreetSystem.Get(this.GetGameInstance());
-    let merc = RNNews.Merc(street, h.gang);
     // A different template from last time: the pick remembers recent lines of the same pool.
-    let line = this.m_text.Pick(h.cat);
-    if StrLen(line) == 0 {
+    let idx = this.m_text.PickIndex(h.cat);
+    if idx < 0 {
       return;
     }
-    let text = RNTalkText.Fill(line, h.nick, h.name, h.title, h.gang, h.other, h.district, 0);
-    text = StrReplaceAll(text, "{merc}", merc);
+    // The headline goes into the WORLD feed in full (James 2026-12-10), and the pop-up is built from that same entry,
+    // so the two always read the same.
+    core.AddEvent(RNEventKind.Headline(), h.gang, h.other, h.who, street.FactionStage(h.gang) >= 3 ? 1 : 0, h.rank,
+      h.cat * 1000 + idx);
+    let e = core.LastEvent();
+    if !IsDefined(e) || e.kind != RNEventKind.Headline() {
+      return;
+    }
+    e.place = h.place;
+    let text = RNNews.Render(core, e);
+    if StrLen(text) == 0 {
+      return;
+    }
     RNLog("news: " + text);
     RNNotify(this.GetGameInstance(), "N54 NEWS:\n" + text);
     this.m_lastCat = h.cat;
@@ -1744,6 +1754,10 @@ public class RNHeadline {
   public let title: String;
   public let district: String;
   public let at: Float;
+  // Who it is about (0 for none), the rank for their title, and the district named (invalid: Night City).
+  public let who: Int32;
+  public let rank: Int32;
+  public let place: TweakDBID;
 }
 
 // The numbers in one place (tuned in rules.yaml through RNData where it matters).
@@ -1823,28 +1837,56 @@ public abstract class RNNews {
     h.cat = cat;
     h.gang = gang;
     h.other = other;
+    h.rank = rank;
     if IsDefined(who) {
+      h.who = who.id;
       h.nick = who.Nick();
       h.name = who.Name();
       h.title = RNRules.Title(who.NameGang(), rank);
     }
-    h.district = RNNews.DistrictFor(turf, e, gang);
+    h.place = RNNews.PlaceFor(turf, e, gang);
+    h.district = TDBID.IsValid(h.place) ? RNStreetSystem.DistrictName(h.place) : "Night City";
     return h;
   }
 
-  // Where it happened: the hideout of a taken hideout, else one the gang holds, else the city.
-  public static func DistrictFor(turf: ref<RNTurfSystem>, e: ref<RNEvent>, gang: CName) -> String {
+  // Where it happened: the hideout of a taken hideout, else one the gang holds, else invalid (the city).
+  public static func PlaceFor(turf: ref<RNTurfSystem>, e: ref<RNEvent>, gang: CName) -> TweakDBID {
+    let none: TweakDBID;
+    if !IsDefined(turf) {
+      return none;
+    }
     if e.kind == RNEventKind.HideoutTaken() {
       let h = turf.FindHideout(e.detail);
       if IsDefined(h) {
-        return RNStreetSystem.DistrictName(h.district);
+        return h.district;
       }
     }
     let list = turf.Districts(gang);
     if ArraySize(list) > 0 {
-      return RNStreetSystem.DistrictName(list[RandRange(0, ArraySize(list))]);
+      return list[RandRange(0, ArraySize(list))];
     }
-    return "Night City";
+    return none;
+  }
+
+  // The full text of a Headline event, word for word as it was shown. "" if its line or person is gone.
+  public static func Render(core: ref<RealNRAGESystem>, e: ref<RNEvent>) -> String {
+    let cat = e.detail / 1000;
+    let idx = e.detail % 1000;
+    let lines = RNDialogue.Lines(cat);
+    if idx < 0 || idx >= ArraySize(lines) {
+      return "";
+    }
+    let who = core.FindRecord(e.recId);
+    let needsPerson = cat != RNLines.HeadWar() && cat != RNLines.HeadPeace() && cat != RNLines.HeadHideout();
+    if needsPerson && !IsDefined(who) {
+      return "";
+    }
+    let nick = IsDefined(who) ? who.Nick() : "";
+    let name = IsDefined(who) ? who.Name() : "";
+    let title = IsDefined(who) ? RNRules.Title(who.NameGang(), e.rank) : "";
+    let district = TDBID.IsValid(e.place) ? RNStreetSystem.DistrictName(e.place) : "Night City";
+    let text = RNTalkText.Fill(lines[idx], nick, name, title, e.gang, e.other, district, 0);
+    return StrReplaceAll(text, "{merc}", e.otherRecId == 1 ? "a merc called V" : "an unidentified merc");
   }
 
   // V is named only when the faction knows V well (notoriety stage 3 or higher).

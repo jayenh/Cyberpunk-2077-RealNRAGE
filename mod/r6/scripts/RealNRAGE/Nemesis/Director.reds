@@ -1853,6 +1853,11 @@ public class NemesisDirector extends ScriptableSystem {
         }
         rank -= 1;
       }
+      // Never more than BaseRecruits() at the bottom either (James 2026-12-10: a save had 17 Tyger Claws greys,
+      // because every ganger V crossed joined at rank 1 with no limit). The extra ones wait off the ladder.
+      if counts[1] > RNRules.BaseRecruits() {
+        counts[1] -= this.TrimRecruits(core, gang, counts[1] - RNRules.BaseRecruits());
+      }
       if counts[1] < RNRules.BaseRecruits() {
         this.TakeFromQueue(core, gang);
         counts[1] = core.CountAt(gang, 1);
@@ -1870,7 +1875,37 @@ public class NemesisDirector extends ScriptableSystem {
     }
   }
 
+  // Takes up to `extra` members off a full bottom rank and puts them on the waiting list (queued, off the ladder: they
+  // keep their grudge and may still hunt, and take the next free bottom seat). Kept: whoever has a story with V, is a
+  // tracked lead, or has the most merit. Never someone hunting, in the world right now, a hostage or a test record.
+  // Returns how many were moved.
+  private func TrimRecruits(core: ref<RealNRAGESystem>, gang: CName, extra: Int32) -> Int32 {
+    let moved = 0;
+    while moved < extra {
+      let low: ref<NemesisRecord>;
+      let lowScore = 0;
+      for r in core.Records() {
+        if r.ServesIn(gang) && r.rank == 1 && r.state != RNState.Hunting() && !core.IsLive(r.id) && !r.IsHostage() {
+          let score = RNRules.Merit(r.hate, r.renown) + (ArraySize(r.story) > 0 ? 1000 : 0) + (r.exposed ? 500 : 0);
+          if !IsDefined(low) || score < lowScore || (score == lowScore && r.id > low.id) {
+            low = r;
+            lowScore = score;
+          }
+        }
+      }
+      if !IsDefined(low) {
+        break;
+      }
+      low.queued = true;
+      low.waitlisted = true;
+      moved += 1;
+      RNLog("hierarchy: " + low.Name() + " waits off the ladder (" + RNRules.FactionName(gang) + " bottom rank full)");
+    }
+    return moved;
+  }
+
   // Someone V handed over waits in the queue until the bottom rank has room, then joins it, with a message every time.
+  // Someone only waiting for room (waitlisted) joins quietly.
   private func TakeFromQueue(core: ref<RealNRAGESystem>, gang: CName) -> Void {
     while core.CountAt(gang, 1) < RNRules.BaseRecruits() {
       let next: ref<NemesisRecord>;
@@ -1883,9 +1918,14 @@ public class NemesisDirector extends ScriptableSystem {
         return;
       }
       next.queued = false;
-      core.AddEvent(RNEventKind.StepUp(), gang, n"", next.id, 0, 1);
-      RNNotifyGang(this.GetGameInstance(), gang, next.Nick() + " has a place again: back with the " + RNRules.FactionName(gang) + " as " + RNRules.Title(gang, 1) + ", still hating V.");
-      RNLog("queue: " + next.Name() + " joins the " + RNRules.FactionName(gang) + " bottom rank");
+      if next.waitlisted {
+        next.waitlisted = false;
+        RNLog("queue: " + next.Name() + " takes a free " + RNRules.FactionName(gang) + " bottom seat");
+      } else {
+        core.AddEvent(RNEventKind.StepUp(), gang, n"", next.id, 0, 1);
+        RNNotifyGang(this.GetGameInstance(), gang, next.Nick() + " has a place again: back with the " + RNRules.FactionName(gang) + " as " + RNRules.Title(gang, 1) + ", still hating V.");
+        RNLog("queue: " + next.Name() + " joins the " + RNRules.FactionName(gang) + " bottom rank");
+      }
     }
   }
 
@@ -1933,7 +1973,8 @@ public class NemesisDirector extends ScriptableSystem {
   private func PacedSlices(core: ref<RealNRAGESystem>, at: Float) -> Int32 {
     let n = 0;
     for e in core.Events() {
-      if at - e.time <= RNRules.SlowHours() * RNRules.Hour() && at >= e.time && e.kind != RNEventKind.Message() && e.kind != RNEventKind.Tip() {
+      if at - e.time <= RNRules.SlowHours() * RNRules.Hour() && at >= e.time && e.kind != RNEventKind.Message() && e.kind != RNEventKind.Tip()
+        && e.kind != RNEventKind.Headline() {
         n += 1;
       }
     }

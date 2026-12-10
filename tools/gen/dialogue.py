@@ -730,9 +730,9 @@ D["RumourV"] = [
 # A friend thanks V for what V did to the gangs near them.
 D["TextThanks"] = [
     "Heard what you did to the {gang}. {district} sleeps a little easier. Thanks, V.",
-    "Street's quiet today. Wanted you to know why I think that is.",
+    "Street's quiet today, and I think that's down to you. Thanks, V.",
     "You cleared out some {gang} trouble. I won't forget it.",
-    "Just a message. Thanks. That's all.",
+    "Just a message to say thanks for what you did about the {gang}. That's all.",
     "People here are saying your name. In a good way, for once.",
     "My shutters stayed up all day. First time in weeks. Thanks, V.",
     "Drinks are on me next time. For the {gang} thing.",
@@ -822,7 +822,7 @@ D["TextMiss"] = [
     "Still thinking about you. Don't leave it too long.",
     "I keep expecting you to walk in. Where've you been?",
     "Say something, V. Anything. Just so I know you're fine.",
-    "You owe me a visit. Cashed in anytime.",
+    "You owe me a visit, V. I'll take it anytime.",
     "Missing you a bit. A lot, if I'm honest.",
     "I heard the {gang} are looking for you. Are you okay? Call me.",
     "Every time the door opens I look up. Come visit.",
@@ -2074,7 +2074,7 @@ D["ContractDeny"] = [
 D["DebtWarning"] = [
     "V. {nick}. The {gang} are sending someone your way. Keep your head down. I owe you this one.",
     "Heads up, V: a crew from the {gang} is looking for you. Consider us even for the favour. - {nick}",
-    "I can't stop what's coming, but I can tell you it's coming. - {nick}",
+    "The {gang} are coming for you, V. I can't stop it, but I can warn you. - {nick}",
     "Watch the street, V. The {gang} have your name. I wanted you to hear it from me. - {nick}",
     "Don't say where you heard it, V: the {gang} are coming for you. - {nick}",
 ]

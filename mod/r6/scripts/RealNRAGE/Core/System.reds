@@ -417,6 +417,12 @@ public class RealNRAGESystem extends ScriptableSystem {
     }
   }
 
+  // The newest event, or null.
+  public func LastEvent() -> ref<RNEvent> {
+    let n = ArraySize(this.m_events);
+    return n > 0 ? this.m_events[n - 1] : null;
+  }
+
   public func Events() -> array<ref<RNEvent>> {
     return this.m_events;
   }
@@ -524,6 +530,11 @@ public class RealNRAGESystem extends ScriptableSystem {
       }
       i -= 1;
     }
+  }
+
+  // Whether this record has a live entity in the world right now.
+  public func IsLive(recId: Int32) -> Bool {
+    return ArrayContains(this.m_liveRecordIds, recId);
   }
 
   public func RecordForEntity(entityId: EntityID) -> ref<NemesisRecord> {

@@ -114,6 +114,9 @@ public class NemesisRecord {
   // Handed over to their old gang while its bottom rank was full (James 19:41): they wait in a queue, off the ladder, and
   // take a bottom seat when one opens (NemesisDirector.TakeFromQueue). They still hate V and may hunt.
   public persistent let queued: Bool;
+  // Queued only because the bottom rank was already full (James 2026-12-10: never more than RNRules.BaseRecruits()
+  // at rank 1). Takes the next free bottom seat quietly, without the "has a place again" notice.
+  public persistent let waitlisted: Bool;
 
   // Name plus earned title: Kenji "Razorwire" Mori, the Scorched.
   // The title stays secret while V thinks he is dead (it was earned surviving V).
@@ -556,6 +559,8 @@ public class RNEvent {
   public persistent let rank: Int32;
   // Extra detail for some kinds (see RNEventKind). 0 in saves from before it existed.
   public persistent let detail: Int32;
+  // Headline only: the district the headline named (invalid: Night City). Empty in older saves.
+  public persistent let place: TweakDBID;
 }
 
 // Kinds of RNEvent.
@@ -673,6 +678,10 @@ public abstract class RNEventKind {
   public static func BackupCalled() -> Int32 { return 51; }
   // NCPD turned up at a street brawl V saw: gang the winner, other the loser, detail 1 if officers and gangers fought.
   public static func CopsBreakUp() -> Int32 { return 52; }
+  // An N54 NEWS headline V saw on screen (James 2026-12-10: the full headline goes into the WORLD feed too).
+  // gang/other as in the headline, recId who it is about (0 for none), rank the rank used for their title,
+  // otherRecId 1 if the headline named V, detail the line: pool * 1000 + index, place the district named.
+  public static func Headline() -> Int32 { return 53; }
 }
 
 // Where a nemesis is in the loop. Int32 constants rather than an enum, so saves stay readable if values are added.

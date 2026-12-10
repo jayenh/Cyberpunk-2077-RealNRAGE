@@ -365,6 +365,7 @@ public class RNWorldPage extends IScriptable {
       case RNEventKind.Sighting(): return "SIGHTING";
       case RNEventKind.NoTalk(): return "KEPT QUIET";
       case RNEventKind.Message(): return "MESSAGE";
+      case RNEventKind.Headline(): return "N54 NEWS";
       case RNEventKind.Hunting(): return "HUNTING V";
       case RNEventKind.WarDeclared(): return "WAR";
       case RNEventKind.Peace(): return "PEACE";
@@ -421,6 +422,7 @@ public class RNWorldPage extends IScriptable {
       case RNEventKind.LeadSurfaced(): return RNUi.Rgb(255, 220, 90);
       case RNEventKind.Sighting(): return RNUi.Rgb(255, 220, 90);
       case RNEventKind.Message(): return RNUi.Rgb(120, 200, 255);
+      case RNEventKind.Headline(): return RNUi.Rgb(255, 220, 90);
       case RNEventKind.Hunting(): return RNUi.Red();
       case RNEventKind.WarDeclared(): return RNUi.Red();
       case RNEventKind.Peace(): return RNUi.Rgb(120, 230, 140);
@@ -543,6 +545,8 @@ public class RNWorldPage extends IScriptable {
           return "V jacked into " + who + RNWorldPage.Of(e.gang) + " and found nothing useful.";
         }
         return who + RNWorldPage.Of(e.gang) + " would not talk.";
+      case RNEventKind.Headline():
+        return RNNews.Render(core, e);
       case RNEventKind.Message():
         let street = RNStreetSystem.Get(GetGameInstance());
         if !IsDefined(street) {
