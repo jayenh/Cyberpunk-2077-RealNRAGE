@@ -103,6 +103,14 @@ public class RNLivingCity extends ScriptableSystem {
   private persistent let m_lastScan: Float;
   private persistent let m_lastCat: Int32;
 
+  // Boss fight news (Core/BossNews.reds): headlines waiting for their time (who, gang, where, when), and gangs whose
+  // head died in a boss fight and whose heir's headline is still to come.
+  private persistent let m_bnRec: array<Int32>;
+  private persistent let m_bnGang: array<CName>;
+  private persistent let m_bnPlace: array<TweakDBID>;
+  private persistent let m_bnDue: array<Float>;
+  private persistent let m_bnHeirGang: array<CName>;
+
   // LC1b: what each district thinks of V (shops, bars). Capped at 40 districts; the decay clock is saved.
   private persistent let m_repDistrict: array<TweakDBID>;
   private persistent let m_repRespect: array<Int32>;
@@ -213,6 +221,7 @@ public class RNLivingCity extends ScriptableSystem {
 
   public func Tick(core: ref<RealNRAGESystem>) -> Void {
     this.NewsTick(core);
+    this.BossNewsTick(core);
     this.RepDecay(core.Now());
     this.HolderTick(core.Now());
     this.WakeTick(core);
@@ -1440,6 +1449,9 @@ public class RNLivingCity extends ScriptableSystem {
     for e in core.Events() {
       if e.time > this.m_lastScan {
         newest = MaxF(newest, e.time);
+        if e.kind == RNEventKind.StepUp() && e.rank >= RNRules.MaxRank() {
+          this.OnNewHead(core, e);
+        }
         if this.On(RNLC.News()) {
           this.Consider(core, e, now);
         }
@@ -1481,6 +1493,10 @@ public class RNLivingCity extends ScriptableSystem {
   }
 
   private func Consider(core: ref<RealNRAGESystem>, e: ref<RNEvent>, now: Float) -> Void {
+    // A head whose boss fight news is waiting: that headline tells it, not a second one.
+    if ArrayContains(this.m_bnRec, e.recId) && (e.kind == RNEventKind.Died() || e.kind == RNEventKind.KilledByV()) {
+      return;
+    }
     let h = RNNews.FromEvent(core, RNTurfSystem.Get(this.GetGameInstance()), e);
     if !IsDefined(h) {
       return;
@@ -1518,6 +1534,110 @@ public class RNLivingCity extends ScriptableSystem {
     RNLog("news: " + text);
     RNNotify(this.GetGameInstance(), "N54 NEWS:\n" + text);
     this.m_lastCat = h.cat;
+  }
+
+  // ---- boss fight news (Core/BossNews.reds) ----
+
+  // The Director, when a boss fight ends: the headline comes Boss.NewsDelayGameHours later.
+  public func QueueBossNews(core: ref<RealNRAGESystem>, recId: Int32, gang: CName, place: TweakDBID) -> Void {
+    if RNBossNews.Cat(RNBossNews.Survived(), gang) == 0 || ArrayContains(this.m_bnRec, recId) {
+      return;
+    }
+    ArrayPush(this.m_bnRec, recId);
+    ArrayPush(this.m_bnGang, gang);
+    ArrayPush(this.m_bnPlace, place);
+    ArrayPush(this.m_bnDue, core.Now() + RNBossNews.DelayHours() * RNRules.Hour());
+    while ArraySize(this.m_bnRec) > 13 {
+      ArrayErase(this.m_bnRec, 0);
+      ArrayErase(this.m_bnGang, 0);
+      ArrayErase(this.m_bnPlace, 0);
+      ArrayErase(this.m_bnDue, 0);
+    }
+    RNLog("boss news: queued for " + NameToString(gang) + " #" + ToString(recId) + " in " + RNBossNews.PlaceName(place)
+      + ", due in " + FloatToStringPrec(RNBossNews.DelayHours(), 2) + " game hours");
+  }
+
+  // Headlines whose time has come: the head's fate decides which kind. A kill V never confirmed waits until it is
+  // settled (the survival roll), so the news never gets it wrong.
+  private func BossNewsTick(core: ref<RealNRAGESystem>) -> Void {
+    let now = core.Now();
+    let i = ArraySize(this.m_bnRec) - 1;
+    while i >= 0 {
+      if now >= this.m_bnDue[i] {
+        let rec = core.FindRecord(this.m_bnRec[i]);
+        let kind = 0;
+        let done = !IsDefined(rec);
+        if IsDefined(rec) {
+          if !rec.alive {
+            kind = RNBossNews.Killed();
+          } else if !rec.Pending() {
+            kind = RNBossNews.Survived();
+          } else if now - this.m_bnDue[i] > RNBossNews.WaitHours() * RNRules.Hour() {
+            RNLog("boss news: dropped, " + rec.Name() + "'s fate was never settled");
+            done = true;
+          }
+        }
+        if kind > 0 {
+          this.PublishBossNews(core, kind, rec, this.m_bnGang[i], this.m_bnPlace[i]);
+          if kind == RNBossNews.Killed() && !ArrayContains(this.m_bnHeirGang, this.m_bnGang[i]) {
+            ArrayPush(this.m_bnHeirGang, this.m_bnGang[i]);
+          }
+          done = true;
+        }
+        if done {
+          ArrayErase(this.m_bnRec, i);
+          ArrayErase(this.m_bnGang, i);
+          ArrayErase(this.m_bnPlace, i);
+          ArrayErase(this.m_bnDue, i);
+        }
+      }
+      i -= 1;
+    }
+  }
+
+  // Someone took a head's seat: news only when the head before them died in a boss fight.
+  private func OnNewHead(core: ref<RealNRAGESystem>, e: ref<RNEvent>) -> Void {
+    if !ArrayContains(this.m_bnHeirGang, e.gang) {
+      return;
+    }
+    let heir = core.FindRecord(e.recId);
+    if !IsDefined(heir) || !heir.alive {
+      return;
+    }
+    ArrayRemove(this.m_bnHeirGang, e.gang);
+    this.PublishBossNews(core, RNBossNews.Heir(), heir, e.gang, RNNews.PlaceFor(RNTurfSystem.Get(this.GetGameInstance()), e, e.gang));
+  }
+
+  // Shown at once, outside the usual pacing; with the News switch off it goes to the WORLD feed only.
+  private func PublishBossNews(core: ref<RealNRAGESystem>, kind: Int32, rec: ref<NemesisRecord>, gang: CName, place: TweakDBID) -> Void {
+    let cat = RNBossNews.Cat(kind, gang);
+    if cat == 0 || !IsDefined(rec) {
+      return;
+    }
+    if !IsDefined(this.m_text) {
+      this.m_text = new RNTalkText();
+    }
+    let idx = this.m_text.PickIndex(cat);
+    if idx < 0 {
+      return;
+    }
+    let street = RNStreetSystem.Get(this.GetGameInstance());
+    let named = IsDefined(street) && street.FactionStage(gang) >= 3;
+    core.AddEvent(RNEventKind.Headline(), gang, n"", rec.id, named ? 1 : 0, rec.rank, cat * 1000 + idx);
+    let e = core.LastEvent();
+    if !IsDefined(e) || e.kind != RNEventKind.Headline() {
+      return;
+    }
+    e.place = place;
+    let text = RNNews.Render(core, e);
+    if StrLen(text) == 0 {
+      return;
+    }
+    RNLog("boss news: " + text);
+    if this.On(RNLC.News()) {
+      RNNotify(this.GetGameInstance(), "N54 NEWS:\n" + text);
+      this.m_lastHeadline = core.Now();
+    }
   }
 
   // Dev key: a headline now, from the newest event that makes news (ignores pacing).
@@ -1885,7 +2005,13 @@ public abstract class RNNews {
     let name = IsDefined(who) ? who.Name() : "";
     let title = IsDefined(who) ? RNRules.Title(who.NameGang(), e.rank) : "";
     let district = TDBID.IsValid(e.place) ? RNStreetSystem.DistrictName(e.place) : "Night City";
-    let text = RNTalkText.Fill(lines[idx], nick, name, title, e.gang, e.other, district, 0);
+    let line = lines[idx];
+    if RNBossNews.IsBossCat(cat) {
+      // Boss fight news: the boss title for the person's sex, and the sub-district with its district.
+      district = RNBossNews.PlaceName(e.place);
+      line = StrReplaceAll(line, "{boss}", RNBossNews.ShortTitle(e.gang, IsDefined(who) ? who.female : false));
+    }
+    let text = RNTalkText.Fill(line, nick, name, title, e.gang, e.other, district, 0);
     return StrReplaceAll(text, "{merc}", e.otherRecId == 1 ? "a merc called V" : "an unidentified merc");
   }
 

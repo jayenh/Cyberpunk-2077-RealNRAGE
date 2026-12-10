@@ -2170,3 +2170,281 @@ D["CrewNCPD"] = [
     "Hold on, V. I'll cover you. Don't ask me how this looks on paper.",
     "Coming. Don't make me explain this to the Captain.",
 ]
+
+# Boss fight news (owner 2026-12-10, Core/BossNews.reds): N54 headlines about a gang head's fight with V, by gang.
+# BossSurvived / BossKilled: about 30 game minutes after the fight. BossHeir: when the heir takes a dead head's seat.
+# {boss} the boss title (Oyabun, Prophet of Chrome...), {district} where it happened, {merc} V or an unidentified merc.
+# Headline events save pool and line numbers: add new pools and lines at the END only, never reorder or remove.
+D["BossSurvivedTygerClaws"] = [
+    "Steel and gunfire in {district}. Tyger Claws {boss} {name} walks away from the bloodbath on two feet. NCPD response time: forty minutes.",
+    "Katanas out in {district}: a street war with {merc} leaves bodies on the pavement, but Tyger Claws {boss} {name} is confirmed alive.",
+    "Neon-lit carnage in {district}. Witnesses say Tyger Claws {boss} {name} vanished into the crowd, bloodied but breathing.",
+    "{district} shopkeepers pull the shutters as Tyger Claws {boss} {name} survives an ambush. The Claws say the debt will be collected.",
+    "Survivor of the night: Tyger Claws {boss} {name} limps out of a firefight in {district}. Clan doctors reportedly on overtime.",
+]
+D["BossSurvivedMaelstrom"] = [
+    "Chrome and carnage in {district}. Maelstrom's {boss}, {name}, survives a running street war. Witnesses: more metal than man, and still standing.",
+    "Sparks, screams and gunfire in {district}. Maelstrom {boss} {name} drags a shredded chassis home, alive.",
+    "Static on every channel: Maelstrom {boss} {name} walks out of a firefight with {merc} in {district}, still ticking.",
+    "Maelstrom {boss} {name} confirmed alive after a bloodbath in {district}. Ripperdocs across the city report a run on spare parts.",
+    "Not dead, just rebooting: Maelstrom {boss} {name} survives a brutal clash in {district}. Locals brace for the backlash.",
+]
+D["BossSurvivedValentinos"] = [
+    "Shots fired in {district}. Valentinos {boss} {name} bleeds, but lives. Locals light candles anyway.",
+    "Gold chains and bullet casings in {district}. Valentinos {boss} {name} survives a street war with {merc}.",
+    "Santa Muerte smiles on {name}: the Valentinos {boss} walks out of a firefight in {district} alive.",
+    "Lowriders circle {district} after Valentinos {boss} {name} survives an attack. The familia says nobody rests until it is answered.",
+    "Confirmed alive: Valentinos {boss} {name}, after a night of gunfire in {district}. Church bells and gunshots, in that order.",
+]
+D["BossSurvivedSixthStreet"] = [
+    "Firefight in {district}. 6th Street {boss} {name} survives and calls it a patriot's duty. Neighbours call it Tuesday.",
+    "6th Street {boss} {name} confirmed alive after a street battle with {merc} in {district}. The vets are reloading.",
+    "Flags at full mast: 6th Street {boss} {name} walks out of an ambush in {district}, wounded but standing.",
+    "Militia rumble in {district}. 6th Street's {boss}, {name}, survives the night and promises retaliation.",
+    "Gunfire rattles {district}. 6th Street {boss} {name} made it out alive. Recruiting posters go up by morning.",
+]
+D["BossSurvivedAnimals"] = [
+    "Bone-cracking brawl in {district}. Animals {boss} {name} walks away bruised and still hungry.",
+    "Animals {boss} {name} survives a street fight with {merc} in {district}. Gym owners report record attendance.",
+    "Blood, sweat and gunfire in {district}. Animals {boss} {name} confirmed alive, and reportedly laughing about it.",
+    "Medics in {district} treat a dozen injured after a brawl. Animals {boss} {name} refused treatment and walked home.",
+    "Still the {boss}: {name} of the Animals survives a savage clash in {district}. The pack howls tonight.",
+]
+D["BossSurvivedVoodooBoys"] = [
+    "The Net hums in {district}. Voodoo Boys {boss} {name} survives a street clash with {merc}. Witnesses report optics glitching for hours.",
+    "Voodoo Boys {boss} {name} confirmed alive after violence in {district}. NetWatch is said to be monitoring the situation.",
+    "The loa protect their own. Voodoo Boys {boss} {name} walks out of a firefight in {district}, unharmed by most accounts.",
+    "Blackouts across {district} after a Voodoo Boys shootout. {boss} {name} survived and vanished into the subnet.",
+    "Smoke, static and gunfire in {district}. Voodoo Boys {boss} {name} lives to jack in another day.",
+]
+D["BossSurvivedScavengers"] = [
+    "Butchery in {district}. Scavengers {boss} {name} survives a bloody clash, and the chop shops stay open.",
+    "Scavengers {boss} {name} confirmed alive after a fight with {merc} in {district}. Residents told to lock their doors and check their kidneys.",
+    "Gunfire and chainsaws in {district}. The Scavs' {boss}, {name}, slipped away alive.",
+    "{district} recoils from a Scav bloodbath. {boss} {name} walked out of it, carrying spares.",
+    "Still breathing, still cutting: Scavengers {boss} {name} survives a street war in {district}.",
+]
+D["BossSurvivedTheMox"] = [
+    "Trouble in {district}. Mox {boss} {name} survives a violent clash, and the Mox say they protect their own.",
+    "Mox {boss} {name} confirmed alive after a fight with {merc} in {district}. Lizzie's is serving free drinks to the crew.",
+    "Neon, knives and gunfire in {district}. Mox {boss} {name} walked out alive, and angry.",
+    "The Mox's {boss}, {name}, survives an attack in {district}. Bouncers across the city double their shifts.",
+    "Bruised but unbroken: Mox {boss} {name} came through a street war in {district}.",
+]
+D["BossSurvivedWraiths"] = [
+    "Dust and gunfire in {district}. Wraiths {boss} {name} rides away alive. Nomad clans call it bad news.",
+    "Wraiths {boss} {name} confirmed alive after a clash with {merc} in {district}. Badlands raids expected to rise.",
+    "The ghost won't die: Wraiths {boss} {name} survives a street war in {district}.",
+    "Engines roar out of {district}. Wraiths {boss} {name} escaped a firefight, bloodied and still in charge.",
+    "Wraiths {boss} {name} lives. Witnesses in {district} saw the convoy leave before NCPD arrived.",
+]
+D["BossSurvivedBarghest"] = [
+    "Military-grade firefight in {district}. Barghest {boss} {name} survives, and the Dogtown checkpoints tighten.",
+    "Barghest {boss} {name} confirmed alive after a clash with {merc} in {district}. The militia calls it a training exercise.",
+    "Drones and gunfire over {district}. Barghest {boss} {name} walks out of it, wounded and furious.",
+    "Barghest {boss} {name} survives an attack in {district}. Dogtown black market prices jump overnight.",
+    "Still in command: Barghest {boss} {name} comes through a street war in {district} alive.",
+]
+D["BossSurvivedArasaka"] = [
+    "Corporate violence in {district}. Arasaka confirms its {boss}, {name}, survived an incident. No further comment.",
+    "Arasaka {boss} {name} walked away from a firefight with {merc} in {district}. Corporate cleaners on site within minutes.",
+    "Silent blades and loud guns in {district}. Arasaka {boss} {name} confirmed alive, location undisclosed.",
+    "Arasaka stock steady after its {boss}, {name}, survives an attack in {district}. Investors told all assets are secure.",
+    "Shadows in {district}: Arasaka {boss} {name} survives a street war. Witnesses report memory gaps.",
+]
+D["BossSurvivedMilitech"] = [
+    "Militech {boss} {name} survives a firefight in {district}. A spokesperson calls it a live product demonstration.",
+    "Heavy ordnance in {district}. Militech {boss} {name} confirmed alive after a clash with {merc}.",
+    "Militech's {boss}, {name}, walks out of an ambush in {district}. Defence contracts unaffected.",
+    "Smoke over {district}. Militech {boss} {name} survives, and the company promises a measured escalation.",
+    "Still in the field: Militech {boss} {name} came through a street war in {district} alive.",
+]
+D["BossSurvivedNCPD"] = [
+    "Officer involved in {district}. NCPD {boss} {name} survives a street battle with {merc}. The department calls it an ongoing investigation.",
+    "NCPD {boss} {name} confirmed alive after a shootout in {district}. Internal Affairs already asking questions.",
+    "Sirens all night in {district}. NCPD {boss} {name} walked out of it, and the precinct is out for blood.",
+    "Shots fired at police in {district}. NCPD {boss} {name} survived, and a citywide manhunt is rumoured.",
+    "Badge still shining: NCPD {boss} {name} came through a firefight in {district} alive.",
+]
+D["BossKilledTygerClaws"] = [
+    "The Tyger Claws lose their {boss}. {name} cut down in {district} in a fight with {merc}. Clan lanterns burn low tonight.",
+    "Blood on the neon: Tyger Claws {boss} {name} confirmed dead after a street war in {district}. The clan has gone silent.",
+    "{district} wakes to a body under the lanterns. Tyger Claws {boss} {name} is dead, and the protection money stops, for now.",
+    "Flatlined: Tyger Claws {boss} {name} fell in {district}. Sources speak of honour lost and a clan looking for blood.",
+    "End of a dynasty? Tyger Claws {boss} {name} killed in {district}. NCPD calls it an internal matter.",
+]
+D["BossKilledMaelstrom"] = [
+    "The Static goes quiet. Maelstrom {boss} {name} is dead after a street war in {district}. Scrap dealers are already circling.",
+    "Maelstrom {boss} {name} flatlined in {district}. Witnesses say it took {merc} longer to kill the chrome than the flesh.",
+    "Wires cut: Maelstrom's {boss}, {name}, confirmed dead in {district}. NCPD estimates two tonnes of cyberware left at the scene.",
+    "{district} counts the cost of a chrome-fuelled shootout. Maelstrom {boss} {name} did not walk away.",
+    "Maelstrom loses its {boss}. {name} died in {district}, and the All Foods crowd is fighting over the parts.",
+]
+D["BossKilledValentinos"] = [
+    "Valentinos {boss} {name} is dead after a gunfight in {district}. The familia gathers at the shrine tonight.",
+    "La Familia in mourning: {name}, {boss} of the Valentinos, killed in {district} by {merc}.",
+    "Candles burn across {district} for Valentinos {boss} {name}, confirmed dead after a street war. Retribution is expected.",
+    "The crown falls. Valentinos {boss} {name} gunned down in {district}, and NCPD keeps its distance.",
+    "No more gold for {name}. The Valentinos {boss} died in {district}, and the familia wants a name.",
+]
+D["BossKilledSixthStreet"] = [
+    "6th Street {boss} {name} is dead after a firefight in {district}. The Patriots promise justice. The neighbours promise to stay indoors.",
+    "Taps for {name}: 6th Street's {boss} killed in {district}. The gang vows no one left behind, a little late.",
+    "Flags at half mast across {district}. 6th Street {boss} {name} confirmed dead after a battle with {merc}.",
+    "Fallen in {district}: 6th Street {boss} {name}. NCPD reports heavy weapons and no witnesses willing to talk.",
+    "The 6th loses its {boss}. {name} died in a street war in {district}, and the vets are already arguing over the chain of command.",
+]
+D["BossKilledAnimals"] = [
+    "{boss} down. Animals boss {name} was killed in a street brawl in {district} by {merc}. Trauma Team arrived to find nothing left to save.",
+    "The pack loses its {boss}. Animals heavyweight {name} confirmed dead after a fight in {district}.",
+    "Muscle wasn't enough: Animals {boss} {name} died in {district}. The gyms are closed out of respect, or fear.",
+    "{district} sees the end of {name}. The Animals {boss} went down swinging, and stayed down.",
+    "Animals {boss} {name} is dead. Witnesses in {district} say the fight sounded like a car crash.",
+]
+D["BossKilledVoodooBoys"] = [
+    "Pacifica goes dark. Voodoo Boys {boss} {name} flatlined in {district}. NetWatch declines to comment on reports of a fried subnet.",
+    "The loa go quiet: Voodoo Boys {boss} {name} confirmed dead after a fight in {district}.",
+    "Voodoo Boys {boss} {name} is dead. Netrunners across {district} report a scream on every channel at the moment of death.",
+    "Disconnected for good: {name}, {boss} of the Voodoo Boys, killed by {merc} in {district}.",
+    "A shrine goes cold in {district}. Voodoo Boys {boss} {name} died in a street war, and the Net is buzzing with rumours.",
+]
+D["BossKilledScavengers"] = [
+    "Scavengers {boss} {name} is dead after a street fight in {district}. Nobody is mourning, and the organ market is spooked.",
+    "The {boss} butchered: Scav chief {name} killed in {district} by {merc}. Locals call it overdue.",
+    "{district} breathes easier. Scavengers {boss} {name} confirmed dead, and the chop shop is reportedly empty.",
+    "Scav {boss} {name} flatlined in {district}. Investigators say the scene looked like the Scavs' own work, in reverse.",
+    "End of the line for {name}. The Scavengers' {boss} died in {district}, and the gang is fighting over the scraps.",
+]
+D["BossKilledTheMox"] = [
+    "The Mox mourn their {boss}. {name} killed in {district}, and Lizzie's closes its doors for the night.",
+    "Mox {boss} {name} confirmed dead after violence in {district}. The crew promises the streets will remember.",
+    "Pink neon dims in {district}. Mox {boss} {name} died in a street fight with {merc}.",
+    "Murder in {district}: Mox {boss} {name} is dead. The workers the Mox protect are asking who's next.",
+    "The Mox lose their {boss}. {name} fell in {district}, and the crew is out for answers.",
+]
+D["BossKilledWraiths"] = [
+    "Wraiths {boss} {name} is dead after a fight in {district}. The raiders burn a car in tribute.",
+    "No more ghost stories: Wraiths {boss} {name} killed in {district} by {merc}.",
+    "{district} counts the wreckage. Wraiths {boss} {name} confirmed dead, and the convoy scattered into the Badlands.",
+    "The {boss} falls. Wraiths chief {name} died in a street war in {district}, and the nomad clans breathe out.",
+    "Wraiths lose their {boss}. {name} died in {district}, and the raiders are already circling for the top spot.",
+]
+D["BossKilledBarghest"] = [
+    "Barghest {boss} {name} is dead after a firefight in {district}. The Dogtown chain of command is in chaos.",
+    "Barghest loses its {boss}. {name} killed in {district} by {merc}, and the militia promises a reckoning.",
+    "Flags down in Dogtown. Barghest {boss} {name} confirmed dead after violence in {district}.",
+    "KIA: Barghest {boss} {name}, in {district}. Smugglers are already testing the checkpoints.",
+    "The {boss} falls. Barghest commander {name} died in {district}, and the militia is counting its guns.",
+]
+D["BossKilledArasaka"] = [
+    "Arasaka {boss} {name} is dead after violence in {district}. The corporation denies the {boss} ever existed.",
+    "Arasaka loses a {boss}: {name} killed by {merc} in {district}. Shares dip 0.3 percent.",
+    "Corporate obituary: Arasaka {boss} {name} died in {district}. The tower calls it a regrettable loss of an asset.",
+    "Crime scene in {district} sealed by Arasaka security. Sources confirm the {boss}, {name}, is dead.",
+    "The {boss} falls. Arasaka's {name} killed in {district}, and the company promises a proportionate response.",
+]
+D["BossKilledMilitech"] = [
+    "Militech {boss} {name} is dead after a firefight in {district}. The company is reviewing its options.",
+    "Militech loses its {boss}. {name} killed in {district} by {merc}, and Militech stock slides.",
+    "{district} under lockdown as Militech confirms the death of its {boss}, {name}.",
+    "Operation failed: Militech {boss} {name} KIA in {district}. Corporate PR calls it a strategic setback.",
+    "The {boss} falls. Militech's {name} died in {district}, and the corp wants a name.",
+]
+D["BossKilledNCPD"] = [
+    "NCPD {boss} {name} is dead after a shootout in {district}. The precinct flies its flag at half mast.",
+    "Cop killed in {district}: NCPD {boss} {name} died in a fight with {merc}. MaxTac on standby.",
+    "{district} under lockdown after NCPD confirms the death of {boss} {name}.",
+    "End of watch: NCPD {boss} {name}, killed in {district}. The department promises justice, and residents doubt it.",
+    "The NCPD loses a {boss}. {name} died in a street war in {district}, and every patrol is on edge.",
+]
+D["BossHeirTygerClaws"] = [
+    "The Tyger Claws are back on the prowl. Street talk in {district} names {name} as the new {boss}. Shopkeepers are already paying again.",
+    "A new blade at the top: rumours out of {district} say {name} now leads the Tyger Claws as {boss}. Expect the clan to sharpen up.",
+    "The Claws regroup. Insiders in {district} whisper that {name} has taken the {boss}'s seat, and the racket is back in business.",
+    "Tyger Claws rising again in {district}. The new {boss}, said to be {name}, is reportedly settling old scores already.",
+    "From the ashes of the old {boss}, {name}. Tyger Claws colours are back on every corner in {district}.",
+]
+D["BossHeirMaelstrom"] = [
+    "Maelstrom rises from the scrap heap. Rumours out of {district} crown {name} the new {boss}, and the gang is buying ammo in bulk.",
+    "New voice in the Static: {name} has reportedly taken over Maelstrom as {boss}. {district} hears the engines rev again.",
+    "Maelstrom is back online. Sources in {district} say {name} now runs the gang, with fresh chrome and a short temper.",
+    "Rebooted and reloaded: whispers in {district} name {name} as Maelstrom's new {boss}. Expect red optics on every corner.",
+    "The chrome cult has a new prophet. {name} is said to lead Maelstrom as {boss}, and {district} is already paying for it.",
+]
+D["BossHeirValentinos"] = [
+    "The Valentinos ride again. Word in {district} is that {name} has taken the crown as {boss}.",
+    "A new {boss} for La Familia: rumours say {name} now leads the Valentinos, and {district} is painted gold again.",
+    "Lowriders back on the boulevard. Street talk in {district} names {name} as the Valentinos' new {boss}.",
+    "The familia rises. {name} is said to be the new Valentinos {boss}, blessed at the shrine in {district}.",
+    "Valentinos regroup under {name}. Sources in {district} say the new {boss} has already called in old debts.",
+]
+D["BossHeirSixthStreet"] = [
+    "6th Street is back in formation. Rumours in {district} name {name} as the new {boss}.",
+    "New orders for the Patriots: {name} has reportedly taken command of 6th Street as {boss}. {district} braces.",
+    "The 6th regroups. Sources in {district} say {name} now holds the {boss}'s rank, and the patrols are back.",
+    "From the ranks to the top: {name} is said to lead 6th Street as {boss}. Recruitment in {district} is booming.",
+    "6th Street on the rise again under {name}. The new {boss} has the vets marching through {district} once more.",
+]
+D["BossHeirAnimals"] = [
+    "The pack has a new {boss}. Rumours in {district} say {name} won the title the Animals way: with fists.",
+    "Animals back on the rise. Street talk names {name} as the new {boss}, and {district} hears the howling again.",
+    "New muscle at the top: {name} is said to lead the Animals now. Gyms in {district} are full by dawn.",
+    "The Animals regroup under {name}. The new {boss} has reportedly broken three challengers in {district} already.",
+    "Survival of the strongest: sources in {district} crown {name} the Animals' new {boss}.",
+]
+D["BossHeirVoodooBoys"] = [
+    "The Voodoo Boys are back online. Whispers on the Net name {name} as the new {boss}, and {district} feels it.",
+    "New voice of the loa: {name} has reportedly taken the Voodoo Boys' highest seat as {boss}. Signals spike over {district}.",
+    "The Voodoo Boys rise again. Sources in {district} say {name} now speaks for the loa as {boss}.",
+    "Subnets light up across {district}. Rumour has it {name} is the Voodoo Boys' new {boss}.",
+    "From the old {boss}'s code, a new one: {name} leads the Voodoo Boys now, say netrunners in {district}.",
+]
+D["BossHeirScavengers"] = [
+    "The {boss} is dead, long live the {boss}. Sources say {name} now runs what's left of the Scavs, and the chop shops in {district} are open again.",
+    "Scavengers back in business. Street talk in {district} names {name} as the new {boss}.",
+    "Missing persons reports rise in {district}. Rumours say {name} has taken over the Scavengers as {boss}.",
+    "A new {boss} sharpens the knives: {name} reportedly leads the Scavs now. {district} hides its valuables.",
+    "The Scavs regroup under {name}. The new {boss} has the vans rolling through {district} again.",
+]
+D["BossHeirTheMox"] = [
+    "The Mox are standing tall again. Word in {district} is that {name} is the new {boss}.",
+    "New guardian on the block: {name} reportedly leads the Mox now, and {district} feels a little safer. Or not.",
+    "Mox regroup under {name}. The new {boss} has bouncers back on every door in {district}.",
+    "Rumours from Lizzie's: {name} is the Mox's new {boss}. Expect the crew out in force in {district}.",
+    "The Mox rise again. Sources in {district} say {name} took the {boss}'s seat with the crew's blessing.",
+]
+D["BossHeirWraiths"] = [
+    "The Wraiths ride again. Rumours in {district} name {name} as the new {boss}.",
+    "A new {boss} haunts the Badlands: {name} reportedly leads the Wraiths now. {district} hears engines at night.",
+    "Wraiths on the rise under {name}. Sources say the new {boss} is planning raids beyond {district}.",
+    "The ghosts regroup. Street talk in {district} says {name} won the Wraiths' top seat in a fight to the death.",
+    "Raider convoys back on the road. {name}, the Wraiths' new {boss}, is said to be calling the shots from {district}.",
+]
+D["BossHeirBarghest"] = [
+    "Barghest back in formation. Rumours in {district} name {name} as the new {boss}.",
+    "New orders in Dogtown: {name} reportedly commands Barghest as {boss}. Checkpoints in {district} are back up.",
+    "Barghest rises again under {name}. The new {boss} is said to be tightening the grip on {district}.",
+    "Sources in {district} say {name} took command of Barghest as {boss}. The black market holds its breath.",
+    "The militia regroups. {name}, the new Barghest {boss}, is reportedly purging the ranks in {district}.",
+]
+D["BossHeirArasaka"] = [
+    "Arasaka fills the gap. Insiders say {name} is the new {boss}, and operations in {district} resume.",
+    "Business as usual: rumours name {name} as Arasaka's new {boss}. Security in {district} doubles overnight.",
+    "Arasaka restructures. Sources say {name} now holds the {boss}'s office, and {district} is under watch.",
+    "A new {boss} in the tower: {name} reportedly takes over Arasaka's street operations in {district}.",
+    "Arasaka back on the rise. Corporate whispers in {district} name {name} as the new {boss}.",
+]
+D["BossHeirMilitech"] = [
+    "Militech back in the game. Sources in {district} name {name} as the new {boss}.",
+    "New command at Militech: {name} reportedly takes over as {boss}. Patrols in {district} resume at dawn.",
+    "Militech regroups under {name}. The new {boss} is said to be reinforcing {district}.",
+    "Rumours from {district}: {name} is Militech's new {boss}, and the convoys are rolling again.",
+    "Militech rises again. Insiders say {name} took the {boss}'s post with a mandate to restore order in {district}.",
+]
+D["BossHeirNCPD"] = [
+    "NCPD names a new {boss}. Rumours say {name} has taken over the precinct, and patrols in {district} are doubling.",
+    "Back on the beat: {name} is reportedly the NCPD's new {boss}. {district} sees more sirens already.",
+    "The NCPD regroups. Sources in {district} name {name} as the new {boss}, with a reputation for zero tolerance.",
+    "New boss at the precinct: {name} takes over as {boss}, and {district} gets a crackdown.",
+    "NCPD on the rise in {district}. {name}, the new {boss}, promises to take the streets back.",
+]

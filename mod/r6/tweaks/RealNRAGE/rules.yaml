@@ -224,3 +224,5 @@ RealNRAGE.Boss.BackupCount: 2
 RealNRAGE.Boss.EnragePowerLevel: 5
 # 1 = a boss whose body can sit in a car may arrive in one (as a passenger); 0 = every boss arrives on foot.
 RealNRAGE.Boss.Ride: 1
+# Game hours from the end of a boss fight to its N54 news headline (owner 2026-12-10: about 30 game minutes).
+RealNRAGE.Boss.NewsDelayGameHours: 0.5

@@ -9,7 +9,8 @@
 - `epithets.py` + `genepithets.py` write `Core/Epithets.reds`: titles survivors earn, grouped by how they nearly died
   (append-only too: saves store index + 1). The generator refuses duplicates.
 - `dialogue.py` + `gendialogue.py` write `Core/Dialogue.reds`: what V and vendors say when V asks for news or a lead
-  (`Nemesis/Talk.reds`). Nothing saves an index into these, so they can be edited freely. The generator refuses
+  (`Nemesis/Talk.reds`). N54 headlines save pool and line numbers (Head* and Boss* pools): add new pools and lines
+  at the end only. Other pools save nothing and can be edited freely. The generator refuses
   duplicates and unknown placeholders.
 
 ```bash

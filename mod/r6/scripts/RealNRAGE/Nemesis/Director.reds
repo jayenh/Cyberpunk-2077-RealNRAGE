@@ -3592,6 +3592,16 @@ public class NemesisDirector extends ScriptableSystem {
     let from = f.firstHitAt > 0.0 ? f.firstHitAt : f.spawnedAt;
     RNLog("boss fight: over (" + how + ") after " + FloatToStringPrec(now - from, 0) + " s from V's first hit, phase " + ToString(f.phase)
       + ", shield " + FloatToStringPrec(f.shieldTotal, 0) + " s" + (f.enraged ? ", enraged" : "") + (f.healed ? ", healed" : ""));
+    // N54 news about the fight, Boss.NewsDelayGameHours later (Core/BossNews.reds). Only a fight V took part in.
+    if f.firstHitAt > 0.0 {
+      let game = this.GetGameInstance();
+      let lc = RNLivingCity.Get(game);
+      let street = RNStreetSystem.Get(game);
+      let core = RealNRAGESystem.Get(game);
+      if IsDefined(lc) && IsDefined(street) && IsDefined(core) {
+        lc.QueueBossNews(core, f.recId, f.gang, street.CurrentSubDistrict());
+      }
+    }
   }
 
   // Dev key: the fight in progress in one line ("" when none).

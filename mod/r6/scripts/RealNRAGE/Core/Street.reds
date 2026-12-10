@@ -780,6 +780,27 @@ public class RNStreetSystem extends ScriptableSystem {
     return rec.GetID();
   }
 
+  // Where V is, one level below the district (Kabuki in Watson, Japantown in Westbrook), or the district when the
+  // game has nothing smaller there, or an empty id. For the boss fight news (Core/BossNews.reds).
+  public func CurrentSubDistrict() -> TweakDBID {
+    let prevention = GameInstance.GetScriptableSystemsContainer(this.GetGameInstance()).Get(n"PreventionSystem") as PreventionSystem;
+    if !IsDefined(prevention) || !IsDefined(prevention.GetCurrentDistrict()) {
+      return TDBID.None();
+    }
+    let rec = prevention.GetCurrentDistrict().GetDistrictRecord();
+    if !IsDefined(rec) {
+      return this.CurrentDistrict();
+    }
+    // Walk up until the grandparent is the city itself.
+    let guard = 0;
+    while IsDefined(rec.ParentDistrict()) && IsDefined(rec.ParentDistrict().ParentDistrict())
+      && IsDefined(rec.ParentDistrict().ParentDistrict().ParentDistrict()) && guard < 6 {
+      rec = rec.ParentDistrict();
+      guard += 1;
+    }
+    return rec.GetID();
+  }
+
   // Factions with a presence where V is (the game's own list per district, from the smallest area up).
   public func FactionsHere() -> array<CName> {
     let out: array<CName>;
