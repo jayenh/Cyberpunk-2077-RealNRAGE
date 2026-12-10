@@ -202,6 +202,10 @@ public class RNOwnRecordsTweak extends ScriptableTweak {
       return 0;
     }
     TweakDBManager.SetFlat(TDBID.Create(name + ".rarity"), ToVariant(t"NPCRarity.Boss"));
+    if RNData.Int("Boss.OwnLooks", 1) == 1 {
+      // The boss's own outfit (tools/assets/bosslooks.py): an appearance ArchiveXL adds to the gang's templates.
+      TweakDBManager.SetFlat(TDBID.Create(name + ".appearanceName"), ToVariant(StringToName(RNBosses.LookName(gang, female))));
+    }
     let abilities = TweakDBInterface.GetForeignKeyArray(TDBID.Create(name + ".abilities"));
     for a in RNBosses.Abilities(gang) {
       if TDBID.IsValid(a) && IsDefined(TweakDBInterface.GetRecord(a)) && !ArrayContains(abilities, a) {

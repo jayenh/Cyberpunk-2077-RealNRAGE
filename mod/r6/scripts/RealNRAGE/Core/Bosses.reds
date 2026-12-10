@@ -96,6 +96,12 @@ public abstract class RNBosses {
     return Equals(gang, n"TheMox") ? n"SixthStreet" : n"NCPD";
   }
 
+  // The boss's own outfit, by this name in every character template of the gang for this body (data layer:
+  // tools/assets/bosslooks.py builds it from the game's own garments; RealNRAGE.Boss.OwnLooks 0 turns it off).
+  public static func LookName(gang: CName, female: Bool) -> String {
+    return "rn_boss_" + StrLower(NameToString(gang)) + (female ? "_f" : "_m");
+  }
+
   public static func RecordName(gang: CName, female: Bool) -> String {
     return "RealNRAGE.Boss." + NameToString(gang) + (female ? ".F0" : ".M0");
   }

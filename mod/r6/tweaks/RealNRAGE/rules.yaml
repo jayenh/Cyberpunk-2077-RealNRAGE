@@ -224,6 +224,8 @@ RealNRAGE.Boss.BackupCount: 2
 RealNRAGE.Boss.EnragePowerLevel: 5
 # 1 = a boss whose body can sit in a car may arrive in one (as a passenger); 0 = every boss arrives on foot.
 RealNRAGE.Boss.Ride: 1
+# 1: every head wears their own outfit (needs RealNRAGE.archive and ArchiveXL); 0: the fighter's own looks.
+RealNRAGE.Boss.OwnLooks: 1
 # Signature moves (owner 2026-12-10, Core/Signature.reds): 4 per gang, each head rolls 2 for life. Seconds each part
 # lasts: Sandevistan, optical camo, pain inhibitors (no stagger), armour, and effects put on V (blind, jam, bleed...).
 RealNRAGE.Boss.SandeSeconds: 6.0
