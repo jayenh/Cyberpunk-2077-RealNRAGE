@@ -90,6 +90,12 @@ public abstract class RNBosses {
     return (Equals(gang, n"TheMox") && !female) || (Equals(gang, n"Militech") && female);
   }
 
+  // A swapped body takes its voice from a fighter of its own sex in this gang (owner 2026-12-10: the voice must match
+  // the boss's sex). Male Mox: 6th Street's plain street voice; female Militech: NCPD's, the closest to a soldier.
+  public static func VoiceDonor(gang: CName) -> CName {
+    return Equals(gang, n"TheMox") ? n"SixthStreet" : n"NCPD";
+  }
+
   public static func RecordName(gang: CName, female: Bool) -> String {
     return "RealNRAGE.Boss." + NameToString(gang) + (female ? ".F0" : ".M0");
   }
