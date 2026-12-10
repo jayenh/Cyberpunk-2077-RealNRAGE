@@ -11,7 +11,7 @@ module RealNRAGE.Core
 //   own face can stay with him. A sex with no record of its own in the game (male Mox, female Militech) gets the
 //   other sex's fighter on the gang's template for that body.
 // - Script (Nemesis/BossFight.reds): health, phases at 66% and 33%, a short invulnerable beat at each phase, and the
-//   identity's two phase moves (backup, a crew shield, enrage, a heal). Fights are tuned for 90 s minimum.
+//   two signature moves the head rolled (Core/Signature.reds). Fights are tuned for 90 s minimum.
 //
 // Weighed: data for what the boss is (equipment, AI, abilities: the engine reads them from records, and run-time
 // weapon swaps were unreliable in spike S7); script for how the fight changes, which records cannot express. Looks
@@ -81,27 +81,6 @@ public abstract class RNBosses {
     }
     let none: array<TweakDBID>;
     return none;
-  }
-
-  // The phase moves at 66% (phase 2) and 33% (phase 3) health: RNBossMove.
-  public static func Move(gang: CName, phase: Int32) -> Int32 {
-    let two = phase == 2;
-    switch gang {
-      case n"Valentinos": return two ? RNBossMove.Backup() : RNBossMove.Enrage();
-      case n"SixthStreet": return two ? RNBossMove.Shield() : RNBossMove.Enrage();
-      case n"TygerClaws": return two ? RNBossMove.Enrage() : RNBossMove.Shield();
-      case n"TheMox": return two ? RNBossMove.Heal() : RNBossMove.Enrage();
-      case n"Scavengers": return two ? RNBossMove.Backup() : RNBossMove.Heal();
-      case n"NCPD": return two ? RNBossMove.Shield() : RNBossMove.Backup();
-      case n"Militech": return two ? RNBossMove.Shield() : RNBossMove.Enrage();
-      case n"Wraiths": return two ? RNBossMove.Enrage() : RNBossMove.Backup();
-      case n"Barghest": return two ? RNBossMove.Backup() : RNBossMove.Shield();
-      case n"VoodooBoys": return two ? RNBossMove.Shield() : RNBossMove.Heal();
-      case n"Arasaka": return two ? RNBossMove.Backup() : RNBossMove.Enrage();
-      case n"Animals": return two ? RNBossMove.Enrage() : RNBossMove.Heal();
-      case n"Maelstrom": return two ? RNBossMove.Shield() : RNBossMove.Enrage();
-    }
-    return RNBossMove.Enrage();
   }
 
   // A body with no fighter record of its own in the game (male Mox, female Militech): the boss record keeps the
@@ -198,27 +177,5 @@ public abstract class RNBosses {
       && RNBosses.Parse(t"RealNRAGE.Boss.TygerClaws.F0", g, f) && Equals(g, n"TygerClaws") && f
       && !RNBosses.Parse(t"Character.main_boss_royce", g, f)
       && RNBosses.Swapped(n"TheMox", false) && !RNBosses.Swapped(n"TheMox", true);
-  }
-}
-
-// What a boss does when he reaches a phase (Nemesis/BossFight.reds).
-public abstract class RNBossMove {
-  // Calls gang backup in from out of sight.
-  public static func Backup() -> Int32 { return 1; }
-  // Calls backup and takes no damage until they are down (or Boss.ShieldSeconds pass).
-  public static func Shield() -> Int32 { return 2; }
-  // Berserk: hits harder, presses V.
-  public static func Enrage() -> Int32 { return 3; }
-  // Patches up once (Boss.HealPercent of his health).
-  public static func Heal() -> Int32 { return 4; }
-
-  public static func Name(m: Int32) -> String {
-    switch m {
-      case 1: return "backup";
-      case 2: return "shield";
-      case 3: return "enrage";
-      case 4: return "heal";
-    }
-    return "none";
   }
 }

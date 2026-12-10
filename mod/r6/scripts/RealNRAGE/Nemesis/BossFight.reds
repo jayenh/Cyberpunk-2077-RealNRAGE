@@ -6,7 +6,7 @@ import RealNRAGE.Core.*
 // What the boss IS comes from his own record (Core/Bosses.reds, Core/OwnRecords.reds). How the fight changes is here:
 //   phase 1 (full health) -> phase 2 at Boss.PhaseTwoPercent -> phase 3 at Boss.PhaseThreePercent.
 // Each phase opens with a few seconds where he takes no damage (Hooks/HitHook.reds asks BossTakesNoDamage), a notice
-// with his title, and his identity's move for that phase (RNBosses.Move): backup from out of sight, a crew shield (no
+// with his title and the signature move he rolled for that phase (Core/Signature.reds): backup from out of sight, a crew shield (no
 // damage while his crew stands, capped at Boss.ShieldSeconds), enrage (berserk + power level) or a one-off heal.
 // Script, not data: records can't watch health or react to it. Nothing here is saved.
 public class RNBossFight extends IScriptable {
@@ -29,6 +29,16 @@ public class RNBossFight extends IScriptable {
   public let over: Bool;
   // Last health seen, percent (for the log and the boss state dev key).
   public let health: Float;
+  // His two signature moves (Core/Signature.reds, NemesisRecord.bossMoves) and the one in use.
+  public let moves: Int32;
+  public let move: Int32;
+  // Armour moves: until when, and the percent of each hit he shrugs off.
+  public let armourUntil: Float;
+  public let armourPercent: Float;
+  // Effects the fight put on V or the boss, taken off when their time is up or the fight ends.
+  public let fxTarget: array<EntityID>;
+  public let fxId: array<TweakDBID>;
+  public let fxUntil: array<Float>;
 
   public func Describe() -> String {
     return NameToString(this.gang) + (this.female ? " F" : " M") + " phase " + ToString(this.phase) + " health "

@@ -284,6 +284,7 @@ public abstract class RNRules {
     failed += RNHeatRules.SelfTest();
     failed += RNBossHuntRules.SelfTest();
     failed += RNBossNews.SelfTest();
+    failed += RNSignature.SelfTest();
     failed += RNFearRules.SelfTest();
     // Stories (05:01): titles, adaptation bits, escapes.
     let titles = RNEpithets.All();
@@ -367,4 +368,11 @@ public abstract class RNBossRules {
   public static func BackupCount() -> Int32 { return RNRules.Clamp(RNData.Int("Boss.BackupCount", 2), 1, 4); }
   // Enrage: extra power level while enraged (hits harder).
   public static func EnragePowerLevel() -> Float { return Cast<Float>(RNData.Int("Boss.EnragePowerLevel", 5)); }
+  // Signature moves (Core/Signature.reds): how long each part lasts, in seconds, and how far a blink lands from V.
+  public static func SandeSeconds() -> Float { return MaxF(1.0, RNData.Float("Boss.SandeSeconds", 6.0)); }
+  public static func CamoSeconds() -> Float { return MaxF(1.0, RNData.Float("Boss.CamoSeconds", 5.0)); }
+  public static func SteadySeconds() -> Float { return MaxF(1.0, RNData.Float("Boss.SteadySeconds", 20.0)); }
+  public static func ArmourSeconds() -> Float { return MaxF(1.0, RNData.Float("Boss.ArmourSeconds", 15.0)); }
+  public static func PlayerEffectSeconds() -> Float { return MaxF(1.0, RNData.Float("Boss.PlayerEffectSeconds", 6.0)); }
+  public static func BlinkDistance() -> Float { return MaxF(1.5, RNData.Float("Boss.BlinkDistance", 3.0)); }
 }

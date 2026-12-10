@@ -224,5 +224,17 @@ RealNRAGE.Boss.BackupCount: 2
 RealNRAGE.Boss.EnragePowerLevel: 5
 # 1 = a boss whose body can sit in a car may arrive in one (as a passenger); 0 = every boss arrives on foot.
 RealNRAGE.Boss.Ride: 1
+# Signature moves (owner 2026-12-10, Core/Signature.reds): 4 per gang, each head rolls 2 for life. Seconds each part
+# lasts: Sandevistan, optical camo, pain inhibitors (no stagger), armour, and effects put on V (blind, jam, bleed...).
+RealNRAGE.Boss.SandeSeconds: 6.0
+RealNRAGE.Boss.CamoSeconds: 5.0
+RealNRAGE.Boss.SteadySeconds: 20.0
+RealNRAGE.Boss.ArmourSeconds: 15.0
+RealNRAGE.Boss.PlayerEffectSeconds: 6.0
+# Armour moves: percent of each hit the boss shrugs off (Maelstrom's Chrome Plating has its own).
+RealNRAGE.Boss.ArmourPercent: 60.0
+RealNRAGE.Boss.ArmourPercentChrome: 70.0
+# Ghost Step, Ghost Protocol (behind V) and Mantis Lunge (in front): metres from V.
+RealNRAGE.Boss.BlinkDistance: 3.0
 # Game hours from the end of a boss fight to its N54 news headline (owner 2026-12-10: about 30 game minutes).
 RealNRAGE.Boss.NewsDelayGameHours: 0.5
