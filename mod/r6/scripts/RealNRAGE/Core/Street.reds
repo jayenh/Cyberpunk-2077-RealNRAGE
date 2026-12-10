@@ -1328,6 +1328,15 @@ public class RNStreetSystem extends ScriptableSystem {
     }
   }
 
+  // A flat drop on the 1000-unit bar, whatever the Heat speed setting (the boss's death, owner 2026-12-10: half the bar).
+  public func DropHeat(gang: CName, units: Int32, why: String) -> Void {
+    let city = this.CityStanding(gang);
+    let was = this.Heat(gang);
+    city.fear = RNHeatRules.CoolFear(city.fear, units);
+    city.respect = RNHeatRules.CoolRespect(city.respect, units);
+    this.LogHeat(gang, was, why);
+  }
+
   // One line per change of a faction's city-wide heat, so a play test log shows the whole story of the bar.
   private func LogHeat(gang: CName, was: Int32, why: String) -> Void {
     let now = this.Heat(gang);

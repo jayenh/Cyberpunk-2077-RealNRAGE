@@ -1603,7 +1603,7 @@ public class RNLivingCity extends ScriptableSystem {
   private func OnBossDied(core: ref<RealNRAGESystem>, rec: ref<NemesisRecord>, gang: CName) -> Void {
     let street = RNStreetSystem.Get(this.GetGameInstance());
     if IsDefined(street) && RNBossRewards.HeatDropOnDeath() > 0 {
-      street.Cool(gang, RNBossRewards.HeatDropOnDeath(), 0);
+      street.DropHeat(gang, RNBossRewards.HeatDropOnDeath(), "its head died after a boss fight");
       RNLog("boss rewards: " + NameToString(gang) + " heat drops with its head's death, now " + ToString(street.Heat(gang)));
     }
     let at = ArrayFindFirst(this.m_bnHeirGang, gang);
