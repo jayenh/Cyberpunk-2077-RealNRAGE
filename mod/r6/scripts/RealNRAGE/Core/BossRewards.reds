@@ -76,7 +76,7 @@ public abstract class RNBossRewards {
   public static func ShardEddies() -> Int32 { return Max(0, RNData.Int("Boss.ShardEddies", 5000)); }
   public static func ShardLeads() -> Int32 { return RNRules.Clamp(RNData.Int("Boss.ShardLeads", 2), 0, 4); }
   // Heat the gang loses when its head really dies (on the scale where 900 is the 90% mark).
-  public static func HeatDropOnDeath() -> Int32 { return Max(0, RNData.Int("Boss.HeatDropOnDeath", 300)); }
+  public static func HeatDropOnDeath() -> Int32 { return Max(0, RNData.Int("Boss.HeatDropOnDeath", 500)); }
   // Metres from the body that count as V taking the shard, and how long the shard waits (real seconds).
   public static func ShardReach() -> Float { return 3.0; }
   public static func ShardWaitSeconds() -> Float { return 600.0; }

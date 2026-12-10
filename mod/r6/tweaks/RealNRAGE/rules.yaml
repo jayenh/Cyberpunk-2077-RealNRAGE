@@ -241,8 +241,8 @@ RealNRAGE.Boss.BlinkDistance: 3.0
 RealNRAGE.Boss.DropWeapon: 1
 RealNRAGE.Boss.ShardEddies: 5000
 RealNRAGE.Boss.ShardLeads: 2
-# Heat a gang loses when its head really dies after a boss fight (900 is the 90% mark).
-RealNRAGE.Boss.HeatDropOnDeath: 300
+# Heat a gang loses when its head really dies after a boss fight (owner 2026-12-10: half the bar; 900 is the 90% mark).
+RealNRAGE.Boss.HeatDropOnDeath: 500
 # A head who survives a boss fight comes back with this much resistance to what hurt them most.
 RealNRAGE.Boss.CounterResistance: 50.0
 # Game hours from the end of a boss fight to its N54 news headline (owner 2026-12-10: about 30 game minutes).
