@@ -815,6 +815,11 @@ public class NemesisDirector extends ScriptableSystem {
   // A plain ganger becomes a nemesis.
   private func Promote(core: ref<RealNRAGESystem>, npc: ref<ScriptedPuppet>, gang: CName, cheatedDeath: Bool) -> Void {
     let female = RNRules.IsFemaleRecordName(TDBID.ToStringDEBUG(npc.GetRecordID()));
+    // A man the game dresses as Mox never gets a place in their hierarchy (the Mox are women only).
+    if !RNRules.MayJoin(gang, female) {
+      RNLog("no promotion: " + NameToString(gang) + " is women only");
+      return;
+    }
     let rec = core.NewNemesis(gang, npc.GetRecordID(), npc.GetCurrentAppearanceName(), female);
     let street = RNStreetSystem.Get(npc.GetGame());
     rec.district = street.CurrentDistrict();
@@ -8096,7 +8101,8 @@ public class NemesisDirector extends ScriptableSystem {
   public func SendBack(recId: Int32) -> Bool {
     let core = RealNRAGESystem.Get(this.GetGameInstance());
     let rec = core.FindRecord(recId);
-    if !IsDefined(rec) || !rec.alive || !rec.crew || rec.IsHostage() || Equals(rec.formerGang, n"") {
+    if !IsDefined(rec) || !rec.alive || !rec.crew || rec.IsHostage() || Equals(rec.formerGang, n"")
+      || !RNRules.MayJoin(rec.formerGang, rec.female) {
       return false;
     }
     // V hands a crew member back to the gang they walked out on (owner, 12:23): betrayal, not a homecoming. The

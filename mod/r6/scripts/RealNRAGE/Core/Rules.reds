@@ -147,8 +147,10 @@ public abstract class RNRules {
 
   // Percent of a gang's generated members who are women.
   public static func FemalePercent(gang: CName) -> Int32 {
+    if RNRules.WomenOnly(gang) {
+      return 100;
+    }
     switch gang {
-      case n"TheMox": return 70;
       case n"Animals": return 30;
     }
     return 35;
@@ -241,6 +243,16 @@ public abstract class RNRules {
   }
 
   // Body from a record name: female records end in _wa (sometimes followed by _rare/_elite).
+  // The Mox are women only, from the bottom rank to the head (owner, 2026-12-11).
+  public static func WomenOnly(gang: CName) -> Bool {
+    return Equals(gang, n"TheMox");
+  }
+
+  // May someone of this sex hold a place in this gang's hierarchy?
+  public static func MayJoin(gang: CName, female: Bool) -> Bool {
+    return female || !RNRules.WomenOnly(gang);
+  }
+
   public static func IsFemaleRecordName(name: String) -> Bool {
     return StrContains(name, "_wa_") || StrEndsWith(name, "_wa") || StrContains(name, "_w_");
   }
@@ -267,6 +279,9 @@ public abstract class RNRules {
     failed += RNRules.Expect("only the head is a boss", (RNRules.IsBossRank(5) ? 1 : 0) + (RNRules.IsBossRank(4) ? 1 : 0), 1);
     failed += RNRules.Expect("female record", RNRules.IsFemaleRecordName("Character.jpn_tyger_claws_kunoichi_fmelee3_katana_wa_elite") ? 1 : 0, 1);
     failed += RNRules.Expect("male record", RNRules.IsFemaleRecordName("Character.lch_tyger_claws_biker1_ranged1_saratoga_ma") ? 1 : 0, 0);
+    failed += RNRules.Expect("Mox women only", RNRules.FemalePercent(n"TheMox"), 100);
+    failed += RNRules.Expect("no men in the Mox", RNRules.MayJoin(n"TheMox", false) ? 1 : 0, 0);
+    failed += RNRules.Expect("men in other gangs", RNRules.MayJoin(n"Valentinos", false) ? 1 : 0, 1);
     let r2 = RNChrome.ForRank(n"TygerClaws", 2, false);
     failed += RNRules.Expect("chrome rank 2 exists", ArraySize(r2), 3);
     let r1 = RNChrome.ForRank(n"TygerClaws", 1, false);

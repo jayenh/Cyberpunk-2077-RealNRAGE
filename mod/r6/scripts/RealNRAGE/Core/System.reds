@@ -220,6 +220,7 @@ public class RealNRAGESystem extends ScriptableSystem {
         rec.returnAt = now + RNRules.Hour();
       }
     }
+    this.RetireBarredMembers();
     // Saves made while pruning was stuck (see m_eventsSincePrune) are cleaned up on load.
     this.PruneDead();
     this.DumpRecords();
@@ -438,7 +439,7 @@ public class RealNRAGESystem extends ScriptableSystem {
     let id: TweakDBID;
     if !RNChrome.PickRecord(gang, rank, female, id) {
       female = !female;
-      if !RNChrome.PickRecord(gang, rank, female, id) {
+      if !RNRules.MayJoin(gang, female) || !RNChrome.PickRecord(gang, rank, female, id) {
         RNLog("roster: no character record for " + NameToString(gang) + " rank " + ToString(rank));
         return null;
       }
@@ -474,6 +475,21 @@ public class RealNRAGESystem extends ScriptableSystem {
 
   // Off-screen deaths pile up. The dead are forgotten once nothing points at them: kept if V knew them (hate > 0)
   // or the news still mentions them.
+  // Saves from before the Mox became women only: any man still holding a Mox place leaves the hierarchy quietly
+  // (died off-screen, no news). His seat opens like any other and a woman steps up. V's own crew are not the gang's.
+  private func RetireBarredMembers() -> Void {
+    let now = this.Now();
+    for r in this.m_records {
+      if r.alive && !r.IsSpike() && !r.crew && !RNRules.MayJoin(r.gang, r.female) {
+        r.alive = false;
+        r.state = RNState.Dead();
+        r.fate = RNFate.DiedOffscreen();
+        r.seatHeldUntil = now + RNStoryRules.VacancyHours() * RNRules.Hour();
+        RNLog("hierarchy: " + r.Name() + " leaves the " + RNRules.FactionName(r.gang) + " (women only)");
+      }
+    }
+  }
+
   public func PruneDead() -> Void {
     this.m_eventsSincePrune = 0;
     // Everyone the news mentions, gathered once (a native ArrayContains per record instead of a scan of the feed).
