@@ -35,7 +35,7 @@ EP1_DIR = "ep1\\characters\\appearances\\"
 G, C = APP_DIR + "gang\\", APP_DIR + "corpo\\"
 EG, EC = EP1_DIR + "gang\\", EP1_DIR + "corpo\\"
 
-# Built on James's PC from the 2.5 game files (2026-12-10). One line per look on what the boss wears:
+# Built on the owner's PC from the 2.5 game files (2026-12-10). One line per look on what the boss wears:
 # Animals M bare chest, gold-green spandex, red champion belt, neck chain, military boots; F chrome, sport bra, gloves.
 # Arasaka red-black ninja harness/boots/gloves; F agent jacket over the ninja. Barghest M elite mask, peaked cap,
 # long Kurtz netrunner coat; F black-ops shoulder armour, elite trousers, guard cap. Maelstrom M chrome torso, red

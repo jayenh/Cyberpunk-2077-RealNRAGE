@@ -96,8 +96,9 @@ public abstract class RNBosses {
     return RNBosses.Swapped(gang, female) || (Equals(gang, n"Barghest") && female);
   }
 
-  // A swapped body takes its voice from a fighter of its own sex in this gang (owner 2026-12-10: the voice must match
-  // the boss's sex). Male Mox: 6th Street's plain street voice; female Militech: NCPD's, the closest to a soldier.
+  // A swapped body's voice comes from the template it wears, which is of the boss's own sex (owner 2026-12-10: the
+  // voice must match the boss's sex). This donor is only a fallback. The Mox are women only since 2026-12-11, so the
+  // male Mox boss record is never used.
   public static func VoiceDonor(gang: CName) -> CName {
     return Equals(gang, n"TheMox") ? n"SixthStreet" : n"NCPD";
   }

@@ -242,7 +242,6 @@ public abstract class RNRules {
     return 1.0 * Cast<Float>(RNRules.Clamp(rank, 1, RNRules.MaxRank()) - 1);
   }
 
-  // Body from a record name: female records end in _wa (sometimes followed by _rare/_elite).
   // The Mox are women only, from the bottom rank to the head (owner, 2026-12-11).
   public static func WomenOnly(gang: CName) -> Bool {
     return Equals(gang, n"TheMox");
@@ -253,6 +252,7 @@ public abstract class RNRules {
     return female || !RNRules.WomenOnly(gang);
   }
 
+  // Body from a record name: female records end in _wa (sometimes followed by _rare/_elite).
   public static func IsFemaleRecordName(name: String) -> Bool {
     return StrContains(name, "_wa_") || StrEndsWith(name, "_wa") || StrContains(name, "_w_");
   }

@@ -7,6 +7,17 @@ How each system works is in `docs/` (PLAN, PHASE1 to PHASE5, LIVING_CITY).
 **State**: **Working**: seen working in a play test. **Needs testing**: built and checked by the compiler, not yet
 confirmed in game. **Replaced in Build N**: changed later, see that build. **Removed**: taken out.
 
+### Build 37 (2026-12-11): every head their own
+
+| Feature | State |
+| --- | --- |
+| **Boss outfits from the game's own garments**: each of the 26 bosses (13 gangs, male and female) wears an outfit of their own, put together by ArchiveXL from pieces the game already has for that gang and body, so a head stands out from the gangers around them. The outfit replaces whatever look the head had before taking the seat (`Boss.OwnLooks`) | Needs testing (runner test 2026-12-11: every boss spawns in their outfit; clipping still to be checked by eye. From far away the game's low-detail model still shows the plain outfit, and the NCPD male outfit only changes colour) |
+| **Signature moves**: every gang has 4 moves (Ghost Step, Chrome Plating, Mantis Lunge and so on), and each head rolls 2 of them for life, one for each phase at 66% and 33%. A notice gives the move's name and its tell, the boss bar shows the phase and move, and the head shouts a line from the game's own voices as it starts. GANGS lists a head's moves with a short summary once V has fought them or got a lead on them (`Boss.*Seconds`, `Boss.Armour*`, `Boss.BlinkDistance`) | Needs testing (runner test 2026-12-11: every gang's 4 moves, the blink lands beside V; the fight feel still needs testing) |
+| **N54 news after a boss fight**: about 30 game minutes later (`Boss.NewsDelayGameHours`) a headline names the place (sub-district and district) and says whether the head survived. When the head died, a second headline names the heir once they take the seat. 5 headlines per gang for each kind | Needs testing (runner test 2026-12-11) |
+| **Boss rewards**: a head V kills in a boss fight drops the gang's named weapon (13 of them, painted with the game's own finishes) and carries a shard with 5,000 eddies and 2 leads on lieutenants (`Boss.DropWeapon`, `Boss.ShardEddies`, `Boss.ShardLeads`). The gang's heat drops by half the bar (`Boss.HeatDropOnDeath`), and the heir texts V, naming the boss V killed | Needs testing (runner test 2026-12-11) |
+| **Heads learn**: a head who survives comes back with 50% resistance to whatever hurt them most (`Boss.CounterResistance`), shown in red on GANGS | Needs testing (runner test 2026-12-11) |
+| **The Mox are women only**: every Mox, from recruit to head, is a woman. Men the game dresses as Mox never get a place in the hierarchy, no man defects to the Mox or is sent back to them, and a man still holding a Mox seat in an older save leaves quietly when it loads (a woman steps up) | Needs testing |
+
 ### Build 36 (2026-12-10): say it plainly
 
 | Feature | State |
