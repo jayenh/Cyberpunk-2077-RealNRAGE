@@ -192,7 +192,7 @@ public class RNOwnRecordsTweak extends ScriptableTweak {
       RNLog("own records: no fighter to build the " + NameToString(gang) + (female ? " female" : " male") + " boss from");
       return 0;
     }
-    if RNBosses.Swapped(gang, female) {
+    if RNBosses.FromYaml(gang, female) {
       // Made by tweaks/RealNRAGE/bosses.yaml (a template path is set there, where its type is certain).
       if !this.Exists(TDBID.Create(name)) {
         RNLog("own records: " + name + " missing (tweaks/RealNRAGE/bosses.yaml not loaded?)");
@@ -202,6 +202,10 @@ public class RNOwnRecordsTweak extends ScriptableTweak {
       return 0;
     }
     TweakDBManager.SetFlat(TDBID.Create(name + ".rarity"), ToVariant(t"NPCRarity.Boss"));
+    if RNData.Int("Boss.OwnLooks", 1) == 1 {
+      // The boss's own outfit (tools/assets/bosslooks.py): an appearance ArchiveXL adds to the gang's templates.
+      TweakDBManager.SetFlat(TDBID.Create(name + ".appearanceName"), ToVariant(StringToName(RNBosses.LookName(gang, female))));
+    }
     let abilities = TweakDBInterface.GetForeignKeyArray(TDBID.Create(name + ".abilities"));
     for a in RNBosses.Abilities(gang) {
       if TDBID.IsValid(a) && IsDefined(TweakDBInterface.GetRecord(a)) && !ArrayContains(abilities, a) {
@@ -214,6 +218,18 @@ public class RNOwnRecordsTweak extends ScriptableTweak {
       top = base;
     }
     TweakDBManager.SetFlat(TDBID.Create(name + ".displayName"), TweakDBInterface.GetFlat(TDBID.Create(TDBID.ToStringDEBUG(top) + ".displayName")));
+    if RNBosses.Swapped(gang, female) {
+      // The fighter this boss is copied from is the other sex, and so is its voice: take the voice of a fighter of
+      // the boss's own sex (RNBosses.VoiceDonor), so barks and combat lines match the body.
+      let donor = RNBosses.Base(RNBosses.VoiceDonor(gang), female);
+      if TDBID.IsValid(donor) && !RNBosses.Swapped(RNBosses.VoiceDonor(gang), female) {
+        let voice = TweakDBInterface.GetFlat(TDBID.Create(TDBID.ToStringDEBUG(donor) + ".voiceTag"));
+        TweakDBManager.SetFlat(TDBID.Create(name + ".voiceTag"), voice);
+        RNLog("own records: " + name + " speaks with the voice of " + TDBID.ToStringDEBUG(donor));
+      } else {
+        RNLog("own records: no " + (female ? "female" : "male") + " voice found for " + name + ", it keeps the other sex's voice");
+      }
+    }
     TweakDBManager.UpdateRecord(TDBID.Create(name));
     RNLog("own records: " + name + " from " + TDBID.ToStringDEBUG(base) + (RNBosses.Swapped(gang, female) ? " (template swapped)" : ""));
     return 1;

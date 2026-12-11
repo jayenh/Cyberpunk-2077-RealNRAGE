@@ -224,3 +224,28 @@ RealNRAGE.Boss.BackupCount: 2
 RealNRAGE.Boss.EnragePowerLevel: 5
 # 1 = a boss whose body can sit in a car may arrive in one (as a passenger); 0 = every boss arrives on foot.
 RealNRAGE.Boss.Ride: 1
+# 1: every head wears their own outfit (needs RealNRAGE.archive and ArchiveXL); 0: the fighter's own looks.
+RealNRAGE.Boss.OwnLooks: 1
+# Signature moves (owner 2026-12-10, Core/Signature.reds): 4 per gang, each head rolls 2 for life. Seconds each part
+# lasts: Sandevistan, optical camo, pain inhibitors (no stagger), armour, and effects put on V (blind, jam, bleed...).
+RealNRAGE.Boss.SandeSeconds: 6.0
+RealNRAGE.Boss.CamoSeconds: 5.0
+RealNRAGE.Boss.SteadySeconds: 20.0
+RealNRAGE.Boss.ArmourSeconds: 15.0
+RealNRAGE.Boss.PlayerEffectSeconds: 6.0
+# Armour moves: percent of each hit the boss shrugs off (Maelstrom's Chrome Plating has its own).
+RealNRAGE.Boss.ArmourPercent: 60.0
+RealNRAGE.Boss.ArmourPercentChrome: 70.0
+# Ghost Step, Ghost Protocol (behind V) and Mantis Lunge (in front): metres from V.
+RealNRAGE.Boss.BlinkDistance: 3.0
+# Boss rewards (owner 2026-12-10, Core/BossRewards.reds): 1 = a head V kills in a boss fight drops the gang's named
+# weapon (tweaks/RealNRAGE/bossweapons.yaml). The shard on the body: eddies and how many lieutenant leads.
+RealNRAGE.Boss.DropWeapon: 1
+RealNRAGE.Boss.ShardEddies: 5000
+RealNRAGE.Boss.ShardLeads: 2
+# Heat a gang loses when its head really dies after a boss fight (owner 2026-12-10: half the bar; 900 is the 90% mark).
+RealNRAGE.Boss.HeatDropOnDeath: 500
+# A head who survives a boss fight comes back with this much resistance to what hurt them most.
+RealNRAGE.Boss.CounterResistance: 50.0
+# Game hours from the end of a boss fight to its N54 news headline (owner 2026-12-10: about 30 game minutes).
+RealNRAGE.Boss.NewsDelayGameHours: 0.5

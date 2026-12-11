@@ -155,6 +155,10 @@ registerHotkey("rn_boss_sex", "Dev: boss tests use the head's own sex / the male
     local d = director(); if d then d:BossTestSex() end
 end)
 
+registerHotkey("rn_boss_moves", "Dev: boss fights use the head's own signature moves / each pair of the gang's 4 in turn (cycles)", function()
+    local d = director(); if d then d:BossTestMoves() end
+end)
+
 registerHotkey("rn_boss_phase", "Dev: the boss in the fight drops to his next phase (66% / 33%)", function()
     local d = director(); if d then d:BossNextPhase() end
 end)

@@ -40,8 +40,18 @@ public class NemesisDirector extends ScriptableSystem {
   private let m_bossTestSex: Int32;
   // Dev key choice for the cycling boss test (same values), kept between presses.
   private let m_bossTestPick: Int32;
+  // Dev key: which two signature moves the next boss fights use (index into RNSignature dev pairs; 0 = his own roll).
+  private let m_bossTestMoves: Int32;
   // The boss fight in progress (Nemesis/BossFight.reds), and whether its tick is scheduled.
   private let m_bossFight: ref<RNBossFight>;
+  // The boss health bar on screen and its title-and-name text, so a phase can add its move (Hooks/BossBarNameHook.reds).
+  private let m_bossBar: wref<BossHealthBarGameController>;
+  private let m_bossBarBase: String;
+  // The shard on a dead boss's body (Core/BossRewards.reds), until V takes it or it is too late. Not saved.
+  private let m_shardRec: Int32;
+  private let m_shardGang: CName;
+  private let m_shardAt: Vector4;
+  private let m_shardUntil: Float;
   private let m_bossTick: Bool;
   // Phase 2. The hunt in progress is a tracked lead (V hunts him): no hostility until V starts it, a map pin.
   private let m_huntIsTarget: Bool;
@@ -556,6 +566,7 @@ public class NemesisDirector extends ScriptableSystem {
     }
     if IsDefined(lead) {
       lead.exposed = true;
+      RNSignature.LearnFromLead(lead);
       if !TDBID.IsValid(lead.district) {
         lead.district = street.CurrentDistrict();
       }
@@ -804,6 +815,11 @@ public class NemesisDirector extends ScriptableSystem {
   // A plain ganger becomes a nemesis.
   private func Promote(core: ref<RealNRAGESystem>, npc: ref<ScriptedPuppet>, gang: CName, cheatedDeath: Bool) -> Void {
     let female = RNRules.IsFemaleRecordName(TDBID.ToStringDEBUG(npc.GetRecordID()));
+    // A man the game dresses as Mox never gets a place in their hierarchy (the Mox are women only).
+    if !RNRules.MayJoin(gang, female) {
+      RNLog("no promotion: " + NameToString(gang) + " is women only");
+      return;
+    }
     let rec = core.NewNemesis(gang, npc.GetRecordID(), npc.GetCurrentAppearanceName(), female);
     let street = RNStreetSystem.Get(npc.GetGame());
     rec.district = street.CurrentDistrict();
@@ -1804,6 +1820,10 @@ public class NemesisDirector extends ScriptableSystem {
       }
       up.rank = r;
       this.Rechrome(up);
+      if r == RNRules.MaxRank() {
+        // A new head rolls the two signature moves they keep for life (Core/Signature.reds).
+        RNSignature.Ensure(up);
+      }
       RNLog("hierarchy: " + up.Name() + " steps up to " + RNRules.Title(gang, r));
       core.AddEvent(RNEventKind.StepUp(), gang, n"", up.id, 0, r);
       if up.hate > 0 {
@@ -3396,6 +3416,15 @@ public class NemesisDirector extends ScriptableSystem {
     RNNotify(game, "RealNRAGE dev: no living faction head found.");
   }
 
+  // Dev key: which two signature moves boss fights use from now on (not saved): his own roll, then every pair in
+  // turn (1+2, 3+4 shows all four of a gang in two fights). Applies to the fight only, never to the saved roll.
+  public func BossTestMoves() -> Void {
+    let pairs = [0, 12, 34, 21, 43, 13, 24, 31, 42, 14, 23, 41, 32];
+    this.m_bossTestMoves = (this.m_bossTestMoves + 1) % ArraySize(pairs);
+    let code = pairs[this.m_bossTestMoves];
+    RNNotify(this.GetGameInstance(), "RealNRAGE dev: boss fights use " + (code == 0 ? "the head's own moves" : "moves " + ToString(code / 10) + " then " + ToString(code % 10)) + ".");
+  }
+
   // Dev key: which boss record the next boss tests use. Cycles the head's own sex -> male -> female.
   public func BossTestSex() -> Void {
     this.m_bossTestPick = (this.m_bossTestPick + 1) % 3;
@@ -3419,8 +3448,31 @@ public class NemesisDirector extends ScriptableSystem {
     this.m_bossFight = f;
     // The game's boss protections: no takedown, no interrupts from small hits.
     StatusEffectHelper.ApplyStatusEffect(npc, t"BaseStatusEffect.BossNoTakeDown");
+    // A head from an older save rolls now; anyone else fighting as a boss (dev tests) rolls for this fight only.
+    if RNRules.IsBossRank(rec.rank) {
+      RNSignature.Ensure(rec);
+      f.moves = rec.bossMoves;
+    } else {
+      f.moves = rec.bossMoves >= 11 ? rec.bossMoves : RNSignature.Roll();
+    }
+    if this.m_bossTestMoves > 0 {
+      let pairs = [0, 12, 34, 21, 43, 13, 24, 31, 42, 14, 23, 41, 32];
+      f.moves = pairs[this.m_bossTestMoves];
+    }
+    f.move = -1;
+    // A head who lived through a boss fight comes back ready for what hurt them most.
+    let counter = rec.bossCounter;
+    if counter > 0 && NotEquals(RNBossRewards.CounterStat(counter), gamedataStatType.Invalid) {
+      let cstats = GameInstance.GetStatsSystem(npc.GetGame());
+      cstats.AddModifier(Cast<StatsObjectID>(npc.GetEntityID()), RPGManager.CreateStatModifier(RNBossRewards.CounterStat(counter), gameStatModifierType.Additive, RNBossRewards.CounterAmount()));
+      if counter == RNCause.Blade() || counter == RNCause.Blunt() {
+        StatusEffectHelper.ApplyStatusEffect(npc, t"BaseStatusEffect.PainInhibitors");
+      }
+      RNNotify(npc.GetGame(), f.title + " " + rec.Known() + " came back ready for you: " + RNBossRewards.CounterName(counter) + ". "
+        + StrUpper(StrLeft(RNBossRewards.CounterSummary(counter), 1)) + StrMid(RNBossRewards.CounterSummary(counter), 1) + ".");
+    }
     RNLog("boss fight: start, " + rec.Name() + " (" + f.title + ") as " + TDBID.ToStringDEBUG(npc.GetRecordID()) + ", moves "
-      + RNBossMove.Name(RNBosses.Move(rec.gang, 2)) + " / " + RNBossMove.Name(RNBosses.Move(rec.gang, 3)));
+      + RNSignature.Describe(rec.gang, f.moves));
     this.ScheduleBossTick();
   }
 
@@ -3466,6 +3518,11 @@ public class NemesisDirector extends ScriptableSystem {
     } else if f.phase == 2 && hp <= RNBossRules.PhaseThree() {
       this.EnterBossPhase(npc, 3);
     }
+    this.BossTimedEffects(f, now, false);
+    if f.armourUntil > 0.0 && now >= f.armourUntil {
+      f.armourUntil = 0.0;
+      RNLog("boss fight: armour off");
+    }
     if f.shieldUntil > 0.0 && !this.BossShieldUp(f, now) {
       f.shieldTotal += now - f.shieldFrom;
       f.shieldUntil = 0.0;
@@ -3481,32 +3538,152 @@ public class NemesisDirector extends ScriptableSystem {
     let now = this.RealNow();
     f.phase = phase;
     f.invulnUntil = now + RNBossRules.PhaseInvulnerableSeconds();
-    let move = RNBosses.Move(f.gang, phase);
+    let i = RNSignature.ForPhase(f.moves, phase);
+    f.move = i;
+    let parts = RNSignature.Parts(f.gang, i);
+    let onV = RNSignature.OnV(f.gang, i);
+    let moveName = RNSignature.Name(f.gang, i);
     let core = RealNRAGESystem.Get(game);
     let rec = core.FindRecord(f.recId);
     let who = IsDefined(rec) ? f.title + " " + rec.Known() : f.title;
-    RNLog("boss fight: phase " + ToString(phase) + " (" + RNBossMove.Name(move) + ") at " + FloatToStringPrec(f.health, 0) + "%, "
-      + FloatToStringPrec(now - (f.firstHitAt > 0.0 ? f.firstHitAt : f.spawnedAt), 0) + " s in");
+    RNLog("boss fight: phase " + ToString(phase) + " (" + moveName + ", parts " + ToString(parts) + ", " + ToString(ArraySize(onV))
+      + " on V) at " + FloatToStringPrec(f.health, 0) + "%, " + FloatToStringPrec(now - (f.firstHitAt > 0.0 ? f.firstHitAt : f.spawnedAt), 0) + " s in");
     let stats = GameInstance.GetStatsSystem(game);
     let sid = Cast<StatsObjectID>(f.npcId);
-    if move == RNBossMove.Backup() || move == RNBossMove.Shield() {
+    let player = GetPlayer(game);
+    if RNMovePart.Has(parts, RNMovePart.Backup()) || RNMovePart.Has(parts, RNMovePart.Shield()) {
       let n = this.BossCallCrew(npc, rec, RNBossRules.BackupCount());
-      if move == RNBossMove.Shield() && n > 0 {
+      if RNMovePart.Has(parts, RNMovePart.Shield()) && n > 0 {
         f.shieldFrom = now;
         f.shieldUntil = now + RNBossRules.ShieldSeconds();
-        RNNotify(game, who + " calls the crew in and hangs back behind them. Take the crew down first.");
-      } else {
-        RNNotify(game, who + " calls for backup.");
       }
-    } else if move == RNBossMove.Heal() && !f.healed {
+    }
+    if RNMovePart.Has(parts, RNMovePart.Heal()) && !f.healed {
       f.healed = true;
       GameInstance.GetStatPoolsSystem(game).RequestChangingStatPoolValue(sid, gamedataStatPoolType.Health, RNBossRules.HealPercent(), npc, false, true);
-      RNNotify(game, who + " jams in a stim and gets back up.");
-    } else {
+    }
+    if RNMovePart.Has(parts, RNMovePart.Berserk()) && !f.enraged {
       f.enraged = true;
       StatusEffectHelper.ApplyStatusEffect(npc, t"BaseStatusEffect.BerserkNPCBuff");
       stats.AddModifier(sid, RPGManager.CreateStatModifier(gamedataStatType.PowerLevel, gameStatModifierType.Additive, RNBossRules.EnragePowerLevel()));
-      RNNotify(game, who + " loses it. Watch yourself.");
+    }
+    if RNMovePart.Has(parts, RNMovePart.Sande()) {
+      this.BossTimedEffect(f, npc, t"BaseStatusEffect.SandevistanBuff", now + RNBossRules.SandeSeconds());
+    }
+    if RNMovePart.Has(parts, RNMovePart.Steady()) {
+      this.BossTimedEffect(f, npc, t"BaseStatusEffect.PainInhibitors", now + RNBossRules.SteadySeconds());
+    }
+    if RNMovePart.Has(parts, RNMovePart.Camo()) {
+      this.BossTimedEffect(f, npc, t"BaseStatusEffect.Cloaked", now + RNBossRules.CamoSeconds());
+    }
+    if RNMovePart.Has(parts, RNMovePart.Armour()) {
+      f.armourUntil = now + RNBossRules.ArmourSeconds();
+      f.armourPercent = ClampF(RNSignature.ArmourPercent(f.gang), 0.0, 95.0);
+    }
+    if IsDefined(player) && (RNMovePart.Has(parts, RNMovePart.Behind()) || RNMovePart.Has(parts, RNMovePart.Close())) {
+      this.BossBlink(npc, player, RNMovePart.Has(parts, RNMovePart.Behind()));
+    }
+    if IsDefined(player) {
+      for id in onV {
+        if IsDefined(TweakDBInterface.GetStatusEffectRecord(id)) {
+          this.BossTimedEffect(f, player, id, now + RNBossRules.PlayerEffectSeconds());
+        } else {
+          RNLog("boss fight: effect " + TDBID.ToStringDEBUG(id) + " missing from the game, skipped");
+        }
+      }
+    }
+    // What V hears: the boss shouts it, in his own game voice.
+    GameObject.PlayVoiceOver(npc, RNSignature.Bark(f.gang, i), n"Scripts:RealNRAGE.BossPhase");
+    // V now knows this move (GANGS page), unless this fight uses dev-picked moves.
+    if IsDefined(rec) && this.m_bossTestMoves == 0 && f.moves == rec.bossMoves {
+      RNSignature.LearnPhase(rec, phase);
+    }
+    // What V sees: the move by name in the notice, and on the boss bar with the phase (Hooks/BossBarNameHook.reds).
+    RNNotify(game, who + ": " + moveName + ". " + RNSignature.Tell(f.gang, i));
+    this.BossBarLabel();
+  }
+
+  // Puts a status effect on V or the boss and notes when to take it off.
+  private func BossTimedEffect(f: ref<RNBossFight>, target: ref<GameObject>, id: TweakDBID, until: Float) -> Void {
+    StatusEffectHelper.ApplyStatusEffect(target, id, f.npcId);
+    ArrayPush(f.fxTarget, target.GetEntityID());
+    ArrayPush(f.fxId, id);
+    ArrayPush(f.fxUntil, until);
+  }
+
+  // Takes off the fight's effects whose time is up (all of them when the fight ends).
+  private func BossTimedEffects(f: ref<RNBossFight>, now: Float, all: Bool) -> Void {
+    let i = ArraySize(f.fxId) - 1;
+    while i >= 0 {
+      if all || now >= f.fxUntil[i] {
+        let t = GameInstance.FindEntityByID(this.GetGameInstance(), f.fxTarget[i]) as GameObject;
+        if IsDefined(t) {
+          StatusEffectHelper.RemoveStatusEffect(t, f.fxId[i]);
+        }
+        ArrayErase(f.fxTarget, i);
+        ArrayErase(f.fxId, i);
+        ArrayErase(f.fxUntil, i);
+      }
+      i -= 1;
+    }
+  }
+
+  // Ghost Step and the like: the boss reappears behind V (or right in front, for a lunge), on the navmesh. No spot,
+  // no blink.
+  private func BossBlink(npc: ref<ScriptedPuppet>, player: ref<GameObject>, behind: Bool) -> Void {
+    let p = player.GetWorldPosition();
+    let fwd = player.GetWorldForward();
+    let d = behind ? -RNBossRules.BlinkDistance() : RNBossRules.BlinkDistance();
+    let c = new Vector4(p.X + fwd.X * d, p.Y + fwd.Y * d, p.Z, 1.0);
+    let r = GameInstance.GetNavigationSystem(this.GetGameInstance()).FindPointInSphereOnlyHumanNavmesh(c, 1.5, NavGenAgentSize.Human, false);
+    if !Equals(r.status, worldNavigationRequestStatus.OK) || AbsF(r.point.Z - p.Z) > 2.0 {
+      RNLog("boss fight: no navmesh spot " + (behind ? "behind" : "in front of") + " V, no blink");
+      return;
+    }
+    // An AI teleport command: the teleportation facility leaves a fighting NPC where he is (seen in the test run).
+    let cmd = new AITeleportCommand();
+    cmd.position = r.point;
+    let face = Vector4.ToRotation(Vector4.Normalize(new Vector4(p.X - r.point.X, p.Y - r.point.Y, 0.0, 0.0)));
+    cmd.rotation = face.Yaw;
+    cmd.doNavTest = false;
+    npc.GetAIControllerComponent().SendCommand(cmd);
+  }
+
+  // Hooks/HitHook.reds, after a hit: an armoured boss gets back his armour percent of the damage.
+  public func BossArmourAfterHit(target: ref<GameObject>, damage: Float) -> Void {
+    let f = this.m_bossFight;
+    if !IsDefined(f) || f.over || !IsDefined(target) || NotEquals(target.GetEntityID(), f.npcId) || damage <= 0.0 {
+      return;
+    }
+    if f.armourUntil <= 0.0 || this.RealNow() >= f.armourUntil {
+      return;
+    }
+    let npc = target as ScriptedPuppet;
+    if !IsDefined(npc) || npc.IsDead() {
+      return;
+    }
+    GameInstance.GetStatPoolsSystem(this.GetGameInstance()).RequestChangingStatPoolValue(Cast<StatsObjectID>(f.npcId),
+      gamedataStatPoolType.Health, damage * f.armourPercent / 100.0, npc, false, false);
+  }
+
+  // The boss bar text: title and name, then the phase and the move in use ("II · Ghost Step").
+  public func BossBarText(base: String) -> String {
+    let f = this.m_bossFight;
+    if !IsDefined(f) || f.over || f.phase < 2 || f.move < 0 {
+      return base;
+    }
+    return base + "  \u{00B7}  " + (f.phase == 2 ? "II" : "III") + ": " + RNSignature.Name(f.gang, f.move);
+  }
+
+  public func NoteBossBar(bar: ref<BossHealthBarGameController>, base: String) -> Void {
+    this.m_bossBar = bar;
+    this.m_bossBarBase = base;
+    this.BossBarLabel();
+  }
+
+  private func BossBarLabel() -> Void {
+    if IsDefined(this.m_bossBar) && NotEquals(this.m_bossBarBase, "") {
+      this.m_bossBar.RNSetBossName(this.BossBarText(this.m_bossBarBase));
     }
   }
 
@@ -3589,9 +3766,89 @@ public class NemesisDirector extends ScriptableSystem {
     if f.shieldUntil > 0.0 {
       f.shieldTotal += now - f.shieldFrom;
     }
+    this.BossTimedEffects(f, now, true);
+    f.armourUntil = 0.0;
+    if f.firstHitAt > 0.0 {
+      let rcore = RealNRAGESystem.Get(this.GetGameInstance());
+      let rrec = rcore.FindRecord(f.recId);
+      // What hurt them most this time: if they live, they come back ready for it (Core/BossRewards.reds).
+      let cause = rcore.HitCause(f.npcId);
+      if IsDefined(rrec) && cause > 0 {
+        rrec.bossCounter = cause;
+      }
+      if Equals(how, "dead") && IsDefined(npc) {
+        RNBossRewards.DropWeapon(npc, f.gang);
+        this.m_shardRec = f.recId;
+        this.m_shardGang = f.gang;
+        this.m_shardAt = npc.GetWorldPosition();
+        this.m_shardUntil = now + RNBossRewards.ShardWaitSeconds();
+        let cb = new RNShardTick();
+        cb.director = this;
+        GameInstance.GetDelaySystem(this.GetGameInstance()).DelayCallback(cb, 1.0, false);
+      }
+    }
     let from = f.firstHitAt > 0.0 ? f.firstHitAt : f.spawnedAt;
     RNLog("boss fight: over (" + how + ") after " + FloatToStringPrec(now - from, 0) + " s from V's first hit, phase " + ToString(f.phase)
       + ", shield " + FloatToStringPrec(f.shieldTotal, 0) + " s" + (f.enraged ? ", enraged" : "") + (f.healed ? ", healed" : ""));
+    // N54 news about the fight, Boss.NewsDelayGameHours later (Core/BossNews.reds). Only a fight V took part in.
+    if f.firstHitAt > 0.0 {
+      let game = this.GetGameInstance();
+      let lc = RNLivingCity.Get(game);
+      let street = RNStreetSystem.Get(game);
+      let core = RealNRAGESystem.Get(game);
+      if IsDefined(lc) && IsDefined(street) && IsDefined(core) {
+        lc.QueueBossNews(core, f.recId, f.gang, street.CurrentSubDistrict());
+      }
+    }
+  }
+
+  // The shard on a dead boss's body: eddies and leads on the gang's lieutenants, when V walks up to it.
+  public func TickShard() -> Void {
+    if this.m_shardRec == 0 {
+      return;
+    }
+    let game = this.GetGameInstance();
+    let player = GetPlayer(game);
+    if this.RealNow() > this.m_shardUntil {
+      RNLog("boss rewards: the shard was never taken");
+      this.m_shardRec = 0;
+      return;
+    }
+    if !IsDefined(player) || Vector4.Distance(player.GetWorldPosition(), this.m_shardAt) > RNBossRewards.ShardReach() {
+      let cb = new RNShardTick();
+      cb.director = this;
+      GameInstance.GetDelaySystem(game).DelayCallback(cb, 1.0, false);
+      return;
+    }
+    let core = RealNRAGESystem.Get(game);
+    let boss = core.FindRecord(this.m_shardRec);
+    let gang = this.m_shardGang;
+    this.m_shardRec = 0;
+    let eddies = RNBossRewards.ShardEddies();
+    if eddies > 0 {
+      GameInstance.GetTransactionSystem(game).GiveItem(player, MarketSystem.Money(), eddies);
+    }
+    // Leads: the highest-ranked members of the gang V doesn't know about yet.
+    let names = "";
+    let n = 0;
+    let rank = RNRules.MaxRank() - 1;
+    while rank >= 2 && n < RNBossRewards.ShardLeads() {
+      for m in core.Records() {
+        if n < RNBossRewards.ShardLeads() && m.Active() && m.ServesIn(gang) && m.rank == rank && !m.exposed {
+          m.exposed = true;
+          RNSignature.LearnFromLead(m);
+          this.HideoutNear(core, m, this.m_shardAt);
+          core.AddEvent(RNEventKind.Interrogated(), gang, n"", m.id, 0, m.rank);
+          names += (n > 0 ? " and " : "") + RNRules.Title(gang, m.rank) + " " + m.Name();
+          n += 1;
+        }
+      }
+      rank -= 1;
+    }
+    let who = IsDefined(boss) ? boss.Name() + "'s" : "The boss's";
+    RNNotify(game, who + " shard: " + (eddies > 0 ? ToString(eddies) + " eddies" : "no eddies")
+      + (n > 0 ? ", and where to find " + names + ". Track them from CONTACTS." : ". Nothing else worth reading."));
+    RNLog("boss rewards: shard taken, " + ToString(eddies) + " eddies, " + ToString(n) + " leads");
   }
 
   // Dev key: the fight in progress in one line ("" when none).
@@ -5087,6 +5344,7 @@ public class NemesisDirector extends ScriptableSystem {
       return null;
     }
     lead.exposed = true;
+    RNSignature.LearnFromLead(lead);
     if !TDBID.IsValid(lead.district) {
       lead.district = street.CurrentDistrict();
     }
@@ -5364,6 +5622,7 @@ public class NemesisDirector extends ScriptableSystem {
         if IsDefined(lead) {
           p.lastTip = now;
           lead.exposed = true;
+          RNSignature.LearnFromLead(lead);
           if !TDBID.IsValid(lead.district) {
             lead.district = p.district;
           }
@@ -5404,6 +5663,7 @@ public class NemesisDirector extends ScriptableSystem {
     }
     p.lastTip = core.Now();
     lead.exposed = true;
+    RNSignature.LearnFromLead(lead);
     if !TDBID.IsValid(lead.district) {
       lead.district = p.district;
     }
@@ -5535,6 +5795,7 @@ public class NemesisDirector extends ScriptableSystem {
       let lead = this.InformantLead(core, downed);
       if IsDefined(lead) && !lead.tracked {
         lead.exposed = true;
+        RNSignature.LearnFromLead(lead);
         lead.sentBy = from;
         lead.bounty = 300 + 150 * lead.rank;
         this.AssignHideout(core, lead, new Vector4(0.0, 0.0, 0.0, 1.0), false);
@@ -6069,6 +6330,13 @@ public class NemesisDirector extends ScriptableSystem {
         let keep = NotEquals(spec.appearanceName, n"") && Equals(female, rec.female) && IsDefined(this.m_looks) && this.m_looks.Has(boss, spec.appearanceName) == 1;
         if !keep {
           spec.appearanceName = n"";
+        }
+        // The gang's boss outfit (tools/assets/bosslooks.py) wins over his own look, unless the template is known
+        // to lack it (RealNRAGE.archive or ArchiveXL missing): then the record's own appearance rules, as before.
+        let outfit = StringToName(RNBosses.LookName(rec.gang, female));
+        if RNData.Int("Boss.OwnLooks", 1) == 1 && (!IsDefined(this.m_looks) || this.m_looks.Has(boss, outfit) != 0) {
+          spec.appearanceName = outfit;
+          keep = false;
         }
         ArrayPush(spec.tags, n"RealNRAGE.BossBody");
         RNLog("boss: " + rec.Name() + " fights as " + TDBID.ToStringDEBUG(boss) + " (" + RNBosses.Title(rec.gang, female) + (keep ? ", own look" : "") + ")");
@@ -7656,6 +7924,7 @@ public class NemesisDirector extends ScriptableSystem {
         // (session 3: "a lead for Katana Ken, paid 600 straight away, nothing in the menu").
         if IsDefined(lead) && lead.id != justDowned {
           lead.exposed = true;
+          RNSignature.LearnFromLead(lead);
           lead.sentBy = e;
           lead.bounty = 300 + 150 * lead.rank;
           this.AssignHideout(core, lead, new Vector4(0.0, 0.0, 0.0, 1.0), false);
@@ -7832,7 +8101,8 @@ public class NemesisDirector extends ScriptableSystem {
   public func SendBack(recId: Int32) -> Bool {
     let core = RealNRAGESystem.Get(this.GetGameInstance());
     let rec = core.FindRecord(recId);
-    if !IsDefined(rec) || !rec.alive || !rec.crew || rec.IsHostage() || Equals(rec.formerGang, n"") {
+    if !IsDefined(rec) || !rec.alive || !rec.crew || rec.IsHostage() || Equals(rec.formerGang, n"")
+      || !RNRules.MayJoin(rec.formerGang, rec.female) {
       return false;
     }
     // V hands a crew member back to the gang they walked out on (owner, 12:23): betrayal, not a homecoming. The

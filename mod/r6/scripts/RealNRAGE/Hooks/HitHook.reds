@@ -24,6 +24,13 @@ private final func ProcessPipeline(hitEvent: ref<gameHitEvent>, cache: ref<Cache
     }
   }
   wrappedMethod(hitEvent, cache);
+  // An armoured boss (signature move) shrugs off part of the hit (Nemesis/Director.reds BossArmourAfterHit).
+  if IsDefined(hitEvent.target) && !hitEvent.target.IsPlayer() && IsDefined(hitEvent.attackComputed) {
+    let armoured = NemesisDirector.Get(hitEvent.target.GetGame());
+    if IsDefined(armoured) {
+      armoured.BossArmourAfterHit(hitEvent.target, hitEvent.attackComputed.GetTotalAttackValue(gamedataStatPoolType.Health));
+    }
+  }
 
   let instigator = hitEvent.attackData.GetInstigator();
   let target = hitEvent.target;

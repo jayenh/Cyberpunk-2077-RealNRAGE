@@ -15,7 +15,7 @@ BUILD = os.path.join(ROOT, "build")
 JSON_OUT = os.path.join(BUILD, "json")
 
 # Feature modules, in tools/assets/. Each is added by its build step.
-FEATURES = ["looks", "anchor", "journal"]
+FEATURES = ["looks", "anchor", "journal", "bosslooks"]
 
 
 class Context:

@@ -4,7 +4,7 @@ here = os.path.dirname(os.path.abspath(__file__))
 ns = {}
 exec(open(os.path.join(here, 'dialogue.py')).read(), ns)
 D = ns['D']
-ALLOWED = {'gang', 'other', 'name', 'nick', 'title', 'district', 'cost', 'merc'}
+ALLOWED = {'gang', 'other', 'name', 'nick', 'title', 'district', 'cost', 'merc', 'boss'}
 total = 0
 cats = list(D.keys())
 for k in cats:

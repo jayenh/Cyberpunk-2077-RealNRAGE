@@ -424,7 +424,7 @@ public abstract class RNWorldSim {
     let who: ref<NemesisRecord>;
     for r in core.Records() {
       if r.ServesIn(from) && r.rank <= 3 && !r.exposed && r.hate == 0
-        && r.state != RNState.Hunting() && r.Loyalty() <= 25 {
+        && r.state != RNState.Hunting() && r.Loyalty() <= 25 && RNRules.MayJoin(to, r.female) {
         if !IsDefined(who) || r.Loyalty() < who.Loyalty() {
           who = r;
         }

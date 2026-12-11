@@ -1,0 +1,98 @@
+# RealNRAGE boss weapons (owner 2026-12-10): one named weapon per gang, dropped by its head when V kills them in a
+# boss fight (Core/BossRewards.reds). Each starts from a game weapon that suits the gang's boss and is raised to
+# Legendary, iconic. Names and descriptions are RealNRAGE-* keys filled in by Codeware localisation
+# (Core/BossRewards.reds, RNLocalization). Gang paint uses the game's own finish of each weapon (2026-12-10, every
+# name checked in the 2.5 TweakDB): Pimp (gold) for Valentinos and Animals, Neon for Tyger Claws, Maelstrom and
+# Voodoo Boys, Military for 6th Street, Scavengers, Barghest and Militech, the Mox-coloured Carnage for the Mox. The
+# Tomahawk has one finish; Arasaka and NCPD keep the factory one.
+RealNRAGE.Weapon.TygerClaws:
+  $base: Items.Preset_Katana_Neon
+  displayName: RealNRAGE-Weapon-TygerClaws
+  localizedDescription: RealNRAGE-Weapon-TygerClaws-Desc
+  quality: Quality.Legendary
+  tags:
+    - !append-once IconicWeapon
+RealNRAGE.Weapon.Maelstrom:
+  $base: Items.Preset_Pulsar_Neon
+  displayName: RealNRAGE-Weapon-Maelstrom
+  localizedDescription: RealNRAGE-Weapon-Maelstrom-Desc
+  quality: Quality.Legendary
+  tags:
+    - !append-once IconicWeapon
+RealNRAGE.Weapon.Valentinos:
+  $base: Items.Preset_Liberty_Pimp
+  displayName: RealNRAGE-Weapon-Valentinos
+  localizedDescription: RealNRAGE-Weapon-Valentinos-Desc
+  quality: Quality.Legendary
+  tags:
+    - !append-once IconicWeapon
+RealNRAGE.Weapon.SixthStreet:
+  $base: Items.Preset_Tactician_Military
+  displayName: RealNRAGE-Weapon-SixthStreet
+  localizedDescription: RealNRAGE-Weapon-SixthStreet-Desc
+  quality: Quality.Legendary
+  tags:
+    - !append-once IconicWeapon
+RealNRAGE.Weapon.Animals:
+  $base: Items.Preset_Knuckles_Pimp
+  displayName: RealNRAGE-Weapon-Animals
+  localizedDescription: RealNRAGE-Weapon-Animals-Desc
+  quality: Quality.Legendary
+  tags:
+    - !append-once IconicWeapon
+RealNRAGE.Weapon.VoodooBoys:
+  $base: Items.Preset_Yukimura_Neon
+  displayName: RealNRAGE-Weapon-VoodooBoys
+  localizedDescription: RealNRAGE-Weapon-VoodooBoys-Desc
+  quality: Quality.Legendary
+  tags:
+    - !append-once IconicWeapon
+RealNRAGE.Weapon.Scavengers:
+  $base: Items.Preset_Chainsword_Military
+  displayName: RealNRAGE-Weapon-Scavengers
+  localizedDescription: RealNRAGE-Weapon-Scavengers-Desc
+  quality: Quality.Legendary
+  tags:
+    - !append-once IconicWeapon
+RealNRAGE.Weapon.TheMox:
+  $base: Items.Preset_Carnage_Mox
+  displayName: RealNRAGE-Weapon-TheMox
+  localizedDescription: RealNRAGE-Weapon-TheMox-Desc
+  quality: Quality.Legendary
+  tags:
+    - !append-once IconicWeapon
+RealNRAGE.Weapon.Wraiths:
+  $base: Items.Preset_Tomahawk_Default
+  displayName: RealNRAGE-Weapon-Wraiths
+  localizedDescription: RealNRAGE-Weapon-Wraiths-Desc
+  quality: Quality.Legendary
+  tags:
+    - !append-once IconicWeapon
+RealNRAGE.Weapon.Barghest:
+  $base: Items.Preset_Grad_Military
+  displayName: RealNRAGE-Weapon-Barghest
+  localizedDescription: RealNRAGE-Weapon-Barghest-Desc
+  quality: Quality.Legendary
+  tags:
+    - !append-once IconicWeapon
+RealNRAGE.Weapon.Arasaka:
+  $base: Items.Preset_Kenshin_Default
+  displayName: RealNRAGE-Weapon-Arasaka
+  localizedDescription: RealNRAGE-Weapon-Arasaka-Desc
+  quality: Quality.Legendary
+  tags:
+    - !append-once IconicWeapon
+RealNRAGE.Weapon.Militech:
+  $base: Items.Preset_Ajax_Military
+  displayName: RealNRAGE-Weapon-Militech
+  localizedDescription: RealNRAGE-Weapon-Militech-Desc
+  quality: Quality.Legendary
+  tags:
+    - !append-once IconicWeapon
+RealNRAGE.Weapon.NCPD:
+  $base: Items.Preset_Unity_Default
+  displayName: RealNRAGE-Weapon-NCPD
+  localizedDescription: RealNRAGE-Weapon-NCPD-Desc
+  quality: Quality.Legendary
+  tags:
+    - !append-once IconicWeapon

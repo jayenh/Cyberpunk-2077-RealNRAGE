@@ -181,6 +181,9 @@ public abstract class RNTextKind {
   public static func ImBack() -> Int32 { return 26; }
   public static func ImComing() -> Int32 { return 27; }
   public static func ImBackComing() -> Int32 { return 28; }
+  // A new head's first text to V after their boss died in a boss fight (owner 2026-12-10). variant = the dead boss's
+  // record id * 1000 + the line in the gang's BossHeirText pool.
+  public static func HeirText() -> Int32 { return 29; }
 
   public static func Personal(kind: Int32) -> Bool {
     return kind == RNTextKind.ImBack() || kind == RNTextKind.ImComing() || kind == RNTextKind.ImBackComing();
@@ -780,6 +783,27 @@ public class RNStreetSystem extends ScriptableSystem {
     return rec.GetID();
   }
 
+  // Where V is, one level below the district (Kabuki in Watson, Japantown in Westbrook), or the district when the
+  // game has nothing smaller there, or an empty id. For the boss fight news (Core/BossNews.reds).
+  public func CurrentSubDistrict() -> TweakDBID {
+    let prevention = GameInstance.GetScriptableSystemsContainer(this.GetGameInstance()).Get(n"PreventionSystem") as PreventionSystem;
+    if !IsDefined(prevention) || !IsDefined(prevention.GetCurrentDistrict()) {
+      return TDBID.None();
+    }
+    let rec = prevention.GetCurrentDistrict().GetDistrictRecord();
+    if !IsDefined(rec) {
+      return this.CurrentDistrict();
+    }
+    // Walk up until the parent is the district (RNBossNews.TopDistrict): the sub-district V is in.
+    let top = RNBossNews.TopDistrict(rec);
+    let guard = 0;
+    while IsDefined(rec.ParentDistrict()) && rec != top && rec.ParentDistrict() != top && guard < 8 {
+      rec = rec.ParentDistrict();
+      guard += 1;
+    }
+    return rec.GetID();
+  }
+
   // Factions with a presence where V is (the game's own list per district, from the smallest area up).
   public func FactionsHere() -> array<CName> {
     let out: array<CName>;
@@ -1304,6 +1328,15 @@ public class RNStreetSystem extends ScriptableSystem {
     }
   }
 
+  // A flat drop on the 1000-unit bar, whatever the Heat speed setting (the boss's death, owner 2026-12-10: half the bar).
+  public func DropHeat(gang: CName, units: Int32, why: String) -> Void {
+    let city = this.CityStanding(gang);
+    let was = this.Heat(gang);
+    city.fear = RNHeatRules.CoolFear(city.fear, units);
+    city.respect = RNHeatRules.CoolRespect(city.respect, units);
+    this.LogHeat(gang, was, why);
+  }
+
   // One line per change of a faction's city-wide heat, so a play test log shows the whole story of the bar.
   private func LogHeat(gang: CName, was: Int32, why: String) -> Void {
     let now = this.Heat(gang);
@@ -1493,6 +1526,16 @@ public class RNStreetSystem extends ScriptableSystem {
     }
     if RNTextKind.Personal(t.kind) {
       return RNPersonalTexts.Line(t.gang, t.kind, t.variant);
+    }
+    if t.kind == RNTextKind.HeirText() {
+      let pool = RNDialogue.Lines(RNBossRewards.HeirTextCat(t.gang));
+      let dead = core.FindRecord(t.variant / 1000);
+      if ArraySize(pool) == 0 || !IsDefined(r) {
+        return "";
+      }
+      let l = pool[(t.variant % 1000) % ArraySize(pool)];
+      l = StrReplaceAll(l, "{name}", IsDefined(dead) ? dead.Name() : "your last boss");
+      return StrReplaceAll(l, "{boss}", RNBossNews.ShortTitle(t.gang, r.female));
     }
     if t.kind >= RNTextKind.Thanks() {
       let lines = RNDialogue.Lines(RNStreetRules.TextCategory(t.kind));
