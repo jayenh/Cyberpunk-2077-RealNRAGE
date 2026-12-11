@@ -3638,7 +3638,8 @@ public class NemesisDirector extends ScriptableSystem {
     // An AI teleport command: the teleportation facility leaves a fighting NPC where he is (seen in the test run).
     let cmd = new AITeleportCommand();
     cmd.position = r.point;
-    cmd.rotation = Vector4.ToRotation(Vector4.Normalize(new Vector4(p.X - r.point.X, p.Y - r.point.Y, 0.0, 0.0))).Yaw;
+    let face = Vector4.ToRotation(Vector4.Normalize(new Vector4(p.X - r.point.X, p.Y - r.point.Y, 0.0, 0.0)));
+    cmd.rotation = face.Yaw;
     cmd.doNavTest = false;
     npc.GetAIControllerComponent().SendCommand(cmd);
   }
