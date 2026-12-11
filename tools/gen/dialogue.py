@@ -2463,27 +2463,27 @@ D["BossHeirTextMaelstrom"] = [
     "{name}'s chrome is mine now. So is the grudge. Sleep light, meat.",
     "New voice in the Static, V. It keeps saying your name. {name} would be proud.",
     "I stripped {name}'s parts and took the seat. Next parts I strip are yours.",
-    "The {boss} is dead, long live the {boss}. That's me, V. Run.",
+    "{name} is dead. Long live the {boss}. That's me, V. Run.",
 ]
 D["BossHeirTextValentinos"] = [
     "You put {name} in the ground, V. The familia gave me the crown. Now I give you the bill.",
     "I lit a candle for {name}. The next one is for you, merc.",
     "{name} was family. I'm the {boss} now, and family settles debts.",
     "La Santa saw what you did to {name}, V. So did I.",
-    "The crown is heavy, V. You made it heavy. I'll make you carry it.",
+    "{name}'s crown is heavy, V. You made it heavy. I'll make you carry it.",
 ]
 D["BossHeirTextSixthStreet"] = [
     "You took out {name}, V. Chain of command says I'm the {boss} now. Orders: find you.",
     "{name} died on your watch. I'm on mine now. Rules of engagement are off.",
-    "New {boss}, same war. You're the war, V.",
+    "You killed {name}. New {boss}, same war. You're the war, V.",
     "I stood over {name}'s flag. Then I picked it up. You're next on the list.",
-    "6th Street doesn't leave its dead behind, merc. We come back for the ones who made them.",
+    "6th Street doesn't leave {name} behind, merc. We come back for the ones who made our dead.",
 ]
 D["BossHeirTextAnimals"] = [
     "You beat {name}, V. I beat everyone else to take the seat. You're next.",
     "The pack chose me after {name} fell. Pack wants blood. Yours.",
     "{name} was soft. I'm the {boss} now. I'm not.",
-    "I trained twelve hours for this seat, V. Twelve more and I'm ready for you.",
+    "{name}'s seat is mine now, V. I trained twelve hours for it. Twelve more and I'm ready for you.",
     "Heard you dropped {name}. Cute. Come try the new {boss}.",
 ]
 D["BossHeirTextVoodooBoys"] = [
@@ -2491,54 +2491,54 @@ D["BossHeirTextVoodooBoys"] = [
     "I am the {boss} now. {name}'s ghost still whispers about you.",
     "You cut {name}'s line, merc. I've traced yours. All the way to you.",
     "Pacifica mourns {name}. I don't mourn. I hunt.",
-    "The Net remembers what you did, V. So does the new {boss}.",
+    "The Net remembers what you did to {name}, V. So does the new {boss}.",
 ]
 D["BossHeirTextScavengers"] = [
     "You did {name} a favour, V. I'm the {boss} now. I'll do you one: I'll make it quick. Maybe.",
     "{name}'s knives are mine now. They still have your name on them.",
-    "New {boss}, V. Same price on your organs. Higher, actually.",
+    "{name}'s gone. New {boss}, V. Same price on your organs. Higher, actually.",
     "I picked {name}'s body clean and took the seat. You're next on the table.",
-    "The Scavs eat their own, merc. Then they eat whoever made the mess.",
+    "The Scavs ate what was left of {name}, merc. Then they eat whoever made the mess.",
 ]
 D["BossHeirTextTheMox"] = [
     "You took {name} from us, V. I'm the {boss} now, and I protect my own. Starting with revenge.",
     "Lizzie's closed for {name}. It opens again when you're done.",
     "{name} kept this crew safe. I keep it angry. Watch yourself.",
-    "I'm the new {boss}, V. The Mox remember every face. Yours is on the wall.",
+    "I'm the new {boss}, V. The Mox remember every face. {name}'s is on the wall, and so is yours.",
     "You hurt the family when you killed {name}. The family hits back.",
 ]
 D["BossHeirTextWraiths"] = [
     "You ran {name} off the road for good, V. I'm the {boss} now, and I ride for you.",
     "{name}'s bike is mine now. It still has room for your corpse.",
     "The Badlands heard what you did to {name}. They heard my engines next.",
-    "New {boss}, merc. Same dust. More guns.",
+    "{name} is dust, merc. New {boss}. Same dust. More guns.",
     "I burned a car for {name}. Next fire is yours.",
 ]
 D["BossHeirTextBarghest"] = [
     "You eliminated {name}, V. Command passes to me. First order: neutralise the merc.",
     "{name} was a soldier. I'm the {boss} now. Soldiers finish missions.",
     "Dogtown salutes {name}. Then it reloads. You're the target.",
-    "New {boss} in command, V. Your file is on my desk.",
+    "New {boss} in command, V. {name}'s file is closed. Yours is on my desk.",
     "I inherited {name}'s rank and {name}'s war. You.",
 ]
 D["BossHeirTextArasaka"] = [
     "The corporation has appointed me {boss} following the loss of {name}. You are now a priority, V.",
     "{name} was an asset. You were a liability. I correct liabilities.",
     "I took {name}'s office, V. I also took the file on you. It is thorough.",
-    "Arasaka does not forget, merc. Neither does its new {boss}.",
+    "Arasaka does not forget {name}, merc. Neither does its new {boss}.",
     "Your actions against {name} have been reviewed. The response has been approved.",
 ]
 D["BossHeirTextMilitech"] = [
     "Following the loss of {name}, I am the {boss}. You are now my operational focus, V.",
     "{name} underestimated you. My threat assessment won't.",
-    "New {boss}, same contract, V. Your name is at the top of it.",
+    "{name} signed your contract, V. New {boss}, same contract. Your name is at the top of it.",
     "I read {name}'s after-action report, merc. The next one will be about you.",
     "Militech replaced {name} in an hour. You will not be replaced. You'll just be gone.",
 ]
 D["BossHeirTextNCPD"] = [
     "You killed {name}, V. I'm the {boss} now. Consider this your only warning.",
     "{name} wore the badge with honour. I wear it with a grudge.",
-    "There's a new {boss} at the precinct, merc. Every patrol has your face.",
+    "{name}'s badge is on the wall, merc. There's a new {boss} at the precinct, and every patrol has your face.",
     "I signed {name}'s death report. Next one I sign is yours.",
     "End of watch for {name}. Start of the hunt for you.",
 ]

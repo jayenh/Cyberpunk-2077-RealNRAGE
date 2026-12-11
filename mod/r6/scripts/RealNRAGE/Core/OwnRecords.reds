@@ -192,7 +192,7 @@ public class RNOwnRecordsTweak extends ScriptableTweak {
       RNLog("own records: no fighter to build the " + NameToString(gang) + (female ? " female" : " male") + " boss from");
       return 0;
     }
-    if RNBosses.Swapped(gang, female) {
+    if RNBosses.FromYaml(gang, female) {
       // Made by tweaks/RealNRAGE/bosses.yaml (a template path is set there, where its type is certain).
       if !this.Exists(TDBID.Create(name)) {
         RNLog("own records: " + name + " missing (tweaks/RealNRAGE/bosses.yaml not loaded?)");

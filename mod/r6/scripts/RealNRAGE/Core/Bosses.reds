@@ -90,6 +90,12 @@ public abstract class RNBosses {
     return (Equals(gang, n"TheMox") && !female) || (Equals(gang, n"Militech") && female);
   }
 
+  // Bodies whose boss record tweaks/RealNRAGE/bosses.yaml makes: the swapped ones, and the female Barghest, whose only
+  // fighter in the game's data wears the men's template (a woman's record with a man's body and voice).
+  public static func FromYaml(gang: CName, female: Bool) -> Bool {
+    return RNBosses.Swapped(gang, female) || (Equals(gang, n"Barghest") && female);
+  }
+
   // A swapped body takes its voice from a fighter of its own sex in this gang (owner 2026-12-10: the voice must match
   // the boss's sex). Male Mox: 6th Street's plain street voice; female Militech: NCPD's, the closest to a soldier.
   public static func VoiceDonor(gang: CName) -> CName {

@@ -3635,8 +3635,12 @@ public class NemesisDirector extends ScriptableSystem {
       RNLog("boss fight: no navmesh spot " + (behind ? "behind" : "in front of") + " V, no blink");
       return;
     }
-    let face = Vector4.ToRotation(Vector4.Normalize(new Vector4(p.X - r.point.X, p.Y - r.point.Y, 0.0, 0.0)));
-    GameInstance.GetTeleportationFacility(this.GetGameInstance()).Teleport(npc, r.point, face);
+    // An AI teleport command: the teleportation facility leaves a fighting NPC where he is (seen in the test run).
+    let cmd = new AITeleportCommand();
+    cmd.position = r.point;
+    cmd.rotation = Vector4.ToRotation(Vector4.Normalize(new Vector4(p.X - r.point.X, p.Y - r.point.Y, 0.0, 0.0))).Yaw;
+    cmd.doNavTest = false;
+    npc.GetAIControllerComponent().SendCommand(cmd);
   }
 
   // Hooks/HitHook.reds, after a hit: an armoured boss gets back his armour percent of the damage.

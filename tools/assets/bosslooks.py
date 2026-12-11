@@ -70,6 +70,7 @@ BOSSES = {
     },
     ("Arasaka", True): {
         "base": (C + "corpo__arasaka_wa.app", "ninja__lvl1_01"),
+        "no_params": True,
         "hide": [r"^s1_072_wa_boot__ninja_boots"],
         "add": [(C + "corpo__arasaka_wa.app", "agent__lvl2_01", r"^t2_103_wa_jacket__agent"),
                 (C + "corpo__arasaka_wa.app", "cyborg__lvl3_01", r"^s1_053_wa_boot__military"),
@@ -78,6 +79,7 @@ BOSSES = {
     },
     ("Barghest", False): {
         "base": (EG + "gang__kurtz_army_ma.app", "elite_fast_ranged__lvl3_01"),
+        "no_params": True,
         "hide": [r"^t2_153_ma_vest__tactical", r"^i1_102_ma_slot__kurtz_magazine"],
         "add": [(EG + "gang__kurtz_army_ma.app", "netrunner__lvl2_03", r"^t2_158_ma_full__coat_netrunner(_belt)?$"),
                 (C + "corpo__generic_ma.app", "security__lvl2_01", r"^h1_065_ma_hat__guard$")],
@@ -115,14 +117,16 @@ BOSSES = {
         "templates": r"\\corpo__(ep1_)?militech_ma\.ent$",
     },
     ("Militech", True): {
-        "base": (C + "corpo__militech_wa.app", "ranger__lvl2_01"),
-        "hide": [r"^h1_064_ma_specs__sunglasses"],
-        "add": [(EC + "black_ops_ma.app", "soldier_lvl2_02", r"^t2_153_ma_vest__armor_shoulders"),
-                (EC + "black_ops_ma.app", "soldier_lvl2_01", r"^h2_013_ma_helmet__tactical_lights")],
-        "templates": r"\\corpo__(ep1_)?militech_wa\.ent$",
+        # The game's corpo__militech_wa is a man's body and voice despite its name: the female Militech boss is the
+        # Phantom Liberty black-ops woman (tweaks/RealNRAGE/bosses.yaml), whose own kit carries the shoulder armour and
+        # lit helmet of the male boss.
+        "base": (EC + "black_ops_wa.app", "soldier__lvl2_02"),
+        "no_params": True,
+        "templates": r"\\corpo__black_ops_wa\.ent$",
     },
     ("NCPD", False): {
         "base": (C + "corpo__ncpd_mb.app", "hwp__lvl3_01"),
+        "no_params": True,
         "colour": {r"^h2_011_ma_helmet__riot\d*$": "militech_dark", r"^h2_011_ma_helmet__riot_frame_shield_open": "red2",
                    r"^h2_011_ma_helmet__riot_neck_pad": "black_carbon"},
         "templates": r"\\corpo__(ep1_)?ncpd_mb\.ent$",
@@ -138,7 +142,8 @@ BOSSES = {
         "hide": [r"^l1_005_mb_pants__tracksuit", r"^s1_029_mb_sandal__open_top"],
         "add": [(G + "gang__maelstrom_mb.app", "strong__lvl3_02", r"^l1_025_mb_pants__leather"),
                 (G + "gang__scavenger_mb.app", "strong__lvl3_03", r"^(s1_034_mb_boot__homeless|i1_090_mb_full__jewlery_necklace)")],
-        "templates": r"^base\\.*\\gang__scavenger_mb\.ent$|\\gang__ep1_scavenger_mb\.ent$",
+        # All three mb templates use gang__scavenger_mb.app (the ep1 one holds the heavy looks the butcher record uses).
+        "templates": r"\\gang__(ep1_)?scavenger_mb\.ent$",
     },
     ("Scavengers", True): {
         "base": (EG + "gang__scavenger_wa.app", "grunt__lvl3_01"),
@@ -170,10 +175,13 @@ BOSSES = {
                 (G + "gang__mox_ma.app", "mox7", r"^s1_003_ma_shoe__sneakers_spiked"),
                 (G + "gang__mox_ma.app", "mox2_1_1", r"^i1_048_ma_neck__choker_spikes"),
                 (G + "gang__mox_ma.app", "mox9", r"^i1_101_ma_slot__elbow_pads")],
-        "templates": r"\\gang_mox_ma\.ent$",
+        # gang_mox_ma.ent is not a character template (appearances only: it spawns no NPC), so the male Mox boss
+        # wears the 6th Street man's template, the generic gang man's voice (tweaks/RealNRAGE/bosses.yaml).
+        "templates": r"^base\\.*\\gang__6thstreet_ma\.ent$",
     },
     ("TheMox", True): {
         "base": (G + "gang__mox_wa.app", "elite__lvl3_01"),
+        "no_params": True,
         "hide": [r"^t2_098_wa_jacket__bomber_jacket", r"^l1_082_wa_skirt__doll", r"^s1_059_wa_shoe__judy"],
         "add": [(G + "gang__mox_wa.app", "lizzies_boss", r"^t2_001_wa_jacket__lizzies_boss"),
                 (G + "gang__maelstrom_wa.app", "grunt__lvl1_03", r"^(l1_051_wa_pants__leather|i1_098_wa_wrist__wristband_studs_r)"),
@@ -184,6 +192,7 @@ BOSSES = {
     },
     ("TygerClaws", False): {
         "base": (G + "gang__tyger_ma.app", "gangster__lvl3_02"),
+        "no_params": True,
         "hide": [r"^t1_102_ma_shirt__vest", r"^s1_010_ma_shoe__elegant", r"^hh_062_ma__slick_back"],
         "add": [(G + "gang__tyger_ma.app", "biker__lvl3_03", r"^(h2_009_ma_helmet__samurai|h1_056_ma_mask__samurai|s1_072_ma_boot__ninja_boots)"),
                 (G + "gang__tyger_ma.app", "gangster__lvl1_04", r"^t1_088_ma_shirt__kimono")],
@@ -242,6 +251,7 @@ BOSSES = {
     },
     ("Wraiths", True): {
         "base": (G + "gang__wraith_wa.app", "warrior__lvl3_02"),
+        "no_params": True,
         "hide": [r"^hh_033_", r"^h1_050_wa_mask__headkerchief", r"^h1_031_wa_mask__hazmat", r"^i1_020_wa_neck__goggles"],
         "add": [(G + "gang__cyberpunk_wa.app", "gang_cyberpunk_wa_05", r"^h1_058_wa_mask__skull"),
                 (G + "gang__wraith_wa.app", "grunt__lvl1_01", r"^t2_105_wa_hood__vest"),
@@ -318,6 +328,19 @@ def new_cruid(taken, seed):
     return str(n)
 
 
+def bind_names(c):
+    """The components a component hangs from (parentTransform) or is skinned to (skinning)."""
+    out = []
+    for k in ("parentTransform", "skinning"):
+        h = c.get(k)
+        if isinstance(h, dict):
+            d = h.get("Data", h)
+            b = (d.get("bindName") or {}).get("$value")
+            if b and b not in ("None", "root"):
+                out.append(b)
+    return out
+
+
 def make_look(spec, name, load):
     base_app, base_look = spec["base"]
     src = load(base_app)
@@ -325,6 +348,10 @@ def make_look(spec, name, load):
         raise SystemExit("bosslooks: %s has no appearance %s" % (base_app, base_look))
     look = src.own(src.apps[base_look])
     look["name"] = wkjson.cname(name)
+    if spec.get("no_params"):
+        # Some looks' garment parameter buffers do not survive the WolvenKit round trip: the body then never finishes
+        # spawning (seen in game for the seven looks marked no_params). Without it the game fits the garments itself.
+        look["parametersBuffer"]["parameterBuffers"] = []
     pkg = look["compiledData"]["Data"]
     chunks = pkg["Chunks"]
     # The appearance also lists its components outside the compiled package; keep that list in step with it.
@@ -364,6 +391,23 @@ def make_look(spec, name, load):
                 n += "_rn"
             c["name"] = wkjson.cname(n)
             names.add(n)
+            # What it hangs from or is skinned to (a collar or coat-tail rig, a slot) comes along when the base has
+            # none of that name: a garment bound to a missing component leaves the body stuck spawning.
+            need = [b for b in bind_names(c) if b not in names]
+            while need:
+                b = need.pop(0)
+                if b in names:
+                    continue
+                rig = next((x for x in d.apps[donor_look]["compiledData"]["Data"]["Chunks"] if comp_name(x) == b), None)
+                if rig is None:
+                    raise SystemExit("bosslooks: %s/%s: %s needs %s, which is not there" % (app, donor_look, n, b))
+                rig = d.own(rig)
+                names.add(b)
+                rig["id"] = new_cruid(taken, len(chunks) + 1)
+                cruids[str(len(chunks))] = rig["id"]
+                chunks.append(rig)
+                comps.append(copy.deepcopy(rig))
+                need += [x for x in bind_names(rig) if x not in names]
             c["id"] = new_cruid(taken, len(chunks) + 1)
             cruids[str(len(chunks))] = c["id"]
             chunks.append(c)

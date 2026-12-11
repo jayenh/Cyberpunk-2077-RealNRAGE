@@ -65,20 +65,32 @@ public abstract class RNBossNews {
       return "Night City";
     }
     let n = GetLocalizedText(r.LocalizedName());
-    if IsDefined(r.ParentDistrict()) && IsDefined(r.ParentDistrict().ParentDistrict()) {
-      // Below a district: name the district too.
-      let top = r.ParentDistrict();
-      let guard = 0;
-      while IsDefined(top.ParentDistrict()) && IsDefined(top.ParentDistrict().ParentDistrict()) && guard < 6 {
-        top = top.ParentDistrict();
-        guard += 1;
-      }
+    // Below a district: name the district too (the top named area above it; the city itself doesn't count).
+    let top = RNBossNews.TopDistrict(r);
+    if IsDefined(top) && top != r {
       let tn = GetLocalizedText(top.LocalizedName());
       if NotEquals(n, "") && NotEquals(tn, "") && NotEquals(n, tn) {
         return n + ", " + tn;
       }
     }
     return NotEquals(n, "") ? n : "Night City";
+  }
+
+  // The district an area belongs to: its highest ancestor with a name of its own, not the city (the area itself
+  // when it is a district).
+  public static func TopDistrict(r: ref<District_Record>) -> ref<District_Record> {
+    let top = r;
+    let up = IsDefined(r) ? r.ParentDistrict() : null;
+    let guard = 0;
+    while IsDefined(up) && guard < 8 {
+      let nm = GetLocalizedText(up.LocalizedName());
+      if NotEquals(nm, "") && NotEquals(nm, "Night City") {
+        top = up;
+      }
+      up = up.ParentDistrict();
+      guard += 1;
+    }
+    return top;
   }
 
   public static func SelfTest() -> Int32 {

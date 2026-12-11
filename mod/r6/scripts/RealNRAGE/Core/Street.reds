@@ -794,10 +794,10 @@ public class RNStreetSystem extends ScriptableSystem {
     if !IsDefined(rec) {
       return this.CurrentDistrict();
     }
-    // Walk up until the grandparent is the city itself.
+    // Walk up until the parent is the district (RNBossNews.TopDistrict): the sub-district V is in.
+    let top = RNBossNews.TopDistrict(rec);
     let guard = 0;
-    while IsDefined(rec.ParentDistrict()) && IsDefined(rec.ParentDistrict().ParentDistrict())
-      && IsDefined(rec.ParentDistrict().ParentDistrict().ParentDistrict()) && guard < 6 {
+    while IsDefined(rec.ParentDistrict()) && rec != top && rec.ParentDistrict() != top && guard < 8 {
       rec = rec.ParentDistrict();
       guard += 1;
     }

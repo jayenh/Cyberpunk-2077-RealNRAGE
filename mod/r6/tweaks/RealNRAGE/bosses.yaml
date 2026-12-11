@@ -1,10 +1,20 @@
-# RealNRAGE gang bosses (Build 35): the two boss bodies the game has no fighter record for. Each starts from the
-# other sex's fighter that Core/Bosses.reds picks for the identity and wears the gang's template for this body.
-# Every other boss record (RealNRAGE.Boss.<Gang>.M0/F0) is made by script at start-up (Core/OwnRecords.reds), which
-# also gives these two their Boss rarity, abilities and name. Nothing here is saved in the game save.
+# RealNRAGE gang bosses (Build 35): the boss bodies the game has no right fighter record for. The two swapped ones
+# start from the other sex's fighter that Core/Bosses.reds picks for the identity and wear the gang's template for
+# this body; the female Barghest gets the women's template. Every other boss record (RealNRAGE.Boss.<Gang>.M0/F0) is
+# made by script at start-up (Core/OwnRecords.reds), which also gives these their Boss rarity, abilities and name.
+# Nothing here is saved in the game save.
+# The male Mox boss wears the 6th Street man template (a real NPC template with a man's voice): the game's gang_mox_ma.ent
+# holds appearances only and spawns no NPC. The boss outfit is added to that template (tools/assets/bosslooks.py).
 RealNRAGE.Boss.TheMox.M0:
   $base: Character.the_mox_elite3_fmelee3_mantis_wa_elite
-  entityTemplatePath: base\characters\entities\gang\gang_mox_ma.ent
+  entityTemplatePath: base\characters\entities\gang\gang__6thstreet_ma.ent
+# The female Militech boss wears the Phantom Liberty black-ops woman's template: the game's corpo__militech_wa is a man's
+# body and voice despite its name.
 RealNRAGE.Boss.Militech.F0:
   $base: Character.hil_militech_tech_grenadier2_omaha_ma_rare
-  entityTemplatePath: base\characters\entities\corpo\corpo__militech_wa.ent
+  entityTemplatePath: ep1\characters\entities\corpo\corpo__black_ops_wa.ent
+# The female Barghest boss: the game's only female Barghest fighter record wears the men's template, so the boss
+# wears the women's Barghest template (its voice and the boss outfit, tools/assets/bosslooks.py).
+RealNRAGE.Boss.Barghest.F0:
+  $base: Character.bou_kurtz_tech_franged2_handgun_wa_rare
+  entityTemplatePath: ep1\characters\entities\gang\gang__kurtz_army_wa.ent
