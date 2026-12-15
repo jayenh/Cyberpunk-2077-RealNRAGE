@@ -855,20 +855,6 @@ public class RNNoticeFade extends DelayCallback {
       c.RNFadeOut(this.core.NoticeText());
     }
   }
-
-  public static func FadeOut(root: ref<inkWidget>) -> Void {
-    if !IsDefined(root) {
-      return;
-    }
-    root.StopAllAnimations();
-    let anim = new inkAnimDef();
-    let fade = new inkAnimTransparency();
-    fade.SetStartTransparency(root.GetOpacity());
-    fade.SetEndTransparency(0.0);
-    fade.SetDuration(0.6);
-    anim.AddInterpolator(fade);
-    root.PlayAnimation(anim);
-  }
 }
 
 public class RNNoticeKeep extends DelayCallback {
