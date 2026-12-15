@@ -34,6 +34,13 @@ See [docs/PLAN.md](docs/PLAN.md).
 
 The last five builds on GitHub, newest first. **State**: **Working** means seen working in a play test; **Needs testing** means built and checked by the compiler but not yet confirmed in game; **Replaced in Build N** means changed later. Every earlier build is in **[CHANGELOG.md](CHANGELOG.md)**.
 
+### Build 39 (2026-12-15): heard in the heat of it
+
+| Feature | State |
+| --- | --- |
+| **Interrogation results always show**: "talks", "won't talk", what a captive gives up (eddies, a stash, guards), recruit answers and jack-in results no longer wait behind other notices or get dropped from the queue (8 at most) after a busy fight. They show at once, over an ordinary notice, which comes back afterwards without a second phone sound | Needs testing |
+| **Backup calls always show**: the notice that a gang has called for backup, and V's crew answering V's call during a hunt, skip the notice queue in the same way | Needs testing |
+
 ### Build 38 (2026-12-15): game 2.51
 
 | Feature | State |
@@ -58,7 +65,7 @@ The last five builds on GitHub, newest first. **State**: **Working** means seen 
 | **Warning texts say it outright**: every "I'm coming" and "I'm back and coming" text now says plainly that the sender is coming for V (about 1,000 lines reworded across all 13 gangs), every "I'm back" text says the sender survived (136 reworded), and four contact texts that read vaguely now name the gang. Line order is unchanged, so old saves keep their texts | Needs testing (runner test 2026-12-10: right gang and personality, no repeats) |
 | **N54 NEWS headlines in the WORLD feed**: each headline is added to WORLD word for word, labelled N54 NEWS, and the pop-up is built from that same entry, so the two always match | Needs testing (runner test 2026-12-10: three headlines in WORLD word for word) |
 | **Rank 1 never holds more than 8**: every rank's count is checked on load and every tick; extra recruits wait quietly off the ladder and take the next free grey seat, keeping anyone with a history with V or a tracked lead. Empty seats above are still held 12 game hours before they refill | Needs testing (runner test 2026-12-10: a save with 17 Tyger Claws greys went to 8 on the first tick) |
-| **Notices stay up for their full time**: a new notice waits for the one on screen instead of replacing it (up to 8 queued), and they stay up longer: at least 10 s, texts up to 24 s, leads and rewards 20 to 28 s. The game's message widget no longer fades them out early; the game's own messages work as before | Needs testing (runner test 2026-12-10 measured the text fully visible for 24, 20 and 24 s) |
+| **Notices stay up for their full time**: a new notice waits for the one on screen instead of replacing it (up to 8 queued), and they stay up longer: at least 10 s, texts up to 24 s, leads and rewards 20 to 28 s. The game's message widget no longer fades them out early; the game's own messages work as before | Needs testing (runner test 2026-12-10 measured the text fully visible for 24, 20 and 24 s; since Build 39 interrogation results and backup calls skip the queue) |
 
 ### Build 35 (2026-12-09): the heads come in person
 
@@ -76,25 +83,6 @@ The last five builds on GitHub, newest first. **State**: **Working** means seen 
 | **Hostage rescue comes when V arrives**: the captor, their people and V's crew member kneeling with them are placed at street level as V nears the pin, no longer held back by event gaps after a hunt or fight; a tracked lead's camp nearby makes way for it, and tracking the captor as a lead brings the hostage too | Needs testing |
 | **The lead pin follows the camp**: the tracked pin moves onto the lead when their camp is placed, so the GPS route carries on, and goes back to the hideout afterwards | Needs testing |
 | **Camps and rescues never appear right next to V**: at least 60 m away, behind V or not (`Camp.MinDistance`) | Needs testing |
-
-### Build 34 (2026-12-08): the street after the fight
-
-| Feature | State |
-| --- | --- |
-| **Gang traffic leaves only when V is 220 m+ away**: from the car and from every rider; the 8-minute timer is gone | Needs testing |
-| **Survivors get back in the car after a fight** (8 s out of combat), and the car rejoins traffic; a wrecked car or dead driver sends them off, removed out of sight | Needs testing |
-| **Parked street cars sit at the road's edge, along the lane**, never across it or on the pavement; no car at a junction or where there is no pavement | Needs testing |
-| **No spawns up a tower**: when V is in an interior area far above the last outdoor spot (a megablock reached by elevator), every spawn path is held like in a safe place: street groups, hunts, camps, traffic, backup, scenes, wakes and NCPD patrols; hunters already out give up after 6 s; hideouts are never learned or used up a tower either (8 m or more above the nearest traffic lane) | Needs testing |
-| **Gang-liveried traffic cars are switched to a plain look of the same model**: the game picks a car's look at random from its model's list, so the mod remembers plain looks it sees and swaps a gang look for one of them; a model with none seen yet is left, and the log's "livery check" lines say which | Working (runner test 2026-12-08: 98 plain, 0 gang-looking; the look in play still needs testing) |
-| **Cars have a seat for every rider**: hunt, backup and clash cars are picked with enough seats (the data package's seat set); a crew too big for any car comes in two cars (below); the log names the car and its seats | Working (runner test 2026-12-08: no rider is ever left standing) |
-| **A lost car releases its riders**: if a gang or civilian car vanishes with riders left, civilians are removed, gang riders walk off the road and go once out of V's sight; the log says whether they were released or went with the car | Working (runner test 2026-12-08) |
-| **Vehicles appear at least 80 m from V**: traffic, clash, hunt and patrol cars (rules.yaml `Spawn.CarMinDistanceFromV`), and arrivals pull over to the kerb before the riders get out, so the empty car no longer blocks the lane; hidden road points prefer 80 to 105 m, because cars started 105+ m out stalled in the test | Working (runner test 2026-12-08: every vehicle spawn 80 m+ and out of sight or behind V; how it looks in play still needs testing) |
-| **Street-clash cars drive up to the group**: they spawn out of sight (80 m+ from V), drive to the road point nearest the group without leaving the road, pull over, the riders get out and walk to within 8 m of the group and fight (a brawl V sees then runs the NCPD checks) | Needs testing |
-| **NCPD sometimes turns up at a brawl V sees**: a small chance (6%), only where neither gang pays NCPD and outside the districts they ignore; a patrol car arrives out of sight about 20 s later. Usually a shootout with the surviving killer, now and then (30%) an arrest: the killer kneels with hands up, then the officers drive off. WORLD feed line PATROL; follows Living City "NCPD and gangs"; the log names which rule kept the cops away | Working (runner test 2026-12-08: patrol 111 m out and unseen, arrest with the kneel; the shootout and the pose in play still need testing) |
-| **Crews bigger than a car's seats come in two cars**: the biggest car takes the first riders and a second car of the same model follows 18 m further back on the same road, both 80 m+ out of sight; nobody is left standing in the street | Working (runner test 2026-12-08: 4 riders in 2 + 2, both cars unseen) |
-| **Hunt and patrol cars drive to the nearest traffic lane point** to the target (not to V), get their drive command once more if stalled 95 m+ out, and a car standing still 12 s lets its riders out to walk the rest, so no car idles in the road | Working (runner test 2026-12-08: a natural hunt car arrived 12 s after spawn; routes in real streets still need testing) |
-| **The NCPD patrol stays until its officers have streamed in** and while its car is still driving up; it waits 4 minutes for the killer | Working (runner test 2026-12-08) |
-| **Hunt now skips a gang with a truce** (developer key) | Working (runner test 2026-12-08) |
 
 ## Features
 
@@ -129,7 +117,7 @@ confirmed in game; **Needs testing** means built but not yet confirmed.
 | Boss hunts | At 90% heat, once every rank under the head is worn down, the head comes for V in person (with a fair warning and a squad; by car only as a passenger and only if the body fits). Then 48 game hours before that gang's head can come again. At gold heat, purples and blues may give up where the head is. | Working (runner test 2026-12-09) |
 | Characters | Temper, loyalty and ambition shift with beatings, escapes, infights, feuds and grief. Members have ties (kin, friends, rivals): kill someone's kin and they swear revenge. Ambitious, disloyal members betray the one above them or defect. | Needs testing |
 | Infighting | Off-screen only: the loser drops a rank, nobody dies, heads are never touched. | Needs testing |
-| Notices | Every notice about a gang starts with the gang's name as a header line. Notices take turns and stay up for their full time (10 to 28 s by length and kind). | Needs testing |
+| Notices | Every notice about a gang starts with the gang's name as a header line. Notices take turns and stay up for their full time (10 to 28 s by length and kind). Interrogation results and backup calls never wait their turn: they show at once. | Needs testing |
 
 ### Heat and the street
 
