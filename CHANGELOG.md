@@ -7,12 +7,18 @@ How each system works is in `docs/` (PLAN, PHASE1 to PHASE5, LIVING_CITY).
 **State**: **Working**: seen working in a play test. **Needs testing**: built and checked by the compiler, not yet
 confirmed in game. **Replaced in Build N**: changed later, see that build. **Removed**: taken out.
 
+### Build 40 (2026-12-15): read it to the end
+
+| Feature | State |
+| --- | --- |
+| **Notices really stay up for their full time**: the game's message widget plays its own subtitle animation, which faded our notices a few seconds in, whatever time they asked for (Build 36's hold only covered the text and the layers above it). For our notices that animation now plays its fade-in, then stops, and every part of the message panel is held fully visible until the notice's time is up; then the whole notice fades out over 0.6 s. A loop that restarted the animation every frame while a notice was up is gone. The game's own messages are untouched | Needs testing (runner test 2026-12-15: two 22 s notices fully visible every half second, all 11 panel parts held, gone 2 s after their time) |
+
 ### Build 39 (2026-12-15): heard in the heat of it
 
 | Feature | State |
 | --- | --- |
-| **Interrogation results always show**: "talks", "won't talk", what a captive gives up (eddies, a stash, guards), recruit answers and jack-in results no longer wait behind other notices or get dropped from the queue (8 at most) after a busy fight. They show at once, over an ordinary notice, which comes back afterwards without a second phone sound | Needs testing |
-| **Backup calls always show**: the notice that a gang has called for backup, and V's crew answering V's call during a hunt, skip the notice queue in the same way | Needs testing |
+| **Interrogation results always show**: "talks", "won't talk", what a captive gives up (eddies, a stash, guards), recruit answers and jack-in results no longer wait behind other notices or get dropped from the queue (8 at most) after a busy fight. They show at once, over an ordinary notice, which comes back afterwards without a second phone sound | Needs testing (runner test 2026-12-15: a real "won't talk" and a real "talks" showed within 0.25 to 0.53 s over a full queue) |
+| **Backup calls always show**: the notice that a gang has called for backup, and V's crew answering V's call during a hunt, skip the notice queue in the same way | Needs testing (runner test 2026-12-15: a test backup notice cut in with its gang header; a real backup call has not been seen yet) |
 
 ### Build 38 (2026-12-15): game 2.51
 
@@ -38,7 +44,7 @@ confirmed in game. **Replaced in Build N**: changed later, see that build. **Rem
 | **Warning texts say it outright**: every "I'm coming" and "I'm back and coming" text now says plainly that the sender is coming for V (about 1,000 lines reworded across all 13 gangs), every "I'm back" text says the sender survived (136 reworded), and four contact texts that read vaguely now name the gang. Line order is unchanged, so old saves keep their texts | Needs testing (runner test 2026-12-10: right gang and personality, no repeats) |
 | **N54 NEWS headlines in the WORLD feed**: each headline is added to WORLD word for word, labelled N54 NEWS, and the pop-up is built from that same entry, so the two always match | Needs testing (runner test 2026-12-10: three headlines in WORLD word for word) |
 | **Rank 1 never holds more than 8**: every rank's count is checked on load and every tick; extra recruits wait quietly off the ladder and take the next free grey seat, keeping anyone with a history with V or a tracked lead. Empty seats above are still held 12 game hours before they refill | Needs testing (runner test 2026-12-10: a save with 17 Tyger Claws greys went to 8 on the first tick) |
-| **Notices stay up for their full time**: a new notice waits for the one on screen instead of replacing it (up to 8 queued), and they stay up longer: at least 10 s, texts up to 24 s, leads and rewards 20 to 28 s. The game's message widget no longer fades them out early; the game's own messages work as before | Needs testing (runner test 2026-12-10 measured the text fully visible for 24, 20 and 24 s; since Build 39 interrogation results and backup calls skip the queue) |
+| **Notices stay up for their full time**: a new notice waits for the one on screen instead of replacing it (up to 8 queued), and they stay up longer: at least 10 s, texts up to 24 s, leads and rewards 20 to 28 s. The game's message widget no longer fades them out early; the game's own messages work as before | Replaced in Build 40 (the queue and times stay; the hold that keeps notices on screen was rebuilt. Since Build 39 interrogation results and backup calls skip the queue) |
 
 ### Build 35 (2026-12-09): the heads come in person
 
