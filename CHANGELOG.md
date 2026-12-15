@@ -7,6 +7,12 @@ How each system works is in `docs/` (PLAN, PHASE1 to PHASE5, LIVING_CITY).
 **State**: **Working**: seen working in a play test. **Needs testing**: built and checked by the compiler, not yet
 confirmed in game. **Replaced in Build N**: changed later, see that build. **Removed**: taken out.
 
+### Build 38 (2026-12-15): game 2.51
+
+| Feature | State |
+| --- | --- |
+| **Game 2.51 support**: the mod now targets Cyberpunk 2077 2.51 with RED4ext 1.32.0, Codeware 1.22.1, TweakXL 1.13.1, ArchiveXL 1.29.1 and (optional) Cyber Engine Tweaks 1.39.2. redscript stays on 0.5.32. No mod code changed: the scripts compile cleanly against the new frameworks. The 2.50-only warning at the top is replaced by a 2.51 notice | Needs testing |
+
 ### Build 37 (2026-12-11): every head their own
 
 | Feature | State |

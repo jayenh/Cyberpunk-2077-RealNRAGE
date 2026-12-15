@@ -1,9 +1,9 @@
 # Cyberpunk 2077 RealNRAGE
 
 > [!WARNING]
-> **Game version 2.50 only. Do not update to 2.51 yet.** RealNRAGE is currently tested only on Cyberpunk 2077
-> **2.50**. Its frameworks (RED4ext, Codeware, ArchiveXL and TweakXL) have no 2.51 release yet, so the mod cannot load
-> on 2.51. Please stay on 2.50 until further notice: this notice will be updated once the frameworks support 2.51.
+> **Game version 2.51 now required.** RealNRAGE runs on Cyberpunk 2077 **2.51** with the 2.51 releases of its
+> frameworks. RED4ext 1.32.0 and newer will not start on 2.50, so update the game and **all** the frameworks below
+> together: an old RED4ext, Codeware, ArchiveXL or TweakXL on 2.51 (or a new RED4ext on 2.50) stops the mod loading.
 
 A nemesis system and living-faction mod for Cyberpunk 2077 (PC). Gang members you hurt, beat or let go remember you:
 they survive, climb their gang's hierarchy, come back with new chrome, and hunt V. Thirteen factions (ten gangs plus
@@ -15,9 +15,9 @@ content is taken from the RDR2 mod or the mods it was built from** (enRAGE, Real
 See [docs/PLAN.md](docs/PLAN.md).
 
 > [!IMPORTANT]
-> **Requirements:** Cyberpunk 2077 **2.50** on PC (not 2.51 yet), plus **RED4ext**, **redscript 0.5.32** (not 1.0.x), **Codeware**,
-> **TweakXL** (strongly recommended: without it gangs at war won't fight and the mod's own records are missing) and **ArchiveXL**.
-> Cyber Engine Tweaks is optional. See
+> **Requirements:** Cyberpunk 2077 **2.51** on PC, plus **RED4ext** (1.32.0+), **redscript 0.5.32** (not 1.0.x), **Codeware** (1.22.1+),
+> **TweakXL** (1.13.1+) (strongly recommended: without it gangs at war won't fight and the mod's own records are missing) and **ArchiveXL** (1.29.1+).
+> Cyber Engine Tweaks (1.39.0+) is optional. See
 > **[Requirements](#requirements)** for the tested versions and download links before you install.
 
 > **Early development: expect rough edges.** RealNRAGE is playable for testing, but it is a work in progress and not
@@ -33,6 +33,12 @@ See [docs/PLAN.md](docs/PLAN.md).
 ## Latest changes
 
 The last five builds on GitHub, newest first. **State**: **Working** means seen working in a play test; **Needs testing** means built and checked by the compiler but not yet confirmed in game; **Replaced in Build N** means changed later. Every earlier build is in **[CHANGELOG.md](CHANGELOG.md)**.
+
+### Build 38 (2026-12-15): game 2.51
+
+| Feature | State |
+| --- | --- |
+| **Game 2.51 support**: the mod now targets Cyberpunk 2077 2.51 with RED4ext 1.32.0, Codeware 1.22.1, TweakXL 1.13.1, ArchiveXL 1.29.1 and (optional) Cyber Engine Tweaks 1.39.2. redscript stays on 0.5.32. No mod code changed: the scripts compile cleanly against the new frameworks. The 2.50-only warning at the top is replaced by a 2.51 notice | Needs testing |
 
 ### Build 37 (2026-12-11): every head their own
 
@@ -89,14 +95,6 @@ The last five builds on GitHub, newest first. **State**: **Working** means seen 
 | **Hunt and patrol cars drive to the nearest traffic lane point** to the target (not to V), get their drive command once more if stalled 95 m+ out, and a car standing still 12 s lets its riders out to walk the rest, so no car idles in the road | Working (runner test 2026-12-08: a natural hunt car arrived 12 s after spawn; routes in real streets still need testing) |
 | **The NCPD patrol stays until its officers have streamed in** and while its car is still driving up; it waits 4 minutes for the killer | Working (runner test 2026-12-08) |
 | **Hunt now skips a gang with a truce** (developer key) | Working (runner test 2026-12-08) |
-
-### Build 33 (2026-12-08): after the test run
-
-| Feature | State |
-| --- | --- |
-| **Hunt now says why it waits**: the developer key logs which hold it skipped (spacing, calm after a scene, a street group) and which it can't skip, and says in a notice why a member can't hunt | Needs testing |
-| **A street group holds a hunt by name**: the log names the group's gang, not the hunter it held back, and the hunt-now target keeps their place in the queue | Needs testing |
-| **Fixer heat lines**: the self-test accepts the 3-line heat pools; the stand-in count is stored before it is read (a redscript quirk) | Needs testing |
 
 ## Features
 
@@ -195,16 +193,18 @@ Everything is saved **inside the game save**, so loading an older save rolls the
 
 ## Requirements
 
-Cyberpunk 2077 **2.50** on PC (Steam, GOG or Epic), with the frameworks below. Not 2.51 yet: they have no 2.51 release.
+Cyberpunk 2077 **2.51** on PC (Steam, GOG or Epic), with the frameworks below. These are the 2.51 releases: the
+older ones (RED4ext 1.31.x, Codeware 1.21.x, TweakXL 1.12.x, ArchiveXL 1.28.x, CET 1.38.x) do not work on 2.51, and
+RED4ext 1.32.0 does not work on 2.50.
 
 | Framework | Version tested | Why |
 | --- | --- | --- |
-| [RED4ext](https://www.nexusmods.com/cyberpunk2077/mods/2380) | 1.31.1 | Loads native plugins |
-| [redscript](https://github.com/jac3km4/redscript/releases/tag/v0.5.32) | **0.5.32**. Not 1.0.x yet: 1.0.4 rejects Codeware 1.21.6 at launch | The language the mod is written in |
-| [Codeware](https://www.nexusmods.com/cyberpunk2077/mods/7780) | 1.21.6 | Spawning, game callbacks, UI |
-| [TweakXL](https://www.nexusmods.com/cyberpunk2077/mods/4197) | 1.12.2 | Loads the mod's data files (`r6/tweaks/RealNRAGE/*.yaml`): war bands, gang car lists and tuning numbers. Without it the mod runs on built-in numbers, but gangs at war will not fight each other |
-| [ArchiveXL](https://www.nexusmods.com/cyberpunk2077/mods/4198) | 1.28.13 | **Required.** Loads the mod's asset archive (`archive/pc/mod/RealNRAGE.archive`): gang looks, idle spots, fixer jobs in the journal and texts on the phone |
-| [Cyber Engine Tweaks](https://www.nexusmods.com/cyberpunk2077/mods/107) | 1.38.1 | Optional: only for the developer keys and the mod's log |
+| [RED4ext](https://www.nexusmods.com/cyberpunk2077/mods/2380) | 1.32.0 | Loads native plugins |
+| [redscript](https://github.com/jac3km4/redscript/releases/tag/v0.5.32) | **0.5.32**. Not 1.0.x yet: 1.0.4 rejected Codeware at launch (0.5.32 works on 2.51) | The language the mod is written in |
+| [Codeware](https://www.nexusmods.com/cyberpunk2077/mods/7780) | 1.22.1 | Spawning, game callbacks, UI |
+| [TweakXL](https://www.nexusmods.com/cyberpunk2077/mods/4197) | 1.13.1 | Loads the mod's data files (`r6/tweaks/RealNRAGE/*.yaml`): war bands, gang car lists and tuning numbers. Without it the mod runs on built-in numbers, but gangs at war will not fight each other |
+| [ArchiveXL](https://www.nexusmods.com/cyberpunk2077/mods/4198) | 1.29.1 | **Required.** Loads the mod's asset archive (`archive/pc/mod/RealNRAGE.archive`): gang looks, idle spots, fixer jobs in the journal and texts on the phone |
+| [Cyber Engine Tweaks](https://www.nexusmods.com/cyberpunk2077/mods/107) | 1.39.2 | Optional: only for the developer keys and the mod's log |
 
 ## Installation
 
