@@ -6,8 +6,8 @@
 # <final.redscripts> is the game's r6/cache/final.redscripts (never commit it: it is CD PROJEKT RED's).
 # <Codeware Scripts dir> is red4ext/plugins/Codeware/Scripts from the installed Codeware.
 # redscript-cli is built from https://github.com/jac3km4/redscript at tag v0.5.32, the version the game runs
-# (git clone --branch v0.5.32 ...; cargo build --release -p redscript-cli). With 0.5.32, Codeware 1.21.6 and mod/
-# lint clean. (redscript 1.0.x reports ~25 errors in Codeware's own sources, one of them fatal in game.)
+# (git clone --branch v0.5.32 ...; cargo build --release -p redscript-cli). With 0.5.32, Codeware 1.22.1 and mod/
+# lint clean (pass TweakXL's and ArchiveXL's Scripts dirs too, or GetRecords shows as unresolved). (redscript 1.0.x reports ~25 errors in Codeware's own sources, one of them fatal in game.)
 # The script fails only if an error or warning points into mod/.
 set -euo pipefail
 bundle=$1; codeware=$2; cli=${3:-redscript-cli}
