@@ -42,6 +42,14 @@ protected func UpdateWidgets() -> Void {
     this.m_animProxyShow = null;
     RNLog("notice hold: show animation stopped, " + ToString(ArraySize(this.rn_showTargets)) + " widgets held");
   }
+  // The widget's own timeout animation (SetTimeout) is dropped too: RNHold stops every animation in the widget, and a
+  // stopped timeout called OnTimeout, which ran UpdateWidgets again and restarted the subtitle animation every frame
+  // (runner 2026-12-15: about 50 times a second). RNNoticeFade ends our notice instead.
+  if IsDefined(this.m_animProxyTimeout) {
+    this.m_animProxyTimeout.UnregisterFromAllCallbacks(inkanimEventType.OnFinish);
+    this.m_animProxyTimeout.Stop(true);
+    this.m_animProxyTimeout = null;
+  }
   this.RNHold(held);
 }
 
@@ -109,6 +117,11 @@ private func RNStopAll(w: wref<inkWidget>, depth: Int32) -> Void {
 public func RNFadeOut(text: String) -> Void {
   let t = inkTextRef.Get(this.m_mainTextWidget);
   if !IsDefined(t) || !Equals((t as inkText).GetText(), text) {
+    // Not on the widget any more but still the current message (its timeout was dropped): end it now.
+    if this.m_screenMessage.isShown && Equals(this.m_screenMessage.message, text) {
+      this.rn_fading = text;
+      this.RNOnFadedOut(null);
+    }
     return;
   }
   ArrayClear(this.rn_showTargets);
