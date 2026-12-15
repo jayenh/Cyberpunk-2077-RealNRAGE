@@ -160,9 +160,9 @@ public class RealNRAGESystem extends ScriptableSystem {
     return ArraySize(this.m_notices) > 0 || ArraySize(this.m_urgent) > 0;
   }
 
-  // Interrogation results (owner 2026-12-15: testers never saw "talks" / "won't talk"). They answer what V just did, so
-  // none of the anti-spam applies: they never wait behind ordinary notices, never count towards the queue limit and are
-  // never dropped. One on screen is only ever followed by the next interrogation result (several can come from one ask).
+  // Interrogation results and backup calls (owner 2026-12-15: testers never saw "talks" / "won't talk"; the same for
+  // backup). They are about the fight V is in, so none of the anti-spam applies: they never wait behind ordinary notices,
+  // never count towards the queue limit and are never dropped. One on screen is only ever followed by the next urgent one (several can come from one ask).
   // The ordinary notice they cut off comes back first once they are done. Not saved.
   private let m_urgent: array<String>;
   private let m_noticeRaw: String;
@@ -178,7 +178,7 @@ public class RealNRAGESystem extends ScriptableSystem {
     this.ShowNextUrgent();
   }
 
-  // Shows the oldest waiting interrogation result now, cutting off an ordinary notice if one is up.
+  // Shows the oldest waiting urgent notice now, cutting off an ordinary notice if one is up.
   private func ShowNextUrgent() -> Void {
     if this.NoticeBusy() && !this.m_noticeUrgent && this.NoticeLeft() > 3.0 && StrLen(this.m_noticeRaw) > 0 {
       ArrayInsert(this.m_notices, 0, this.m_noticeRaw);
@@ -219,7 +219,7 @@ public class RealNRAGESystem extends ScriptableSystem {
       this.ScheduleNotices(RNNoticeQueue.PollSeconds());
       return;
     }
-    // Interrogation results first, straight over an ordinary notice; after another interrogation result only.
+    // Urgent notices first, straight over an ordinary notice; after another urgent one only.
     if ArraySize(this.m_urgent) > 0 {
       if this.NoticeBusy() && this.m_noticeUrgent {
         this.ScheduleNotices(this.NoticeLeft() + 0.5);
@@ -235,7 +235,7 @@ public class RealNRAGESystem extends ScriptableSystem {
     }
     let next = this.m_notices[0];
     let shown = RNNoticeQueue.SecondsFor(next);
-    // A notice coming back after an interrogation result cut it off: no second phone sound.
+    // A notice coming back after an urgent one cut it off: no second phone sound.
     let resumed = StrLen(this.m_resumeText) > 0 && Equals(next, this.m_resumeText);
     if resumed {
       this.m_resumeText = "";
@@ -776,10 +776,15 @@ public func RNNotify(game: GameInstance, msg: String) -> Void {
   RNShowNotice(game, msg);
 }
 
-// An interrogation result (talks / won't talk / what they gave up, recruit answers, jack-in outcomes): always shown,
-// whatever else is queued (see RealNRAGESystem.ShowUrgent). Popups-off only mutes texts, so it does not apply here.
-public func RNNotifyIntel(game: GameInstance, msg: String) -> Void {
-  RNLog("notify (interrogation): " + msg);
+// A notice about what is happening to V right now, always shown whatever else is queued (see
+// RealNRAGESystem.ShowUrgent): interrogation results (talks / won't talk / what they gave up, recruit answers, jack-in
+// outcomes) and backup calls (a gang calling for backup, V's crew answering V's call). Popups-off only mutes texts.
+public func RNNotifyGangUrgent(game: GameInstance, gang: CName, msg: String) -> Void {
+  RNNotifyUrgent(game, RNRules.FactionName(gang) + ":\n" + msg);
+}
+
+public func RNNotifyUrgent(game: GameInstance, msg: String) -> Void {
+  RNLog("notify (urgent): " + msg);
   let core = RealNRAGESystem.Get(game);
   if !IsDefined(core) {
     RNShowNotice(game, msg);

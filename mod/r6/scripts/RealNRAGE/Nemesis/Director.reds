@@ -1388,7 +1388,7 @@ public class NemesisDirector extends ScriptableSystem {
     core.AddEvent(RNEventKind.BackupCalled(), this.m_callGang, n"", 0, 0, 0);
     if lc.On(RNLC.BackupNotice()) {
       let text = new RNTalkText();
-      RNNotifyGang(game, this.m_callGang, text.Pick(RNLines.BackupCall()));
+      RNNotifyGangUrgent(game, this.m_callGang, text.Pick(RNLines.BackupCall()));
     }
     let arrive = new RNBackupArrive();
     arrive.director = this;
@@ -5138,12 +5138,12 @@ public class NemesisDirector extends ScriptableSystem {
     RNLog("recruit: " + rec.Describe() + ", fear " + FloatToStringPrec(fear, 0) + ", roll " + ToString(roll) + " < " + ToString(p) + "?");
     if roll < p {
       this.JoinCrew(core, rec);
-      RNNotifyIntel(game, rec.Nick() + " takes the offer and rides with V.");
+      RNNotifyUrgent(game, rec.Nick() + " takes the offer and rides with V.");
       this.RefreshLoot(npc);
       return 0.0;
     }
     let lines = [" spits at the offer.", " says V can keep the crew.", " would rather bleed out.", " laughs, then stops, then says no."];
-    RNNotifyIntel(game, rec.Nick() + lines[RandRange(0, ArraySize(lines))]);
+    RNNotifyUrgent(game, rec.Nick() + lines[RandRange(0, ArraySize(lines))]);
     this.RefreshLoot(npc);
     return 25.0;
   }
@@ -5189,7 +5189,7 @@ public class NemesisDirector extends ScriptableSystem {
           }
         }
         core.AddEvent(RNEventKind.NoTalk(), gang, n"", 0, whoId, Max(rank, 1) + 1, 1);
-        RNNotifyIntel(game, who + " won't talk.");
+        RNNotifyUrgent(game, who + " won't talk.");
         this.RefreshLoot(npc);
         return RNFearRules.RefusalCost();
       }
@@ -5216,7 +5216,7 @@ public class NemesisDirector extends ScriptableSystem {
         RNLog("jack-in intel roll " + ToString(got) + " < " + ToString(chance) + "?");
         if !jackIntel {
           core.AddEvent(RNEventKind.NoTalk(), gang, n"", 0, whoId, Max(rank, 1) + 1, 4);
-          RNNotifyIntel(game, "V finds nothing useful in " + who + "'s head.");
+          RNNotifyUrgent(game, "V finds nothing useful in " + who + "'s head.");
         }
       }
     }
@@ -5246,7 +5246,7 @@ public class NemesisDirector extends ScriptableSystem {
         let finish = new RNBurnoutFinish();
         finish.npc = npc;
         GameInstance.GetDelaySystem(game).DelayCallback(finish, applied ? 4.0 : 0.2, false);
-        RNNotifyIntel(game, who + "'s synapses burned out.");
+        RNNotifyUrgent(game, who + "'s synapses burned out.");
       }
     }
     if !burned {
@@ -5282,14 +5282,14 @@ public class NemesisDirector extends ScriptableSystem {
     if what == 0 {
       let n = RNFearRules.EddiesGiven(rank, RandRange(0, 100));
       GameInstance.GetTransactionSystem(game).GiveMoney(player, n, n"money");
-      RNNotifyIntel(game, who + " gives up their eddies: " + ToString(n) + ".");
+      RNNotifyUrgent(game, who + " gives up their eddies: " + ToString(n) + ".");
     } else if what == 1 {
       let n = RNFearRules.StashGiven(rank, RandRange(0, 100));
       GameInstance.GetTransactionSystem(game).GiveMoney(player, n, n"money");
-      RNNotifyIntel(game, who + " tells V where the " + RNRules.FactionName(gang) + " keep their cash in " + RNStreetSystem.DistrictName(RNStreetSystem.Get(game).CurrentDistrict()) + ". V takes " + ToString(n) + " eddies from it.");
+      RNNotifyUrgent(game, who + " tells V where the " + RNRules.FactionName(gang) + " keep their cash in " + RNStreetSystem.DistrictName(RNStreetSystem.Get(game).CurrentDistrict()) + ". V takes " + ToString(n) + " eddies from it.");
     } else {
       let guards = RNRules.BackupCount(lead.rank);
-      RNNotifyIntel(game, who + (guards == 0 ? " says " + lead.Nick() + " holes up with nobody but themselves." : " says " + lead.Nick() + " holes up with " + ToString(guards) + " guards."));
+      RNNotifyUrgent(game, who + (guards == 0 ? " says " + lead.Nick() + " holes up with nobody but themselves." : " says " + lead.Nick() + " holes up with " + ToString(guards) + " guards."));
     }
     RNLog("fear extra " + ToString(what) + " from " + who);
   }
@@ -5305,7 +5305,7 @@ public class NemesisDirector extends ScriptableSystem {
     if !RNStreetRules.MayRevealAbove(rank, heat) {
       RNLog("interrogation: " + who + " (rank " + ToString(rank) + ") can't reveal above them at heat stage " + ToString(heat));
       core.AddEvent(RNEventKind.NoTalk(), gang, n"", 0, whoId, Max(rank, 1) + 1, 2);
-      RNNotifyIntel(game, who + " talks, but has nothing on anyone above them.");
+      RNNotifyUrgent(game, who + " talks, but has nothing on anyone above them.");
       return null;
     }
     // Once the gang's heat is gold (stage 5), a blue or purple may name the head himself (owner 2026-12-08, the boss
@@ -5323,7 +5323,7 @@ public class NemesisDirector extends ScriptableSystem {
         } else if rank >= 4 {
           RNLog("interrogation: " + who + " would not give up the head");
           core.AddEvent(RNEventKind.NoTalk(), gang, n"", 0, whoId, head.rank, 3);
-          RNNotifyIntel(game, who + " won't give up the " + RNRules.Title(gang, head.rank) + ". Not this time.");
+          RNNotifyUrgent(game, who + " won't give up the " + RNRules.Title(gang, head.rank) + ". Not this time.");
           return null;
         }
       }
@@ -5334,13 +5334,13 @@ public class NemesisDirector extends ScriptableSystem {
     }
     if !IsDefined(lead) {
       core.AddEvent(RNEventKind.NoTalk(), gang, n"", 0, whoId, Max(rank, 1) + 1, 2);
-      RNNotifyIntel(game, who + " talks, but you already know everyone they know.");
+      RNNotifyUrgent(game, who + " talks, but you already know everyone they know.");
       return null;
     }
     if RNRules.IsBossRank(lead.rank) && goldRoll < 0 && RandRange(0, 100) >= RNStreetRules.HeadRevealPercent() {
       RNLog("interrogation: " + who + " would not give up the head");
       core.AddEvent(RNEventKind.NoTalk(), gang, n"", 0, whoId, lead.rank, 3);
-      RNNotifyIntel(game, who + " won't give up the " + RNRules.Title(gang, lead.rank) + ". Not yet.");
+      RNNotifyUrgent(game, who + " won't give up the " + RNRules.Title(gang, lead.rank) + ". Not yet.");
       return null;
     }
     lead.exposed = true;
@@ -5353,7 +5353,7 @@ public class NemesisDirector extends ScriptableSystem {
     this.HideoutNear(core, lead, npc.GetWorldPosition());
     core.AddEvent(RNEventKind.Interrogated(), gang, n"", lead.id, whoId, lead.rank);
     let where = this.HideoutText(lead);
-    RNNotifyIntel(game, who + " talks: " + RNRules.Title(gang, lead.rank) + " " + lead.Name() + RNRules.FactionOf(gang)
+    RNNotifyUrgent(game, who + " talks: " + RNRules.Title(gang, lead.rank) + " " + lead.Name() + RNRules.FactionOf(gang)
       + (NotEquals(where, "") ? " holes up at " + where : "") + ". Track them from CONTACTS.");
     return lead;
   }
@@ -5504,7 +5504,7 @@ public class NemesisDirector extends ScriptableSystem {
       if IsDefined(caller) && caller.alive {
         let text = new RNTalkText();
         let gang = caller.formerGang;
-        RNNotify(game, caller.Nick() + ":\n" + text.Pick(RNCrewVoice.For(gang)));
+        RNNotifyUrgent(game, caller.Nick() + ":\n" + text.Pick(RNCrewVoice.For(gang)));
       }
       let call = new RNCrewCall();
       call.director = this;
