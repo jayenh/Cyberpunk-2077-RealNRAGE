@@ -89,9 +89,11 @@ public class RealNRAGESystem extends ScriptableSystem {
     return this.m_noticeUntil - EngineTime.ToFloat(GameInstance.GetSimTime(this.GetGameInstance()));
   }
 
-  public func NoticeShown(seconds: Float, text: String) -> Void {
+  public func NoticeShown(seconds: Float, text: String, raw: String, urgent: Bool) -> Void {
     this.m_noticeUntil = EngineTime.ToFloat(GameInstance.GetSimTime(this.GetGameInstance())) + seconds;
     this.m_noticeText = text;
+    this.m_noticeRaw = raw;
+    this.m_noticeUrgent = urgent;
     this.m_noticeSeq += 1;
     let cb = new RNNoticeFade();
     cb.core = this;
@@ -155,7 +157,39 @@ public class RealNRAGESystem extends ScriptableSystem {
   }
 
   public func HasQueuedNotices() -> Bool {
-    return ArraySize(this.m_notices) > 0;
+    return ArraySize(this.m_notices) > 0 || ArraySize(this.m_urgent) > 0;
+  }
+
+  // Interrogation results (owner 2026-12-15: testers never saw "talks" / "won't talk"). They answer what V just did, so
+  // none of the anti-spam applies: they never wait behind ordinary notices, never count towards the queue limit and are
+  // never dropped. One on screen is only ever followed by the next interrogation result (several can come from one ask).
+  // The ordinary notice they cut off comes back first once they are done. Not saved.
+  private let m_urgent: array<String>;
+  private let m_noticeRaw: String;
+  private let m_noticeUrgent: Bool;
+  private let m_resumeText: String;
+
+  public func ShowUrgent(msg: String) -> Void {
+    ArrayPush(this.m_urgent, msg);
+    if RNInMenu(this.GetGameInstance()) || (this.NoticeBusy() && this.m_noticeUrgent) || ArraySize(this.m_urgent) > 1 {
+      this.ScheduleNotices(RNNoticeQueue.PollSeconds());
+      return;
+    }
+    this.ShowNextUrgent();
+  }
+
+  // Shows the oldest waiting interrogation result now, cutting off an ordinary notice if one is up.
+  private func ShowNextUrgent() -> Void {
+    if this.NoticeBusy() && !this.m_noticeUrgent && this.NoticeLeft() > 3.0 && StrLen(this.m_noticeRaw) > 0 {
+      ArrayInsert(this.m_notices, 0, this.m_noticeRaw);
+      this.m_resumeText = this.m_noticeRaw;
+    }
+    let msg = this.m_urgent[0];
+    ArrayErase(this.m_urgent, 0);
+    RNShowNotice(this.GetGameInstance(), msg, true);
+    if this.HasQueuedNotices() {
+      this.ScheduleNotices(RNNoticeQueue.SecondsFor(msg) + 0.5);
+    }
   }
 
   public func QueueNotice(msg: String) -> Void {
@@ -178,11 +212,20 @@ public class RealNRAGESystem extends ScriptableSystem {
 
   public func FlushNotices() -> Void {
     this.m_noticePending = false;
-    if ArraySize(this.m_notices) == 0 {
+    if !this.HasQueuedNotices() {
       return;
     }
     if RNInMenu(this.GetGameInstance()) {
       this.ScheduleNotices(RNNoticeQueue.PollSeconds());
+      return;
+    }
+    // Interrogation results first, straight over an ordinary notice; after another interrogation result only.
+    if ArraySize(this.m_urgent) > 0 {
+      if this.NoticeBusy() && this.m_noticeUrgent {
+        this.ScheduleNotices(this.NoticeLeft() + 0.5);
+        return;
+      }
+      this.ShowNextUrgent();
       return;
     }
     // The one on screen gets its full time first.
@@ -190,8 +233,14 @@ public class RealNRAGESystem extends ScriptableSystem {
       this.ScheduleNotices(this.NoticeLeft() + 0.5);
       return;
     }
-    let shown = RNNoticeQueue.SecondsFor(this.m_notices[0]);
-    RNShowNotice(this.GetGameInstance(), this.m_notices[0]);
+    let next = this.m_notices[0];
+    let shown = RNNoticeQueue.SecondsFor(next);
+    // A notice coming back after an interrogation result cut it off: no second phone sound.
+    let resumed = StrLen(this.m_resumeText) > 0 && Equals(next, this.m_resumeText);
+    if resumed {
+      this.m_resumeText = "";
+    }
+    RNShowNotice(this.GetGameInstance(), next, false, resumed);
     ArrayErase(this.m_notices, 0);
     if ArraySize(this.m_notices) > 0 {
       this.ScheduleNotices(shown + 0.5);
@@ -727,6 +776,18 @@ public func RNNotify(game: GameInstance, msg: String) -> Void {
   RNShowNotice(game, msg);
 }
 
+// An interrogation result (talks / won't talk / what they gave up, recruit answers, jack-in outcomes): always shown,
+// whatever else is queued (see RealNRAGESystem.ShowUrgent). Popups-off only mutes texts, so it does not apply here.
+public func RNNotifyIntel(game: GameInstance, msg: String) -> Void {
+  RNLog("notify (interrogation): " + msg);
+  let core = RealNRAGESystem.Get(game);
+  if !IsDefined(core) {
+    RNShowNotice(game, msg);
+    return;
+  }
+  core.ShowUrgent(msg);
+}
+
 public func RNInMenu(game: GameInstance) -> Bool {
   let bb = GameInstance.GetBlackboardSystem(game).Get(GetAllBlackboardDefs().UI_System);
   return IsDefined(bb) && bb.GetBool(GetAllBlackboardDefs().UI_System.IsInMenu);
@@ -755,7 +816,7 @@ public func RNWrap(msg: String) -> String {
   return out + rest;
 }
 
-public func RNShowNotice(game: GameInstance, msg: String) -> Void {
+public func RNShowNotice(game: GameInstance, msg: String, opt urgent: Bool, opt silent: Bool) -> Void {
   let m: SimpleScreenMessage;
   m.isShown = true;
   m.isInstant = true;
@@ -763,10 +824,10 @@ public func RNShowNotice(game: GameInstance, msg: String) -> Void {
   m.message = RNWrap(msg);
   let core = RealNRAGESystem.Get(game);
   if IsDefined(core) {
-    core.NoticeShown(m.duration, m.message);
+    core.NoticeShown(m.duration, m.message, msg, urgent);
   }
   // A text message from someone (owner 20:20): the phone's message sound.
-  if RNIsText(msg) {
+  if RNIsText(msg) && !silent {
     GameInstance.GetAudioSystem(game).Play(n"ui_phone_sms");
   }
   m.type = SimpleMessageType.Undefined;
