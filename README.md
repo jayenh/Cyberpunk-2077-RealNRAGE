@@ -34,12 +34,18 @@ See [docs/PLAN.md](docs/PLAN.md).
 
 The last five builds on GitHub, newest first. **State**: **Working** means seen working in a play test; **Needs testing** means built and checked by the compiler but not yet confirmed in game; **Replaced in Build N** means changed later. Every earlier build is in **[CHANGELOG.md](CHANGELOG.md)**.
 
+### Build 40 (2026-12-15): read it to the end
+
+| Feature | State |
+| --- | --- |
+| **Notices really stay up for their full time**: the game's message widget plays its own subtitle animation, which faded our notices a few seconds in, whatever time they asked for (Build 36's hold only covered the text and the layers above it). For our notices that animation now plays its fade-in, then stops, and every part of the message panel is held fully visible until the notice's time is up; then the whole notice fades out over 0.6 s. A loop that restarted the animation every frame while a notice was up is gone. The game's own messages are untouched | Needs testing (runner test 2026-12-15: two 22 s notices fully visible every half second, all 11 panel parts held, gone 2 s after their time) |
+
 ### Build 39 (2026-12-15): heard in the heat of it
 
 | Feature | State |
 | --- | --- |
-| **Interrogation results always show**: "talks", "won't talk", what a captive gives up (eddies, a stash, guards), recruit answers and jack-in results no longer wait behind other notices or get dropped from the queue (8 at most) after a busy fight. They show at once, over an ordinary notice, which comes back afterwards without a second phone sound | Needs testing |
-| **Backup calls always show**: the notice that a gang has called for backup, and V's crew answering V's call during a hunt, skip the notice queue in the same way | Needs testing |
+| **Interrogation results always show**: "talks", "won't talk", what a captive gives up (eddies, a stash, guards), recruit answers and jack-in results no longer wait behind other notices or get dropped from the queue (8 at most) after a busy fight. They show at once, over an ordinary notice, which comes back afterwards without a second phone sound | Needs testing (runner test 2026-12-15: a real "won't talk" and a real "talks" showed within 0.25 to 0.53 s over a full queue) |
+| **Backup calls always show**: the notice that a gang has called for backup, and V's crew answering V's call during a hunt, skip the notice queue in the same way | Needs testing (runner test 2026-12-15: a test backup notice cut in with its gang header; a real backup call has not been seen yet) |
 
 ### Build 38 (2026-12-15): game 2.51
 
@@ -65,24 +71,7 @@ The last five builds on GitHub, newest first. **State**: **Working** means seen 
 | **Warning texts say it outright**: every "I'm coming" and "I'm back and coming" text now says plainly that the sender is coming for V (about 1,000 lines reworded across all 13 gangs), every "I'm back" text says the sender survived (136 reworded), and four contact texts that read vaguely now name the gang. Line order is unchanged, so old saves keep their texts | Needs testing (runner test 2026-12-10: right gang and personality, no repeats) |
 | **N54 NEWS headlines in the WORLD feed**: each headline is added to WORLD word for word, labelled N54 NEWS, and the pop-up is built from that same entry, so the two always match | Needs testing (runner test 2026-12-10: three headlines in WORLD word for word) |
 | **Rank 1 never holds more than 8**: every rank's count is checked on load and every tick; extra recruits wait quietly off the ladder and take the next free grey seat, keeping anyone with a history with V or a tracked lead. Empty seats above are still held 12 game hours before they refill | Needs testing (runner test 2026-12-10: a save with 17 Tyger Claws greys went to 8 on the first tick) |
-| **Notices stay up for their full time**: a new notice waits for the one on screen instead of replacing it (up to 8 queued), and they stay up longer: at least 10 s, texts up to 24 s, leads and rewards 20 to 28 s. The game's message widget no longer fades them out early; the game's own messages work as before | Needs testing (runner test 2026-12-10 measured the text fully visible for 24, 20 and 24 s; since Build 39 interrogation results and backup calls skip the queue) |
-
-### Build 35 (2026-12-09): the heads come in person
-
-| Feature | State |
-| --- | --- |
-| **Own gang bosses for every faction, male and female**: 13 boss identities (title, fighting style, abilities), each built from the gang's own fighters at Boss rarity, so no head is a copy of Royce, Sasquatch, Oda, Kurt or MaxTac any more. A boss has 10x health and three phases: at 66% and 33% he takes no damage for 3 seconds, then uses his move (backup from out of sight, a crew shield of up to 25 s, enrage, or one heal). Fights are meant to last 90 s at least (`Boss.*` in `rules.yaml`) | Working (runner test 2026-12-09: a male and a female boss of each gang tried spawn as their own records; the fight itself needs testing) |
-| **Boss hunt**: once a gang's heat is 90%+ and every rank under the head is worn down (purple 1 of 2 missing, blue 2 of 3, green 3 of 5, grey 4 of 8), the head comes for V in person, ahead of the gang's queue, with a fair warning, squad and maybe a car. A boss rides only if his body fits a seat, always as a passenger; big bodies come on foot | Working (runner test 2026-12-09; the boss's arrival in play still needs testing) |
-| **Boss cooldown of 48 game hours** per gang after a boss hunt starts (`Boss.CooldownGameHours`), kept apart from the 12 game hours an empty seat takes to refill; killing the head does not reset it | Working (runner test 2026-12-09: still blocked at 12 h with seats refilled, free at 48 h) |
-| **Leads on the head**: at gold heat (70%+) a questioned or jacked purple gives up the head half the time, a blue a quarter of the time; the GANGS dossier says so | Working (runner test 2026-12-09: purple 92 of 200, blue 57 of 200, never below gold or from greens) |
-| **Personal texts from gang members**: a survivor who takes their seat back texts V "I'm back" in their own words (replacing the "X is alive, and back" notice); a fair warning before a hunt is "I'm coming"; one who returns and hunts at once sends a single "I'm back and coming" text. Each gang has 7 personalities from temper, loyalty and ambition, with 12 lines per personality and text type: 3,276 lines, none repeating the last 6 of its kind | Working (runner test 2026-12-09: right gang and personality, no repeats; how the texts look on screen still needs testing) |
-| **No die, come back hunting, die loops**: a member who came back and hunted at once comes back quietly the next time; a presumed-dead survivor who chose their seat is never picked to hunt | Working (runner test 2026-12-09; whether it survives a save and reload still needs testing) |
-| **Fair warning only when the hunt can start**, one per hunt; if something still holds the hunt (a quest, a safe place, a car) it waits without a second text, and after 10 real minutes the warning quietly lapses (`Hunts.FairWarningHoldMinutes`) | Working (runner test 2026-12-09) |
-| **Hunters on foot appear 60 to 90 m from V and out of sight**, every member (backup, squad mate and specialists too, who hang back away from V); with no such spot the hunt waits and tries again, never closer. The log's `hunt spawn:` line gives each member's distance | Working (runner test 2026-12-09: every hunt 65 to 111 m out, out of sight or behind V) |
-| **Cars never take more riders than seats**: up to three cars per hunt, and anyone left walks in from the lane out of sight | Working (runner test 2026-12-09: a squad of 7 in three 2-seat cars, the seventh walked in unseen) |
-| **Hostage rescue comes when V arrives**: the captor, their people and V's crew member kneeling with them are placed at street level as V nears the pin, no longer held back by event gaps after a hunt or fight; a tracked lead's camp nearby makes way for it, and tracking the captor as a lead brings the hostage too | Needs testing |
-| **The lead pin follows the camp**: the tracked pin moves onto the lead when their camp is placed, so the GPS route carries on, and goes back to the hideout afterwards | Needs testing |
-| **Camps and rescues never appear right next to V**: at least 60 m away, behind V or not (`Camp.MinDistance`) | Needs testing |
+| **Notices stay up for their full time**: a new notice waits for the one on screen instead of replacing it (up to 8 queued), and they stay up longer: at least 10 s, texts up to 24 s, leads and rewards 20 to 28 s. The game's message widget no longer fades them out early; the game's own messages work as before | Replaced in Build 40 (the queue and times stay; the hold that keeps notices on screen was rebuilt. Since Build 39 interrogation results and backup calls skip the queue) |
 
 ## Features
 
