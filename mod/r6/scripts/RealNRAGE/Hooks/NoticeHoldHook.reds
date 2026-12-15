@@ -32,16 +32,6 @@ protected func UpdateWidgets() -> Void {
   if this.m_screenMessage.isShown && StrLen(this.m_screenMessage.message) > 0 && !Equals(this.m_screenMessage.message, held) {
     return;
   }
-  // The show animation (the game's subtitle animation from the widget library) is what fades the message out a few
-  // seconds in, on widgets that need not sit above the text (owner 2026-12-15: notices still vanished quickly). Its
-  // targets are noted, then it is stopped, so nothing of it runs on our notice.
-  if IsDefined(this.m_animProxyShow) {
-    this.rn_showTargets = this.m_animProxyShow.GetTargets();
-    this.m_animProxyShow.UnregisterFromAllCallbacks(inkanimEventType.OnFinish);
-    this.m_animProxyShow.Stop(true);
-    this.m_animProxyShow = null;
-    RNLog("notice hold: show animation stopped, " + ToString(ArraySize(this.rn_showTargets)) + " widgets held");
-  }
   // The widget's own timeout animation (SetTimeout) is dropped too: RNHold stops every animation in the widget, and a
   // stopped timeout called OnTimeout, which ran UpdateWidgets again and restarted the subtitle animation every frame
   // (runner 2026-12-15: about 50 times a second). RNNoticeFade ends our notice instead.
@@ -49,6 +39,11 @@ protected func UpdateWidgets() -> Void {
     this.m_animProxyTimeout.UnregisterFromAllCallbacks(inkanimEventType.OnFinish);
     this.m_animProxyTimeout.Stop(true);
     this.m_animProxyTimeout = null;
+  }
+  // A fresh show: its animation plays its fade-in until the first hold tick (RNHold stops it there, once its widgets
+  // are known: the game only resolves them after the first frame).
+  if IsDefined(this.m_animProxyShow) {
+    return;
   }
   this.RNHold(held);
 }
@@ -70,6 +65,16 @@ public func RNHold(text: String) -> Void {
       return;
     }
     t.SetText(text);
+  }
+  // The show animation (the game's subtitle animation from the widget library) is what fades the message out a few
+  // seconds in, on widgets that need not sit above the text (owner 2026-12-15: notices still vanished quickly). Its
+  // widgets are noted, then it is stopped, so nothing of it runs on our notice.
+  if IsDefined(this.m_animProxyShow) {
+    this.rn_showTargets = this.m_animProxyShow.GetTargets();
+    this.m_animProxyShow.UnregisterFromAllCallbacks(inkanimEventType.OnFinish);
+    this.m_animProxyShow.Stop(true);
+    this.m_animProxyShow = null;
+    RNLog("notice hold: show animation stopped, " + ToString(ArraySize(this.rn_showTargets)) + " widgets held");
   }
   // Anything still animating anywhere in the message widget is stopped (a library animation can be restarted by the
   // game on any part of it), then the text, every widget above it and the show animation's widgets are fully shown.
